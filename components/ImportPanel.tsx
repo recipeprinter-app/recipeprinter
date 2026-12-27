@@ -33,6 +33,7 @@ export const PDF_SUBMIT_LABEL = "Scan my PDF";
 import {
   AppsIcon,
   ArrowRightIcon,
+  FileTypeIcon,
   ICON_SIZE,
   ImageIcon,
   LinkIcon,
@@ -237,7 +238,7 @@ export function ImportPanel({
       after that, where the recipes are going. */
   submitBusy?: boolean;
   /** Start a pasted link, or photos as they are chosen, without waiting for
-      the button (Amelia, 2026-12-27). The home page: it takes one recipe, so
+      the button (Amelia, 2026-12-27). The home and landing pages: they take one recipe, so
       there is nothing left to decide. The entry stays on show while the
       surface opens the next page, and the surface ignores a second go. */
   autoStart?: boolean;
@@ -359,9 +360,9 @@ export function ImportPanel({
   // Thumbnails of the attached photos, so the box shows what was chosen and
   // not just a file name. A photo the browser cannot draw (HEIC outside
   // Safari) shows its name instead.
-  const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string; failed?: boolean }[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string; pdf: boolean; failed?: boolean }[]>([]);
   useEffect(() => {
-    const next = imageFiles.map((file) => ({ url: URL.createObjectURL(file), name: file.name }));
+    const next = imageFiles.map((file) => ({ url: URL.createObjectURL(file), name: file.name, pdf: isPdf(file) }));
     setImagePreviews(next);
     return () => next.forEach((preview) => URL.revokeObjectURL(preview.url));
   }, [imageFiles]);
@@ -922,8 +923,11 @@ export function ImportPanel({
             >
               {imagePreviews.map((preview, index) => (
                 <span key={preview.url} className="dropzone__preview-wrap">
-                  {preview.failed ? (
-                    <span className="dropzone__preview dropzone__preview--name">{preview.name}</span>
+                  {preview.pdf || preview.failed ? (
+                    <span className="dropzone__preview dropzone__preview--name" title={preview.name}>
+                      {preview.pdf ? <FileTypeIcon label="PDF" size={36} /> : <ImageIcon size={ICON_SIZE.lg} />}
+                      <span className="dropzone__file-name">{preview.name}</span>
+                    </span>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

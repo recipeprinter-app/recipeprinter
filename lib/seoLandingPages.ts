@@ -1021,7 +1021,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Utility SEO",
     initialImportMode: "image",
     importSubmitLabel: "Read the photo",
-    importPlaceholder: "Upload a recipe card, cookbook page, screenshot, or other recipe photo",
+    importPlaceholder: "Upload a recipe card, cookbook page, screenshot, or other recipe photo. If your recipe runs over a few, choose them all together.",
     // The template's default hero is a card captioned "Printed from a recipe
     // link", which is the one thing this page is not about.
     heroImage: "photo-recipe-card",
@@ -1045,7 +1045,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Upload it",
-        text: "Upload up to four photos for one recipe. Use multiple images when a recipe is written on both sides of a card or spans more than one cookbook page.",
+        text: "Upload up to four photos for one recipe. When a recipe is written on both sides of a card or spans more than one cookbook page, choose all its photos together.",
       },
       {
         name: "Check the recipe",
@@ -1129,7 +1129,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     initialImportMode: "image",
     importFieldLabel: "Recipe screenshots",
     importUploadTitle: "Choose or drop screenshots",
-    importPlaceholder: "Upload one or more screenshots that show the recipe ingredients and instructions",
+    importPlaceholder: "Upload a screenshot that shows the recipe's ingredients and instructions. If it runs over a few, choose them all together.",
     importSubmitLabel: "Read the screenshot",
     heroImage: "screenshot-to-card",
     title: "Print a Recipe From a Screenshot | RecipePrinter",

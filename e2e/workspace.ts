@@ -66,6 +66,25 @@ export async function reachWelcomeAddStep(page: Page): Promise<Locator> {
 }
 
 /**
+ * Pastes a link into the home page's box, or a landing page's, and waits for the print page. There
+ * is no Enter: a whole link arriving at once starts on its own, and `fill`
+ * enters it that way, so an Enter after it lands on a page already leaving.
+ *
+ * Cleared and filled again until the page moves, because a link that arrives
+ * before React has the field only waits there for the button.
+ */
+export async function pasteOnFrontDoor(page: Page, link: string = LINK): Promise<void> {
+  const field = page.getByPlaceholder("Paste a recipe link").first();
+  await expect(async () => {
+    if (!/\/print$/.test(page.url())) {
+      await field.fill("", { timeout: 2_000 });
+      await field.fill(link, { timeout: 2_000 });
+    }
+    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
  * welcome ends in the Add dialog, which adds it the way it always does.
  * Leaves the book open with the recipe in it, or on its way.

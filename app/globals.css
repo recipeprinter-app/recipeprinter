@@ -4293,6 +4293,25 @@
     flex: 0 0 auto;
     animation: rp-dropzone-photo-in 280ms ease both;
   }
+  /* A PDF, or a photo the browser can't draw: an icon and the file's name in
+     the thumbnail's own square. */
+  .dropzone__preview--name {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cp-space-1);
+    padding: var(--cp-space-2);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+  }
+  .dropzone__file-name {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   @keyframes rp-dropzone-photo-in {
     from {
       opacity: 0;
