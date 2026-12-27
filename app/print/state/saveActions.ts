@@ -8,7 +8,7 @@
  */
 import { useRef } from "react";
 import { resetHistory, withoutHistory } from "@/lib/editHistory";
-import { materializeProjectPhotos, watchPhotoUploads } from "@/lib/photoStorage";
+import { materializeProjectPhotos, uploadableLocalPhotosIn, watchPhotoUploads } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError, loadPrintProject, metaFromProject } from "@/lib/printProjects";
 import { buildSections, datedCardsTitle, normalizeProjectMeta, recipeCardsTitle, workingProjectId, type ProjectMeta } from "@/lib/project";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
@@ -27,8 +27,9 @@ import { saveTarget } from "@/lib/book/identity";
 import { nothingInHand } from "@/lib/quietMoment";
 import { holdWork } from "@/lib/workInProgress";
 import { User } from "firebase/auth";
-import { useBookIdentityStore, useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "./stores";
 import { useAutoCombine, type CombineResult } from "./autoCombine";
+import { useCatchUp, type CatchUpResult } from "./catchUp";
 
 export interface SaveActionsDeps {
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
@@ -46,7 +47,8 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
   const { projectAttachChecked, setLastSavedAt, savedProjectId } = identity;
-  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, saveStatus } = useSaveStateStore();
+  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, saveStatus, projectLoading } = useSaveStateStore();
+  const { printRequestedRef, printAwaitingBrowser } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, themeLooks, applySaved } = useBookSettingsStore();
   const { items, jobIdsRef, replaceJob } = usePrintJobStore();
@@ -306,6 +308,10 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   /** The book as last rendered, for the combine to read across its awaits. */
   const onScreen = useRef<{ items: QueueItem[] | null; meta: ProjectMeta; layout: PrintLayoutSettings }>(null!);
   onScreen.current = { items, meta: projectMeta.meta, layout: currentLayoutSettings() };
+  const saveStatusRef = useRef(saveStatus);
+  saveStatusRef.current = saveStatus;
+  /** From the press until its print is over: the deck is what gets printed. */
+  const printing = () => printRequestedRef.current;
   /** What the last combine couldn't settle, for the prompt's telemetry. */
   const lastClash = useRef<{ onlyHere: number; onlyThere: number; clashes: number } | null>(null);
   /**
@@ -326,14 +332,20 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
    *
    * It holds the save latch throughout, so no save of this tab's half can
    * start against the revision that was already refused.
+   *
+   * `returned`: nothing was refused; the cook came back and the account has
+   * moved on (`catchUp`). The status then changes only if there is something
+   * of this tab's to write, and what can't be combined is left to the next
+   * save, which is refused and asks.
    */
-  async function combineWithNewerVersion(auto: boolean): Promise<CombineResult> {
+  async function combineWithNewerVersion(how: "auto" | "pressed" | "returned"): Promise<CombineResult> {
+    const returned = how === "returned";
     lastClash.current = null;
     const uid = cookPilotUser?.uid;
     const id = identity.attachedId();
     const here = onScreen.current;
     const inMemory = bookFromBaseline(lastSavedFingerprintRef.current);
-    if (!uid || !id || id !== conflictProjectId || !here.items) return "ask";
+    if (!uid || !id || !here.items || (!returned && id !== conflictProjectId)) return "ask";
     // Reloaded since: the device may have kept it (lib/agreedVersion).
     if (!inMemory && !agreedVersionKey(id)) return "ask";
     if (saveInFlightRef.current) return "failed";
@@ -345,8 +357,9 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     saveInFlightRef.current = true;
     saveGenerationRef.current += 1; // an earlier write answering late reports nothing
     const generation = saveGenerationRef.current;
+    const statusBefore = saveStatusRef.current;
     const release = holdWork("save");
-    setSaveStatus("saving");
+    if (!returned) setSaveStatus("saving");
     let result: CombineResult = "failed";
     try {
       const base = inMemory ?? bookFromBaseline(await withinDeadline(readAgreedVersion(uid, id)));
@@ -371,14 +384,23 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         id,
         Number(remote.revision ?? 0),
       );
-      // Photos added here may still be on this device only.
-      const { photos } = await withinDeadline(materializeProjectPhotos(assembled), watchPhotoUploads);
-      if (!stillThisBook()) return (result = "left");
-      const project: PrintProject = { ...assembled, ...photos };
-      const saved = await withinDeadline(savePrintProject(project));
-      if (!stillThisBook()) return (result = "left");
+      let project = assembled;
+      let saved: Pick<PrintProject, "id" | "revision"> = { id, revision: Number(remote.revision ?? 0) };
+      // Nothing of this tab's to add: the account already holds this book, and
+      // writing it again would only put every other device behind.
+      const writes = outcome.fromHere > 0;
+      if (writes) {
+        setSaveStatus("saving");
+        // Photos added here may still be on this device only.
+        const { photos } = await withinDeadline(materializeProjectPhotos(assembled), watchPhotoUploads);
+        if (!stillThisBook()) return (result = "left");
+        project = { ...assembled, ...photos };
+        saved = await withinDeadline(savePrintProject(project));
+        if (!stillThisBook()) return (result = "left");
+      }
       const now = onScreen.current;
-      if (printProjectFingerprint(now.items, now.meta, now.layout) !== hereFingerprint || !nothingInHand("save")) {
+      if (printProjectFingerprint(now.items, now.meta, now.layout) !== hereFingerprint || !nothingInHand("save") || printing()) {
+        if (!writes) return (result = "again");
         // Changed, or being changed, while that was written. The account holds
         // what this tab had then, so that is what the next combine compares
         // against: only the newer edit is still this tab's own.
@@ -391,9 +413,12 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       lastSavedCookbookModeRef.current = Boolean(project.settings.cookbookMode);
       // Taken from the page once it shows the combined book (autosave.ts).
       lastSavedFingerprintRef.current = LOADED_BASELINE;
-      setLastSavedAt(Date.now());
-      track("project_conflict_resolved", { answer: "combined", auto, afterReload: !inMemory, fromHere: outcome.fromHere, fromThere: outcome.fromThere, recipeCount: book.items.length });
-      if (outcome.fromThere > 0) showToast("We added the changes you made in another tab or device.");
+      setLastSavedAt(writes ? Date.now() : Number(remote.updatedAt) || null);
+      const kept = { fromHere: outcome.fromHere, fromThere: outcome.fromThere, recipeCount: book.items.length };
+      if (returned) track("book_caught_up", kept);
+      else track("project_conflict_resolved", { answer: "combined", auto: how === "auto", afterReload: !inMemory, ...kept });
+      // A book only brought up to date is what they expect to find.
+      if (outcome.fromThere > 0 && writes) showToast("We added the changes you made in another tab or device.");
       return (result = "combined");
     } catch (error) {
       // A third save landing meanwhile, or no connection.
@@ -406,10 +431,13 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         saveInFlightRef.current = false;
         // A save asked for meanwhile was built on the refused revision. What it
         // carried is on screen, so the next combine or autosave has it.
+        const queued = queuedSaveRef.current;
         if (result !== "left") queuedSaveRef.current = null;
         lastAttemptedFingerprintRef.current = null;
         if (result === "combined") setSaveStatus("saved");
-        else if (result !== "left") setSaveStatus("conflict");
+        else if (result !== "left") setSaveStatus(returned ? statusBefore : "conflict");
+        // Nothing was refused here, so no combine follows to carry that save.
+        if (returned && queued && result !== "combined" && result !== "left") void writeProject(queued);
       }
       release();
     }
@@ -434,7 +462,52 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   useAutoCombine({
     saveStatus,
     waiting: toastAction !== null,
-    combine: () => combineWithNewerVersion(true),
+    combine: () => combineWithNewerVersion("auto"),
+  });
+  /** One check at a time: a reconnect asks for one from here and autosave.ts. */
+  const catchingUp = useRef<Promise<CatchUpResult> | null>(null);
+  /** Brings the page up to the account's version if another tab or device has
+      saved since. The revision alone is read unless one has. */
+  function catchUp(): Promise<CatchUpResult> {
+    catchingUp.current ??= checkForNewerVersion().finally(() => {
+      catchingUp.current = null;
+    });
+    return catchingUp.current;
+  }
+  async function checkForNewerVersion(): Promise<CatchUpResult> {
+    const uid = cookPilotUser?.uid;
+    const id = identity.attachedId();
+    if (!uid || !id) return "done";
+    const head = await loadPrintProjectHead(uid, id).catch(() => null);
+    if (identity.attachedId() !== id) return "done";
+    if (!head) return "later";
+    if (head.revision <= identity.revision()) return "done";
+    // A save refused meanwhile is the combine's to settle (autoCombine.ts).
+    if (saveStatusRef.current === "conflict") return "done";
+    if (saveInFlightRef.current || printing() || !nothingInHand()) return "later";
+    // Not yet known whether anything here is unsaved (autosave.ts takes it).
+    if (lastSavedFingerprintRef.current === LOADED_BASELINE) return "later";
+    // A photo still only on this device is missing from the account's version.
+    const { items: here, meta } = onScreen.current;
+    if ((await uploadableLocalPhotosIn({ items: here, meta })) > 0) return "done";
+    const result = await latestCombine.current("returned");
+    return result === "failed" || result === "again" ? "later" : "done";
+  }
+  // Read across the awaits above, so they act on the page as it is then.
+  const latestCombine = useRef(combineWithNewerVersion);
+  latestCombine.current = combineWithNewerVersion;
+  const latestSave = useRef(handleSaveProject);
+  latestSave.current = handleSaveProject;
+  /** The connection is back with changes waiting: catch up first, so they are
+      saved onto the newest version instead of being refused. */
+  async function saveOnReconnect() {
+    await catchUp();
+    if (saveStatusRef.current === "offline") void latestSave.current();
+  }
+  useCatchUp({
+    book: cookPilotUser && savedProjectId && projectAttachChecked && !projectLoading ? `${cookPilotUser.uid}/${savedProjectId}` : null,
+    blocked: toastAction !== null || printAwaitingBrowser || saveStatus === "conflict",
+    catchUp,
   });
   function handleRetrySave() {
     if (saveStatus !== "conflict") {
@@ -444,7 +517,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     void answerConflict();
   }
   async function answerConflict() {
-    const result = await combineWithNewerVersion(false);
+    const result = await combineWithNewerVersion("pressed");
     if (result === "combined" || result === "again" || result === "left") return;
     const recipeCount = onScreen.current.items?.length ?? 0;
     // Never forked, cookbook or recipe cards.
@@ -480,7 +553,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     void resolveConflictByOverwriting();
   }
 
-  return { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin };
+  return { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin, saveOnReconnect };
 }
 
 /** `work`, given up on after the time any save gets (`SAVE_TIMEOUT_MS`). A

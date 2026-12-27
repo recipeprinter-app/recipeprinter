@@ -1407,15 +1407,19 @@ describe("a save refused because another tab saved first", () => {
       nav.search = search;
       io.loadPrintProject.mockResolvedValue(newer);
       io.loadPrintProjectHead.mockResolvedValue({ id: "proj-linked", revision: newer.revision });
-      io.savePrintProject.mockReset().mockImplementation(async (project: { revision: number }) => ({ ...project, revision: project.revision + 1 }));
-      io.savePrintProject.mockRejectedValueOnce(new PrintProjectConflictError());
+      // Refused only when made from an older version, as the account does.
+      io.savePrintProject.mockReset().mockImplementation(async (project: { revision: number }) => {
+        if (project.revision !== newer.revision) throw new PrintProjectConflictError();
+        return { ...project, revision: project.revision + 1 };
+      });
       await renderPrintPage();
       await settle(2000);
       for (let step = 0; step < 5; step += 1) await settle(1000);
     }
+    /** Combined on arriving (catchUp.ts), so nothing is refused a second time. */
     const expectBothSides = () => {
-      expect(io.savePrintProject).toHaveBeenCalledTimes(2);
-      const written = io.savePrintProject.mock.calls[1][0];
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+      const written = io.savePrintProject.mock.calls[0][0];
       expect(written).toMatchObject({ id: "proj-linked", revision: 7, settings: { showSourceUrl: false } });
       expect(recipeIds(written)).toEqual(["sv-1", "sv-2", "sv-3"]);
       expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
@@ -1423,7 +1427,7 @@ describe("a save refused because another tab saved first", () => {
       expect(confirm).not.toHaveBeenCalled();
       // One change here, one there: a side that merely reads back differently
       // after the reload would count as more.
-      expect(answers()).toMatchObject([{ answer: "combined", fromHere: 1, afterReload: true }]);
+      expect(analytics.events.filter(([name]) => name === "book_caught_up").map(([, props]) => props)).toMatchObject([{ fromHere: 1 }]);
     };
 
     it.each(["project=proj-linked", ""])("still keeps both sides of a refused save (opened with '%s')", async (search) => {
@@ -1470,6 +1474,170 @@ describe("a save refused because another tab saved first", () => {
       expect(io.savePrintProject).toHaveBeenCalledTimes(1);
       expect(saveControlText()).toContain("Newer version found");
     });
+  });
+});
+
+/* Coming back to a book another device has saved since shows that version
+ * straight away, with this device's own unsaved changes combined in, before
+ * anything here is edited. Until 2026-12-27 a tab only found out when its next
+ * save was refused: a cook's iPhone went on showing a two-day-old cookbook and
+ * said "Newer version found" on each visit (production 2026-12-24). */
+describe("coming back to a book another device saved", () => {
+  const settings = { cardSize: "letter", template: "classic", doubleSided: false, showPhoto: true, showSourceUrl: true, showDescription: true, showCutLines: false };
+  type Saved = ReturnType<typeof savedProject>;
+  const withTheirs = (revision = 7, extra: Record<string, unknown> = {}) =>
+    savedProject("proj-linked", revision, {
+      settings,
+      sections: [{ id: "s1", title: "", items: [recipeItem("sv-1", "Saved 1"), recipeItem("sv-2", "Saved 2"), recipeItem("sv-3", "Theirs")] }],
+      ...extra,
+    });
+  const queuedIds = () => (JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[]).map((item) => item.id);
+  const recipeIds = (project: Saved) => project.sections.flatMap((section) => section.items.map((item) => item.id));
+  const named = (event: string) => analytics.events.filter(([name]) => name === event).map(([, props]) => props);
+
+  /** The account's copy: reads answer with it, and a write made from any other revision is refused. */
+  let account: Saved;
+  let visibility: "visible" | "hidden";
+  beforeEach(async () => {
+    const { PrintProjectConflictError } = await import("@/lib/printProjects");
+    account = savedProject("proj-linked", 6, { settings });
+    visibility = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    io.loadPrintProject.mockImplementation(async () => structuredClone(account));
+    io.loadPrintProjectHead.mockImplementation(async () => ({ id: account.id, revision: account.revision }));
+    io.savePrintProject.mockImplementation(async (project: Saved) => {
+      if (project.revision !== account.revision) throw new PrintProjectConflictError();
+      account = { ...structuredClone(project), revision: project.revision + 1 };
+      return account;
+    });
+  });
+  afterEach(() => {
+    document.querySelectorAll("[data-test-field]").forEach((node) => node.remove());
+  });
+
+  async function openBook(search = "project=proj-linked") {
+    nav.search = search;
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    expect(io.savePrintProject).not.toHaveBeenCalled();
+  }
+  const show = (state: "visible" | "hidden") =>
+    act(async () => {
+      visibility = state;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  const ways: Record<string, () => Promise<void>> = {
+    "switching back to the tab": async () => {
+      await show("hidden");
+      await show("visible");
+    },
+    "the browser's back button": () => act(async () => void window.dispatchEvent(new Event("pageshow"))),
+    "the connection returning": () => act(async () => void window.dispatchEvent(new Event("online"))),
+  };
+  /** In steps: a re-render only lands when a step ends. */
+  const wait = async (seconds = 4) => {
+    for (let step = 0; step < seconds; step += 1) await settle(1000);
+  };
+
+  it.each(Object.keys(ways))("shows the newer version after %s, writing and asking nothing", async (way) => {
+    await openBook();
+    account = withTheirs(7, { settings: { ...settings, showPhoto: false } });
+    await ways[way]();
+    await wait();
+    expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(panel.props.showPhoto).toBe(false);
+    expect(io.savePrintProject).not.toHaveBeenCalled();
+    expect(saveControlText()).toContain("Saved");
+    expect(toastText()).toBeNull();
+    // The next edit is made on that version, so nothing is refused.
+    await editASetting();
+    await wait(3);
+    expect(account.revision).toBe(8);
+    expect(recipeIds(account)).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(named("project_save_failed")).toEqual([]);
+  });
+
+  it("shows the newer version after a reload that kept this tab's old copy", async () => {
+    await openBook();
+    cleanup();
+    account = withTheirs();
+    await openBook("");
+    expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(named("project_save_failed")).toEqual([]);
+  });
+
+  it("combines changes made offline with the newer version, never raising a conflict", async () => {
+    await openBook();
+    await act(async () => void window.dispatchEvent(new Event("offline")));
+    io.savePrintProject.mockRejectedValueOnce(new Error("unavailable"));
+    await editASetting();
+    await wait(3);
+    account = withTheirs();
+    await ways["the connection returning"]();
+    await wait();
+    expect(account).toMatchObject({ revision: 8, settings: { showSourceUrl: false } });
+    expect(recipeIds(account)).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(panel.props.showSourceUrl).toBe(false);
+    expect(named("project_save_failed").filter((props) => props.reason === "conflict")).toEqual([]);
+    expect(saveControlText()).toContain("Saved");
+  });
+
+  it("waits while a field is being typed in", async () => {
+    await openBook();
+    const field = document.createElement("input");
+    field.dataset.testField = "";
+    document.body.append(field);
+    field.focus();
+    account = withTheirs();
+    await ways["switching back to the tab"]();
+    await wait(10);
+    expect(queuedIds()).toEqual(["sv-1", "sv-2"]);
+    await act(async () => field.blur());
+    await wait();
+    expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+  });
+
+  it("keeps an edit made while the newer version is being read", async () => {
+    await openBook();
+    account = withTheirs();
+    const read = deferred<Saved>();
+    io.loadPrintProject.mockImplementationOnce(() => read.promise);
+    await ways["switching back to the tab"]();
+    await settle(100);
+    await editASetting();
+    await wait(3); // past the autosave's wait
+    await act(async () => read.resolve(structuredClone(account)));
+    await wait(8);
+    expect(panel.props.showSourceUrl).toBe(false);
+    expect(account.settings).toMatchObject({ showSourceUrl: false });
+    expect(recipeIds(account)).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(saveControlText()).toContain("Saved");
+  });
+
+  it("leaves both versions alone when they changed the same thing, and the cook decides", async () => {
+    await openBook();
+    io.savePrintProject.mockRejectedValueOnce(new Error("unavailable"));
+    await editASetting();
+    await wait(3);
+    account = withTheirs(7, { settings: { ...settings, showSourceUrl: "theirs" } });
+    await ways["switching back to the tab"]();
+    await wait(8);
+    expect(account.revision).toBe(7);
+    expect(panel.props.showSourceUrl).toBe(false);
+    expect(saveControlText()).toContain("Newer version found");
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing but the revision when nobody else has saved", async () => {
+    await openBook();
+    io.loadPrintProject.mockClear();
+    await ways["switching back to the tab"]();
+    await wait();
+    expect(io.loadPrintProject).not.toHaveBeenCalled();
+    expect(io.savePrintProject).not.toHaveBeenCalled();
   });
 });
 

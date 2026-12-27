@@ -717,7 +717,7 @@ function PrintPage() {
     cookbook: cookbookMode,
     save: () => void handleSaveProject(),
   });
-  const { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin } = useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, cookbookMode, sections, saveFollowUp });
+  const { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin, saveOnReconnect } = useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, cookbookMode, sections, saveFollowUp });
 
   // A Pro plan chosen before a phone's sign-in redirect resumes checkout.
   // The trigger is passed explicitly rather than read from state:
@@ -1063,7 +1063,7 @@ function PrintPage() {
     </div>
   );
   const railBookHeader = cookbookMode && bookRoom !== null ? bookStatusLine("rail") : null;
-  useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef });
+  useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, saveOnReconnect, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef });
 
   // Finished imports land in the book; a swap completes or ends
   // (app/print/state/importLanding.ts).
