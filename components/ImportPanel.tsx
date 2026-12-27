@@ -922,20 +922,10 @@ export function ImportPanel({
               onDrop={onDrop}
             >
               {imagePreviews.map((preview, index) => (
-                <span
-                  key={preview.url}
-                  className={`dropzone__preview-wrap ${preview.pdf ? "dropzone__preview-wrap--file" : ""}`}
-                >
-                  {preview.pdf ? (
-                    <>
-                      <FileTypeIcon label="PDF" size={32} className="shrink-0" />
-                      <span className="dropzone__file-name" title={preview.name}>
-                        {preview.name}
-                      </span>
-                    </>
-                  ) : preview.failed ? (
+                <span key={preview.url} className="dropzone__preview-wrap">
+                  {preview.pdf || preview.failed ? (
                     <span className="dropzone__preview dropzone__preview--name" title={preview.name}>
-                      <ImageIcon size={ICON_SIZE.lg} />
+                      {preview.pdf ? <FileTypeIcon label="PDF" size={36} /> : <ImageIcon size={ICON_SIZE.lg} />}
                       <span className="dropzone__file-name">{preview.name}</span>
                     </span>
                   ) : (

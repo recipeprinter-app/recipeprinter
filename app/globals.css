@@ -4293,7 +4293,8 @@
     flex: 0 0 auto;
     animation: rp-dropzone-photo-in 280ms ease both;
   }
-  /* A photo the browser can't draw: its name in the thumbnail's own square. */
+  /* A PDF, or a photo the browser can't draw: an icon and the file's name in
+     the thumbnail's own square. */
   .dropzone__preview--name {
     display: flex;
     flex-direction: column;
@@ -4310,40 +4311,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  /* A PDF is always on its own, so its card takes the row and its remove
-     button sits inside at the end, clear of the name. */
-  .dropzone__preview-wrap--file {
-    display: flex;
-    align-items: center;
-    gap: var(--cp-space-3);
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: var(--cp-space-4);
-    border: 1px solid var(--cp-line-strong);
-    border-radius: var(--cp-radius-sm);
-    background: var(--cp-card);
-    color: var(--cp-ink);
-  }
-  /* No width of its own: a long name would otherwise stretch the page. */
-  .dropzone__preview-wrap--file .dropzone__file-name {
-    flex: 1 1 0;
-    width: 0;
-  }
-  .dropzone__preview-wrap--file .dropzone__remove {
-    position: relative;
-    inset: auto;
-    flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
-    border-color: transparent;
-    background: transparent;
-  }
-  /* 44px to a finger, around the same drawn button. */
-  .dropzone__preview-wrap--file .dropzone__remove::after {
-    content: "";
-    position: absolute;
-    inset: -7px;
   }
   @keyframes rp-dropzone-photo-in {
     from {
