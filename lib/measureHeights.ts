@@ -93,6 +93,8 @@ export function useWideColumns(
   contentKey: unknown,
   /** Each chunk's section (`ColumnChunk.groupId`), so the split keeps sections together; see `splitIntoColumns`. */
   groups?: number[],
+  /** Which chunks are blank lines, which steer the split (lib/blankLines.ts). */
+  spaces?: boolean[],
 ): WideColumnMeasurement {
   const sectionElRef = useRef<HTMLElement | null>(null);
   const probeElRef = useRef<HTMLDivElement | null>(null);
@@ -155,11 +157,11 @@ export function useWideColumns(
       const heights = itemElRefs.current
         .slice(0, chunkCount)
         .map((el) => el?.getBoundingClientRect().height ?? 0);
-      setSplitIndex(splitIntoColumns(heights, groups));
+      setSplitIndex(splitIntoColumns(heights, groups, spaces));
     } finally {
       unhide();
     }
-  }, [chunkCount, groups]);
+  }, [chunkCount, groups, spaces]);
 
   // `splitIndex` is a dependency so the first split re-runs this against the
   // rendered columns — see the width comment in `measure`. When that second

@@ -249,6 +249,43 @@ export function linkInCaption(raw: string): string | null {
   return url;
 }
 
+/**
+ * The link to start on its own when `value` lands in the link field, or null
+ * to wait for the button.
+ *
+ * Stricter than what the button takes, because nobody has confirmed this one
+ * and it uses an import: one web address, whole, pointing at a page rather
+ * than a site's front door, alone or in a short caption.
+ */
+export function linkToStart(value: string): string | null {
+  const link = linkInCaption(value) ?? value.trim();
+  if (!link || /\s/.test(link) || joinedLinksMessage(link)) return null;
+  try {
+    const { protocol, hostname, pathname, search } = new URL(normalizeImportURL(link));
+    const web = protocol === "http:" || protocol === "https:";
+    return web && hostname.includes(".") && (pathname !== "/" || search) ? link : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Fewer letters than this arriving at once is typing: a key, or a phone
+    keyboard finishing a word. */
+const PASTE_MIN_CHARS = 10;
+
+/**
+ * Whether an edit put a whole paste into the field rather than typing in it.
+ *
+ * Told by how much arrived, not by a paste event: Android's clipboard
+ * suggestion is entered by the keyboard as ordinary typed text. The browser
+ * must also say something was inserted. Undo and delete say otherwise, and a
+ * field the browser refills on Back or reload says nothing, which matters
+ * most: starting on that would import the same recipe again.
+ */
+export function arrivedAtOnce(before: string, after: string, inputType: string | undefined): boolean {
+  return inputType?.startsWith("insert") === true && after.length - before.length >= PASTE_MIN_CHARS;
+}
+
 export const JOINED_LINKS_MESSAGE =
   "This link looks like two web addresses run together. Copy the recipe's link again and paste it on its own.";
 

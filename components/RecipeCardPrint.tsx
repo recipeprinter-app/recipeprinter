@@ -34,6 +34,7 @@ import { collagePhotoElement, useElements, usePhotoFocus } from "@/lib/pageLooks
 import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { useWideColumns } from "@/lib/measureHeights";
+import { isBlankLine } from "@/lib/blankLines";
 import {
   buildColumnChunks,
   getRecipeFaces,
@@ -663,6 +664,12 @@ function useSectionPattern(chunks: ReadonlyArray<{ groupId: number }>): number[]
   return useMemo(() => (pattern ? pattern.split(",").map(Number) : []), [pattern]);
 }
 
+/** Which chunks are blank lines, kept the same array the same way. */
+function useBlankPattern<T>(chunks: ReadonlyArray<ColumnChunk<T>>, text: (item: T) => string): boolean[] {
+  const pattern = chunks.map((chunk) => (isBlankLine(text(chunk.item)) ? "1" : "0")).join("");
+  return useMemo(() => [...pattern].map((each) => each === "1"), [pattern]);
+}
+
 function faceSectionGroups<T extends { section?: string }>(lines: T[], all: readonly T[] | undefined) {
   const groups = sectionGroups(lines);
   const first = groups[0];
@@ -855,13 +862,22 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // each time would re-measure the columns on every render.
   const ingredientSections = useSectionPattern(ingredientChunks);
   const instructionSections = useSectionPattern(instructionChunks);
+  const ingredientBlanks = useBlankPattern(ingredientChunks, ingredientText);
+  const instructionBlanks = useBlankPattern(instructionChunks, (step) => step.text);
   const ingredientColumns = useWideColumns(
     ingredientsWide && ingredients.length >= MIN_INGREDIENTS_FOR_COLUMNS,
     ingredientChunks.length,
     ingredients,
     ingredientSections,
+    ingredientBlanks,
   );
-  const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions, instructionSections);
+  const methodColumns = useWideColumns(
+    methodWide,
+    instructionChunks.length,
+    instructions,
+    instructionSections,
+    instructionBlanks,
+  );
   // The photo only rides along on the front face (where the header lives). If
   // the source image 404s or is hotlink-blocked we drop it rather than print a
   // broken-image box.
@@ -1643,7 +1659,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const ingredientStyle = listStyle(recipe, "ingredients");
   const stepStyle = listStyle(recipe, "steps");
   const ingredientNumber = (index: number) =>
-    recipe.ingredients.slice(0, index + 1).filter((each) => !isEmptyRow(ingredientText(each))).length;
+    recipe.ingredients.slice(0, index + 1).filter((each) => !isEmptyRow(ingredientText(each)) && !isBlankLine(ingredientText(each))).length;
   const ingredientMarker = (index: number) =>
     ingredientStyle === "number" ? (
       <span className="recipe-card__step-number recipe-card__ingredient-number">{ingredientNumber(index)}</span>
@@ -1790,18 +1806,36 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    * `promoteLineToSection`): the heading, then this. It draws nothing at all,
    * here, in the measurement probe and in print alike, so the section is just
    * its heading; the heading's own "+ Add below" fills it (`insertIngredientAt`
-   * reuses the blank row rather than adding another).
+   * reuses the blank row rather than adding another). A blank LINE, one the
+   * cook left to make space, is not one: it draws as that space
+   * (`lineClass`, lib/blankLines.ts).
    */
   function isEmptyRow(text: string): boolean {
     return !text.trim();
   }
 
+  /** A row of a list. A blank line keeps its row's shape, its bullet or
+      number hidden (print.css), so it takes the room a line does. */
+  function lineClass(text: string, open = false): string {
+    return `recipe-card__editable-line${canEdit ? " recipe-card__editable-line--editable" : ""}${
+      !open && isBlankLine(text) ? " recipe-card__editable-line--space" : ""
+    }`;
+  }
+
+  /** A row's words, or the space a blank line holds open. */
+  function lineWords(text: string): ReactNode {
+    return isBlankLine(text) ? "\u00a0" : <RichText text={text} />;
+  }
+
+  /** What a line opens holding: a blank one opens empty, ready to type in. */
+  const openingText = (text: string) => (isBlankLine(text) ? "" : text);
+
   function renderIngredientItem(ing: Recipe["ingredients"][number], index: number): ReactNode {
     const target: RecipeCardEditTarget = { kind: "ingredient", index };
     const text = ingredientText(ing);
     const isEditingThis = inlineEdit && sameTarget(inlineEdit.editingTarget, target);
-    if (isEmptyRow(text) && !isEditingThis) return null;
-    const displayValue = isEditingThis ? inlineEdit!.value : text;
+    if (isEmptyRow(text) && !isBlankLine(text) && !isEditingThis) return null;
+    const displayValue = openingText(isEditingThis ? inlineEdit!.value : text);
     // The click target is the <li>; the words are wrapped (`data-edit-text`,
     // a block, so it lays out exactly as the bare text did) so the hover ring
     // is drawn round what can be changed, not the bullet beside it. The
@@ -1810,7 +1844,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     return (
       <li
         key={index}
-        className={`recipe-card__editable-line ${canEdit ? "recipe-card__editable-line--editable" : ""}`}
+        className={lineClass(text, Boolean(isEditingThis))}
         /* What a drag across several lines reads itself back from — see
            lib/lineSelection. Only the card being edited carries these, so a
            selection anywhere else on the page finds nothing to delete. */
@@ -1828,10 +1862,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
             onSplit={(before, after) => splitLine(target, before, after)}
+            onRemoveEmpty={() => inlineEdit.onRemoveEmptyLine({ kind: "ingredient", index })}
           />
         ) : (
           <span className="recipe-card__line-text" data-edit-text>
-            <RichText text={text} />
+            {lineWords(text)}
           </span>
         )}
         {!isEditingThis && addLine("ingredient", index + 1)}
@@ -1844,14 +1879,15 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // second ref/focus target fighting the real, visible one for the same
   // underlying item while it's actively being edited.
   function renderIngredientProbeItem(ing: Recipe["ingredients"][number]): ReactNode {
-    if (isEmptyRow(ingredientText(ing))) return null;
+    const text = ingredientText(ing);
+    if (isEmptyRow(text) && !isBlankLine(text)) return null;
     // The probe draws the REAL formatting, not the stripped text: bold is wider
     // than body, and that width is exactly what this is measuring.
     return (
-      <li className="recipe-card__editable-line">
+      <li className={lineClass(text)}>
         {ingredientMarker(recipe.ingredients.indexOf(ing))}
         <span className="recipe-card__line-text">
-          <RichText text={ingredientText(ing)} />
+          {lineWords(text)}
         </span>
       </li>
     );
@@ -1860,15 +1896,15 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   function renderInstructionItem(step: Recipe["instructions"][number], index: number): ReactNode {
     const target: RecipeCardEditTarget = { kind: "step", index };
     const isEditingThis = inlineEdit && sameTarget(inlineEdit.editingTarget, target);
-    if (isEmptyRow(step.text) && !isEditingThis) return null;
-    const displayValue = isEditingThis ? inlineEdit!.value : step.text;
+    if (isEmptyRow(step.text) && !isBlankLine(step.text) && !isEditingThis) return null;
+    const displayValue = openingText(isEditingThis ? inlineEdit!.value : step.text);
     // An empty section's blank row (`isEmptyRow`) is not a step, so it
     // takes no number: the steps after it count on from the one before.
-    const emptyBefore = (recipe.instructions ?? []).slice(0, index).filter((each) => !each.text.trim()).length;
+    const emptyBefore = (recipe.instructions ?? []).slice(0, index).filter((each) => isEmptyRow(each.text) || isBlankLine(each.text)).length;
     return (
       <li
         key={`${step.step}-${step.text.slice(0, 24)}`}
-        className={`recipe-card__editable-line ${canEdit ? "recipe-card__editable-line--editable" : ""}`}
+        className={lineClass(step.text, Boolean(isEditingThis))}
         data-line-kind={canEdit ? "step" : undefined}
         data-line-index={canEdit ? index : undefined}
         onClick={canEdit && !isEditingThis ? (event) => startEdit(target, step.text, event) : undefined}
@@ -1883,10 +1919,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
             onSplit={(before, after) => splitLine(target, before, after)}
+            onRemoveEmpty={() => inlineEdit.onRemoveEmptyLine({ kind: "step", index })}
           />
         ) : (
           <span data-edit-text>
-            <RichText text={step.text} />
+            {lineWords(step.text)}
           </span>
         )}
         {!isEditingThis && addLine("step", index + 1)}
@@ -1896,13 +1933,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 
   // See `renderIngredientProbeItem` — view-mode-only, measurement probe use only.
   function renderInstructionProbeItem(step: Recipe["instructions"][number]): ReactNode {
-    if (isEmptyRow(step.text)) return null;
+    if (isEmptyRow(step.text) && !isBlankLine(step.text)) return null;
     return (
-      <li className="recipe-card__editable-line">
+      <li className={lineClass(step.text)}>
         {stepMarker(step.step)}
-        <span>
-          <RichText text={step.text} />
-        </span>
+        <span>{lineWords(step.text)}</span>
       </li>
     );
   }

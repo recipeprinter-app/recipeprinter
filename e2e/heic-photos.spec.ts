@@ -38,7 +38,7 @@ test("three HEIC photos picked together are all sent to the parser, as JPEGs", a
   await picker.setInputFiles(
     ["IMG_0001", "IMG_0002", "IMG_0003"].map((name) => ({ name: `${name}.HEIC`, mimeType: "image/heic", buffer: photo })),
   );
-  await page.getByRole("button", { name: /Scan my photo/ }).click();
+  // Choosing them is enough: the home page scans photos as they are added.
 
   await expect.poll(() => sent.length, { timeout: 90_000 }).toBe(1);
   expect(sent[0]).toHaveLength(3);

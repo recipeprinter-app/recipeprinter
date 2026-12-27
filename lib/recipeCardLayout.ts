@@ -334,11 +334,20 @@ export function ingredientText(ing: Recipe["ingredients"][number]): string {
 // three steps on a continued page), balance alone decides: leaving the second
 // column empty is never the answer while there are two items to place. A list
 // with one section, or none, only gets rule 2.
+//
+// `spaces`, when given, says which items are blank lines (lib/blankLines.ts).
+// They come before both rules: the right column never starts with one, and a
+// break straight after a run of them wins while it's within reach of the most
+// even break (`SLACK_LINES_PER_BLANK`).
 /** How close two cuts' balance has to be to count as a tie, in px. */
 const SPLIT_TIE_PX = 0.5;
 /** How far past the most even break a between-sections break may land and
     still win, in lines either side of half (so two lines between columns). */
 const BOUNDARY_SLACK_LINES = 1;
+/** How much further than that a break after blank lines may land, for each
+    blank line. The cook put them there to push what follows across, so one is
+    enough for most lists, and every one more pushes harder. */
+const SLACK_LINES_PER_BLANK = 2;
 /** The fewest lines of a section a break inside it may leave on either side. */
 const MIN_SECTION_LINES_EACH_SIDE = 2;
 
@@ -365,7 +374,7 @@ function evenestCut(cuts: number[], diffs: number[]): number {
   return cuts[cuts.length - 1];
 }
 
-export function splitIntoColumns(heights: number[], groups?: number[]): number {
+export function splitIntoColumns(heights: number[], groups?: number[], spaces?: boolean[]): number {
   const n = heights.length;
   if (n === 0) return 0;
 
@@ -382,7 +391,24 @@ export function splitIntoColumns(heights: number[], groups?: number[]): number {
     prefix += heights[k - 1];
     diffs.push(Math.abs(prefix - target));
   }
-  const everyCut = Array.from({ length: n }, (_, i) => i + 1);
+  const cuts = Array.from({ length: n }, (_, i) => i + 1);
+  const bestDiff = Math.min(...diffs);
+  let everyCut = cuts;
+  if (spaces?.length === n && spaces.includes(true)) {
+    const blanksBefore = (k: number) => {
+      let run = 0;
+      while (run < k && spaces[k - 1 - run]) run += 1;
+      return run;
+    };
+    everyCut = cuts.filter((k) => !spaces[k]);
+    const pushed = everyCut.filter((k) => {
+      const blanks = blanksBefore(k);
+      const reach = (BOUNDARY_SLACK_LINES + SLACK_LINES_PER_BLANK * blanks) * medianHeight(heights);
+      // A run with no line above it has nothing to leave in the left column.
+      return k < n && blanks > 0 && blanks < k && diffs[k - 1] <= bestDiff + reach;
+    });
+    if (pushed.length > 0) return evenestCut(pushed, diffs);
+  }
   if (!groups || groups.length !== n) return evenestCut(everyCut, diffs);
 
   // Lines of each item's section before it (inclusive) and after it.
@@ -403,7 +429,6 @@ export function splitIntoColumns(heights: number[], groups?: number[]): number {
   // k === n (nothing in column 2) is not a way to keep a section whole.
   const allowed = everyCut.filter((k) => k < n && keepsSectionsWhole(k));
   if (allowed.length === 0) return evenestCut(everyCut, diffs);
-  const bestDiff = Math.min(...everyCut.map((k) => diffs[k - 1]));
   const slack = BOUNDARY_SLACK_LINES * medianHeight(heights);
   const boundaries = allowed.filter((k) => between(k) && diffs[k - 1] <= bestDiff + slack);
   return evenestCut(boundaries.length > 0 ? boundaries : allowed, diffs);
@@ -922,6 +947,8 @@ export interface RecipeCardInlineEdit {
   /** A blank note line at `index`, open to type in. */
   onInsertNote: (index: number) => void;
   onSplitLine: (target: RecipeCardEditTarget, before: string, after: string) => void;
+  /** Backspace in an ingredient or step with nothing in it. */
+  onRemoveEmptyLine: (target: RecipeCardLineTarget) => void;
   /**
    * Every line a selection ran across, gone in one go.
    *

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
+import { BLANK_LINE, isBlankLine, withoutTrailingBlankLines } from "@/lib/blankLines";
 import { splitNote } from "@/lib/recipeNote";
 import {
   isNoteHeading,
@@ -204,6 +205,15 @@ function onlyRowOfSection(items: { section?: string }[], index: number): boolean
   return !same(items[index - 1]) && !same(items[index + 1]);
 }
 
+/**
+ * Whether leaving a line holding `value` leaves a blank line there: spaces were
+ * typed in it, or it was a blank line already (Enter made it) and nothing was.
+ * A line of words that is emptied is not one: that deletes it.
+ */
+function staysBlank(value: string, stored: string): boolean {
+  return isBlankLine(value) || (!value.trim() && isBlankLine(stored));
+}
+
 export function applyRecipeTargetEdit(
   recipe: Recipe,
   target: RecipeCardEditTarget,
@@ -282,6 +292,13 @@ export function applyRecipeTargetEdit(
     });
   }
   if (target.kind === "ingredient") {
+    const line = recipe.ingredients[target.index];
+    if (line && staysBlank(value, ingredientText(line))) {
+      const ingredients = recipe.ingredients.map((ingredient, index) =>
+        index === target.index ? { raw: BLANK_LINE, section: ingredient.section } : ingredient,
+      );
+      return printableRecipe({ ...recipe, ingredients: withoutTrailingBlankLines(ingredients, ingredientText) });
+    }
     if (!trimmed) {
       // The last line of a named section: emptied, it stays as the section's
       // blank row, so the heading is not lost with it (see `onlyRowOfSection`).
@@ -296,7 +313,10 @@ export function applyRecipeTargetEdit(
       }
       return printableRecipe({
         ...recipe,
-        ingredients: recipe.ingredients.filter((_, index) => index !== target.index),
+        ingredients: withoutTrailingBlankLines(
+          recipe.ingredients.filter((_, index) => index !== target.index),
+          ingredientText,
+        ),
       });
     }
     return printableRecipe({
@@ -351,6 +371,13 @@ export function applyRecipeTargetEdit(
     // again: see lib/recipeHeadings.ts.
     return printableRecipe({ ...recipe, [target.kind]: storedRecipeHeading(target.kind, value, recipe.language, bookHeadings) });
   }
+  const step = recipe.instructions[target.index];
+  if (step && staysBlank(value, step.text)) {
+    const instructions = recipe.instructions.map((each, index) =>
+      index === target.index ? { ...each, text: BLANK_LINE } : each,
+    );
+    return printableRecipe({ ...recipe, instructions: withoutTrailingBlankLines(instructions, (each) => each.text) });
+  }
   const text = stripStepPrefix(trimmed);
   if (!text) {
     if (onlyRowOfSection(recipe.instructions, target.index)) {
@@ -363,9 +390,10 @@ export function applyRecipeTargetEdit(
     }
     return printableRecipe({
       ...recipe,
-      instructions: recipe.instructions
-        .filter((_, index) => index !== target.index)
-        .map((step, index) => ({ ...step, step: index + 1 })),
+      instructions: withoutTrailingBlankLines(
+        recipe.instructions.filter((_, index) => index !== target.index),
+        (each) => each.text,
+      ).map((step, index) => ({ ...step, step: index + 1 })),
     });
   }
   return printableRecipe({
@@ -830,7 +858,7 @@ export function useRecipeInlineEditor({
   );
 
   const insertIngredientAt = useCallback(
-    (index: number, sectionOverride?: string) => {
+    (requested: number, sectionOverride?: string) => {
       if (!activeRecipeItem?.recipe) return;
       // Clicking Add blurs the current field just before the click fires. Build
       // from that in-progress edit directly so the blur/save and insertion can
@@ -839,11 +867,14 @@ export function useRecipeInlineEditor({
         editingEdit?.recipeId === activeRecipeItem.id
           ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, editValue, includeDescription, bookHeadings, bookWords)
           : activeRecipeItem.recipe;
+      // Saving a blank line at the end of the list takes it away.
+      const index = Math.min(requested, recipe.ingredients.length);
       const section = sectionForInsertion(recipe.ingredients, index, sectionOverride);
       // An empty section's blank row (see `onlyRowOfSection`) is the slot to
       // type its first line into, not a row to add another above.
       const blank = recipe.ingredients[index];
-      if (blank && !ingredientText(blank).trim() && (blank.section?.trim() || undefined) === (section?.trim() || undefined)) {
+      // A blank line the cook put there is not that slot: it stays.
+      if (blank && !ingredientText(blank).trim() && !isBlankLine(ingredientText(blank)) && (blank.section?.trim() || undefined) === (section?.trim() || undefined)) {
         if (recipe !== activeRecipeItem.recipe) applyRecipeUpdate(activeRecipeItem.id, recipe);
         setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "ingredient", index } });
         setEditValue("");
@@ -860,15 +891,16 @@ export function useRecipeInlineEditor({
   );
 
   const insertStepAt = useCallback(
-    (index: number, sectionOverride?: string) => {
+    (requested: number, sectionOverride?: string) => {
       if (!activeRecipeItem?.recipe) return;
       const recipe =
         editingEdit?.recipeId === activeRecipeItem.id
           ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, editValue, includeDescription, bookHeadings, bookWords)
           : activeRecipeItem.recipe;
+      const index = Math.min(requested, recipe.instructions.length);
       const section = sectionForInsertion(recipe.instructions, index, sectionOverride);
       const blank = recipe.instructions[index];
-      if (blank && !blank.text.trim() && (blank.section?.trim() || undefined) === (section?.trim() || undefined)) {
+      if (blank && !blank.text.trim() && !isBlankLine(blank.text) && (blank.section?.trim() || undefined) === (section?.trim() || undefined)) {
         if (recipe !== activeRecipeItem.recipe) applyRecipeUpdate(activeRecipeItem.id, recipe);
         setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "step", index } });
         setEditValue("");
@@ -914,9 +946,14 @@ export function useRecipeInlineEditor({
   // below it (focused, ready to keep typing) — like hitting Enter in any
   // text editor, rather than committing the whole field.
   const splitEditLine = useCallback(
-    (target: RecipeCardEditTarget, before: string, after: string) => {
+    (target: RecipeCardEditTarget, typedBefore: string, typedAfter: string) => {
       if (!activeRecipeItem?.recipe) return;
       const recipe = activeRecipeItem.recipe;
+      // A half with no words is a blank line, in a list that keeps them
+      // (lib/blankLines.ts). A note's blank lines are its own (lib/noteLines.ts).
+      const half = (text: string) => (target.kind !== "noteLine" && !text.trim() ? BLANK_LINE : text);
+      const before = half(typedBefore);
+      const after = half(typedAfter);
       if (target.kind === "ingredient") {
         const ingredients = recipe.ingredients.slice();
         ingredients[target.index] = {
@@ -954,6 +991,24 @@ export function useRecipeInlineEditor({
         setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "step", index: target.index + 1 } });
         setEditValue(after);
       }
+    },
+    [activeRecipeItem, applyRecipeUpdate],
+  );
+
+  /** Backspace in a line with nothing in it: the line goes, and the caret
+      moves to the end of the one above, as in any text editor. */
+  const removeEmptyLine = useCallback(
+    (target: RecipeCardLineTarget) => {
+      if (!activeRecipeItem?.recipe) return;
+      if (target.kind !== "ingredient" && target.kind !== "step") return;
+      const next = deleteRecipeLines(activeRecipeItem.recipe, [target]);
+      applyRecipeUpdate(activeRecipeItem.id, next);
+      const index = target.index - 1;
+      const above = target.kind === "ingredient"
+        ? next.ingredients[index] && ingredientText(next.ingredients[index])
+        : next.instructions[index]?.text;
+      setEditingEdit(above === undefined ? null : { recipeId: activeRecipeItem.id, target: { kind: target.kind, index } });
+      setEditValue(above ?? "");
     },
     [activeRecipeItem, applyRecipeUpdate],
   );
@@ -1025,6 +1080,7 @@ export function useRecipeInlineEditor({
       onInsertStep: insertStepAt,
       onInsertNote: insertNoteAt,
       onSplitLine: splitEditLine,
+      onRemoveEmptyLine: removeEmptyLine,
       onDeleteLines: deleteLines,
       copyLinesText: (targets) =>
         activeRecipeItem.recipe ? recipeLinesToText(activeRecipeItem.recipe, targets) : "",
@@ -1044,6 +1100,7 @@ export function useRecipeInlineEditor({
     insertStepAt,
     insertNoteAt,
     splitEditLine,
+    removeEmptyLine,
     deleteLines,
     brandingRemovable,
     removeBranding,

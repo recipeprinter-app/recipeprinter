@@ -331,4 +331,27 @@ export const HARNESS_RECIPES: HarnessRecipe[] = [
       ].join("\n"),
     }),
   },
+  {
+    id: "blank-lines",
+    label: "Cranberry Orange Scones (blank lines)",
+    note:
+      "Blank lines in both lists, several in a row and one near a page break: they take a line's room, so a face has to be measured with them in.",
+    recipe: base({
+      title: "Cranberry Orange Scones",
+      ingredients: [
+        { raw: "**DRY**" },
+        ...makeIngredients(6, "dry ingredient"),
+        { raw: " " },
+        { raw: "**WET**" },
+        ...makeIngredients(4, "wet ingredient"),
+        { raw: " " },
+        { raw: " " },
+        { raw: " " },
+        ...makeIngredients(3, "glaze ingredient"),
+      ],
+      instructions: [...makeSteps(4, 14), { step: 0, text: " " }, ...makeSteps(5, 14), { step: 0, text: " " }, ...makeSteps(5, 14)].map(
+        (step, i) => ({ ...step, step: i + 1 }),
+      ),
+    }),
+  },
 ];

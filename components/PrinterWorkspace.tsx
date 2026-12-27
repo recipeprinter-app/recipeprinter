@@ -81,6 +81,10 @@ export function PrinterWorkspace({
   /** A handoff is on its way to /print, so the submit wears a spinner instead
       of its arrow. Stays true for the rest of this page's life — see `handoff`. */
   const [opening, setOpening] = useState(false);
+  /** Set from the first moment of a handoff, before `opening` can render. A
+      paste starts one on its own, and the button is often pressed right after
+      it out of habit. */
+  const handingOffRef = useRef(false);
   // Shared with the page around it, which changes with the tab too.
   const { kind: importKind } = useHomeKind();
   const leftCookbookRef = useRef(false);
@@ -207,6 +211,8 @@ export function PrinterWorkspace({
     payload: PendingImport,
     kind: ImportKind = importKind,
   ) {
+    if (handingOffRef.current) return;
+    handingOffRef.current = true;
     // Out of free imports: the upgrade dialog opens here, and nothing is
     // stashed or navigated to. Every card import counts, a recipe-app pick
     // included, and the same 10 cover books too (lib/importMeter.ts
@@ -214,8 +220,12 @@ export function PrinterWorkspace({
     if (
       countsAsImport(payload) &&
       (await refuseImportIfSpent(handoffDedupeInput(payload)))
-    )
+    ) {
+      handingOffRef.current = false;
+      // The photo path sets this before it gets here.
+      setOpening(false);
       return;
+    }
     setHandoffError(null);
     setOpening(true);
     // Stamps the choice onto the project /print is about to open — the same
@@ -230,6 +240,7 @@ export function PrinterWorkspace({
     // the product looks like it happened on /print. See `recipe_import_submitted`.
     track("recipe_import_submitted", { surface: "home", source: sourceOf(payload) });
     if (!(await stashPendingImport(payload))) {
+      handingOffRef.current = false;
       setOpening(false);
       setHandoffError("We couldn't open that recipe. Please try again.");
       return;
@@ -352,6 +363,7 @@ export function PrinterWorkspace({
           initialMode={initialImportMode}
           submitLabel={importSubmitLabel}
           submitBusy={opening}
+          autoStart
           onAddUrl={handleAddUrl}
           onAddImageFiles={(files, label) => void handleAddImageFiles(files, label)}
           onAddText={handleAddText}

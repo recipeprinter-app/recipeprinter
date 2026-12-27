@@ -22,7 +22,7 @@ import { normalizeImportURL } from "@/lib/cookpilot";
 import { warmImportMeter } from "@/lib/importMeter";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { warmImportParsers } from "@/lib/wakeFunctions";
-import { isPastedRecipeText, linkInCaption } from "@/lib/importUrl";
+import { arrivedAtOnce, isPastedRecipeText, linkInCaption, linkToStart } from "@/lib/importUrl";
 import { imageLabel, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
 import { isPdf } from "@/lib/pdfImport";
 
@@ -33,6 +33,7 @@ export const PDF_SUBMIT_LABEL = "Scan my PDF";
 import {
   AppsIcon,
   ArrowRightIcon,
+  FileTypeIcon,
   ICON_SIZE,
   ImageIcon,
   LinkIcon,
@@ -184,6 +185,7 @@ export function ImportPanel({
   initialMode = "url",
   submitLabel = "Add",
   submitBusy = false,
+  autoStart = false,
   hideSubmit = false,
   showAllModes = false,
   modes,
@@ -235,6 +237,11 @@ export function ImportPanel({
       moment it validates (see `handleSubmit`), and what takes the time happens
       after that, where the recipes are going. */
   submitBusy?: boolean;
+  /** Start a pasted link, or photos as they are chosen, without waiting for
+      the button (Amelia, 2026-12-27). The home page: it takes one recipe, so
+      there is nothing left to decide. The entry stays on show while the
+      surface opens the next page, and the surface ignores a second go. */
+  autoStart?: boolean;
   /** Drop the panel's own submit button: the surface around it owns the action
       (the add dialog puts one Add at the bottom instead of two buttons). */
   hideSubmit?: boolean;
@@ -353,9 +360,9 @@ export function ImportPanel({
   // Thumbnails of the attached photos, so the box shows what was chosen and
   // not just a file name. A photo the browser cannot draw (HEIC outside
   // Safari) shows its name instead.
-  const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string; failed?: boolean }[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string; pdf: boolean; failed?: boolean }[]>([]);
   useEffect(() => {
-    const next = imageFiles.map((file) => ({ url: URL.createObjectURL(file), name: file.name }));
+    const next = imageFiles.map((file) => ({ url: URL.createObjectURL(file), name: file.name, pdf: isPdf(file) }));
     setImagePreviews(next);
     return () => next.forEach((preview) => URL.revokeObjectURL(preview.url));
   }, [imageFiles]);
@@ -554,7 +561,7 @@ export function ImportPanel({
         return fail("That doesn't look like a link. Copy it again and paste it here.");
       }
       onAddUrl(trimmed);
-      setUrl("");
+      if (!autoStart) setUrl("");
       return true;
     }
 
@@ -576,7 +583,7 @@ export function ImportPanel({
         return fail(validationError.message);
       }
       onAddImageFiles(imageFiles, imageLabel(imageFiles));
-      setImageFiles([]);
+      if (!autoStart) setImageFiles([]);
       return true;
     }
 
@@ -619,6 +626,8 @@ export function ImportPanel({
    * turned away without touching what is already attached.
    */
   function selectImageFiles(list: FileList | null) {
+    // Already on its way to the next page with the photos it has.
+    if (autoStart && submitBusy) return;
     const { images, rejected } = partitionImportFiles(list);
     if (images.length === 0) {
       if (rejected > 0) setError("Those files aren't photos we can read. Choose JPG or PNG images, or a PDF.");
@@ -632,6 +641,7 @@ export function ImportPanel({
     }
     setImageFiles(next);
     resetError();
+    if (autoStart) onAddImageFiles(next, imageLabel(next));
   }
 
   function removeImageFile(index: number) {
@@ -824,8 +834,12 @@ export function ImportPanel({
                 ref={urlRef}
                 value={url}
                 onChange={(e) => {
-                  setUrl(e.target.value);
+                  const next = e.target.value;
+                  setUrl(next);
                   resetError();
+                  if (!autoStart || !arrivedAtOnce(url, next, (e.nativeEvent as InputEvent).inputType)) return;
+                  const link = linkToStart(next);
+                  if (link) onAddUrl(link);
                 }}
               />
               {error ? (
@@ -909,8 +923,11 @@ export function ImportPanel({
             >
               {imagePreviews.map((preview, index) => (
                 <span key={preview.url} className="dropzone__preview-wrap">
-                  {preview.failed ? (
-                    <span className="dropzone__preview dropzone__preview--name">{preview.name}</span>
+                  {preview.pdf || preview.failed ? (
+                    <span className="dropzone__preview dropzone__preview--name" title={preview.name}>
+                      {preview.pdf ? <FileTypeIcon label="PDF" size={36} /> : <ImageIcon size={ICON_SIZE.lg} />}
+                      <span className="dropzone__file-name">{preview.name}</span>
+                    </span>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -961,7 +978,10 @@ export function ImportPanel({
                     <>
                       <span className="text-cp-body">{copy?.uploadTitle ?? imageLabel(imageFiles)}</span>
                       <span className="text-cp-caption font-medium text-ink-soft">
-                        {copy?.placeholder ?? "Snap a cookbook page or screenshot, drop several for one recipe, or choose a PDF"}
+                        {copy?.placeholder ??
+                          (autoStart
+                            ? "Snap a cookbook page or screenshot, or choose a PDF. If your recipe runs over a few pages, choose all the photos together."
+                            : "Snap a cookbook page or screenshot, drop several for one recipe, or choose a PDF")}
                       </span>
                     </>
                   )}
