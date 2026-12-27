@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
+import { pasteOnFrontDoor } from "./workspace";
 
 /**
  * On desktop the print settings scroll right to the panel's top and bottom
@@ -16,12 +17,7 @@ const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 
 async function importLink(page: Page) {
   await page.goto("/");
-  const field = page.getByPlaceholder("Paste a recipe link");
-  await expect(async () => {
-    await field.fill(LINK);
-    await field.press("Enter");
-    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
+  await pasteOnFrontDoor(page, LINK);
 }
 
 /** How far the scrolling area stops short of the panel's inner edges. */
