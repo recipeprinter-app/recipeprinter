@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough } from "./workspace";
+import { closeCookbookWalkthrough, pasteOnFrontDoor } from "./workspace";
 
 /**
  * On a phone the deck runs right down to the bottom bar. The room kept for the
@@ -16,12 +16,7 @@ const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 
 async function importLink(page: Page) {
   await page.goto("/");
-  const field = page.getByPlaceholder("Paste a recipe link");
-  await expect(async () => {
-    await field.fill(LINK);
-    await field.press("Enter");
-    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
+  await pasteOnFrontDoor(page, LINK);
 }
 
 /** How far the deck stops short of the bar (negative: it runs under it). */
