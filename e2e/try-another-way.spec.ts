@@ -23,8 +23,8 @@ test.beforeEach(async ({ request }) => {
 
 async function submitLink(page: Page, link: string) {
   const field = page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
+  // Arriving whole, it goes in and closes the dialog on its own.
   await field.fill(link);
-  await field.press("Enter");
 }
 
 async function addRecipe(page: Page, link: string) {

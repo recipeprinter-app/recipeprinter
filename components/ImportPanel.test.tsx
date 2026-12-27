@@ -254,11 +254,11 @@ describe("pressing the tab you are on", () => {
   });
 });
 
-describe("the home page starts on its own", () => {
+describe("an import starts on its own", () => {
   const LINK = "https://www.plainchicken.com/million-dollar-chicken-casserole/";
   const photo = (name: string) => new File(["photo"], name, { type: "image/jpeg" });
 
-  function panel(autoStart: boolean) {
+  function panel() {
     URL.createObjectURL = vi.fn(() => "blob:photo");
     URL.revokeObjectURL = vi.fn();
     const started = { url: vi.fn(), text: vi.fn(), photos: vi.fn() };
@@ -266,7 +266,6 @@ describe("the home page starts on its own", () => {
       <ImportPanel
         items={[]}
         workspace
-        autoStart={autoStart}
         onAddUrl={started.url}
         onAddText={started.text}
         onAddImageFiles={started.photos}
@@ -286,7 +285,7 @@ describe("the home page starts on its own", () => {
         ["allrecipes.com/recipe/123/soup", "allrecipes.com/recipe/123/soup"],
         [`Check this out! ${LINK}`, LINK],
       ]) {
-        const { url } = panel(true);
+        const { url } = panel();
         enter(pasted, inputType);
         expect(url.mock.calls, `${inputType}: ${pasted}`).toEqual([[link]]);
         // Still on show while the next page opens.
@@ -308,19 +307,19 @@ describe("the home page starts on its own", () => {
       ["two links run together", "insertFromPaste", "https://www.phttps://www.example.com/soup"],
     ];
     for (const [label, inputType, value] of cases) {
-      const { url, text } = panel(true);
+      const { url, text } = panel();
       enter(value, inputType);
       expect(url, label).not.toHaveBeenCalled();
       expect(text, label).not.toHaveBeenCalled();
       cleanup();
     }
-    const { url } = panel(true);
+    const { url } = panel();
     for (let end = 1; end <= LINK.length; end += 1) enter(LINK.slice(0, end), "insertText");
     expect(url, "typed").not.toHaveBeenCalled();
   });
 
   it("scans photos as soon as they are chosen, all of them together", () => {
-    const { photos, container } = panel(true);
+    const { photos, container } = panel();
     fireEvent.click(screen.getByRole("button", { name: "Photo" }));
     const picker = container.querySelector('input[type="file"]')!;
     fireEvent.change(picker, { target: { files: [new File(["x"], "notes.zip", { type: "application/zip" })] } });
@@ -328,14 +327,5 @@ describe("the home page starts on its own", () => {
     fireEvent.change(picker, { target: { files: [photo("page-1.jpg"), photo("page-2.jpg")] } });
     expect(photos).toHaveBeenCalledTimes(1);
     expect(photos.mock.calls[0][0].map((file: File) => file.name)).toEqual(["page-1.jpg", "page-2.jpg"]);
-  });
-
-  it("waits for the button everywhere else", () => {
-    const { url, photos, container } = panel(false);
-    enter(LINK, "insertFromPaste");
-    expect(url).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Photo" }));
-    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [photo("page-1.jpg")] } });
-    expect(photos).not.toHaveBeenCalled();
   });
 });

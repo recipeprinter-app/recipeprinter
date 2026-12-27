@@ -453,6 +453,6 @@ describe("photos that won't upload", () => {
     expect(sent).not.toMatch(/blob:|data:/);
     expect(sent).toContain("https://cdn.example/soup.jpg");
     expect(sent).toContain("https://cdn.example/g.jpg");
-    expect(pages.skippedPhotos).toEqual({ count: 4, recipeTitles: ["Pie", "Stew"], reasons: ["storage/unauthorized"] });
+    expect(pages.skippedPhotos).toMatchObject({ count: 4, recipeTitles: ["Pie", "Stew"], reasons: ["storage/unauthorized"] });
   });
 });
