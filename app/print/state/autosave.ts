@@ -24,13 +24,14 @@ export interface AutosaveDeps {
   autosaveEnabledForCurrentMode: boolean;
   currentLayoutSettings: () => PrintLayoutSettings;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  saveOnReconnect: () => Promise<void>;
   cookPilotUser: User | null;
   savedToProfile: boolean;
   cookbookBuilding: boolean;
   keptOnItsOwnRef: MutableRefObject<string | null>;
 }
 
-export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef }: AutosaveDeps) {
+export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, saveOnReconnect, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef }: AutosaveDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
   const { projectAttachChecked } = identity;
@@ -116,6 +117,11 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     // fingerprint and decide whether to save. The change-detection and retry guard
     // therefore run inside the timer, against that single settled fingerprint.
     const timer = window.setTimeout(() => {
+      // Another version of the book was put on the page since (catchUp.ts,
+      // autoCombine.ts) and this timer still holds the one before it. Saved
+      // now, it would go out at the new revision and undo the other device's
+      // changes. The new book runs this effect again.
+      if (lastSavedFingerprintRef.current === LOADED_BASELINE) return;
       const fp = fingerprint();
       // Only autosave once per genuine content change — see `autosaveVerdict`,
       // which explains the retry storm this stands between the page and.
@@ -221,7 +227,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
 
   useEffect(() => {
     const online = () => {
-      if (saveStatus === "offline") void handleSaveProject();
+      if (saveStatus === "offline") void saveOnReconnect();
     };
     const offline = () => {
       // Same reasoning as the debounce effect: a mode that hasn't been

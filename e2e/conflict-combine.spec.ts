@@ -96,3 +96,35 @@ test("a conflict still waiting when the page reloads keeps both sides too", asyn
   expect(asked).toEqual([]);
   await expect(laptop.getByRole("button", { name: /newer version/i })).toHaveCount(0);
 });
+
+test("a book left open shows another device's save on return, before any edit here", async ({ page, request, browser }) => {
+  const book = await startCookbook(page, request);
+  await deckSettled(page);
+  const laptop = await (await browser.newContext()).newPage();
+  await signIn(laptop, book.email);
+  await laptop.goto(`/print?project=${book.projectId}`);
+  await deckSettled(laptop);
+  await openRecipePage(laptop);
+
+  await openRecipePage(page);
+  await field(page, "Servings").fill("6");
+  await field(page, "Servings").press("Tab");
+  await expect.poll(async () => servingsSix.test(await savedProjectText(request, book.uid, book.projectId)), { timeout: 60_000 }).toBe(true);
+  const revision = async () => /"revision":\s*\{\s*"integerValue":\s*"(\d+)"/.exec(await savedProjectText(request, book.uid, book.projectId))?.[1];
+  const before = await revision();
+  expect(before).toBeTruthy();
+
+  // Coming back to the tab. Playwright's pages never report hidden, so the
+  // event the browser sends is sent here; the rest is the real page.
+  await laptop.evaluate(() => {
+    Object.assign(window, { sameLoad: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await openRecipePage(laptop);
+  await expect(field(laptop, "Servings")).toHaveValue("6");
+  expect(await laptop.evaluate(() => "sameLoad" in window)).toBe(true);
+  await expect(laptop.getByRole("button", { name: /newer version/i })).toHaveCount(0);
+  // Only shown, never written back, or every device would keep putting the other behind.
+  await laptop.waitForTimeout(3_000);
+  expect(await revision()).toBe(before);
+});
