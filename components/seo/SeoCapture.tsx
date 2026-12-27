@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
 import { stashPendingImport } from "@/lib/pendingImport";
@@ -37,14 +37,21 @@ function useHandoff() {
   const router = useRouter();
   const { meta, hydrated } = useProjectMeta();
   const [busy, setBusy] = useState(false);
+  // Set before `busy` can render: a paste starts a handoff on its own, and the
+  // button is often pressed right after it out of habit.
+  const handingOffRef = useRef(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
 
   async function handoff(payload: Parameters<typeof stashPendingImport>[0]) {
+    if (handingOffRef.current) return;
+    handingOffRef.current = true;
     // Out of free imports: the upgrade dialog opens on this page instead of
     // sending the cook to /print to be refused there. Recipe-app picks count
     // like any other import.
-    if (countsAsImport(payload) && (await refuseImportIfSpent(handoffDedupeInput(payload))))
+    if (countsAsImport(payload) && (await refuseImportIfSpent(handoffDedupeInput(payload)))) {
+      handingOffRef.current = false;
       return;
+    }
     setBusy(true);
     track("recipe_import_submitted", {
       surface: "capture",
@@ -63,6 +70,7 @@ function useHandoff() {
     // here (lib/pendingImport holds the payload in memory instead), so this is
     // only for a stash that truly could not be made.
     if (!(await stashPendingImport(payload))) {
+      handingOffRef.current = false;
       setBusy(false);
       setHandoffError("We couldn't open that recipe. Please try again.");
       return;
@@ -129,6 +137,7 @@ export function SeoCapture({
         fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle }}
         submitLabel={submitLabel}
         submitBusy={busy}
+        autoStart
         autoFocusUrl={false}
         onAddUrl={(url) => void handoff({ kind: "url", url })}
         onAddText={(text) => void handoff({ kind: "text", text })}

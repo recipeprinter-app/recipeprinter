@@ -238,7 +238,7 @@ export function ImportPanel({
       after that, where the recipes are going. */
   submitBusy?: boolean;
   /** Start a pasted link, or photos as they are chosen, without waiting for
-      the button (Amelia, 2026-12-27). The home page: it takes one recipe, so
+      the button (Amelia, 2026-12-27). The home and landing pages: they take one recipe, so
       there is nothing left to decide. The entry stays on show while the
       surface opens the next page, and the surface ignores a second go. */
   autoStart?: boolean;
