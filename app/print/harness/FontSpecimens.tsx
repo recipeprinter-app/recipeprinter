@@ -74,6 +74,7 @@ const NOOP_EDIT: RecipeCardInlineEdit = {
   onInsertStep: noop,
   onInsertNote: noop,
   onSplitLine: noop,
+  onRemoveEmptyLine: noop,
   onDeleteLines: noop,
   onRemoveBranding: noop,
 };
