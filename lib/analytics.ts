@@ -906,6 +906,11 @@ export type EventProps = {
   project_conflict_resolved:
     | { answer: "combined"; auto: boolean; afterReload: boolean; fromHere: number; fromThere: number; recipeCount: number }
     | { answer: "load_newer" | "overwrite"; discarded: number | null; clashes: number | null; recipeCount: number };
+  /** An open book was brought up to a newer save from another tab or device
+      when the cook came back to it, before any save was refused
+      (app/print/state/catchUp.ts). `fromHere`: this device's unsaved changes
+      combined in, 0 when it only had to be shown. */
+  book_caught_up: { fromHere: number; fromThere: number; recipeCount: number };
   /** Once per page load, the first time a book's recipes document passes 60%
       of Firestore's limit: the trigger to split books across documents
       (docs/engineering-roadmap.md, "Large cookbooks"). */
