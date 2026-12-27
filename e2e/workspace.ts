@@ -66,7 +66,7 @@ export async function reachWelcomeAddStep(page: Page): Promise<Locator> {
 }
 
 /**
- * Pastes a link into the home page's box and waits for the print page. There
+ * Pastes a link into the home page's box, or a landing page's, and waits for the print page. There
  * is no Enter: a whole link arriving at once starts on its own, and `fill`
  * enters it that way, so an Enter after it lands on a page already leaving.
  *
