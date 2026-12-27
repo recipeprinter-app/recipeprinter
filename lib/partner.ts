@@ -73,6 +73,8 @@ export type PartnerMe =
       canChangeLink?: boolean;
       /** They may make a link now: a gift joining as a partner, or a partner without one. */
       linkOffer?: { suggested: string | null } | null;
+      /** Their percentage, when it's the same on everything that earns for a year. Otherwise null or missing. */
+      ratePct?: number | null;
       /** A partner with referral codes: accounts sent and commissions, in cents. */
       referrals: null | { accounts: number; pendingCents: number; readyCents: number; paidCents: number };
       /** How far they've got with being paid. Null or missing while payouts are switched off. */

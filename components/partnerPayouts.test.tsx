@@ -32,7 +32,7 @@ test("each status opens the right Stripe page, or none", async () => {
   };
   for (const [status, url] of Object.entries(opens) as [PartnerPayout["status"], string | null][]) {
     assign.mockClear();
-    render(<PartnerPayouts payout={{ status, country: status === "none" ? null : "CA" }} />);
+    render(<PartnerPayouts payout={{ status, country: status === "none" ? null : "CA" }} owed />);
     const button = screen.queryByRole("button");
     expect(Boolean(button), status).toBe(url !== null);
     // The country can only be picked before Stripe has everything.
@@ -51,7 +51,7 @@ test("a link that can't be made says so and can be pressed again", async () => {
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce({ ok: false, reason: "not_available" })
     .mockResolvedValueOnce({ ok: true, url: "https://stripe.test/setup" });
-  render(<PartnerPayouts payout={{ status: "none", country: null }} />);
+  render(<PartnerPayouts payout={{ status: "none", country: null }} owed />);
   const button = screen.getByRole<HTMLButtonElement>("button");
   for (let i = 0; i < 2; i++) {
     fireEvent.click(button);

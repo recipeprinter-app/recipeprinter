@@ -196,8 +196,8 @@ payout-only "recipient" account with Stripe's Express dashboard. We pay Stripe's
 balance below zero, which Stripe requires for this kind of account.
 
 **Partner side** (`/partner`, `components/PartnerPayouts.tsx`), by `me.payout.status`:
-- `none`: pick a country, then **Set up payouts** opens Stripe's own pages (bank, identity, tax form).
-- `incomplete`: **Continue with Stripe**. `review`: Stripe is checking, nothing to do.
+- `none`: once there is money ready or on hold, pick a country, then **Add bank account** opens Stripe's own pages (bank, identity, tax form).
+- `incomplete`: **Finish on Stripe**. `review`: Stripe is checking, nothing to do.
 - `ready`: **Open Stripe**, their own Express dashboard (payouts, bank account, 1099s).
 - `unsupported`: Stripe won't pay this account; they email us.
 
