@@ -34,8 +34,8 @@ const COPY: Record<PartnerPayout["status"], { title: string; body: ReactNode; ac
     action: "Open Stripe",
   },
   unsupported: {
-    title: "Stripe can't pay this account",
-    body: <>What you&apos;ve earned is still yours. {emailUs} and we&apos;ll work out another way to pay you.</>,
+    title: "We'll need to pay you another way",
+    body: <>Stripe can&apos;t send money to your account. What you&apos;ve earned is still yours. {emailUs} and we&apos;ll sort it out.</>,
     action: null,
   },
 };
