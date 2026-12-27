@@ -11567,6 +11567,14 @@ img[data-photo-zoom] {
   line-height: 1.28;
 }
 
+/* A blank line: a row of space, its bullet or number not drawn, on the card
+   and while it's open with nothing typed in it (lib/blankLines.ts). Hidden
+   rather than removed, so it is as tall as any line in every theme. */
+.recipe-card .recipe-card__editable-line:is(.recipe-card__editable-line--space, :has(> .recipe-card__inline-rich:empty))::before,
+.recipe-card .recipe-card__editable-line:is(.recipe-card__editable-line--space, :has(> .recipe-card__inline-rich:empty)) > .recipe-card__step-number {
+  visibility: hidden;
+}
+
 /* The step number is a normal flex child (not absolutely positioned) so it
    always travels with its step. Absolutely-positioned elements inside a CSS
    multi-column flow can render in the wrong column, which detached the number

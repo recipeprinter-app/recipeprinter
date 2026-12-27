@@ -574,3 +574,54 @@ describe("Side by side layout (Customize theme)", () => {
     expect(pages.every((face) => face.layout === "stacked")).toBe(true);
   });
 });
+
+describe("splitIntoColumns with blank lines", () => {
+  // "DRY" and "WET" were bold lines, not headings, so nothing told the split
+  // where one ended (replay, 2026-12-24). A blank line now does.
+  const LINE = 19;
+  /** Runs of plain lines with `blanks` blank lines between each. */
+  const list = (runs: number[], blanks: number) => {
+    const spaces = runs.flatMap((n, i) => [
+      ...(i ? Array<boolean>(blanks).fill(true) : []),
+      ...Array<boolean>(n).fill(false),
+    ]);
+    return { heights: spaces.map(() => LINE), groups: spaces.map(() => 0), spaces };
+  };
+
+  it("starts the right column after one blank line, as in the recipe it was reported on", () => {
+    const { heights, groups, spaces } = list([7, 11], 1);
+    expect(splitIntoColumns(heights, groups)).not.toBe(8);
+    expect(splitIntoColumns(heights, groups, spaces)).toBe(8);
+  });
+
+  it("gets there with enough blank lines, however uneven the two parts are", () => {
+    for (let first = 1; first <= 12; first++) {
+      for (let second = 1; second <= 20; second++) {
+        const reached = Array.from({ length: 12 }, (_, i) => i + 1).map((blanks) => {
+          const { heights, groups, spaces } = list([first, second], blanks);
+          return splitIntoColumns(heights, groups, spaces) === first + blanks;
+        });
+        const at = reached.indexOf(true);
+        // Once it's across, one more blank line never brings it back.
+        if (at >= 0) expect(reached.slice(at).every(Boolean)).toBe(true);
+        if (first < second) expect(at).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("never starts the right column with a blank line", () => {
+    for (let first = 1; first <= 10; first++) {
+      for (let second = 1; second <= 10; second++) {
+        for (let blanks = 1; blanks <= 4; blanks++) {
+          const { heights, groups, spaces } = list([first, second], blanks);
+          expect(spaces[splitIntoColumns(heights, groups, spaces)]).not.toBe(true);
+        }
+      }
+    }
+  });
+
+  it("splits a list with none exactly as before", () => {
+    const { heights, groups, spaces } = list([9], 0);
+    expect(splitIntoColumns(heights, groups, spaces)).toBe(splitIntoColumns(heights, groups));
+  });
+});
