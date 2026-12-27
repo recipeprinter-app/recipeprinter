@@ -363,7 +363,6 @@ export function PrinterWorkspace({
           initialMode={initialImportMode}
           submitLabel={importSubmitLabel}
           submitBusy={opening}
-          autoStart
           onAddUrl={handleAddUrl}
           onAddImageFiles={(files, label) => void handleAddImageFiles(files, label)}
           onAddText={handleAddText}

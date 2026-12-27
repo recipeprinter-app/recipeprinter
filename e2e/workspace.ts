@@ -93,8 +93,8 @@ export async function addFirstRecipe(page: Page, link: string = LINK): Promise<v
   const add = await reachWelcomeAddStep(page);
   const field = add.getByPlaceholder("Paste a recipe link");
   await expect(field).toBeVisible();
+  // Arriving whole, it goes in and closes the dialog (see `pasteOnFrontDoor`).
   await field.fill(link);
-  await field.press("Enter");
   await expect(add).toHaveCount(0);
 }
 

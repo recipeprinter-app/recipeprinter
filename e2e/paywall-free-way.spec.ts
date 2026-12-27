@@ -105,7 +105,6 @@ test("Add more's Change recipe swaps the recipe instead of adding one", async ({
   await proDialog(page).locator('[data-free-way="swap"]').click();
   const link = page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
   await link.fill("https://www.wikipedia.org/recipes/lemon-herb-chicken");
-  await link.press("Enter");
 
   // The new recipe took the old one's place: still one recipe, not Tomato Soup.
   await expect(page.locator("#recipe-page-deck .recipe-card").filter({ hasText: recipe.title })).toHaveCount(0);

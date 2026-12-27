@@ -16,8 +16,8 @@ test("the new-cookbook welcome ends in the Add dialog, which adds the first reci
   const add = await reachWelcomeAddStep(page);
   await expect(add.getByRole("heading", { name: /Let's add your recipes/ })).toBeVisible();
   const field = add.getByPlaceholder("Paste a recipe link");
+  // A whole link goes in on its own, with nothing to press.
   await field.fill(LINK);
-  await add.getByRole("button", { name: "Add", exact: true }).click();
   await expect(add).toHaveCount(0);
   // In the book, once: the contents page names it. (The rail's thumbnail of
   // that page draws a second copy of the list.)

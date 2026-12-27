@@ -96,6 +96,8 @@ function LinkedBody({ body, link }: { body: string; link: NonNullable<HomeHighli
     No heading: the titles carry it. Each title stays on one line (Amelia,
     2026-12-14): the longest wants about 14 of its own em, so in three
     columns its size follows the row's width (2.2cqi) below 1.1rem.
+    The size alone keeps it there: a title a browser has translated is longer
+    and has to be able to wrap (e2e/translated-home.spec.ts).
     On a phone they run the full width of the column, not bleeding past it,
     with more room between the cards (Amelia, 2026-12-16: overwhelming
     edge to edge and close together). */
@@ -108,7 +110,7 @@ export function HomeHighlights() {
           <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
             <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 320px" className="object-cover" />
           </div>
-          <h3 className="mt-cp-2 whitespace-nowrap text-[min(1.1rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.1rem,2.2cqi)]">{title}</h3>
+          <h3 className="mt-cp-2 text-balance text-[min(1.1rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.1rem,2.2cqi)]">{title}</h3>
           <p className="text-cp-body leading-relaxed text-ink-soft">{link ? <LinkedBody body={body} link={link} /> : body}</p>
         </li>
       ))}

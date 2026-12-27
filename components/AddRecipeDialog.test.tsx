@@ -125,3 +125,50 @@ describe("A recipe-app refusal", () => {
     setPaprikaLibrary(null);
   });
 });
+
+describe("A link pasted or photos chosen in the Add dialog", () => {
+  // The same as the home page: nothing left to press (Amelia, 2026-12-27).
+  it("goes in once and closes the dialog, and a typed link waits for Add", () => {
+    URL.createObjectURL = vi.fn(() => "blob:photo");
+    URL.revokeObjectURL = vi.fn();
+    const link = "https://example.com/soup";
+    const open = (lastSource: ImportTab) => {
+      const calls = { onClose: vi.fn(), url: vi.fn(), photos: vi.fn() };
+      render(
+        <AddRecipeDialog
+          open
+          onClose={calls.onClose}
+          items={[]}
+          onAddUrl={calls.url}
+          onAddImageFiles={calls.photos}
+          onAddText={() => {}}
+          onAddReadyRecipes={() => 0}
+          lastSource={lastSource}
+          onSourceUsed={() => {}}
+        />,
+      );
+      return calls;
+    };
+
+    const pasted = open("url");
+    fireEvent.input(screen.getByPlaceholderText("Paste a recipe link"), { target: { value: link }, inputType: "insertFromPaste" });
+    expect(pasted.url.mock.calls).toEqual([[link]]);
+    expect(pasted.onClose.mock.calls).toEqual([[true]]);
+    cleanup();
+
+    const typed = open("url");
+    for (let end = 1; end <= link.length; end += 1) {
+      fireEvent.input(screen.getByPlaceholderText("Paste a recipe link"), { target: { value: link.slice(0, end) }, inputType: "insertText" });
+    }
+    expect(typed.url).not.toHaveBeenCalled();
+    expect(typed.onClose).not.toHaveBeenCalled();
+    cleanup();
+
+    const chosen = open("image");
+    const files = ["1.jpg", "2.jpg"].map((name) => new File(["photo"], name, { type: "image/jpeg" }));
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files } });
+    expect(chosen.photos).toHaveBeenCalledTimes(1);
+    expect(chosen.photos.mock.calls[0]![0]).toHaveLength(2);
+    expect(chosen.onClose.mock.calls).toEqual([[true]]);
+  });
+});

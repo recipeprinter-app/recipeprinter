@@ -24,7 +24,6 @@ test("a Change recipe that fails replaces the recipe with the failure", async ({
   await page.getByRole("button", { name: /Change recipe/ }).filter({ visible: true }).first().click();
   const link = page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
   await link.fill(BAD);
-  await link.press("Enter");
 
   await expect(page.locator("[data-failed-import-id]")).toHaveCount(1);
   await expect(oldCard).toHaveCount(0);
