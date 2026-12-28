@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Switch } from "@/components/Controls";
 import { Dialog } from "@/components/Dialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { ArrowLeftIcon, DownloadIcon, ICON_SIZE, LinkIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/icons";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CopyIcon,
+  ICON_SIZE,
+  LinkIcon,
+  PencilIcon,
+  QrCodeIcon,
+  SpinnerIcon,
+  XIcon,
+} from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
@@ -291,6 +302,11 @@ function ShareView({
   const [error, setError] = useState<string | null>(null);
   const open = collection.status === "open";
   const paused = open && !canCollect;
+  const accepting = open && !paused;
+  const sheet = opensShareSheet();
+  // What the switch was just set to, until the live collection says the same.
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  useEffect(() => setWanted(null), [open]);
 
   async function share() {
     const method = await shareLink(url, `Add a recipe to ${collection.title}`);
@@ -319,8 +335,10 @@ function ShareView({
 
   async function toggleOpen() {
     setBusy("status");
+    setWanted(!open);
     setError(null);
     const answer = await setCollectionStatus(collection.projectId, open ? "closed" : "open").catch(() => null);
+    if (answer?.status !== "ok") setWanted(null);
     if (answer?.status === "needs_plan") getStudio("reopen");
     else if (answer?.status !== "ok") setError("That didn't save. Try again.");
     setBusy(null);
@@ -339,24 +357,32 @@ function ShareView({
   return (
     <div className="flex flex-col gap-cp-5">
       <div className="flex flex-col gap-cp-3">
-        <p className="text-cp-caption text-ink-soft">Anyone with your link can send you recipes.</p>
-        <input
-          className="field"
-          readOnly
-          value={url.replace(/^https?:\/\//, "")}
-          onFocus={(event) => event.target.select()}
-          aria-label="Your link"
-        />
-        <div className="grid grid-cols-1 gap-cp-2 sm:grid-cols-2">
-          <button type="button" className="btn btn-primary" onClick={() => void share()}>
-            <LinkIcon size={ICON_SIZE.md} />
-            {copied ? "Copied" : opensShareSheet() ? "Share link" : "Copy link"}
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={busy === "qr"} onClick={() => void downloadQr()}>
-            {busy === "qr" ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}
-            Download QR code
+        <p className="text-cp-caption text-ink-soft">
+          {(wanted ?? accepting) ? "Anyone with your link can send you recipes." : "Your link isn't taking recipes right now."}
+        </p>
+        {/* One box: the link, and the button that takes it. */}
+        <div className="flex items-center gap-cp-2 rounded bg-page p-cp-2 pl-cp-4">
+          <input
+            className="min-w-0 flex-1 truncate bg-transparent text-cp-body text-ink outline-none"
+            readOnly
+            value={url.replace(/^https?:\/\//, "")}
+            onFocus={(event) => event.target.select()}
+            aria-label="Your link"
+          />
+          <button type="button" className="btn btn-primary shrink-0" onClick={() => void share()}>
+            {copied ? <CheckIcon size={ICON_SIZE.md} /> : sheet ? <LinkIcon size={ICON_SIZE.md} /> : <CopyIcon size={ICON_SIZE.md} />}
+            {copied ? "Copied" : sheet ? "Share link" : "Copy link"}
           </button>
         </div>
+        <button
+          type="button"
+          className="btn-ghost -ml-cp-3 self-start !text-brand-ink"
+          disabled={busy === "qr"}
+          onClick={() => void downloadQr()}
+        >
+          {busy === "qr" ? <SpinnerIcon size={ICON_SIZE.md} /> : <QrCodeIcon size={ICON_SIZE.md} />}
+          Download QR code
+        </button>
       </div>
       {error ? (
         <p role="alert" className="field-error mt-0">
@@ -364,28 +390,30 @@ function ShareView({
         </p>
       ) : null}
       <div className="border-t border-line pt-cp-4">
-        <h3 className="field-label mb-0">{paused ? "Paused" : open ? "Accepting recipes" : "Not accepting recipes"}</h3>
-        <p className="mt-cp-1 text-cp-caption text-ink-soft">
-          {paused
-            ? "Your link isn't taking new recipes. The ones you have are still here to add."
-            : open
-              ? "Your collection is open."
-              : "Your collection is closed. The recipes you have are still here to add."}
-        </p>
-        <div className="-mx-cp-3 mt-cp-2 flex flex-wrap gap-x-cp-1">
-          {paused ? (
-            <button type="button" className="btn btn-ghost" onClick={() => getStudio("reopen")}>
+        <label className="flex cursor-pointer items-center justify-between gap-cp-3">
+          <span className="text-cp-body font-bold">Accepting recipes</span>
+          <Switch
+            label="Accepting recipes"
+            checked={wanted ?? accepting}
+            disabled={Boolean(busy)}
+            onChange={() => (paused ? getStudio("reopen") : void toggleOpen())}
+          />
+        </label>
+        {paused ? (
+          <p className="mt-cp-1 text-cp-caption text-ink-soft">
+            <button type="button" className="font-bold text-brand-ink underline underline-offset-2" onClick={() => getStudio("reopen")}>
               Get Studio to collect again
             </button>
-          ) : null}
-          <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => void toggleOpen()}>
-            {busy === "status" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-            {open ? "Stop collecting" : "Start collecting again"}
-          </button>
-          <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => setConfirmRegenerate(true)}>
-            Generate a new link
-          </button>
-        </div>
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="btn-ghost -ml-cp-3 mt-cp-1"
+          disabled={Boolean(busy)}
+          onClick={() => setConfirmRegenerate(true)}
+        >
+          Generate a new link
+        </button>
       </div>
       <ConfirmDialog
         open={confirmRegenerate}
