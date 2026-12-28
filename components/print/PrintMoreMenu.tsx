@@ -227,7 +227,7 @@ export function PrintMoreMenu({
                   Collect recipes
                   {collectRecipes.waitingCount > 0 ? ` (${collectRecipes.waitingCount} new)` : ""}
                 </span>
-                <span className="cp-menu__note">Send a link. Anyone can add a recipe.</span>
+                <span className="cp-menu__note">Share a link to collect recipes from others.</span>
               </button>
             </>
           )}
