@@ -56,6 +56,99 @@ export type LibraryCommitRef = MutableRefObject<{
 } | null>;
 export type LibraryCommitResult = boolean | "nothing";
 
+function RowPicture({
+  summary,
+  fallbackIcon: FallbackIcon,
+}: {
+  summary: ImportSummary;
+  fallbackIcon: ComponentType<{ size?: number }>;
+}) {
+  return (
+    <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-brand/50">
+      {summary.imageURL ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          referrerPolicy="no-referrer"
+          src={summary.imageURL}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <FallbackIcon size={22} />
+      )}
+    </div>
+  );
+}
+
+function Tickbox({ ticked }: { ticked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md border transition-colors ${
+        ticked
+          ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
+          : "border-line-strong bg-card group-hover:bg-page"
+      }`}
+    >
+      {ticked && <CheckIcon size={ICON_SIZE.sm} />}
+    </span>
+  );
+}
+
+/**
+ * A row to read before choosing (`onOpen`): one card holding two controls, the
+ * tickbox at its start and everything else, which opens the recipe.
+ */
+function OpenableRow({
+  summary,
+  selected,
+  fallbackIcon,
+  onToggle,
+  onOpen,
+}: {
+  summary: ImportSummary;
+  selected: boolean;
+  fallbackIcon: ComponentType<{ size?: number }>;
+  onToggle: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <div
+      className={`import-recipe-row flex w-full items-stretch rounded-xl border transition-colors ${
+        selected
+          ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-fill)] text-[var(--cp-selected-text)]"
+          : "border-line bg-card hover:border-line-strong"
+      }`}
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={selected}
+        aria-label={selected ? `Don't add ${summary.title}` : `Add ${summary.title}`}
+        className="group grid w-[48px] shrink-0 place-items-center"
+        onClick={onToggle}
+      >
+        <Tickbox ticked={selected} />
+      </button>
+      <button
+        type="button"
+        aria-label={`Read ${summary.title}`}
+        className="flex min-w-0 flex-1 items-center gap-cp-3 py-cp-2 pr-cp-3 text-left"
+        onClick={onOpen}
+      >
+        <RowPicture summary={summary} fallbackIcon={fallbackIcon} />
+        <span className="import-recipe-row__text">
+          <span className="import-recipe-row__title">{summary.title}</span>
+          {summary.caption && <span className="import-recipe-row__meta">{summary.caption}</span>}
+        </span>
+        <ChevronRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
+      </button>
+    </div>
+  );
+}
+
 function RecipeRow({
   summary,
   added,
@@ -120,23 +213,7 @@ function RecipeRow({
             : "border-line bg-card hover:border-line-strong"
       }`}
     >
-      {thumbnail && (
-      <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-brand/50">
-        {summary.imageURL ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            referrerPolicy="no-referrer"
-            src={summary.imageURL}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <FallbackIcon size={22} />
-        )}
-      </div>
-      )}
+      {thumbnail && <RowPicture summary={summary} fallbackIcon={FallbackIcon} />}
 
       {/* Every row is the same height, and it is the height of a row with a
           two-line title and one line of meta under it — see the sizing rules in
@@ -157,8 +234,7 @@ function RecipeRow({
             weighs the title down: a recipe with no time and no serving count
             centred its title-plus-an-invisible-line, which put the title a third
             of the way down its card while every card beside it looked centred. */}
-        {summary.caption && <p className="import-recipe-row__meta">{summary.caption}</p>}
-        {!summary.caption && showMeta && thumbnail && (time || servings) && (
+        {showMeta && thumbnail && (time || servings) && (
           <p className="import-recipe-row__meta">
             {time && (
               <span>
@@ -192,16 +268,7 @@ function RecipeRow({
       ) : (
         /* A tickbox, because that is what it now is. The row still reads as a
            whole control — the box is the mark, not the hit area. */
-        <span
-          aria-hidden
-          className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md border transition-colors ${
-            selected
-              ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
-              : "border-line-strong bg-card group-hover:bg-page"
-          }`}
-        >
-          {selected && <CheckIcon size={ICON_SIZE.sm} />}
-        </span>
+        <Tickbox ticked={selected} />
       )}
     </button>
   );
@@ -315,8 +382,9 @@ export function RecipeSourceList({
   /** Why the last tick or Add didn't take, said beside the pinned button: the
       rows it is about can be a long scroll from the heading. */
   commitNote?: string | null;
-  /** Opens one recipe to read before choosing it. Given, each row ends in an
-      arrow beside its tickbox. */
+  /** Opens one recipe to read before choosing it. Given, a row opens when
+      pressed and is ticked by the box at its start (see `OpenableRow`), and
+      the Add button carries the count instead of the heading. */
   onOpen?: (summary: ImportSummary) => void;
   /** The search box. Off for a list short enough to read at a glance. */
   searchable?: boolean;
@@ -344,27 +412,27 @@ export function RecipeSourceList({
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
 
   const row = (summary: ImportSummary) => (
-    <li key={summary.queueId} className={onOpen ? "items-center gap-cp-1" : undefined}>
-      <RecipeRow
-        showMeta={showMeta}
-        thumbnail={thumbnails}
-        summary={summary}
-        added={addedIds.has(summary.queueId)}
-        selected={selectedIds.has(summary.queueId)}
-        locked={locked}
-        singleSelect={singleSelect}
-        fallbackIcon={fallbackIcon}
-        onToggle={() => onToggle(summary)}
-      />
-      {onOpen && (
-        <button
-          type="button"
-          className="icon-close-btn shrink-0"
-          aria-label={`Read ${summary.title}`}
-          onClick={() => onOpen(summary)}
-        >
-          <ChevronRightIcon size={ICON_SIZE.md} />
-        </button>
+    <li key={summary.queueId}>
+      {onOpen ? (
+        <OpenableRow
+          summary={summary}
+          selected={selectedIds.has(summary.queueId)}
+          fallbackIcon={fallbackIcon}
+          onToggle={() => onToggle(summary)}
+          onOpen={() => onOpen(summary)}
+        />
+      ) : (
+        <RecipeRow
+          showMeta={showMeta}
+          thumbnail={thumbnails}
+          summary={summary}
+          added={addedIds.has(summary.queueId)}
+          selected={selectedIds.has(summary.queueId)}
+          locked={locked}
+          singleSelect={singleSelect}
+          fallbackIcon={fallbackIcon}
+          onToggle={() => onToggle(summary)}
+        />
       )}
     </li>
   );
@@ -389,7 +457,7 @@ export function RecipeSourceList({
           {/* "1 selected" is only informative where a count can vary — with
               `singleSelect` it's always zero or one, which the row's own
               highlight (and the checkmark next to it) already says. */}
-          {!singleSelect && selectedCount > 0 && (
+          {!singleSelect && !onOpen && selectedCount > 0 && (
             <span className="text-cp-caption font-bold text-ink" role="status">
               {selectedCount} selected
               {alreadyAdded > 0 && (

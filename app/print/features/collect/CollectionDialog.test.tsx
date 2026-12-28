@@ -7,7 +7,6 @@ import type { CollectionSubmission } from "@/lib/book/collection";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/collections", () => ({ collectionUrl: (token: string) => `https://x/c/${token}` }));
-vi.mock("@/app/print/features/collect/CollectionRecipeCard", () => ({ CollectionRecipeCard: () => null }));
 vi.mock("@/app/print/features/collect/CollectionEditor", () => ({ CollectionEditor: () => null }));
 
 beforeAll(() => {

@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Checkbox } from "@/components/Controls";
-import { BookIcon, CheckIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
-import { CollectionRecipeCard } from "@/app/print/features/collect/CollectionRecipeCard";
-import { recipeFromSubmission, type ApproveOutcome, type CollectionSubmission, type Inbox } from "@/lib/book/collection";
+import type { ApproveOutcome, CollectionSubmission, Inbox } from "@/lib/book/collection";
 import { allSelectableSelected, toggleSelection } from "@/lib/importSelection";
 import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
 
@@ -78,7 +76,7 @@ export function CollectionInbox({
 
   return (
     <RecipeSourceList
-      heading="Received recipes"
+      heading="Recipes to review"
       countLabel={waiting.length > 0 ? `(${waiting.length})` : undefined}
       summaries={rows}
       addedIds={NONE as Set<string>}
@@ -97,7 +95,7 @@ export function CollectionInbox({
       onQueryChange={setQuery}
       searchable={waiting.length >= 10}
       searchId="collection-search"
-      searchLabel="Search received recipes"
+      searchLabel="Search recipes to review"
       fallbackIcon={BookIcon}
       emptyState={
         <p className="text-ink-soft">
@@ -108,14 +106,15 @@ export function CollectionInbox({
       }
       footer={
         decided.length > 0 ? (
-          <div className="border-t border-line pt-cp-2">
+          <div className="border-t border-line pt-cp-1">
             <button
               type="button"
-              className="btn-ghost btn-compact"
+              className="flex min-h-[44px] w-full items-center justify-between gap-cp-3 text-left text-cp-body text-ink-soft"
               aria-expanded={showDecided}
               onClick={() => setShowDecided((open) => !open)}
             >
-              {showDecided ? "Hide" : "Show"} added and declined ({decided.length})
+              Added and declined ({decided.length})
+              <ChevronDownIcon size={ICON_SIZE.md} className={showDecided ? "rotate-180" : ""} />
             </button>
             {showDecided ? (
               <ul className="divide-y divide-line">
@@ -160,88 +159,4 @@ function submissionSummary(submission: CollectionSubmission): ImportSummary {
     caption: `From ${submission.contributorName}${submission.note ? " · left a note" : ""}`,
     searchText: importSearchText(title, submission.contributorName),
   };
-}
-
-/** One recipe someone sent, opened from the list: read it, then add or decline it. */
-export function CollectionRecipeView({
-  submission,
-  includeNote,
-  onIncludeNote,
-  onApprove,
-  onDecline,
-  onDone,
-}: {
-  submission: CollectionSubmission;
-  /** Their note joins the recipe's; kept by the dialog, so adding from the list keeps it too. */
-  includeNote: boolean;
-  onIncludeNote: (include: boolean) => void;
-  onApprove: Approve;
-  onDecline: (submission: CollectionSubmission) => Promise<void>;
-  /** It is decided: back to the list. */
-  onDone: () => void;
-}) {
-  const [busy, setBusy] = useState<"approve" | "decline" | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function decide(kind: "approve" | "decline") {
-    if (busy) return;
-    setBusy(kind);
-    setError(null);
-    const failure =
-      kind === "approve"
-        ? (await onApprove(submission)) === "failed" && "That didn't go in. Try again."
-        : await onDecline(submission).then(
-            () => false as const,
-            () => "That didn't save. Try again.",
-          );
-    setBusy(null);
-    if (failure) setError(failure);
-    else onDone();
-  }
-
-  return (
-    <>
-      <div className="recipe-add-dialog__body flex flex-col gap-cp-3">
-        <CollectionRecipeCard recipe={recipeFromSubmission(submission, { includeNote, photoUrls: [] })} />
-        {submission.photoUrls.length > 0 ? (
-          <div className="flex gap-cp-2">
-            {submission.photoUrls.map((url, index) => (
-              <a key={index} href={url} target="_blank" rel="noreferrer noopener" aria-label={`Photo ${index + 1}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-16 w-16 rounded-md border border-line object-cover" />
-              </a>
-            ))}
-          </div>
-        ) : null}
-        {submission.note ? (
-          <div className="rounded-lg border border-line p-cp-3">
-            <p className="whitespace-pre-line text-cp-body">{submission.note}</p>
-            <Checkbox
-              className="mt-cp-2"
-              label="Add this note to the recipe"
-              checked={includeNote}
-              onChange={(event) => onIncludeNote(event.target.checked)}
-            />
-          </div>
-        ) : null}
-      </div>
-      <div className="recipe-add-dialog__footer">
-        {error ? (
-          <p role="alert" className="field-error mt-0">
-            {error}
-          </p>
-        ) : null}
-        <div className="grid grid-cols-2 gap-cp-2">
-          <button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={() => void decide("decline")}>
-            {busy === "decline" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-            Decline
-          </button>
-          <button type="button" className="btn btn-primary" disabled={Boolean(busy)} onClick={() => void decide("approve")}>
-            {busy === "approve" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-            Add to book
-          </button>
-        </div>
-      </div>
-    </>
-  );
 }

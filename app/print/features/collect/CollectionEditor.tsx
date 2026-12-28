@@ -102,7 +102,7 @@ export function CollectionEditor({
           ]}
         />
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(340px,36%)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[min(400px,45%)_minmax(0,1fr)]">
         <div className={`col-start-1 row-start-1 overflow-y-auto p-cp-5 pt-cp-3 md:pt-cp-5 ${side === "edit" ? "" : "hidden"} md:block`}>
           <div className="flex flex-col gap-cp-5">
             {error ? (

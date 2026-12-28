@@ -16,8 +16,8 @@ export interface ImportSummary {
   imageURL?: string;
   servings?: string | number;
   totalTimeMinutes?: number;
-  /** A line of its own under the title, instead of the time and servings:
-      who sent it, for recipes people sent to a cookbook. */
+  /** The line under the title in a row that opens (RecipeSourceList's
+      `onOpen`): who sent it, for recipes people sent to a cookbook. */
   caption?: string;
   /** Everything this row can be found by, lowercased and joined by its source
       (title, tags, ingredient names…). Built where the data is, because only

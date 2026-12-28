@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ArrowLeftIcon, DownloadIcon, ICON_SIZE, LinkIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/icons";
-import { CollectionInbox, CollectionRecipeView } from "@/app/print/features/collect/CollectionInbox";
+import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
+import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
@@ -17,7 +18,7 @@ import {
   type CollectionDetails,
   type OrganizerAnswer,
 } from "@/lib/collections";
-import { shareLink } from "@/lib/shareLink";
+import { opensShareSheet, shareLink } from "@/lib/shareLink";
 import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
 
 /**
@@ -154,7 +155,7 @@ export function CollectionDialog({
 
   const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
   const atList = view === "list" || (view !== "share" && !reading);
-  const heading = atList ? "Your recipe collection" : reading ? reading.recipe.title : "Share your link";
+  const heading = atList ? "Your recipe collection" : reading ? reading.recipe.title : "Share your collection";
   const approve = (submission: CollectionSubmission) =>
     onApprove(submission, { includeNote: withNote.has(submission.id) });
 
@@ -168,10 +169,10 @@ export function CollectionDialog({
             </button>
           )}
           <div className="min-w-0">
-            <h2 id="collection-dialog-title" className="truncate">
+            <h2 id="collection-dialog-title" className={reading ? undefined : "truncate"}>
               {heading}
             </h2>
-            {reading ? <p className="truncate text-cp-body text-ink-soft">From {reading.contributorName}</p> : null}
+            {reading ? <p className="mt-cp-1 text-cp-body text-ink-soft">{submissionFacts(reading)}</p> : null}
           </div>
         </div>
         <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
@@ -256,7 +257,7 @@ export function CollectionDialog({
       {current && editing ? (
         <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
           <CollectionEditor
-            heading="Edit your page"
+            heading="Edit collection page"
             initial={{
               title: current.title,
               message: current.message,
@@ -336,49 +337,61 @@ function ShareView({
   }
 
   return (
-    <div className="flex flex-col gap-cp-4">
-      <div>
-        <span className="field-label">
-          {paused ? "Paused: the link isn't taking recipes" : open ? "Your link" : "Closed: the link isn't taking recipes"}
-        </span>
-        <div className="flex items-center gap-cp-2">
-          <input className="field" readOnly value={url} onFocus={(event) => event.target.select()} aria-label="Link" />
-          <button type="button" className="btn btn-primary shrink-0" onClick={() => void share()}>
+    <div className="flex flex-col gap-cp-5">
+      <div className="flex flex-col gap-cp-3">
+        <p className="text-cp-body text-ink-soft">Anyone with your link can send you recipes.</p>
+        <input
+          className="field"
+          readOnly
+          value={url.replace(/^https?:\/\//, "")}
+          onFocus={(event) => event.target.select()}
+          aria-label="Your link"
+        />
+        <div className="grid grid-cols-1 gap-cp-2 sm:grid-cols-2">
+          <button type="button" className="btn btn-primary" onClick={() => void share()}>
             <LinkIcon size={ICON_SIZE.md} />
-            {copied ? "Copied" : "Share"}
+            {copied ? "Copied" : opensShareSheet() ? "Share link" : "Copy link"}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={busy === "qr"} onClick={() => void downloadQr()}>
+            {busy === "qr" ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}
+            Download QR code
           </button>
         </div>
       </div>
-      <button
-        type="button"
-        className="btn btn-secondary self-start"
-        disabled={busy === "qr"}
-        onClick={() => void downloadQr()}
-      >
-        {busy === "qr" ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}
-        Download QR code
-      </button>
-      <p className="text-cp-caption text-ink-soft">Print the QR code for a shower, a church table or a reunion.</p>
-      {paused ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
       {error ? (
-        <p role="alert" className="text-cp-body">
+        <p role="alert" className="field-error mt-0">
           {error}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-cp-2 border-t border-line pt-cp-4">
-        <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => void toggleOpen()}>
-          {busy === "status" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          {open ? "Stop collecting" : "Start collecting again"}
-        </button>
-        <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => setConfirmRegenerate(true)}>
-          Make a new link
-        </button>
+      <div className="border-t border-line pt-cp-4">
+        <h3 className="text-cp-body font-bold">{paused ? "Paused" : open ? "Accepting recipes" : "Not accepting recipes"}</h3>
+        <p className="mt-cp-1 text-cp-body text-ink-soft">
+          {paused
+            ? "Your link isn't taking new recipes. The ones you have are still here to add."
+            : open
+              ? "Your collection is open."
+              : "Your collection is closed. The recipes you have are still here to add."}
+        </p>
+        <div className="-mx-cp-3 mt-cp-2 flex flex-wrap gap-x-cp-1">
+          {paused ? (
+            <button type="button" className="btn btn-ghost" onClick={() => getStudio("reopen")}>
+              Get Studio to collect again
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => void toggleOpen()}>
+            {busy === "status" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+            {open ? "Stop collecting" : "Start collecting again"}
+          </button>
+          <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => setConfirmRegenerate(true)}>
+            Generate a new link
+          </button>
+        </div>
       </div>
       <ConfirmDialog
         open={confirmRegenerate}
-        title="Make a new link?"
-        description="The link you've shared will stop working. Recipes already sent stay in your inbox."
-        confirmLabel="Make a new link"
+        title="Generate a new link?"
+        description="The link you've shared will stop working. Recipes already sent stay here."
+        confirmLabel="Generate link"
         tone="primary"
         busy={busy === "regenerate"}
         onCancel={() => setConfirmRegenerate(false)}
