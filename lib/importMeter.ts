@@ -1,7 +1,12 @@
 import type { ImportMethod } from "@/types/recipe";
 import { track } from "@/lib/analytics";
 import { noteGoogleFailure } from "@/lib/googleReachability";
-import { anonymousOwnerId } from "@/lib/anonymousOwner";
+import {
+  adoptAnonymousOwnerId,
+  anonymousOwnerId,
+  existingAnonymousOwnerId,
+  isAnonymousOwnerId,
+} from "@/lib/anonymousOwner";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { appEnvironment, isProductionRuntime } from "@/lib/appEnvironment";
 import { useLocalFunctions } from "@/lib/firebase/emulators";
@@ -364,6 +369,38 @@ function parseUsage(record: Record<string, unknown>): ImportUsage | undefined {
   if (typeof used !== "number" || !Number.isFinite(used)) return undefined;
   if (typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0) return undefined;
   return { used, limit, nextFreeAt: typeof nextFreeAt === "number" ? nextFreeAt : null };
+}
+
+/** Who this browser is to the meter, and its count, for a print hand-off. */
+export interface CarriedImportIdentity {
+  id: string;
+  usage?: RememberedUsage;
+}
+
+export function importIdentityToCarry(): CarriedImportIdentity {
+  const usage = readRemembered();
+  return { id: anonymousOwnerId(), ...(usage ? { usage } : {}) };
+}
+
+/**
+ * Safari, opened by Print in the Google app (lib/printHandoff), goes on
+ * counting as the app's browser. It has storage of its own, so it used to be a
+ * new browser with 10 more free imports: on 2026-12-15 one iPad went back and
+ * forth and had 18. The fuller count wins, so arriving never gives imports
+ * back; on a tie the app's does, or two unused browsers would stay two.
+ */
+export function continueCarriedImportIdentity(carried: unknown, nowMs: number = Date.now()): void {
+  if (!carried || typeof carried !== "object") return;
+  const { id, usage: raw } = carried as Record<string, unknown>;
+  if (typeof id !== "string" || !isAnonymousOwnerId(id) || id === existingAnonymousOwnerId()) return;
+  const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : undefined;
+  const usage = record && parseUsage(record);
+  if (raw !== undefined && !usage) return;
+  const own = readRemembered();
+  const used = (count: ImportUsage | null | undefined) => (count ? usageNow(count, nowMs).used : 0);
+  if (used(usage) < used(own)) return;
+  adoptAnonymousOwnerId(id);
+  remember(usage ? { ...usage, enforcing: record?.enforcing === true } : null);
 }
 
 /** The bought imports an answer reports: a count signed in, a yes signed out, or nothing said. */
