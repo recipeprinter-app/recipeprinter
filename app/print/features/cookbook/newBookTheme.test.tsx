@@ -41,7 +41,6 @@ function NewBook() {
     activeNavIndexResetRef: { current: null },
     setBookHiddenUntilBuilt: vi.fn(),
     arrivalAddSource: { current: null },
-    cookbookPrice: "$15.99",
   });
   startBook = () => beginCookbookBuild({ offerAfter: true });
   return null;

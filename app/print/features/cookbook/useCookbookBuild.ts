@@ -23,10 +23,9 @@ export interface CookbookBuildDeps {
   activeNavIndexResetRef: MutableRefObject<((index: number) => void) | null>;
   setBookHiddenUntilBuilt: Dispatch<SetStateAction<boolean>>;
   arrivalAddSource: MutableRefObject<"paprika" | null>;
-  cookbookPrice: string;
 }
 
-export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource, cookbookPrice }: CookbookBuildDeps) {
+export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource }: CookbookBuildDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setShowCookbookOfferDialog, setWelcomeAddSource } = usePageDialogsStore();
   const { followImportAfterScaffoldRef, setFollowImportTick, setPendingFocusNavId } = useDeckFocusStore();
@@ -212,7 +211,8 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
       // 2026-11-17), the homepage's Cookbook tab included. That tab used to
       // count as the welcome and skip this, so a book started there opened
       // with no onboarding at all. Reopening a book never shows it: only a
-      // new one passes `offerAfter`.
+      // new one passes `offerAfter`. Someone on Studio gets the Add dialog in
+      // its place (CookbookWelcomePane).
       if (!offerAfter) {
         setBookHiddenUntilBuilt(false);
         return;
@@ -230,7 +230,6 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
           // book: a later one on the visit gets the usual import tabs.
           setWelcomeAddSource(arrivalAddSource.current);
           arrivalAddSource.current = null;
-          track("cookbook_welcome_shown", { version: "one_screen", price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
           setBookHiddenUntilBuilt(false);
           setShowCookbookOfferDialog(true);
         });
