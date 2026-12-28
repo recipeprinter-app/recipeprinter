@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ButtonToggle } from "@/components/ButtonToggle";
 import { CameraIcon, ICON_SIZE, LinkIcon, SpinnerIcon, TextIcon } from "@/components/icons";
@@ -64,7 +64,18 @@ function linkStateOf(refusal: ContributorRefusal | "ok" | undefined): LinkState 
   return refusal === "closed" || refusal === "paused" || refusal === "full" || refusal === "not_found" ? refusal : null;
 }
 
-export function ContributorFlow({ token, link }: { token: string; link: CollectionLink }) {
+export function ContributorFlow({
+  token,
+  link,
+  preview,
+}: {
+  token: string;
+  link: CollectionLink;
+  /** The organizer's look at the page while they make it (CollectionEditor):
+      nobody's visit, so nothing is counted, remembered or asked. */
+  preview?: { coverStyle?: CSSProperties };
+}) {
+  const previewing = Boolean(preview);
   const [phase, setPhase] = useState<Phase>("idle");
   const [linkState, setLinkState] = useState<LinkState>(link.status === "open" ? "open" : "closed");
   const [method, setMethod] = useState<SubmissionMethod | null>(null);
@@ -87,6 +98,7 @@ export function ContributorFlow({ token, link }: { token: string; link: Collecti
   const showForm = method === "text" || phase === "read" || phase === "sending";
 
   useEffect(() => {
+    if (previewing) return;
     track("collection_viewed", { collectionId: link.collectionId, status: link.status });
     rememberReferringCollection(link.collectionId);
     try {
@@ -94,13 +106,13 @@ export function ContributorFlow({ token, link }: { token: string; link: Collecti
     } catch {
       // No storage: they type it.
     }
-  }, [link.collectionId, link.status]);
+  }, [link.collectionId, link.status, previewing]);
 
   // The public page knows only the organizer's switch. Whether it is paused or
   // full is the callable's to say; until it answers, it reads as open, and a
   // send is refused there anyway.
   useEffect(() => {
-    if (link.status !== "open") return;
+    if (previewing || link.status !== "open") return;
     let cancelled = false;
     collectionStatusFor(token).then(
       (state) => {
@@ -111,7 +123,7 @@ export function ContributorFlow({ token, link }: { token: string; link: Collecti
     return () => {
       cancelled = true;
     };
-  }, [token, link.status]);
+  }, [token, link.status, previewing]);
 
   // The thank-you replaces the form; on a phone, bring its top into view.
   useEffect(() => {
@@ -269,10 +281,12 @@ export function ContributorFlow({ token, link }: { token: string; link: Collecti
   }
 
   const busy = phase === "reading" || phase === "sending";
+  // The print page around a preview has a main of its own.
+  const Card = previewing ? "div" : "main";
 
   return (
-    <div className="min-h-dvh bg-page px-cp-4 py-cp-6 text-ink sm:py-cp-7">
-      <main
+    <div className={`${previewing ? "" : "min-h-dvh"} bg-page px-cp-4 py-cp-6 text-ink sm:py-cp-7`}>
+      <Card
         ref={cardRef}
         className="mx-auto w-full max-w-xl scroll-mt-cp-4 rounded-2xl border border-line bg-[var(--cp-cream)] p-cp-5 sm:p-cp-7"
       >
@@ -287,8 +301,10 @@ export function ContributorFlow({ token, link }: { token: string; link: Collecti
         ) : (
           <>
             {link.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={link.coverUrl} alt="" className="mb-cp-5 aspect-[3/2] w-full rounded-xl object-cover" />
+              <div className="mb-cp-5 aspect-[3/2] overflow-hidden rounded-xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={link.coverUrl} alt="" className="h-full w-full object-cover" style={preview?.coverStyle} />
+              </div>
             ) : null}
             <header className="text-center">
               <p className="text-cp-caption uppercase tracking-wide text-ink-soft">
@@ -445,7 +461,7 @@ export function ContributorFlow({ token, link }: { token: string; link: Collecti
             </p>
           </>
         )}
-      </main>
+      </Card>
     </div>
   );
 }

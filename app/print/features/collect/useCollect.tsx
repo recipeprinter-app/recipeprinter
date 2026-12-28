@@ -32,10 +32,13 @@ export function useCollect({
   access,
   cookbookMode,
   openUpgrade,
+  bookPhotos,
 }: {
   access: Pick<Access, "can">;
   cookbookMode: boolean;
   openUpgrade: (trigger: string) => void;
+  /** The book's recipe photos, offered for the link's cover. */
+  bookPhotos: string[];
 }): { entry: CollectRecipesEntry | null; pane: React.ReactNode } {
   const { user } = useCookPilotAuth();
   const { savedProjectId } = useBookIdentityStore();
@@ -99,6 +102,7 @@ export function useCollect({
         projectId={projectId}
         bookTitle={projectDisplayTitle(meta, items?.find((item) => item.recipe)?.recipe?.title)}
         bookCoverUrl={meta.cover?.imageUrl ?? null}
+        bookPhotos={bookPhotos}
         ownerFirstName={(user?.displayName ?? "").trim().split(/\s+/)[0] ?? ""}
         collection={state.collection}
         loaded={state.loaded}

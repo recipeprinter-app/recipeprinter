@@ -3153,6 +3153,8 @@
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
                       so the wider panel isn't a small dialog with margins.
+       .sheet--full   the whole window: making something, its preview beside
+                      it (the Collect recipes page).
        .sheet--split  a picture beside the words from 640px: no padding of
                       its own (each side pads itself), a row, and only the
                       words side scrolls on a computer.
@@ -3177,6 +3179,14 @@
   }
   .sheet--lg {
     @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
+  }
+  /* The whole window, for making something with its preview beside it. The
+     dialog lays out and scrolls its own parts. */
+  .sheet-scrim:has(> .sheet--full) {
+    @apply p-0;
+  }
+  .sheet--full {
+    @apply h-[100dvh] max-h-none max-w-none gap-0 overflow-hidden rounded-none border-0 p-0;
   }
   .sheet__footer {
     @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;

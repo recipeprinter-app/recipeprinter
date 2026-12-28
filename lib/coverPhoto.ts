@@ -162,3 +162,59 @@ export async function encodePhotoJpeg(source: Blob, max: number): Promise<Blob> 
 export async function encodePreviewJpeg(source: Blob, max: number): Promise<Blob> {
   return encodeScaledJpeg(source, max);
 }
+
+/** A photo's crop, as the photo dialog edits it (components/PhotoCropEditor). */
+interface Crop {
+  focusX: number;
+  focusY: number;
+  zoom: number;
+}
+
+/** The crop of a photo nobody has cropped. */
+export const FULL_PHOTO: Crop = { focusX: 50, focusY: 50, zoom: 1 };
+
+export function isCropped(crop: Crop): boolean {
+  return crop.zoom !== 1 || crop.focusX !== 50 || crop.focusY !== 50;
+}
+
+/**
+ * The part of a `width` x `height` photo a crop shows in a frame of `aspect`
+ * (width over height), in the photo's own pixels: what the browser shows for
+ * object-fit cover at that position, scaled by the zoom about the same point.
+ */
+export function cropArea(
+  width: number,
+  height: number,
+  aspect: number,
+  crop: Crop,
+): { x: number; y: number; width: number; height: number } {
+  const shown = {
+    width: Math.min(width, height * aspect) / crop.zoom,
+    height: Math.min(height, width / aspect) / crop.zoom,
+  };
+  return {
+    x: ((width - shown.width) * crop.focusX) / 100,
+    y: ((height - shown.height) * crop.focusY) / 100,
+    ...shown,
+  };
+}
+
+/** `source` cut to its crop, as a JPEG. Throws when it can't be drawn. */
+export async function encodeCroppedJpeg(source: Blob, aspect: number, crop: Crop): Promise<Blob> {
+  const { image } = await loadImageWithHeicFallback(source);
+  const area = cropArea(image.naturalWidth, image.naturalHeight, aspect, crop);
+  const { width, height } = fitWithin(area.width, area.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas unavailable");
+  context.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, width, height);
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode image"))),
+      "image/jpeg",
+      JPEG_QUALITY,
+    );
+  });
+}

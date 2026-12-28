@@ -8563,10 +8563,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-dialog);
   display: grid;
   place-items: center;
   padding: var(--cp-space-6);
+}
+/* A photo sheet can open from inside a dialog, so it sits with the dialogs,
+   not down with the toolbar's sheets. */
+.image-picker-sheet.recipe-mobile-sheet,
+.recipe-mobile-sheet__backdrop:has(+ .image-picker-sheet) {
+  z-index: var(--z-dialog);
 }
 .image-picker__backdrop {
   position: absolute;

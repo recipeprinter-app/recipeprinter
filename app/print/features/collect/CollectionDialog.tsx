@@ -6,6 +6,7 @@ import { SegmentedControl } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon, XIcon } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
+import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
 import {
@@ -47,6 +48,7 @@ export function CollectionDialog({
   projectId,
   bookTitle,
   bookCoverUrl,
+  bookPhotos,
   ownerFirstName,
   collection,
   loaded,
@@ -60,6 +62,8 @@ export function CollectionDialog({
   projectId: string;
   bookTitle: string;
   bookCoverUrl: string | null;
+  /** The book's recipe photos, offered for the cover. */
+  bookPhotos: string[];
   ownerFirstName: string;
   collection: RecipeCollection | null;
   loaded: boolean;
@@ -75,8 +79,87 @@ export function CollectionDialog({
   const pendingCount = inbox.waiting.length;
   const [view, setView] = useState<View>(pendingCount > 0 ? "inbox" : "share");
   // The just-made collection, until the live listener catches up with it.
+  const [editing, setEditing] = useState(false);
   const [created, setCreated] = useState<RecipeCollection | null>(null);
   const current = collection ?? created;
+
+  async function create(details: CollectionDetails): Promise<string | null> {
+    const referredBy = referringCollectionId();
+    const answer: OrganizerAnswer | null = await createCollection(projectId, details, referredBy).catch(() => null);
+    if (answer?.status === "needs_plan") {
+      getStudio("create");
+      return null;
+    }
+    if (answer?.status !== "ok") {
+      return answer?.status === "rate_limited"
+        ? "You've started a lot of collections today. Try again tomorrow."
+        : "We couldn't start your collection. Check your connection and try again.";
+    }
+    track("collection_created", {
+      collectionId: answer.collection.id,
+      hasCover: Boolean(answer.collection.coverUrl),
+      ...(referredBy ? { referredByCollectionId: referredBy } : {}),
+    });
+    setCreated(answer.collection);
+    setView("share");
+    return null;
+  }
+
+  async function saveChanges(details: CollectionDetails): Promise<string | null> {
+    const answer = await updateCollection(projectId, details).catch(() => null);
+    if (answer?.status !== "ok") return "That didn't save. Try again.";
+    setCreated(answer.collection);
+    setEditing(false);
+    return null;
+  }
+
+  // CookPilot keeps only our own stored photos, never a website's.
+  const photos = bookPhotos.filter(isStoredPhoto);
+
+  if (loaded && !current) {
+    return (
+      <Dialog onClose={onClose} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+        <CollectionEditor
+          heading="Collect recipes"
+          initial={{
+            title: bookTitle,
+            message: DEFAULT_MESSAGE,
+            ownerName: ownerFirstName,
+            coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
+          }}
+          bookPhotos={photos}
+          submitLabel="Make the link"
+          onSubmit={create}
+          onClose={onClose}
+        />
+      </Dialog>
+    );
+  }
+
+  if (current && editing) {
+    // Closing goes back to the link, not out of Collect recipes.
+    const back = (): false => {
+      setEditing(false);
+      return false;
+    };
+    return (
+      <Dialog onClose={back} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+        <CollectionEditor
+          heading="Edit your page"
+          initial={{
+            title: current.title,
+            message: current.message,
+            ownerName: current.ownerName,
+            coverUrl: current.coverUrl,
+          }}
+          bookPhotos={photos}
+          submitLabel="Save"
+          onSubmit={saveChanges}
+          onClose={back}
+        />
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog onClose={onClose} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--sm" portal>
@@ -90,22 +173,10 @@ export function CollectionDialog({
         <p className="mt-cp-1 text-cp-body text-ink-soft">Send one link. Anyone can add a recipe, no account needed.</p>
       </div>
       <div>
-        {!loaded && !current ? (
+        {!current ? (
           <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
             <SpinnerIcon size={ICON_SIZE.lg} />
           </div>
-        ) : !current ? (
-          <SetupView
-            projectId={projectId}
-            bookTitle={bookTitle}
-            bookCoverUrl={isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null}
-            ownerFirstName={ownerFirstName}
-            getStudio={() => getStudio("create")}
-            onCreated={(next) => {
-              setCreated(next);
-              setView("share");
-            }}
-          />
         ) : (
           <div className="flex flex-col gap-cp-5">
             <SegmentedControl
@@ -118,7 +189,7 @@ export function CollectionDialog({
               ]}
             />
             {view === "share" ? (
-              <ShareView collection={current} canCollect={canCollect} getStudio={getStudio} />
+              <ShareView collection={current} canCollect={canCollect} getStudio={getStudio} onEdit={() => setEditing(true)} />
             ) : (
               <>
                 {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
@@ -137,166 +208,16 @@ export function CollectionDialog({
   );
 }
 
-function SetupView({
-  projectId,
-  bookTitle,
-  bookCoverUrl,
-  ownerFirstName,
-  getStudio,
-  onCreated,
-}: {
-  projectId: string;
-  bookTitle: string;
-  bookCoverUrl: string | null;
-  ownerFirstName: string;
-  getStudio: () => void;
-  onCreated: (collection: RecipeCollection) => void;
-}) {
-  const [details, setDetails] = useState<CollectionDetails>({
-    title: bookTitle,
-    message: DEFAULT_MESSAGE,
-    ownerName: ownerFirstName,
-    coverUrl: bookCoverUrl,
-  });
-  const [uploading, setUploading] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function uploadCover(file: File | undefined) {
-    if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const { uploadPhotoFile } = await import("@/lib/photoStorage");
-      const url = await uploadPhotoFile(file);
-      setDetails((d) => ({ ...d, coverUrl: url }));
-    } catch {
-      setError("That photo didn't upload. Try another one.");
-    }
-    setUploading(false);
-  }
-
-  async function create() {
-    setBusy(true);
-    setError(null);
-    const referredBy = referringCollectionId();
-    const answer: OrganizerAnswer | null = await createCollection(projectId, details, referredBy).catch(() => null);
-    setBusy(false);
-    if (answer?.status === "needs_plan") {
-      getStudio();
-      return;
-    }
-    if (answer?.status !== "ok") {
-      setError(
-        answer?.status === "rate_limited"
-          ? "You've started a lot of collections today. Try again tomorrow."
-          : "We couldn't start your collection. Check your connection and try again.",
-      );
-      return;
-    }
-    track("collection_created", {
-      collectionId: answer.collection.id,
-      hasCover: Boolean(answer.collection.coverUrl),
-      ...(referredBy ? { referredByCollectionId: referredBy } : {}),
-    });
-    onCreated(answer.collection);
-  }
-
-  return (
-    <div className="flex flex-col gap-cp-4">
-      <div>
-        <label className="field-label" htmlFor="collection-title">
-          Title
-        </label>
-        <input
-          id="collection-title"
-          className="field"
-          value={details.title}
-          maxLength={200}
-          onChange={(event) => setDetails((d) => ({ ...d, title: event.target.value }))}
-        />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="collection-owner">
-          Your name, as people will see it
-        </label>
-        <input
-          id="collection-owner"
-          className="field"
-          value={details.ownerName}
-          maxLength={60}
-          onChange={(event) => setDetails((d) => ({ ...d, ownerName: event.target.value }))}
-        />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="collection-message">
-          Message
-        </label>
-        <textarea
-          id="collection-message"
-          className="field"
-          rows={4}
-          maxLength={1000}
-          value={details.message}
-          onChange={(event) => setDetails((d) => ({ ...d, message: event.target.value }))}
-        />
-      </div>
-      <div>
-        <span className="field-label">Cover photo (optional)</span>
-        <div className="flex items-center gap-cp-3">
-          {details.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={details.coverUrl} alt="" className="h-16 w-24 rounded-md border border-line object-cover" />
-          ) : null}
-          <label className="btn btn-secondary cursor-pointer">
-            {uploading ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-            {details.coverUrl ? "Change photo" : "Add a photo"}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              disabled={uploading}
-              onChange={(event) => {
-                void uploadCover(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          {details.coverUrl ? (
-            <button type="button" className="btn btn-ghost" onClick={() => setDetails((d) => ({ ...d, coverUrl: null }))}>
-              Remove
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {error ? (
-        <p role="alert" className="text-cp-body">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={busy || uploading || !details.title.trim()}
-          onClick={() => void create()}
-        >
-          {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          Make the link
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function ShareView({
   collection,
   canCollect,
   getStudio,
+  onEdit,
 }: {
   collection: RecipeCollection;
   canCollect: boolean;
   getStudio: (action: "reopen" | "regenerate") => void;
+  onEdit: () => void;
 }) {
   const url = collectionUrl(collection.token);
   const [copied, setCopied] = useState(false);
@@ -375,7 +296,9 @@ function ShareView({
       </button>
       <p className="text-cp-caption text-ink-soft">Print the QR code for a shower, a church table or a reunion.</p>
       {paused ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
-      <EditDetails collection={collection} />
+      <button type="button" className="btn btn-ghost self-start" onClick={onEdit}>
+        Edit your page
+      </button>
       {error ? (
         <p role="alert" className="text-cp-body">
           {error}
@@ -400,65 +323,6 @@ function ShareView({
         onCancel={() => setConfirmRegenerate(false)}
         onConfirm={() => void regenerate()}
       />
-    </div>
-  );
-}
-
-function EditDetails({ collection }: { collection: RecipeCollection }) {
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(collection.title);
-  const [message, setMessage] = useState(collection.message);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (!editing) {
-    return (
-      <button type="button" className="btn btn-ghost self-start" onClick={() => setEditing(true)}>
-        Edit title and message
-      </button>
-    );
-  }
-
-  async function save() {
-    setBusy(true);
-    setError(null);
-    const answer = await updateCollection(collection.projectId, { title, message }).catch(() => null);
-    setBusy(false);
-    if (answer?.status === "ok") setEditing(false);
-    else setError("That didn't save. Try again.");
-  }
-
-  return (
-    <div className="flex flex-col gap-cp-3 rounded-xl border border-line p-cp-4">
-      <div>
-        <label className="field-label" htmlFor="collection-edit-title">
-          Title
-        </label>
-        <input id="collection-edit-title" className="field" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="collection-edit-message">
-          Message
-        </label>
-        <textarea
-          id="collection-edit-message"
-          className="field"
-          rows={3}
-          maxLength={1000}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-        />
-      </div>
-      {error ? <p role="alert">{error}</p> : null}
-      <div className="flex justify-end gap-cp-2">
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setEditing(false)}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn-primary" disabled={busy || !title.trim()} onClick={() => void save()}>
-          {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          Save
-        </button>
-      </div>
     </div>
   );
 }

@@ -1123,7 +1123,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const collect = useCollect({ access, cookbookMode, openUpgrade: openProUpgradeDialog }); // Collect recipes (app/print/features/collect)
+  const collect = useCollect({ access, cookbookMode, openUpgrade: openProUpgradeDialog, bookPhotos: coverPhotoCandidates }); // Collect recipes (app/print/features/collect)
   const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave: () => openAddRecipeBelow(), recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog, collectRecipes: collect.entry });
 
 
