@@ -486,7 +486,7 @@ export function RecipeSourceList({
         <div className="import-source-commit">
           {showNothing && (
             <p className="field-error" role="alert" data-error="none-ticked">
-              {singleSelect ? "Choose a recipe first." : "Tick the recipes you want first."}
+              {singleSelect ? "Choose a recipe first." : "Select the recipes you want first."}
             </p>
           )}
           <button
