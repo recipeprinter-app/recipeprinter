@@ -151,13 +151,14 @@ export function CollectionEditor({
           </div>
         </div>
         <div
-          className={`col-start-1 row-start-1 overflow-y-auto bg-[var(--cp-surface-muted)] md:col-start-2 md:block ${
-            side === "preview" ? "" : "hidden"
+          className={`col-start-1 row-start-1 min-h-0 flex-col bg-[var(--cp-surface-muted)] md:col-start-2 md:flex ${
+            side === "preview" ? "flex" : "hidden"
           }`}
           role="group"
           aria-label="Preview"
         >
-          <div className="hidden justify-center pt-cp-4 md:flex">
+          {/* Above what scrolls, so the size can be switched from anywhere on the page. */}
+          <div className="hidden flex-shrink-0 justify-center py-cp-3 md:flex">
             <SegmentedControl
               label="Preview size"
               value={device}
@@ -168,12 +169,14 @@ export function CollectionEditor({
               ]}
             />
           </div>
-          <div ref={previewRef} className={`mx-auto ${device === "mobile" ? "max-w-[390px]" : ""}`}>
-            <ContributorFlow
-              token=""
-              link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
-              preview={{ coverStyle: coverCropStyle(cover.crop) }}
-            />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div ref={previewRef} className={`mx-auto ${device === "mobile" ? "max-w-[390px]" : ""}`}>
+              <ContributorFlow
+                token=""
+                link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
+                preview={{ coverStyle: coverCropStyle(cover.crop) }}
+              />
+            </div>
           </div>
         </div>
       </div>
