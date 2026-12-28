@@ -1448,14 +1448,14 @@ export function PrintDeck(props: PrintDeckProps) {
       recipe opens, when it opens one (a recipe running onto a later spread
       than its first page's), otherwise the anchor's. */
   const pendingAfterSpread = spreadImport ? bookPage!.spread - 1 : pendingAnchorSpreadIndex;
+  /** A real page's box, its 1px frame outside the paper as `.recipe-page-scaler`
+      draws it, so the empty and loading pages are exactly the page's size. */
+  const pageBox = { width: previewDims.w * deckScale + 2, height: previewDims.h * deckScale + 2 };
   /** The loading page itself: the photo being read, or what is being fetched. */
   const pendingSheet = (pendingItem: QueueItem) => (
     <div
       className="recipe-page-pending__sheet"
-      style={{
-        width: previewDims.w * deckScale,
-        aspectRatio: `${previewDims.w} / ${previewDims.h}`,
-      }}
+      style={pageBox}
     >
       {importPreview(pendingItem.id) ? (
         <>
@@ -1790,14 +1790,7 @@ export function PrintDeck(props: PrintDeckProps) {
                      that happened to look about right. It follows the size
                      control and the zoom for the same reason. Unless that page
                      is too small for the words, when --compact sizes it. */
-                  style={
-                    emptySheetCompact
-                      ? undefined
-                      : {
-                          width: previewDims.w * deckScale,
-                          aspectRatio: `${previewDims.w} / ${previewDims.h}`,
-                        }
-                  }
+                  style={emptySheetCompact ? undefined : pageBox}
                 >
                   {/* Enough of a card to be recognisable as one and no more: a
                       title bar, a rule, and — where there is room for them —

@@ -489,7 +489,8 @@ export function useDeckScroller({
 
   // Scale each deck page to fit the available width while leaving room above
   // and below so the previous / next pages peek in (implying you can scroll).
-  useEffect(() => {
+  // A layout effect, so the first frame is already at the right size.
+  useLayoutEffect(() => {
     const el = deckNode;
     if (!el) return;
     const update = () => {
