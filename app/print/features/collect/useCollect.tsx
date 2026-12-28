@@ -87,9 +87,10 @@ export function useCollect({
     [projectId, bookItemIds, state.setStatus],
   );
 
+  const started = state.collection !== null;
   const entry = useMemo(
-    () => (offered ? { open: openCollect, waitingCount: state.waitingCount } : null),
-    [offered, openCollect, state.waitingCount],
+    () => (offered ? { open: openCollect, started, waitingCount: state.waitingCount } : null),
+    [offered, openCollect, started, state.waitingCount],
   );
 
   const pane =

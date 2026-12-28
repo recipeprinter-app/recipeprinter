@@ -3,12 +3,14 @@
 import { createContext, useContext } from "react";
 
 /**
- * "Collect recipes" under Add recipes' Add button (AddRecipeDialog): present
- * only in a cookbook on /print, where the page can open it
- * (app/print/features/collect). Elsewhere there is no context and no row.
+ * A cookbook's Collect recipes, for what shows it on /print: its card in Add
+ * recipes and the count on the Add buttons (CollectRecipes.tsx). Null outside
+ * a cookbook, where the page can't open it (app/print/features/collect).
  */
 export interface CollectRecipesEntry {
   open: () => void;
+  /** The book has a collection: its link has been made. */
+  started: boolean;
   /** Sent recipes waiting for a decision. */
   waitingCount: number;
 }

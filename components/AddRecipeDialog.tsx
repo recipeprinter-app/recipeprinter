@@ -5,8 +5,8 @@ import type { ImportTab } from "@/types/recipe";
 import { IMAGE_SUBMIT_LABEL, ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
 import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
-import { ChevronRightIcon, ICON_SIZE, SpinnerIcon, UsersIcon, XIcon } from "@/components/icons";
-import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
+import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { CollectRecipesCard } from "@/components/import/CollectRecipes";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
@@ -101,7 +101,6 @@ export function AddRecipeDialog({
       `primarySource`): a book started from the Paprika cookbook page. */
   primarySource?: PrimaryImportSource;
 }) {
-  const collectRecipes = useCollectRecipesEntry();
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
   const targetSectionId = chapterTarget?.value ?? null;
@@ -360,29 +359,9 @@ export function AddRecipeDialog({
         </button>
         {/* Other people's recipes, not one of the cook's own sources, so it
             stays put under every tab rather than among the apps (Amelia,
-            2026-12-28). A cookbook on /print only; not for picking from the
-            book's own recipes or changing one. */}
-        {collectRecipes && !fromBook && !replacing && (
-          <div className="mt-cp-4 border-t border-line pt-cp-2">
-            <button
-              type="button"
-              className="flex w-full items-center gap-cp-3 rounded-xl py-cp-2 text-left"
-              onClick={collectRecipes.open}
-            >
-              <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-cp-body font-bold leading-snug">Collect recipes from others</span>
-                <span className="block text-cp-caption text-ink-soft">
-                  Share a link and let others contribute to your cookbook.
-                </span>
-              </span>
-              {collectRecipes.waitingCount > 0 && (
-                <span className="flex-shrink-0 text-cp-caption font-bold">{collectRecipes.waitingCount} new</span>
-              )}
-              <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-ink-soft" />
-            </button>
-          </div>
-        )}
+            2026-12-28). Not for picking from the book's own recipes or
+            changing one. */}
+        {!fromBook && !replacing && <CollectRecipesCard />}
       </div>
       {/* Inside the dialog, so closing both at once closes this one first
           (lib/useBackDismiss). Its X and Escape go back to the ticks. */}

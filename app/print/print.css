@@ -1623,6 +1623,44 @@
   }
 }
 
+/* Recipes sent through Collect recipes and not yet decided on
+   (components/import/CollectRecipes.tsx). Clay informs, and clay can't carry
+   a word, so it's the tint with an ink number. */
+.collect-count {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--cp-space-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cp-accent-warm) 26%, var(--cp-card));
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-label);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* On an Add recipes button's corner, over both halves of the rail's. */
+.collect-count--corner {
+  position: absolute;
+  padding: 0 var(--cp-space-1);
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Inside the phone's tile: its row scrolls, so anything past the edge is cut. */
+.recipe-mobile-toolbar__btn:has(.collect-count--corner) {
+  position: relative;
+}
+
+.recipe-mobile-toolbar__btn .collect-count--corner {
+  top: 4px;
+  right: 4px;
+}
+
 /* The organizer's own toolbar — Sort, Add chapter, the collapse
    control — settled on a shape that works: a pill, a hairline in `--cp-line`
    rather than the heavier `--cp-line-strong`, a card fill, and caption-sized
