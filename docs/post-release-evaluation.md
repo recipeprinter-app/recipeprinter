@@ -24,6 +24,10 @@ node scripts/upgrade-release-report.mjs  # the upgrade dialogs by design: before
 node scripts/card-plans-report.mjs       # the printing dialogs: Pro first or side by side
 ```
 
+```bash
+node scripts/cookbook-welcome-report.mjs # new cookbooks: first recipe and Studio, by welcome
+```
+
 The first two compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
 `POSTHOG_PERSONAL_API_KEY` from the Keychain (service `posthog-personal-api-key`), so they run from any checkout.
 
@@ -136,6 +140,30 @@ node scripts/card-plans-report.mjs
 Telling 8% pressing Continue from 16% takes about 265 people in each half, so **around 11 months**
 at that rate, and purchases or revenue longer still. Before then the report can catch something
 clearly broken, not pick a winner.
+
+## The one-screen cookbook welcome (2026-12-28)
+
+The three-step tour became one screen that says previewing is free, and the Studio card is shorter
+until the book has a recipe. `cookbook_welcome_shown` carries `version: "one_screen"` from this
+release, so the two welcomes separate by what a person saw, not by date.
+
+```bash
+node scripts/cookbook-welcome-report.mjs
+```
+
+| Question | How it's counted, per person, from their first empty cookbook |
+|---|---|
+| Who | Opened a cookbook with no recipes, and had never imported one before |
+| First recipe | A recipe imported within 1 day |
+| Studio | Checkout opened, and Studio bought, within 7 days |
+
+Someone counts for a question only once its days are up, so a new release isn't read early. The tour
+from Studio's launch to 2026-12-28: 8 of 34 added a recipe (24%, really 12 to 40%), and 5 of 22 bought
+Studio.
+
+**When to read it.** After 30 people have had their day (about 12 days). At the old rate, 6 or 7 of 30
+add a recipe; 12 or more would be a real improvement, 8 to 11 is unclear. Studio sales are too few to
+judge for months: read them for a warning, not a winner.
 
 ## Deploying with less disruption
 

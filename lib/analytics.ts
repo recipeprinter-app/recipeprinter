@@ -984,7 +984,16 @@ export type EventProps = {
       is the displayed per-cookbook price so the offer→dismiss funnel is
       segmentable by price; `recipeCount` = how many recipes they had at the
       time (does library size predict cookbook interest?). */
-  cookbook_welcome_shown: { price?: string; recipeCount: number };
+  cookbook_welcome_shown: {
+    /** `one_screen` since the tour was replaced (2026-12-28); not sent before.
+        scripts/cookbook-welcome-report.mjs compares the two. */
+    version?: "one_screen";
+    price?: string;
+    recipeCount: number;
+  };
+  /** "Start adding recipes" on the one-screen welcome. What came of it is
+      `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
+  cookbook_welcome_add_pressed: Record<string, never>;
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
       size at build time, for segmenting who actually builds cookbooks;
       `template` = the theme the book opened on (rotated premium default or a
@@ -995,7 +1004,7 @@ export type EventProps = {
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
     price?: string;
-    /** `skip` and `look_around`: older versions of the welcome. */
+    /** `look_around`: "Look around first". `skip`: older welcomes. */
     via?: "close" | "look_around" | "skip";
     /** The last step they had reached, if they had: since 2026-12-22 always
         `import`, the Add dialog closed without adding. `pick` is older. */
@@ -1004,7 +1013,8 @@ export type EventProps = {
         step stay in the book whichever way it closes. */
     recipeCount?: number;
   };
-  /** The cookbook walkthrough moved to `step` (1-based). `via` says how:
+  /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
+      old tour. The walkthrough moved to `step` (1-based). `via` says how:
       the buttons, a swipe, the arrow keys, a progress bar, or Skip (which
       jumps to the last step, where the price is). */
   cookbook_tour_step: {

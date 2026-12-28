@@ -7,6 +7,8 @@ import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { useStudioAccess } from "@/components/print/StudioFieldGate";
 import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
+import { useQueueStore } from "@/app/print/state/stores";
+import { isRecipeEntry } from "@/lib/bookPages";
 import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 
 /**
@@ -18,28 +20,43 @@ import { STUDIO_BENEFITS } from "@/lib/planBenefits";
  * neither of which grows with the recipes, so a long book never pushes it
  * out of reach. Shown only to a customer without the designer.
  *
+ * Until the book has a recipe it is shorter (Amelia, 2026-12-27): what Studio
+ * is for, with no list of benefits.
+ *
  * "See an example" plays the designer's demo (lib/cookbookDemo.ts), the
  * homepage's own video, in a small dialog: the finished book, with nothing
  * here to click that isn't real.
  */
 export function BookDesignerIntro({ className = "" }: { className?: string }) {
   const { has, getStudio } = useStudioAccess();
+  return has("cover") ? null : <DesignCard className={className} getStudio={getStudio} />;
+}
+
+function DesignCard({ className, getStudio }: { className: string; getStudio: () => void }) {
   const [example, setExample] = useState(false);
-  if (has("cover")) return null;
+  const hasRecipes = useQueueStore().items.some((item) => isRecipeEntry(item) && item.status === "ready");
   return (
     <section className={`book-designer ${className}`} aria-labelledby="book-designer-title">
       <h2 id="book-designer-title" className="book-designer__title">
         Design your cookbook
       </h2>
-      <p className="book-designer__lede">Turn your recipe collection into a finished cookbook with Studio.</p>
-      <ul className="book-designer__parts">
-        {STUDIO_BENEFITS.map((part) => (
-          <li key={part}>
-            <CheckIcon size={ICON_SIZE.sm} />
-            {part}
-          </li>
-        ))}
-      </ul>
+      {hasRecipes ? (
+        <>
+          <p className="book-designer__lede">Turn your recipe collection into a finished cookbook with Studio.</p>
+          <ul className="book-designer__parts">
+            {STUDIO_BENEFITS.map((part) => (
+              <li key={part}>
+                <CheckIcon size={ICON_SIZE.sm} />
+                {part}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="book-designer__lede">
+          Unlock Studio to personalize your design and download your finished cookbook.
+        </p>
+      )}
       <div className="book-designer__actions">
         <button type="button" className="btn btn-primary btn-compact book-designer__unlock" onClick={getStudio}>
           Unlock designer

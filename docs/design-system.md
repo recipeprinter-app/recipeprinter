@@ -76,9 +76,8 @@ on a phone, so it's a design decision per dialog, not a cleanup.
 **Checked:** a new dialog panel must be a `sheet`; the older ones are frozen in
 the audit (`preSheetPanels`), a count per file that can only go down. A `sheet`
 panel must name `sheet--sm` or `sheet--lg` and may not set its own `sm:max-w-*`. A panel built from `panel--modal` or `mobile-sheet-panel`
-by hand fails, except the two listed in the audit with their reasons: the
-feedback form (full screen on a phone) and the cookbook tour (its own stepped
-panel).
+by hand fails, except the one listed in the audit with its reason: the
+feedback form (full screen on a phone).
 
 ### Density in upgrade, purchase and onboarding dialogs
 

@@ -33,30 +33,21 @@ export async function openBooksAreBought(page: Page): Promise<void> {
   });
 }
 
-/**
- * Every new cookbook opens under its walkthrough; this closes it as a cook
- * would (Escape, or the X).
- */
+/** Every new cookbook opens under its welcome; this closes it with Escape. */
 export async function closeCookbookWalkthrough(page: Page): Promise<void> {
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
+  const welcome = page.locator(".cookbook-welcome");
+  await expect(welcome).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(tour).toHaveCount(0);
+  await expect(welcome).toHaveCount(0);
 }
 
-/**
- * Next through a new cookbook's welcome to its last step, the Add dialog with
- * "Step 3 of 3" over it. Returns the Add dialog.
- */
-export async function reachWelcomeAddStep(page: Page): Promise<Locator> {
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
-  for (let i = 0; i < 3 && (await tour.count()) > 0; i++) {
-    await page.locator(".cookbook-tour__next").click();
-  }
-  await expect(tour).toHaveCount(0);
+/** Presses the new cookbook welcome's "Start adding recipes". Returns the Add dialog it opens. */
+export async function startAddingRecipes(page: Page): Promise<Locator> {
+  const welcome = page.locator(".cookbook-welcome");
+  await welcome.getByRole("button", { name: "Start adding recipes" }).click();
+  await expect(welcome).toHaveCount(0);
   const add = page.locator(".recipe-add-dialog");
-  await expect(add.getByText("Step 3 of 3")).toBeVisible();
+  await expect(add).toBeVisible();
   return add;
 }
 
@@ -81,11 +72,11 @@ export async function pasteOnFrontDoor(page: Page, link: string = LINK): Promise
 
 /**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
- * welcome ends in the Add dialog, which adds it the way it always does.
+ * welcome opens the Add dialog, which adds it the way it always does.
  * Leaves the book open with the recipe in it, or on its way.
  */
 export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {
-  const add = await reachWelcomeAddStep(page);
+  const add = await startAddingRecipes(page);
   const field = add.getByPlaceholder("Paste a recipe link");
   await expect(field).toBeVisible();
   // Arriving whole, it goes in and closes the dialog (see `pasteOnFrontDoor`).
@@ -114,7 +105,6 @@ export async function startCookbook(
   // the recipe goes in from inside it, as a cook's first one does.
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  // A first book's welcome ends on its recipes, imported right there.
   await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
   // The first match can be the page rail, which a phone keeps hidden.
