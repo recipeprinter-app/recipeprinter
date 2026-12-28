@@ -8,7 +8,7 @@ const FIRESTORE = `http://127.0.0.1:${process.env.DEMO_FIRESTORE || 8181}/v1/pro
 const AS_OWNER = { Authorization: "Bearer owner", "Content-Type": "application/json" };
 
 export async function studioMember() {
-  const email = `cookbook-demo-${Date.now()}@example.test`;
+  const email = `cookbook-demo-${crypto.randomUUID()}@example.test`;
   const password = `demo-${crypto.randomUUID()}`;
   const signUp = await fetch(`${AUTH}/accounts:signUp?key=demo-key`, {
     method: "POST", headers: { "Content-Type": "application/json" },

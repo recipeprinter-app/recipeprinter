@@ -14,7 +14,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, PrintLayoutSettings, projectContentFromMeta } from "@/lib/printProjects";
 import { CardExportError, cardDownloadProject, downloadCards } from "@/lib/cardExport";
-import { cookbookSkippedPhotosMessage, skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
+import { cookbookSkippedPhotosMessage, cookbookSkippedPhotosOnPages, skippedPhotosMessage, skippedPhotosOnPages } from "@/lib/exportSkippedPhotos";
 import type { ExportOutput } from "@/types/export";
 import { PRINT_ACTION_LABEL, PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { getCookbookPreset } from "@/lib/cookbookPresets";
@@ -97,9 +97,11 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       track("card_download_started", { output, recipeCount });
       // Counts toward Add more's "Print the rest all at once" (lib/soloPrintCount).
       recordFinishedPrint(items);
-      const skippedMessage = skippedPhotosMessage(skippedPhotos);
-      if (skippedMessage) {
+      if (skippedPhotos.length > 0) {
         track("card_download_photos_skipped", { output, count: skippedPhotos.length });
+      }
+      const skippedMessage = skippedPhotosMessage(skippedPhotosOnPages(skippedPhotos, sheets));
+      if (skippedMessage) {
         setToastTone("info");
         setToastMessage(skippedMessage);
       }
@@ -204,14 +206,18 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       track("cookbook_export_download_started", { preset: presetId, role: "pages" });
       // Photos that could not leave this browser are left out rather than
       // stopping the book (lib/cookbookPdfExport `materializeBookPhotos`).
-      const skippedMessage = cookbookSkippedPhotosMessage(pages.skippedPhotos);
-      if (skippedMessage && pages.skippedPhotos) {
+      if (pages.skippedPhotos) {
         track("cookbook_export_photos_skipped", {
           preset: presetId,
           count: pages.skippedPhotos.count,
           recipeCount: pages.skippedPhotos.recipeTitles.length,
           reasons: pages.skippedPhotos.reasons.join(","),
         });
+      }
+      const skippedMessage = cookbookSkippedPhotosMessage(
+        cookbookSkippedPhotosOnPages(pages.skippedPhotos?.urls ?? [], sheets),
+      );
+      if (skippedMessage) {
         setToastTone("info");
         setToastMessage(skippedMessage);
       }

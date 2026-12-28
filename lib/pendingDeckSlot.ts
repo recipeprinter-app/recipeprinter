@@ -1,3 +1,6 @@
+import type { NavItem } from "@/lib/usePrintSheets";
+import type { QueueItem } from "@/types/recipe";
+
 /**
  * The deck index that stands for the slot an arriving recipe will take.
  *
@@ -252,4 +255,21 @@ export function pendingBookPage(input: {
     return { spread: index + 1, side: "left", hosted: false };
   }
   return null;
+}
+
+/** Whether recipes this page opened with are still waiting to be drawn: some
+    of the job is recipes nobody just added, and the deck holds none of them. */
+export function earlierRecipesUndrawn({
+  items,
+  navItems,
+  isOursToAwait,
+}: {
+  items: QueueItem[] | null;
+  navItems: NavItem[];
+  isOursToAwait: (id: string) => boolean;
+}): boolean {
+  const earlier = (items ?? []).filter((item) => item.status === "ready" && item.recipe && !isOursToAwait(item.id));
+  if (earlier.length === 0) return false;
+  const drawn = new Set(navItems.map((nav) => nav.recipeId));
+  return !earlier.some((item) => drawn.has(item.id));
 }

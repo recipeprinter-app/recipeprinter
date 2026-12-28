@@ -1,29 +1,47 @@
 import { expect, test } from "./guarded";
-import { LINK, RECIPE_TITLE, closeCookbookWalkthrough, reachWelcomeAddStep } from "./workspace";
+import { LINK, RECIPE_TITLE, closeCookbookWalkthrough, startAddingRecipes } from "./workspace";
 
 /**
- * A new cookbook's welcome ends on its recipes (Amelia, 2026-12-16: of 86
- * people who opened an empty cookbook none bought, and every buyer had ten or
- * more). Its last step is the Add dialog itself, with the step and a title
- * over it (Amelia, 2026-12-22): adding there is adding, and the book opens
- * with the recipe in it. Started empty from a cookbook landing page.
+ * A new cookbook's welcome, on one screen (2026-12-28). "Start adding
+ * recipes" goes to the Add dialog, and adding there is adding. "Look around
+ * first" leaves the cook in the empty book with nothing else opened, where the
+ * Studio card is its short self until the book has a recipe.
  */
-test("the new-cookbook welcome ends in the Add dialog, which adds the first recipe to the book", async ({ page }) => {
-  await page.goto("/cookbook-maker");
-  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
-  await expect(page).toHaveURL(/\/print$/);
+test("the new-cookbook welcome looks around, or adds the first recipe to the book", async ({ page }) => {
+  const start = async () => {
+    await page.goto("/cookbook-maker");
+    await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+    await expect(page).toHaveURL(/\/print$/);
+  };
+  // The Studio card is in the settings on a computer, and in Pages on a phone.
+  const phone = () => page.locator(".recipe-mobile-topbar").isVisible();
+  const card = page.locator(".book-designer").filter({ visible: true });
+  const showCard = async () => {
+    if (await phone()) await page.getByRole("button", { name: "Pages", exact: true }).filter({ visible: true }).first().click();
+    await expect(card).toHaveCount(1);
+  };
 
-  const add = await reachWelcomeAddStep(page);
-  await expect(add.getByRole("heading", { name: /Let's add your recipes/ })).toBeVisible();
-  const field = add.getByPlaceholder("Paste a recipe link");
-  await field.fill(LINK);
-  await add.getByRole("button", { name: "Add", exact: true }).click();
+  await start();
+  const welcome = page.locator(".cookbook-welcome");
+  await welcome.getByRole("button", { name: "Look around first" }).click();
+  await expect(welcome).toHaveCount(0);
+  await expect(page.locator(".recipe-add-dialog")).toHaveCount(0);
+  await showCard();
+  await expect(card.getByRole("listitem")).toHaveCount(0);
+  await expect(card.getByRole("button")).toHaveCount(2);
+
+  await start();
+  const add = await startAddingRecipes(page);
+  // A whole link goes in on its own, with nothing to press.
+  await add.getByPlaceholder("Paste a recipe link").fill(LINK);
   await expect(add).toHaveCount(0);
   // In the book, once: the contents page names it. (The rail's thumbnail of
   // that page draws a second copy of the list.)
   await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("list", { name: "Contents entries" }).first().getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("list", { name: "Contents entries" }).first().getByText(RECIPE_TITLE)).toHaveCount(1);
+  await showCard();
+  await expect(card.getByRole("listitem")).not.toHaveCount(0);
 });
 
 /**
@@ -69,75 +87,30 @@ test("a new signed-out cookbook offers Save at every width", async ({ page }) =>
 });
 
 /**
- * The welcome's pictures are drawn for the computer's tall panel (1440×1600).
- * When each step's height followed its words alone, a short step showed its
- * picture in a wide, short box with object-fit: cover and cut a quarter off
- * its top and bottom, so every picture looked squashed. On a computer every
- * step shows the whole picture: how much of it is visible, whatever the box's
- * shape and the fit, must be all of it.
- */
-test("the new-cookbook welcome shows every picture whole", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the computer's tall picture panel; the phone's band is its own layout");
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/cookbook-maker");
-  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
-  await expect(page).toHaveURL(/\/print$/);
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
-
-  const cut: string[] = [];
-  for (let step = 1; ; step++) {
-    // Measured once the step's words have settled. Next on the last
-    // picture closes the tour for the Add dialog.
-    await page.waitForTimeout(400);
-    if ((await tour.count()) === 0) break;
-    const shown = await page.locator(".cookbook-tour__picture.is-active img").evaluate((img: HTMLImageElement) => {
-      const box = img.getBoundingClientRect();
-      const boxRatio = box.width / box.height;
-      const drawn = img.naturalWidth / img.naturalHeight;
-      const fit = getComputedStyle(img).objectFit;
-      // The share of the picture on screen: cover crops the longer way,
-      // contain and fill keep all of it.
-      return fit === "cover" ? Math.min(boxRatio / drawn, drawn / boxRatio) : fit === "none" ? 0 : fit === "fill" ? Math.min(boxRatio / drawn, drawn / boxRatio) : 1;
-    });
-    if (shown < 0.97) cut.push(`step ${step}: ${Math.round(shown * 100)}% shown`);
-    await tour.getByRole("button", { name: /^Next/ }).click();
-  }
-  expect(cut).toEqual([]);
-});
-
-/**
  * On the narrowest phones (320px: an iPhone SE, or any iPhone with Display
- * Zoom) every step of the welcome fits the screen. On 2026-12-16 a cook's
- * last-step buttons, whose labels don't wrap, were wider than the sheet's
- * words column, so the column grew past the screen: the title and price ran
- * off the right edge and the words slid sideways under her thumb, which read
- * as the page being zoomed in.
+ * Zoom) the whole welcome fits the screen, both buttons included, with nothing
+ * past its edge. On 2026-12-16 a cook's buttons, whose labels didn't wrap, were
+ * wider than the sheet, so the words ran off the right edge and slid sideways.
  */
-test("every step of the new-cookbook welcome fits a 320px phone", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+test("the new-cookbook welcome fits every screen, the smallest phone included", async ({ page }) => {
   await page.goto("/cookbook-maker");
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
-
-  const overflow = () =>
-    page.evaluate(() => {
-      const panel = document.querySelector(".cookbook-tour__panel")!.getBoundingClientRect();
-      const copy = document.querySelector<HTMLElement>(".cookbook-tour__copy")!;
-      const past = [...copy.querySelectorAll<HTMLElement>("*")]
-        .filter((el) => el.getClientRects().length > 0)
-        .map((el) => ({ el, r: el.getBoundingClientRect() }))
-        .filter(({ r }) => r.width > 0 && r.right > panel.right + 0.5)
-        .map(({ el, r }) => `${el.className || el.tagName} ends at ${Math.round(r.right)}`);
-      return { sideways: copy.scrollWidth - copy.clientWidth, past: past.slice(0, 5) };
+  const welcome = page.locator(".cookbook-welcome");
+  await expect(welcome).toBeVisible();
+  for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 700, height: 600 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    // Once it has settled at this size.
+    await expect(welcome.getByRole("button", { name: "Look around first" })).toBeInViewport({ ratio: 1 });
+    const past = await welcome.evaluate((panel) => {
+      const box = panel.getBoundingClientRect();
+      return {
+        scrolls: panel.scrollHeight > panel.clientHeight + 1 || panel.scrollWidth > panel.clientWidth + 1,
+        past: [...panel.querySelectorAll<HTMLElement>("h2, p, span, button")]
+          .filter((el) => el.getBoundingClientRect().right > box.right + 0.5)
+          .map((el) => el.textContent),
+      };
     });
-
-  // The tour's own steps; the last, the Add dialog, is the Add dialog's layout.
-  for (let step = 1; (await tour.count()) > 0; step++) {
-    await expect(tour.locator(".cookbook-tour__count")).toContainText(`Step ${step} of`);
-    expect(await overflow(), `step ${step} at 320px`).toEqual({ sideways: 0, past: [] });
-    await tour.locator(".cookbook-tour__next").click();
+    expect(past, `at ${size.width}px`).toEqual({ scrolls: false, past: [] });
   }
 });

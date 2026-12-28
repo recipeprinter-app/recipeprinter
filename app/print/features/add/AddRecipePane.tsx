@@ -5,7 +5,6 @@
  * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
-import { WELCOME_ADD_STEP, WELCOME_ADD_TITLE } from "@/components/CookbookWelcomeDialog";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
@@ -43,7 +42,7 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
         open={showAddRecipeDialog}
         onClose={(added) => {
           if (addDialogWelcome) {
-            // The welcome's last step, answered the way the Add dialog always
+            // Opened from the welcome, answered the way the Add dialog always
             // is: something added, or closed.
             const recipeCount = queue.items.filter(isRecipeEntry).length;
             if (added) track("cookbook_onboarding_started", { hasRecipes: recipeCount > 0, recipeStep: "import", choice: "imported", recipeCount });
@@ -56,8 +55,7 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
           // Closed without adding anything: the swap never happened.
           if (swapRef.current && !swapRef.current.baseline) cancelSwap();
         }}
-        title={swapDialogOpen ? "Print a different recipe" : addDialogWelcome ? WELCOME_ADD_TITLE : undefined}
-        step={addDialogWelcome ? WELCOME_ADD_STEP : undefined}
+        title={swapDialogOpen ? "Print a different recipe" : undefined}
         primarySource={addDialogWelcome ? (welcomeAddSource ?? undefined) : undefined}
         replacing={swapDialogOpen}
         items={queue.items}

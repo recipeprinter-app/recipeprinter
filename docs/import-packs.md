@@ -11,7 +11,8 @@ a pass or a tier: there's no plan card, no pricing-page entry and no entitlement
   never expire." under it. The line sits at the very foot, under Pro's button and terms, in both
   footers (Pro-led with Studio tucked, and Pro alone). `offersImportPack` in
   `lib/importPackProduct.ts` decides which dialogs show it: only `import_limit`, and only when the
-  dialog sells Pro. The hourly photo limit, Add more and every other door never offer a pack.
+  dialog sells Pro. A cookbook never sells one (Amelia, 2026-12-27); there, only a pack already
+  bought shows, on its way or to sign in for. The hourly photo limit, Add more and every other door never offer a pack.
 - **Signed out:** the line goes to sign-in, worded for the pack, then on to checkout. Purchases
   always need an account. If the account already has bought imports, the dialog closes and says
   they're ready, and nothing is sold. When the server says the account last used in this browser

@@ -1890,21 +1890,17 @@
 /* ── A parsed recipe settling into the slot its spinner held ───────────────
    The placeholder and the page it becomes are separate elements in separate
    trees, so one cannot literally morph into the other. What they share is the
-   SLOT: the page arrives exactly where the spinner was. Coming up from
-   slightly under size, rather than appearing already finished, is what makes
-   that read as the tile resolving instead of one thing being swapped for
-   another behind your back.
+   SLOT: the page arrives exactly where the spinner was, at its size, and only
+   fades in. It used to grow into place, so the edges moved on every recipe.
    Short and small on purpose. This fires on every recipe that lands, and a
    deck taking on eight at once should look like it is settling, not
    applauding. */
 @keyframes rp-settle-in {
   from {
     opacity: 0;
-    transform: scale(0.965);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -2135,6 +2131,10 @@
   }
   .recipe-page-deck > .recipe-page-slide:not(.recipe-page-slide--spread) {
     min-height: 0;
+  }
+  /* The empty page stands where its recipe will: under the same band. */
+  .recipe-page-deck > .recipe-page-empty__sheet {
+    margin-top: var(--deck-page-top, 56px);
   }
   /* The spread holds the toolbar and its cells; the cells are what snap. */
   .recipe-page-deck > .recipe-page-slide.recipe-page-slide--spread {
@@ -4025,8 +4025,9 @@ textarea.recipe-page-fields__input {
    DOCUMENT convention — it announces the thing you are reading, and this panel
    is not that; the page is. Body size was the other extreme: it left the panel
    with no heading to speak of. This is the step directly below the wordmark
-   (16.8px), which is where a panel title belongs. */
-.recipe-config-panel h2 {
+   (16.8px), which is where a panel title belongs. The header's title only: the
+   theme thumbnails further down are real cards with h2s of their own. */
+.recipe-config-panel__header h2 {
   font-size: var(--cp-fs-body-lg);
 }
 .control-checkbox-group.recipe-config-section {
@@ -12493,16 +12494,8 @@ img[data-photo-zoom] {
    from the form rather than a raised card. */
 /* "Add recipes to [chapter ▾]": the title and the chapter picker on one
    line, the picker dropping under the words when a phone runs out of room. */
-/* The new cookbook welcome's last step: "Step 3 of 3" over the title, as
-   the welcome's own steps have it (.cookbook-tour__count). */
 .recipe-add-dialog__heading {
   min-width: 0;
-}
-.recipe-add-dialog__step {
-  margin: 0 0 6px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
 }
 .recipe-add-dialog__title {
   display: flex;

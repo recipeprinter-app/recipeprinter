@@ -130,13 +130,11 @@ export function printedOneAtATimeShown(detail: Pick<ProLockDetail, "printedOneAt
  * - add_one: a link held several recipes: back to the picker, with the recipe
  *   picked still picked, to add one (components/FoundRecipesDialog).
  * - keep_branding: the line was pressed: leave it on, which is free to print.
- * - buy_book: buy a book started before Studio once, at its original price,
- *   instead of Studio (`buyBookAndDownload`; lib/access/plans downloadOffer).
  *
  * Nothing is lost either way: revert has Undo, swap only removes the old
  * recipe once the new one lands, and solo leaves the saved job as it was.
  */
-export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example" | "add_one" | "keep_branding";
+export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "reuse" | "example" | "add_one" | "keep_branding";
 export interface ProFreeWay {
   kind: ProFreeWayKind;
   /** On its own, under the button of a cookbook's dialog. */
@@ -519,10 +517,6 @@ export interface ProUpgradeCopy {
       action. Unset, a dialog keeps Studio at its foot with a period of its
       own. */
   proLedPlans?: "both" | "pro";
-  /** A book started before Studio, at its download: the dialog is two cards,
-      buying this book once at `price` and Studio (lib/studioUpgradeCopy
-      bookOrStudioCopy), with no picture. */
-  bookOnce?: { price: string; until?: string };
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {

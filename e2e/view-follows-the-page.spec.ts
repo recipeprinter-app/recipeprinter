@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { bookStartedBeforeStudio, closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { openBooksAreBought, closeCookbookWalkthrough, deckSettled } from "./workspace";
 
 /**
  * "Photo page beside it" put the page in the book and left the cook on the
@@ -15,7 +15,7 @@ import { bookStartedBeforeStudio, closeCookbookWalkthrough, deckSettled } from "
  */
 test.skip(({ isMobile }) => isMobile, "the page toolbar and rail are the desktop ones");
 test.use({ actionTimeout: 15_000 });
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 const recipe = (id: string, title: string) => ({
   id, method: "manual", source: "test", status: "ready", title, addedAt: 0,

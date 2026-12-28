@@ -6,7 +6,7 @@ import { useAddDialogState, usePageDialogsState } from "@/app/print/state/uiStat
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/adTags", () => ({ reportCookbookCreated: vi.fn() }));
-// The last step, the Add dialog's importer, pulls in the import backend; it
+// The Add dialog's importer pulls in the import backend; it
 // only has to say what it was opened on.
 vi.mock("@/components/ImportPanel", () => ({
   ImportPanel: ({ initialMode, primarySource }: { initialMode: string; primarySource?: string }) => (
@@ -67,20 +67,15 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
   );
 }
 
-/** Starts a new book and walks its welcome to the last step, the Add
-    dialog, and closes that, as a cook would after adding. */
-async function welcomeToLastStep() {
+/** Starts a new book, goes from its welcome to the Add dialog, and closes
+    that, as a cook would after adding. */
+async function welcomeToAdd() {
   act(() => startBook());
   await act(async () => {
     await vi.advanceTimersByTimeAsync(2000);
   });
-  // The whole welcome, from its first step.
-  expect(screen.getByText("Step 1 of 3")).toBeTruthy();
-  fireEvent.click(document.querySelector(".cookbook-tour__next")!);
-  fireEvent.click(document.querySelector(".cookbook-tour__next")!);
-  // The tour is gone and the Add dialog is up, with the step over it.
-  expect(document.querySelector(".cookbook-tour")).toBeNull();
-  expect(screen.getByText("Step 3 of 3")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Start adding recipes" }));
+  expect(document.querySelector(".cookbook-welcome")).toBeNull();
   const openedOn = screen.getByTestId("importer").textContent;
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(document.querySelector(".recipe-add-dialog")).toBeNull();
@@ -99,19 +94,19 @@ afterEach(() => {
 /**
  * A book started from the Paprika cookbook page (`/print?add=paprika`) gets the
  * same welcome as every new book: it used to skip the welcome and open Add
- * recipes instead (Amelia, 2026-12-18). Its one difference is the last step,
- * which opens on the Paprika import. Only for that arrival's own book: every
+ * recipes instead (Amelia, 2026-12-18). Its one difference is the Add
+ * dialog it leads to, which opens on the Paprika import. Only for that arrival's own book: every
  * other book, a later one on the same visit included, opens on the usual tabs.
  */
 describe("the cookbook welcome after a Paprika arrival", () => {
   it.each([
-    { who: "a Paprika arrival", arrival: "paprika" as const, lastStep: "apps:paprika" },
-    { who: "everyone else", arrival: null, lastStep: "url:every tab" },
-  ])("shows in full for $who, its last step on $lastStep", async ({ arrival, lastStep }) => {
+    { who: "a Paprika arrival", arrival: "paprika" as const, opensOn: "apps:paprika" },
+    { who: "everyone else", arrival: null, opensOn: "url:every tab" },
+  ])("shows for $who, its Add dialog on $opensOn", async ({ arrival, opensOn }) => {
     render(<NewBook arrival={{ current: arrival }} />);
-    expect(await welcomeToLastStep()).toBe(lastStep);
+    expect(await welcomeToAdd()).toBe(opensOn);
 
     // Another new book on this visit: the usual tabs.
-    expect(await welcomeToLastStep()).toBe("url:every tab");
+    expect(await welcomeToAdd()).toBe("url:every tab");
   });
 });

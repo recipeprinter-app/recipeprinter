@@ -1,9 +1,9 @@
 import { expect, test } from "./guarded";
-import { choosePhotoPlacement, closeCookbookWalkthrough, deckSettled, bookStartedBeforeStudio, pickTheme } from "./workspace";
+import { choosePhotoPlacement, closeCookbookWalkthrough, deckSettled, openBooksAreBought, pickTheme } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+// About the design tools themselves, in a book that was bought.
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 /**
  * With the photo above the recipe, Poster's title tab rode up under the

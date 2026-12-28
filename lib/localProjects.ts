@@ -153,9 +153,8 @@ export function saveLocalProject(project: PrintProject): boolean {
   if (!project.id) return false;
 
   const map = readAllForEdit();
-  // A book keeps the date it was first filed: that date decides whether it
-  // was started before Studio (isGrandfatheredBook), and refiling it, or
-  // adopting it into an account later, must never make it newer.
+  // A book keeps the date it was first filed: refiling it, or adopting it
+  // into an account later, never makes it newer.
   const firstFiled = map[project.id]?.createdAt;
   map[project.id] =
     typeof firstFiled === "number" && firstFiled > 0 && (typeof project.createdAt !== "number" || firstFiled < project.createdAt)

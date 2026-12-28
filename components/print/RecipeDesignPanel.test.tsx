@@ -65,7 +65,7 @@ function renderPanel(overrides: Partial<Props> = {}) {
     setShowSourceUrl: vi.fn(),
     template: "bistro",
     setTemplate: vi.fn(),
-    access: accessFor(OWNS_NOTHING, { kind: "book", grandfathered: true } as never),
+    access: accessFor(OWNS_NOTHING, { kind: "book", bought: true }),
     setToastMessage: vi.fn(),
     hasPrintSettingsFields: false,
     cardSettingsFields: null,

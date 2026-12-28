@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { downloadOffer, type Access } from "@/lib/access/plans";
+import type { Access } from "@/lib/access/plans";
 import { planSwitch } from "./planSwitch";
 import type { StudioWelcome } from "@/components/CookbookWelcomeDialog";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
@@ -60,14 +60,8 @@ export function useStudioGate() {
       openUpgrade(STUDIO_TRIGGERS[tool]);
       return false;
     };
-    const place = access.place;
     const welcome: StudioWelcome = {
-      mode:
-        access.can({ kind: "book_download" })
-          ? "included"
-          : downloadOffer(place, { hasGiftCredit: false, isPartner: false }) === "book_or_studio"
-            ? "grandfathered"
-            : "pitch",
+      mode: access.can({ kind: "book_download" }) ? "included" : "pitch",
       getStudio: () => openUpgrade(STUDIO_TRIGGERS.general),
     };
     // A paying Pro Annual member gets Studio as an add-on beside their year,

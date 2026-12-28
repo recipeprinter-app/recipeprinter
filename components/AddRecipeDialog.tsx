@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ImportTab } from "@/types/recipe";
-import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL, type ImportCommitRef } from "@/components/ImportPanel";
+import { IMAGE_SUBMIT_LABEL, ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
 import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
@@ -39,7 +39,6 @@ export function AddRecipeDialog({
   title,
   replacing = false,
   primarySource,
-  step,
 }: {
   open: boolean;
   /** `added` when it closed because something went in (Add, or a form that
@@ -100,9 +99,6 @@ export function AddRecipeDialog({
   /** Opens on this app's export alone (see ImportPanel's own
       `primarySource`): a book started from the Paprika cookbook page. */
   primarySource?: PrimaryImportSource;
-  /** Opened as the new cookbook welcome's last step: "Step 3 of 3" over the
-      title. Otherwise it is the same dialog (Amelia, 2026-12-22). */
-  step?: { at: number; of: number };
 }) {
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
@@ -132,7 +128,6 @@ export function AddRecipeDialog({
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(openingSource);
-  const [pdfAttached, setPdfAttached] = useState(false);
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /** The recipe-app tab's refusal, shown above Add rather than under a long
@@ -250,11 +245,6 @@ export function AddRecipeDialog({
             [Desserts ▾]", the chapter picked right in it rather than on a
             line of its own under the header. */}
         <div className="recipe-add-dialog__heading">
-        {step && (
-          <p className="recipe-add-dialog__step">
-            Step {step.at} of {step.of}
-          </p>
-        )}
         <div className="recipe-add-dialog__title">
           <h2 id="recipe-add-dialog-title">
             {title ?? (fromBook ? "Add existing recipes" : "Add recipes")}
@@ -306,7 +296,6 @@ export function AddRecipeDialog({
           initialMode={openingSource}
           primarySource={primarySource}
           onModeChange={setMode}
-          onPdfAttachedChange={setPdfAttached}
           onLibraryError={setLibraryError}
           items={items}
           onAddUrl={handleAddUrl}
@@ -362,9 +351,7 @@ export function AddRecipeDialog({
           {fromBook
             ? "Add to chapter"
             : mode === "image"
-              ? pdfAttached
-                ? PDF_SUBMIT_LABEL
-                : IMAGE_SUBMIT_LABEL
+              ? IMAGE_SUBMIT_LABEL
               : replacing
                 ? "Replace"
                 : "Add"}

@@ -24,12 +24,11 @@ import {
   type ProBillingCycle,
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
+import { studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import { openingCycles, plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { StudioAddonDialog } from "@/components/StudioAddonDialog";
 import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
-import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { BillingToggle, PLAN_NAME, PlanSwap, PLAN_USE } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
@@ -108,7 +107,6 @@ export function ProUpgradeDialog({
   signInPlan,
   initialCycle,
   onSwitchPlan,
-  bookOnce,
   onAddStudio,
   importPack,
   trigger,
@@ -172,10 +170,6 @@ export function ProUpgradeDialog({
       customer portal, opened from this click (lib/planPortal.ts), never a
       second checkout (decision D16). The plan cards then only show prices. */
   onSwitchPlan?: () => void;
-  /** A book started before Studio (`ProUpgradeCopy.bookOnce`): two cards,
-      this book once at `price` (bought through `onFreeWay(freeWay)`) and
-      Studio monthly. */
-  bookOnce?: { price: string };
   /** Out of free imports (docs/import-packs.md): extra imports, once, as one
       quiet line at the foot, under everything Pro's. Never a plan card. */
   importPack?: ImportPackOffer;
@@ -513,17 +507,14 @@ export function ProUpgradeDialog({
   }
 
   // A paying Pro Annual member offered Studio (Amelia, 2026-12-18; one list,
-  // 2026-12-19): Studio added by the month beside their Pro year, the year
-  // switched to Studio Annual in the portal, or, when this book can still be
-  // bought once, the book itself. Both offers apply to such a cook, so neither
-  // hides the other. One button acts on the option picked.
+  // 2026-12-19): Studio added by the month beside their Pro year, or the year
+  // switched to Studio Annual in the portal. One button acts on the option
+  // picked.
   if (onAddStudio && offer.plans.includes("studio")) {
     return (
       <StudioAddonDialog
-        title={bookOnce ? STUDIO_ADDON_CARDS.bookTitle : studioAddonTitle(title)}
-        body={bookOnce ? STUDIO_ADDON_CARDS.bookBody : undefined}
+        title={studioAddonTitle(title)}
         prices={{ addon: visitorPrices.studioAddonMonthly, year: visitorPrices.studioAnnualTotal }}
-        book={bookOnce && freeWay && onFreeWay ? { ...bookOnce, buy: () => onFreeWay(freeWay) } : undefined}
         busy={busy}
         closeDisabled={closeDisabled}
         onClose={handleClose}
@@ -540,79 +531,6 @@ export function ProUpgradeDialog({
             : undefined
         }
       />
-    );
-  }
-
-  // A book started before Studio, at its download (Amelia, 2026-12-12): two
-  // cards, the book once and Studio monthly, each with its own button, and
-  // no picture.
-  if (bookOnce) {
-    const { once, studio: studioCard } = BOOK_OR_STUDIO_CARDS;
-    return (
-      <Dialog
-        onClose={handleClose}
-        closeDisabled={closeDisabled}
-        labelledBy="pro-upgrade-title"
-        className="sheet-scrim"
-        panelClassName="sheet sheet--lg"
-        portal
-      >
-        <button
-          type="button"
-          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
-          aria-label="Close"
-          disabled={closeDisabled}
-          onClick={handleClose}
-        >
-          <XIcon size={ICON_SIZE.md} />
-        </button>
-        <div className="pr-10">
-          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
-            {title}
-          </h2>
-          {body && <p className="mt-cp-2 text-cp-body text-ink-soft">{body}</p>}
-        </div>
-        {/* Side by side from 640px, like Pro and Studio's cards. */}
-        <div className="plan-choice">
-          <PlanCard
-            id="book-once-name"
-            name={once.name}
-            price={bookOnce.price}
-            per={null}
-            action={
-              <button
-                type="button"
-                data-free-way="buy_book"
-                className="btn btn-secondary w-full"
-                disabled={busy || !freeWay || !onFreeWay}
-                onClick={() => freeWay && onFreeWay?.(freeWay)}
-              >
-                {once.cta}
-              </button>
-            }
-          >
-            {/* What it gets you, where Studio's list is, so the two tops match. */}
-            <hr className="plan-choice__rule" />
-            <p className="plan-choice__tagline">{once.body}</p>
-          </PlanCard>
-          <PlanCard
-            id="studio-plan-name"
-            name={PLAN_NAME.studio}
-            price={visitorPrices.studioMonthly}
-            billing={billingNote("monthly", visitorPrices.studioAnnualTotal)}
-            action={
-              <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
-                {ctaLabel}
-              </button>
-            }
-          >
-            <PlanCardList items={studioLed} />
-          </PlanCard>
-        </div>
-        {/* Under both cards, as under Pro and Studio's (PlanChoiceCards), so
-            the two buttons line up. */}
-        <p className="text-center text-cp-label text-ink-soft">{studioCard.note}</p>
-      </Dialog>
     );
   }
 

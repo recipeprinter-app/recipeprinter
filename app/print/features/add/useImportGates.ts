@@ -38,8 +38,8 @@ export interface ImportGatesDeps {
   openProUpgradeDialogRef: MutableRefObject<(trigger: string) => void>;
   singleRecipeOnly: boolean;
   openBookBought: boolean;
-  /** This book can be bought once (lib/access/plans downloadOffer is not
-      Studio only): a new book once Studio is live never is. */
+  /** A gift credit or partner unlock can pay for this one book
+      (lib/studioProduct `downloadSellsStudio` is false). */
   bookSaleable?: boolean;
   importsUnlimited: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
@@ -78,7 +78,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
    * count, which is the confirmation. Signed out, it asks for sign-in and
    * carries on, still staying, once there is an account.
    */
-  function buyCookbookAndStay(source: "rail" | "pages" | "sale_banner" | "studio_tool") {
+  function buyCookbookAndStay(source: "rail" | "pages" | "sale_banner") {
     track("cookbook_buy_here", { source, recipeCount, price: cookbookPrice });
     cookbookPurchaseThenRef.current = "stay";
     void purchaseCookbookAndContinue((freshPurchase) => {

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { bookStartedBeforeStudio, closeCookbookWalkthrough } from "./workspace";
+import { openBooksAreBought, closeCookbookWalkthrough } from "./workspace";
 
 /**
  * Every phone sheet on /print, scrolled to its end, leaves room under its last
@@ -51,7 +51,7 @@ for (const homeBar of [0, HOME_BAR]) {
       // A tall screen and a short one, so sheets are measured scrolled and not.
       const client = await page.context().newCDPSession(page);
       await client.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: homeBar, bottomMax: homeBar } });
-      if (cookbook) await bookStartedBeforeStudio(page);
+      if (cookbook) await openBooksAreBought(page);
       await page.setViewportSize({ width: 390, height: 844 });
       await open(page, cookbook);
 

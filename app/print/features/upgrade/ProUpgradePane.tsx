@@ -23,6 +23,7 @@ const ProUpgradeDialog = dynamic(() => import("@/components/ProUpgradeDialog").t
 
 export interface ProUpgradePaneProps {
   showProUpgradeDialog: boolean;
+  cookbookMode: boolean;
   proBusy: boolean;
   cookPilotUser: User | null;
   proUpgradeDialogCopy: ProUpgradeCopy;
@@ -44,7 +45,7 @@ export interface ProUpgradePaneProps {
   studioAddonOffered?: boolean;
 }
 
-export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered = false }: ProUpgradePaneProps) {
+export function ProUpgradePane({ showProUpgradeDialog, cookbookMode, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered = false }: ProUpgradePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { proSignInCycle } = usePageDialogsStore();
   const { showToast, showErrorToast } = useToastStore();
@@ -58,6 +59,8 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
     notify: showToast,
     notifyError: showErrorToast,
   });
+  // Never sold in a cookbook, but one already bought is theirs to use there.
+  const packBought = importPack.pending || importPack.onAccount;
   return (
     <>
       {showProUpgradeDialog && (
@@ -85,7 +88,7 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
           // Shown only while Studio is the plan selected (a Pro member).
           onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}
           onAddStudio={studioAddonOffered ? () => continueProCheckout("monthly", proUpgradeTrigger, "studio_addon") : undefined}
-          importPack={offersImportPack(proUpgradeTrigger, upgradeOffer.plans) ? importPack : undefined}
+          importPack={offersImportPack(proUpgradeTrigger, upgradeOffer.plans, cookbookMode && !packBought) ? importPack : undefined}
         />
       )}
     </>

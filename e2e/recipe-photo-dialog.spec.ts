@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { deckSettled, bookStartedBeforeStudio } from "./workspace";
+import { deckSettled, openBooksAreBought } from "./workspace";
 
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+// About the design tools themselves, in a book that was bought.
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 /**
  * One press in a recipe's Photo dialog sets THAT recipe's photo layout, from

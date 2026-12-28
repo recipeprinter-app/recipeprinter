@@ -137,7 +137,6 @@ export function SeoCapture({
         fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle }}
         submitLabel={submitLabel}
         submitBusy={busy}
-        autoStart
         autoFocusUrl={false}
         onAddUrl={(url) => void handoff({ kind: "url", url })}
         onAddText={(text) => void handoff({ kind: "text", text })}

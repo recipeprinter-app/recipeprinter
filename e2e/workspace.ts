@@ -12,56 +12,42 @@ export const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 export const RECIPE_TITLE = reply.recipe.title;
 
 /**
- * Runs the page's clock from the day before Studio went on sale
- * (lib/studioProduct.ts STUDIO_LAUNCHED_AT_MS), still ticking, so a book the
- * test starts is one started before Studio: it keeps the free design tools
- * (chapters, themes, layouts, page editing) for good, as such books do for
- * customers (lib/access/plans.ts isGrandfatheredBook). For specs about those
- * tools themselves; a book started today is Studio's, and the specs about
- * buying test that. Call before the first `goto`; it holds for every tab the
- * test opens.
+ * Every cookbook this browser opens signed out is one it bought, so its design
+ * tools (chapters, themes, layouts, page editing) are unlocked. For specs
+ * about those tools themselves; the specs about buying test the locked book.
+ *
+ * Signed out, the browser's own record of what it bought is the only answer
+ * (lib/cookbookUnlocks.ts), so this answers that record with whichever book is
+ * open. Signed in, the account's record wins: grant Studio instead
+ * (./account `grantStudio`). Call before the first `goto`; it holds for every
+ * tab the test opens.
  */
-export async function bookStartedBeforeStudio(page: Page): Promise<void> {
-  await page.context().addInitScript((startMs) => {
-    const RealDate = Date;
-    const shift = startMs - RealDate.now();
-    class ShiftedDate extends RealDate {
-      constructor(...args: unknown[]) {
-        if (args.length === 0) super(RealDate.now() + shift);
-        else super(...(args as [string]));
-      }
-      static now() {
-        return RealDate.now() + shift;
-      }
-    }
-    (globalThis as { Date: DateConstructor }).Date = ShiftedDate as DateConstructor;
-  }, Date.UTC(2026, 11, 11, 12, 0, 0));
+export async function openBooksAreBought(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (this: Storage, key: string) {
+      if (key !== "recipeprinter:cookbook-unlocks:v1") return read.call(this, key);
+      const meta = JSON.parse(read.call(sessionStorage, "recipeprinter:project-meta:v1") ?? "{}") as { projectId?: string };
+      return meta.projectId ? JSON.stringify({ [meta.projectId]: { unlockedAt: 1 } }) : null;
+    };
+  });
 }
 
-/**
- * Every new cookbook opens under its walkthrough; this closes it as a cook
- * would (Escape, or the X).
- */
+/** Every new cookbook opens under its welcome; this closes it with Escape. */
 export async function closeCookbookWalkthrough(page: Page): Promise<void> {
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
+  const welcome = page.locator(".cookbook-welcome");
+  await expect(welcome).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(tour).toHaveCount(0);
+  await expect(welcome).toHaveCount(0);
 }
 
-/**
- * Next through a new cookbook's welcome to its last step, the Add dialog with
- * "Step 3 of 3" over it. Returns the Add dialog.
- */
-export async function reachWelcomeAddStep(page: Page): Promise<Locator> {
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
-  for (let i = 0; i < 3 && (await tour.count()) > 0; i++) {
-    await page.locator(".cookbook-tour__next").click();
-  }
-  await expect(tour).toHaveCount(0);
+/** Presses the new cookbook welcome's "Start adding recipes". Returns the Add dialog it opens. */
+export async function startAddingRecipes(page: Page): Promise<Locator> {
+  const welcome = page.locator(".cookbook-welcome");
+  await welcome.getByRole("button", { name: "Start adding recipes" }).click();
+  await expect(welcome).toHaveCount(0);
   const add = page.locator(".recipe-add-dialog");
-  await expect(add.getByText("Step 3 of 3")).toBeVisible();
+  await expect(add).toBeVisible();
   return add;
 }
 
@@ -86,15 +72,15 @@ export async function pasteOnFrontDoor(page: Page, link: string = LINK): Promise
 
 /**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
- * welcome ends in the Add dialog, which adds it the way it always does.
+ * welcome opens the Add dialog, which adds it the way it always does.
  * Leaves the book open with the recipe in it, or on its way.
  */
 export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {
-  const add = await reachWelcomeAddStep(page);
+  const add = await startAddingRecipes(page);
   const field = add.getByPlaceholder("Paste a recipe link");
   await expect(field).toBeVisible();
+  // Arriving whole, it goes in and closes the dialog (see `pasteOnFrontDoor`).
   await field.fill(link);
-  await field.press("Enter");
   await expect(add).toHaveCount(0);
 }
 
@@ -119,7 +105,6 @@ export async function startCookbook(
   // the recipe goes in from inside it, as a cook's first one does.
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  // A first book's welcome ends on its recipes, imported right there.
   await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
   // The first match can be the page rail, which a phone keeps hidden.

@@ -459,6 +459,8 @@ export interface PreparedCookbookPages {
 export interface SkippedExportPhotos {
   /** Distinct photos left out, from anywhere in the book. */
   count: number;
+  /** Their links, to tell which of them the pages show. */
+  urls: string[];
   /** The recipes that lost their own photo, in book order. Art (a cover, a
       collage, a chapter opener) is counted but has no recipe to name. */
   recipeTitles: string[];
@@ -568,7 +570,7 @@ async function withoutLocalPhotos(
     new Set(Array.from(skippedUrls, (url) => storage.localPhotoFailureReason(url) ?? "unknown")),
   );
   console.warn(`RecipePrinter: ${skippedUrls.size} photos left out of the export`, reasons);
-  return { project: next, skipped: { count: skippedUrls.size, recipeTitles, reasons } };
+  return { project: next, skipped: { count: skippedUrls.size, urls: Array.from(skippedUrls), recipeTitles, reasons } };
 }
 
 export async function prepareCookbookPages(

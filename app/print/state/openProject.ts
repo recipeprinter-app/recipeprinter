@@ -77,6 +77,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
    * out from under the recipes it had just let in.
    */
   const [importInbound] = useState(() => hasPendingImport());
+  /** That import, until it is in the queue. Meanwhile the page is neither
+      empty nor loading a recipe, and must not say it is either. */
+  const [importArriving, setImportArriving] = useState(importInbound);
   const loadedProjectIdRef = useRef<string | null>(accountProjectId);
   useEffect(() => {
     if (!accountProjectId) return;
@@ -406,7 +409,13 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     if (!queue.hydrated || consumedPendingImportRef.current) return;
     consumedPendingImportRef.current = true;
     let cancelled = false;
-    void takePendingImport().then((pending) => {
+    const taking = takePendingImport().catch((error: unknown) => {
+      setImportArriving(false);
+      throw error;
+    });
+    void taking.then((pending) => {
+      // In the same render as the import joining the queue, below.
+      setImportArriving(false);
       if (cancelled || !pending) return;
       // The homepage's Cookbook tab carries its choice the same way "New
       // cookbook" from the library does — `cookbookIntent` on project meta,
@@ -606,5 +615,5 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     cookbookProjectId,
   ]);
 
-  return { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending };
+  return { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, importArriving, projectContentPending };
 }

@@ -467,7 +467,7 @@ export type EventProps = {
    * downloading: the rail's Buy now beside "3 of 10 free", or the sale
    * banner's Claim cookbook while that book is open.
    */
-  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner" | "studio_tool"; recipeCount: number; price?: string };
+  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner"; recipeCount: number; price?: string };
   /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
@@ -622,7 +622,7 @@ export type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
-  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
@@ -984,7 +984,16 @@ export type EventProps = {
       is the displayed per-cookbook price so the offer→dismiss funnel is
       segmentable by price; `recipeCount` = how many recipes they had at the
       time (does library size predict cookbook interest?). */
-  cookbook_welcome_shown: { price?: string; recipeCount: number };
+  cookbook_welcome_shown: {
+    /** `one_screen` since the tour was replaced (2026-12-28); not sent before.
+        scripts/cookbook-welcome-report.mjs compares the two. */
+    version?: "one_screen";
+    price?: string;
+    recipeCount: number;
+  };
+  /** "Start adding recipes" on the one-screen welcome. What came of it is
+      `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
+  cookbook_welcome_add_pressed: Record<string, never>;
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
       size at build time, for segmenting who actually builds cookbooks;
       `template` = the theme the book opened on (rotated premium default or a
@@ -995,7 +1004,7 @@ export type EventProps = {
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
     price?: string;
-    /** `skip` and `look_around`: older versions of the welcome. */
+    /** `look_around`: "Look around first". `skip`: older welcomes. */
     via?: "close" | "look_around" | "skip";
     /** The last step they had reached, if they had: since 2026-12-22 always
         `import`, the Add dialog closed without adding. `pick` is older. */
@@ -1004,7 +1013,8 @@ export type EventProps = {
         step stay in the book whichever way it closes. */
     recipeCount?: number;
   };
-  /** The cookbook walkthrough moved to `step` (1-based). `via` says how:
+  /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
+      old tour. The walkthrough moved to `step` (1-based). `via` says how:
       the buttons, a swipe, the arrow keys, a progress bar, or Skip (which
       jumps to the last step, where the price is). */
   cookbook_tour_step: {
