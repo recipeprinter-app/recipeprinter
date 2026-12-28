@@ -163,7 +163,7 @@ export function FoundRecipesDialog({
   const nothingNote =
     nothingTried && chosen === 0 ? (
       <p className="field-error" role="alert" data-error="none-ticked">
-        Tick the recipes you want to add.
+        Select the recipes you want to add.
       </p>
     ) : null;
   const thumbnails = choice.recipes.some((recipe) => Boolean(recipe.image));
