@@ -44,7 +44,8 @@ export function CollectionRecipeView({
   onIncludeNote,
   onApprove,
   onDecline,
-  onDone,
+  onAdded,
+  onDeclined,
 }: {
   submission: CollectionSubmission;
   /** Their note joins the recipe's; kept by the dialog, so adding from the list keeps it too. */
@@ -52,8 +53,9 @@ export function CollectionRecipeView({
   onIncludeNote: (include: boolean) => void;
   onApprove: (submission: CollectionSubmission) => Promise<ApproveOutcome>;
   onDecline: (submission: CollectionSubmission) => Promise<void>;
-  /** It is decided: back to the list. */
-  onDone: () => void;
+  /** In the book: nothing left to do here. */
+  onAdded: () => void;
+  onDeclined: () => void;
 }) {
   const [busy, setBusy] = useState<"approve" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +77,8 @@ export function CollectionRecipeView({
           );
     setBusy(null);
     if (failure) setError(failure);
-    else onDone();
+    else if (kind === "approve") onAdded();
+    else onDeclined();
   }
 
   return (

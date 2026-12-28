@@ -96,6 +96,19 @@ it("adds the ticked recipes, with the note chosen while reading one, and stops a
   add();
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   expect(onApprove.mock.calls.map(([s, o]) => [s.id, o.includeNote])).toEqual([["Pie", true], ["Bars", false]]);
+  // One didn't go in, so it stays open to try again. Once all of them have, it
+  // closes, as every other way of adding recipes does.
+  expect(onClose).not.toHaveBeenCalled();
+  onApprove.mockResolvedValue("added");
+  add();
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: "Read Soup" }));
+  fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+  await screen.findByRole("button", { name: "Read Soup" });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Read Soup" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add to cookbook" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
 });
 
 it("saves whether it takes recipes only when that changed, and asks for Studio to reopen without it", async () => {
@@ -166,6 +179,7 @@ it("lists declined recipes to bring back only when there are some, and never the
         onSelect={() => {}}
         onOpen={() => {}}
         onApprove={async () => "added"}
+        onAdded={() => {}}
         onRestore={onRestore}
       />,
     );

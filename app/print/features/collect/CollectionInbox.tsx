@@ -28,6 +28,7 @@ export function CollectionInbox({
   onSelect,
   onOpen,
   onApprove,
+  onAdded,
   onRestore,
 }: {
   collection: RecipeCollection;
@@ -39,6 +40,8 @@ export function CollectionInbox({
   onSelect: (next: Set<string>) => void;
   onOpen: (submission: CollectionSubmission) => void;
   onApprove: Approve;
+  /** Everything ticked is in the book. */
+  onAdded: () => void;
   onRestore: (submission: CollectionSubmission) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -67,16 +70,19 @@ export function CollectionInbox({
     if (busy) return;
     setBusy(true);
     setError(null);
+    let failed = false;
     for (const [index, submission] of picked.entries()) {
       // One that fails stops the rest, still ticked: whatever refused it (the
       // connection, a full book) would refuse the next one too.
       if ((await onApprove(submission)) === "failed") {
         const left = picked.length - index;
         setError(`${left === 1 ? "1 recipe" : `${left} recipes`} didn't go in. Try again.`);
+        failed = true;
         break;
       }
     }
     setBusy(false);
+    if (!failed) onAdded();
   }
 
   return (

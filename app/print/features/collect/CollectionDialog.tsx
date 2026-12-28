@@ -186,6 +186,13 @@ export function CollectionDialog({
   const approve = (submission: CollectionSubmission) =>
     onApprove(submission, { includeNote: withNote.has(submission.id) });
 
+  // Added recipes are in the book behind this, so it closes on them, as every
+  // other way of adding does (Amelia, 2026-12-28). Next time starts at the list.
+  const added = () => {
+    setView("list");
+    onClose();
+  };
+
   const page = (
     <>
       <header className="recipe-add-dialog__header">
@@ -219,7 +226,8 @@ export function CollectionDialog({
           }}
           onApprove={approve}
           onDecline={onDecline}
-          onDone={onBack}
+          onAdded={added}
+          onDeclined={onBack}
         />
       ) : (
         <div className="recipe-add-dialog__body">
@@ -247,6 +255,7 @@ export function CollectionDialog({
                 onSelect={setSelected}
                 onOpen={(s) => setView({ read: s.id })}
                 onApprove={approve}
+                onAdded={added}
                 onRestore={onRestore}
               />
             </div>
