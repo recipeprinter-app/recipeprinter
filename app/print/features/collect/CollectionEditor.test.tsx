@@ -34,6 +34,7 @@ it("draws the page as it is typed, saves what it shows, and counts no visit", as
   render(
     <CollectionEditor
       heading="Collect"
+      bookTitle="Book"
       initial={{ title: "Old title", message: "Old message", ownerName: "Amelia", coverUrl: null }}
       bookPhotos={[]}
       submitLabel="Save it"

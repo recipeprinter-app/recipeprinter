@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { IconButton } from "@/components/Controls";
+import { ICON_SIZE, ImageIcon, TrashIcon } from "@/components/icons";
 import { ImagePicker } from "@/components/ImagePicker";
 import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
@@ -42,27 +44,39 @@ export function CoverPhotoField({
   return (
     <div>
       <span className="field-label">Cover photo (optional)</span>
-      <div className="flex items-center gap-cp-3">
-        {url ? (
+      {url ? (
+        <div className="flex items-center gap-cp-3 overflow-hidden rounded border border-line bg-card pr-cp-2">
           <button
             type="button"
-            className="h-16 w-24 flex-shrink-0 overflow-hidden rounded-md border border-line"
+            className="h-20 w-[120px] flex-shrink-0 overflow-hidden"
             onClick={openPicker}
-            aria-label="Change cover photo"
+            aria-label="Edit cover photo"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={url}
-              alt=""
-              className="h-full w-full object-cover"
-              style={coverCropStyle(crop)}
-            />
+            <img src={url} alt="" className="h-full w-full object-cover" style={coverCropStyle(crop)} />
           </button>
-        ) : null}
-        <button type="button" className="btn btn-secondary" onClick={openPicker}>
-          {url ? "Change photo" : "Add a photo"}
+          <button type="button" className="min-h-[44px] text-cp-body font-semibold underline" onClick={openPicker}>
+            Edit photo
+          </button>
+          <IconButton
+            tone="danger"
+            className="ml-auto border-transparent"
+            aria-label="Remove cover photo"
+            onClick={() => onChange({ url: null, crop: FULL_PHOTO })}
+          >
+            <TrashIcon size={ICON_SIZE.md} />
+          </IconButton>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="flex h-20 w-full items-center justify-center gap-cp-2 rounded border border-dashed border-line-strong text-cp-body font-semibold"
+          onClick={openPicker}
+        >
+          <ImageIcon size={ICON_SIZE.md} />
+          Add a photo
         </button>
-      </div>
+      )}
       <ImagePicker
         hideTrigger
         title="Cover photo"

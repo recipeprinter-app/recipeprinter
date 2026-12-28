@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ButtonToggle } from "@/components/ButtonToggle";
 import { CameraIcon, ICON_SIZE, LinkIcon, SpinnerIcon, TextIcon } from "@/components/icons";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
 import { RecipeForm } from "@/app/c/RecipeForm";
 import { track } from "@/lib/analytics";
@@ -285,10 +286,10 @@ export function ContributorFlow({
   const Card = previewing ? "div" : "main";
 
   return (
-    <div className={`${previewing ? "" : "min-h-dvh"} bg-page px-cp-4 py-cp-6 text-ink sm:py-cp-7`}>
+    <div className={`${previewing ? "" : "min-h-dvh bg-page sm:py-cp-7"} px-cp-4 py-cp-6 text-ink`}>
       <Card
         ref={cardRef}
-        className="mx-auto w-full max-w-xl scroll-mt-cp-4 rounded-2xl border border-line bg-[var(--cp-cream)] p-cp-5 sm:p-cp-7"
+        className="mx-auto w-full max-w-xl scroll-mt-cp-4 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6"
       >
         {phase === "done" && sent ? (
           <ThankYou
@@ -307,10 +308,10 @@ export function ContributorFlow({
               </div>
             ) : null}
             <header className="text-center">
-              <p className="text-cp-caption uppercase tracking-wide text-ink-soft">
+              <p className="text-cp-body text-ink-soft">
                 {open ? "You're invited to contribute to" : "Recipes for"}
               </p>
-              <h1 className="mt-cp-3 text-cp-hero-sm font-extrabold tracking-[-0.02em] leading-tight">{link.title}</h1>
+              <h1 className="mt-cp-1 text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
               {link.message ? <p className="mt-cp-3 whitespace-pre-line text-cp-body">{link.message}</p> : null}
             </header>
             <hr className="my-cp-5 border-line" />
@@ -454,11 +455,7 @@ export function ContributorFlow({
               </div>
             )}
 
-            <p className="mt-cp-5 text-center text-cp-caption text-ink-soft">
-              <Link href="/" className="text-ink-soft hover:text-ink">
-                Made with RecipePrinter
-              </Link>
-            </p>
+            <MadeWithRecipePrinter collectionId={link.collectionId} />
           </>
         )}
       </Card>
@@ -532,6 +529,27 @@ function CheckCircleBig() {
       <circle cx="12" cy="12" r="9.5" />
       <path d="M8.2 12.3l2.6 2.6 5-5.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+/** Whose form this is, on every form people are sent (Amelia, 2026-12-28).
+    A new tab, so looking doesn't lose a half-written recipe. */
+function MadeWithRecipePrinter({ collectionId }: { collectionId: string }) {
+  return (
+    <div className="mt-cp-5 flex justify-center border-t border-line pt-cp-4">
+      <Link
+        href="/"
+        target="_blank"
+        className="inline-flex min-h-[44px] items-center gap-cp-3 text-ink"
+        onClick={() => track("collection_start_own_clicked", { collectionId, target: "print" })}
+      >
+        <LogoMark size={36} />
+        <span>
+          <span className="block text-cp-caption text-ink-soft">Made with</span>
+          <Wordmark className="text-cp-body-lg" />
+        </span>
+      </Link>
+    </div>
   );
 }
 

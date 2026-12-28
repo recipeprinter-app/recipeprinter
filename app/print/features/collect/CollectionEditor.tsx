@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
-import { SegmentedControl } from "@/components/Controls";
-import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { IconButton, SegmentedControl } from "@/components/Controls";
+import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 
@@ -17,6 +17,7 @@ import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
  */
 export function CollectionEditor({
   heading,
+  bookTitle,
   initial,
   bookPhotos,
   submitLabel,
@@ -24,6 +25,7 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
+  bookTitle: string;
   initial: CollectionDetails;
   bookPhotos: string[];
   submitLabel: string;
@@ -36,6 +38,7 @@ export function CollectionEditor({
   const [message, setMessage] = useState(initial.message);
   const [cover, setCover] = useState<CoverPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
   const [side, setSide] = useState<"edit" | "preview">("edit");
+  const [device, setDevice] = useState<"phone" | "computer">("phone");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,12 +76,24 @@ export function CollectionEditor({
 
   return (
     <>
-      <header className="flex flex-shrink-0 items-center justify-between gap-cp-3 border-b border-line px-cp-5 py-cp-3">
-        <h2 id="collection-dialog-title" className="text-cp-dialog-title font-bold tracking-tight">
-          {heading}
-        </h2>
-        <button type="button" className="icon-close-btn" onClick={onClose} aria-label="Close">
-          <XIcon size={ICON_SIZE.md} />
+      <header className="grid flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-cp-3 px-cp-4 py-cp-3 md:px-cp-5">
+        <IconButton className="icon-button--filled" onClick={onClose} aria-label="Back">
+          <ArrowLeftIcon size={ICON_SIZE.md} />
+        </IconButton>
+        <div className="min-w-0 text-center">
+          <p className="hidden max-w-[40vw] truncate text-cp-caption text-ink-soft md:block">{bookTitle}</p>
+          <h2 id="collection-dialog-title" className="text-cp-h2 font-bold">
+            {heading}
+          </h2>
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary justify-self-end"
+          disabled={busy || !title.trim()}
+          onClick={() => void submit()}
+        >
+          {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+          {submitLabel}
         </button>
       </header>
       <div className="flex-shrink-0 px-cp-5 py-cp-3 md:hidden">
@@ -92,9 +107,14 @@ export function CollectionEditor({
           ]}
         />
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] md:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(340px,36%)_minmax(0,1fr)]">
         <div className={`col-start-1 row-start-1 overflow-y-auto p-cp-5 pt-cp-3 md:pt-cp-5 ${side === "edit" ? "" : "hidden"} md:block`}>
-          <div className="flex flex-col gap-cp-4">
+          <div className="flex flex-col gap-cp-5">
+            {error ? (
+              <p role="alert" className="field-error">
+                {error}
+              </p>
+            ) : null}
             <CoverPhotoField value={cover} images={bookPhotos} onChange={setCover} />
             <div>
               <label className="field-label" htmlFor="collection-title">
@@ -135,30 +155,25 @@ export function CollectionEditor({
             </div>
           </div>
         </div>
-        <div className="col-start-1 row-start-2 px-cp-5 pb-[max(var(--cp-space-4),env(safe-area-inset-bottom))] pt-cp-3">
-          {error ? (
-            <p role="alert" className="field-error mb-cp-3">
-              {error}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            disabled={busy || !title.trim()}
-            onClick={() => void submit()}
-          >
-            {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-            {submitLabel}
-          </button>
-        </div>
         <div
-          className={`col-start-1 row-start-1 overflow-y-auto border-line bg-page md:col-start-2 md:row-span-2 md:block md:border-l ${
+          className={`col-start-1 row-start-1 overflow-y-auto bg-[var(--cp-surface-muted)] md:col-start-2 md:block ${
             side === "preview" ? "" : "hidden"
           }`}
           role="group"
           aria-label="Preview"
         >
-          <div ref={previewRef}>
+          <div className="hidden justify-center pt-cp-4 md:flex">
+            <SegmentedControl
+              label="Preview size"
+              value={device}
+              onChange={setDevice}
+              options={[
+                { id: "phone", label: "Phone" },
+                { id: "computer", label: "Computer" },
+              ]}
+            />
+          </div>
+          <div ref={previewRef} className={`mx-auto ${device === "phone" ? "max-w-[390px]" : ""}`}>
             <ContributorFlow
               token=""
               link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
