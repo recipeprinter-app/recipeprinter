@@ -366,6 +366,23 @@ export function ContributorFlow({
                     </p>
                   ) : null}
                 </div>
+
+                <div>
+                  {error ? (
+                    <p role="alert" className="field-error mb-cp-2 mt-0">
+                      {error}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-primary min-h-[44px] w-full"
+                    aria-busy={sending || undefined}
+                    onClick={() => void send()}
+                  >
+                    {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+                    {recipes.length > 1 ? `Send ${recipes.length} recipes` : "Send recipe"}
+                  </button>
+                </div>
               </div>
             )}
           </>
@@ -373,26 +390,8 @@ export function ContributorFlow({
       </div>
       {phase !== "done" ? (
         // Under the card, not in it (Amelia, 2026-12-28).
-        <div className="mx-auto mt-cp-5 w-full max-w-xl sm:mt-cp-4">
-          {error ? (
-            <p role="alert" className="field-error mb-cp-2 mt-0">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex items-center justify-between gap-cp-3">
-            <MadeWithRecipePrinter collectionId={link.collectionId} />
-            {open ? (
-              <button
-                type="button"
-                className="btn btn-primary min-h-[38px] shrink-0 px-cp-4"
-                aria-busy={sending || undefined}
-                onClick={() => void send()}
-              >
-                {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-                {recipes.length > 1 ? `Send ${recipes.length} recipes` : "Send recipe"}
-              </button>
-            ) : null}
-          </div>
+        <div className="mx-auto mt-cp-5 flex w-full max-w-xl justify-center">
+          <MadeWithRecipePrinter collectionId={link.collectionId} />
         </div>
       ) : null}
     </Page>
