@@ -19,7 +19,7 @@ export function CollectRecipesCard() {
     <button
       type="button"
       onClick={open}
-      className="mt-cp-3 flex w-full items-center gap-cp-3 rounded bg-[var(--cp-surface-muted)] p-cp-3 text-left"
+      className="mt-cp-4 flex w-full items-center gap-cp-3 rounded bg-[var(--cp-surface-muted)] p-cp-3 text-left"
     >
       <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
       <span className="min-w-0 flex-1">
