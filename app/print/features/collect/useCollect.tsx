@@ -12,12 +12,13 @@
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
+import type { CollectionView } from "@/app/print/features/collect/CollectionDialog";
 import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { useCollectionInbox } from "@/app/print/state/collectionInbox";
 import { useBookIdentityStore, useProjectMetaStore, usePrintJobStore, useQueueStore } from "@/app/print/state/stores";
 import { track } from "@/lib/analytics";
 import type { Access } from "@/lib/access/plans";
-import { approveSubmission, type CollectionSubmission } from "@/lib/book/collection";
+import { approveSubmission, type CollectionSubmission, type RecipeCollection } from "@/lib/book/collection";
 import { collectRecipesLive } from "@/lib/collectRecipesLive";
 import { projectDisplayTitle } from "@/lib/project";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
@@ -45,7 +46,10 @@ export function useCollect({
   const { meta } = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
-  const [open, setOpen] = useState(false);
+  /** Where it is open: a page of Add recipes, or a window of its own. */
+  const [open, setOpen] = useState<"add" | "window" | null>(null);
+  const [view, setView] = useState<CollectionView>("list");
+  const [saved, setSaved] = useState<RecipeCollection | null>(null);
   const offered = cookbookMode && collectRecipesLive();
   const canCollect = access.can({ kind: "collect_recipes" });
   const uid = user?.uid ?? null;
@@ -53,22 +57,34 @@ export function useCollect({
   const bookItemIds = useMemo(() => new Set((items ?? []).map((item) => item.id)), [items]);
   const state = useCollectionInbox({ uid, projectId, enabled: offered, bookItemIds });
 
+  const collection = state.collection ?? (saved?.projectId === projectId ? saved : null);
+  const close = useCallback(() => setOpen(null), []);
+  const back = useCallback(() => {
+    if (view === "list") setOpen(null);
+    else setView("list");
+  }, [view]);
+
   const getStudio = useCallback(
     (action: "create" | "reopen" | "regenerate") => {
       track("collection_needs_plan", { collectionId: projectId ?? "", action });
-      setOpen(false);
+      setOpen(null);
       openUpgrade(STUDIO_TRIGGERS.collect);
     },
     [openUpgrade, projectId],
   );
 
-  const openCollect = useCallback(() => {
-    if (!canCollect && !state.collection) {
-      getStudio("create");
-      return;
-    }
-    setOpen(true);
-  }, [canCollect, state.collection, getStudio]);
+  const started = collection !== null;
+  const openCollect = useCallback(
+    (inside?: "add") => {
+      if (!canCollect && !started) {
+        getStudio("create");
+        return;
+      }
+      setView("list");
+      setOpen(inside ?? "window");
+    },
+    [canCollect, started, getStudio],
+  );
 
   const approve = useCallback(
     async (submission: CollectionSubmission, options: { includeNote: boolean }) => {
@@ -90,30 +106,38 @@ export function useCollect({
     [projectId, bookItemIds, state.setStatus],
   );
 
-  const started = state.collection !== null;
-  const entry = useMemo(
-    () => (offered ? { open: openCollect, started, locked: !canCollect, waitingCount: state.waitingCount } : null),
-    [offered, openCollect, started, canCollect, state.waitingCount],
-  );
-
-  const pane =
-    open && offered && projectId ? (
+  const render = (closeWindow: () => void) =>
+    projectId ? (
       <CollectionDialog
         projectId={projectId}
         bookTitle={projectDisplayTitle(meta, items?.find((item) => item.recipe)?.recipe?.title)}
         bookCoverUrl={meta.cover?.imageUrl ?? null}
         bookPhotos={bookPhotos}
         ownerFirstName={(user?.displayName ?? "").trim().split(/\s+/)[0] ?? ""}
-        collection={state.collection}
+        collection={collection}
+        onSaved={setSaved}
         loaded={state.loaded}
+        inside={open === "add"}
+        view={view}
+        setView={setView}
         inbox={state.inbox}
         canCollect={canCollect}
         getStudio={getStudio}
         onApprove={approve}
         onSetStatus={(id, status) => state.setStatus(id, status)}
-        onClose={() => setOpen(false)}
+        onBack={back}
+        onClose={closeWindow}
       />
     ) : null;
+  const page = open === "add" && projectId ? render : null;
 
-  return { entry, pane };
+  const entry = useMemo(
+    () =>
+      offered
+        ? { open: openCollect, page, back, close, started, locked: !canCollect, waitingCount: state.waitingCount }
+        : null,
+    [offered, openCollect, page, back, close, started, canCollect, state.waitingCount],
+  );
+
+  return { entry, pane: open === "window" && offered ? render(close) : null };
 }

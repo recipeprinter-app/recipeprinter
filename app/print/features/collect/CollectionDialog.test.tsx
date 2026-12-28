@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { CollectionDialog } from "@/app/print/features/collect/CollectionDialog";
+import { CollectionDialog, type CollectionView } from "@/app/print/features/collect/CollectionDialog";
 import type { CollectionSubmission } from "@/lib/book/collection";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
@@ -35,7 +36,9 @@ it("adds the ticked recipes, with the note chosen while reading one, and stops a
     s.id === "Bars" ? ("failed" as const) : ("added" as const),
   );
   const onClose = vi.fn();
-  render(
+  function Collection() {
+    const [view, setView] = useState<CollectionView>("list");
+    return (
     <CollectionDialog
       projectId="p"
       bookTitle="Book"
@@ -46,15 +49,22 @@ it("adds the ticked recipes, with the note chosen while reading one, and stops a
         id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
         status: "open", token: "t", maxSubmissions: 300, submissionCount: 4,
       }}
+      onSaved={() => {}}
       loaded
+      inside={false}
+      view={view}
+      setView={setView}
       inbox={{ waiting: [sent("Pie", "From Gran"), sent("Soup"), sent("Bars"), sent("Stew")], added: [], declined: [], toMarkApproved: [] }}
       canCollect
       getStudio={() => {}}
       onApprove={onApprove}
       onSetStatus={async () => {}}
+      onBack={() => (view === "list" ? onClose() : setView("list"))}
       onClose={onClose}
-    />,
-  );
+    />
+    );
+  }
+  render(<Collection />);
   const add = () => fireEvent.click(document.querySelector(".import-source-commit button")!);
 
   // Nothing ticked: it says so and adds nothing.

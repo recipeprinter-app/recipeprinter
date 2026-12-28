@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ChevronRightIcon, ICON_SIZE, UsersIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
@@ -13,12 +14,21 @@ const readyLabel = (count: number) => `${count} ${count === 1 ? "recipe" : "reci
  */
 export function CollectRecipesCard() {
   const collect = useCollectRecipesEntry();
+  const button = useRef<HTMLButtonElement>(null);
+  const left = useRef(false);
+  const away = Boolean(collect?.page);
+  // Back from the collection, the keyboard returns to the card it left by.
+  useEffect(() => {
+    if (!away && left.current) button.current?.focus();
+    left.current = away;
+  }, [away]);
   if (!collect) return null;
   const { open, started, locked, waitingCount } = collect;
   return (
     <button
+      ref={button}
       type="button"
-      onClick={open}
+      onClick={() => open("add")}
       className="mt-cp-4 flex w-full items-center gap-cp-3 rounded bg-[var(--cp-surface-muted)] p-cp-3 text-left"
     >
       <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />

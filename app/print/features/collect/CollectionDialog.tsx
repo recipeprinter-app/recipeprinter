@@ -42,7 +42,7 @@ function isStoredPhoto(url: string | null | undefined): url is string {
 }
 
 /** The list, the link, or one sent recipe opened to read. */
-type View = "list" | "share" | { read: string };
+export type CollectionView = "list" | "share" | { read: string };
 
 export function CollectionDialog({
   projectId,
@@ -50,13 +50,18 @@ export function CollectionDialog({
   bookCoverUrl,
   bookPhotos,
   ownerFirstName,
-  collection,
+  collection: current,
+  onSaved,
   loaded,
+  inside,
+  view,
+  setView,
   inbox,
   canCollect,
   getStudio,
   onApprove,
   onSetStatus,
+  onBack,
   onClose,
 }: {
   projectId: string;
@@ -66,7 +71,13 @@ export function CollectionDialog({
   bookPhotos: string[];
   ownerFirstName: string;
   collection: RecipeCollection | null;
+  /** Made or edited: shown until the live listener catches up with it. */
+  onSaved: (collection: RecipeCollection) => void;
   loaded: boolean;
+  /** Drawn as a page of the Add recipes window, not a window of its own. */
+  inside: boolean;
+  view: CollectionView;
+  setView: (view: CollectionView) => void;
   inbox: Inbox;
   /** The organizer holds `collect_recipes` here. */
   canCollect: boolean;
@@ -74,16 +85,15 @@ export function CollectionDialog({
   getStudio: (action: "create" | "reopen" | "regenerate") => void;
   onApprove: (submission: CollectionSubmission, options: { includeNote: boolean }) => Promise<ApproveOutcome>;
   onSetStatus: (submissionId: string, status: "pending" | "declined") => Promise<void>;
+  /** One step back: to the list, then out of the collection. */
+  onBack: () => void;
+  /** The X: closes everything. */
   onClose: () => void;
 }) {
-  const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   /** Sent recipes whose note the organizer wants with them. */
   const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
-  // The just-made collection, until the live listener catches up with it.
   const [editing, setEditing] = useState(false);
-  const [created, setCreated] = useState<RecipeCollection | null>(null);
-  const current = collection ?? created;
 
   async function create(details: CollectionDetails): Promise<string | null> {
     const referredBy = referringCollectionId();
@@ -102,7 +112,7 @@ export function CollectionDialog({
       hasCover: Boolean(answer.collection.coverUrl),
       ...(referredBy ? { referredByCollectionId: referredBy } : {}),
     });
-    setCreated(answer.collection);
+    onSaved(answer.collection);
     setView("share");
     return null;
   }
@@ -110,7 +120,7 @@ export function CollectionDialog({
   async function saveChanges(details: CollectionDetails): Promise<string | null> {
     const answer = await updateCollection(projectId, details).catch(() => null);
     if (answer?.status !== "ok") return "That didn't save. Try again.";
-    setCreated(answer.collection);
+    onSaved(answer.collection);
     setEditing(false);
     return null;
   }
@@ -118,75 +128,42 @@ export function CollectionDialog({
   // CookPilot keeps only our own stored photos, never a website's.
   const photos = bookPhotos.filter(isStoredPhoto);
 
-  if (loaded && !current) {
-    return (
-      <Dialog onClose={onClose} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
-        <CollectionEditor
-          heading="Collect recipes"
-          initial={{
-            title: bookTitle,
-            message: DEFAULT_MESSAGE,
-            ownerName: ownerFirstName,
-            coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
-          }}
-          bookPhotos={photos}
-          submitLabel="Make the link"
-          onSubmit={create}
-          onClose={onClose}
-        />
-      </Dialog>
-    );
-  }
-
-  if (current && editing) {
-    // Closing goes back to the list, not out of Collect recipes.
-    const back = (): false => {
-      setEditing(false);
-      return false;
-    };
-    return (
-      <Dialog onClose={back} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
-        <CollectionEditor
-          heading="Edit your page"
-          initial={{
-            title: current.title,
-            message: current.message,
-            ownerName: current.ownerName,
-            coverUrl: current.coverUrl,
-          }}
-          bookPhotos={photos}
-          submitLabel="Save"
-          onSubmit={saveChanges}
-          onClose={back}
-        />
-      </Dialog>
-    );
+  if (!current) {
+    if (loaded) {
+      return (
+        <Dialog onClose={onBack} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+          <CollectionEditor
+            heading="Collect recipes"
+            initial={{
+              title: bookTitle,
+              message: DEFAULT_MESSAGE,
+              ownerName: ownerFirstName,
+              coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
+            }}
+            bookPhotos={photos}
+            submitLabel="Make the link"
+            onSubmit={create}
+            onClose={onBack}
+          />
+        </Dialog>
+      );
+    }
+    // A moment, over Add recipes: it stays as it is until the answer comes.
+    if (inside) return null;
   }
 
   const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
   const atList = view === "list" || (view !== "share" && !reading);
   const heading = atList ? "Your recipe collection" : reading ? reading.recipe.title : "Share your link";
-  // Escape and the arrow go back to the list; only the list closes.
-  const back = (): false => {
-    setView("list");
-    return false;
-  };
   const approve = (submission: CollectionSubmission) =>
     onApprove(submission, { includeNote: withNote.has(submission.id) });
 
-  return (
-    <Dialog
-      onClose={atList ? onClose : back}
-      labelledBy="collection-dialog-title"
-      className="recipe-add-dialog no-print"
-      backdropClassName="recipe-add-dialog__backdrop"
-      panelClassName="recipe-add-dialog__panel"
-      portal
-    >
+  const page = (
+    <>
       <header className="recipe-add-dialog__header">
         <div className="flex min-w-0 items-center gap-cp-2">
-          {atList ? null : (
-            <button type="button" className="icon-close-btn -ml-cp-2 shrink-0" onClick={back} aria-label="Back">
+          {atList && !inside ? null : (
+            <button type="button" className="icon-close-btn -my-cp-2 -ml-cp-2 shrink-0" onClick={onBack} aria-label="Back" autoFocus>
               <ArrowLeftIcon size={ICON_SIZE.md} />
             </button>
           )}
@@ -213,7 +190,7 @@ export function CollectionDialog({
           }}
           onApprove={approve}
           onDecline={(s) => onSetStatus(s.id, "declined")}
-          onDone={back}
+          onDone={onBack}
         />
       ) : (
         <div className="recipe-add-dialog__body">
@@ -248,7 +225,52 @@ export function CollectionDialog({
           )}
         </div>
       )}
-    </Dialog>
+    </>
+  );
+
+  // Closing the editor goes back to the list, not out of the collection.
+  const closeEditor = (): false => {
+    setEditing(false);
+    return false;
+  };
+
+  return (
+    <>
+      {inside ? (
+        page
+      ) : (
+        <Dialog
+          onClose={() => {
+            onBack();
+            if (!atList) return false;
+          }}
+          labelledBy="collection-dialog-title"
+          className="recipe-add-dialog no-print"
+          backdropClassName="recipe-add-dialog__backdrop"
+          panelClassName="recipe-add-dialog__panel"
+          portal
+        >
+          {page}
+        </Dialog>
+      )}
+      {current && editing ? (
+        <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+          <CollectionEditor
+            heading="Edit your page"
+            initial={{
+              title: current.title,
+              message: current.message,
+              ownerName: current.ownerName,
+              coverUrl: current.coverUrl,
+            }}
+            bookPhotos={photos}
+            submitLabel="Save"
+            onSubmit={saveChanges}
+            onClose={closeEditor}
+          />
+        </Dialog>
+      ) : null}
+    </>
   );
 }
 

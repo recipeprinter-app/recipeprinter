@@ -78,7 +78,7 @@ export function CollectionEditor({
         <button type="button" className="icon-close-btn -ml-cp-2" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
         </button>
-        <h2 id="collection-dialog-title" className="min-w-0 truncate text-center text-cp-body font-bold">
+        <h2 id="collection-editor-title" className="min-w-0 truncate text-center text-cp-body font-bold">
           {heading}
         </h2>
         <button

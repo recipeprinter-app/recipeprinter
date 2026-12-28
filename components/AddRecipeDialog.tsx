@@ -7,6 +7,7 @@ import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { CollectRecipesCard } from "@/components/import/CollectRecipes";
+import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
@@ -113,6 +114,14 @@ export function AddRecipeDialog({
   // recipe" / "Existing recipe"), never as a switch inside it (Amelia,
   // 2026-12-03).
   const fromBook = offersBook && from === "book";
+  const collect = useCollectRecipesEntry();
+  /** The book's collection, shown in this window in place of the form. With no
+      collection yet its page is the full-screen setup, over the form. */
+  const onCollectPage = Boolean(collect?.page && collect.started);
+  const leaveCollect = collect?.close;
+  useEffect(() => {
+    if (!open) leaveCollect?.();
+  }, [open, leaveCollect]);
   useEffect(() => {
     if (!open) setBookSelection(new Set());
     setBookError(null);
@@ -228,19 +237,30 @@ export function AddRecipeDialog({
   return (
     <Dialog
       open={open}
-      onClose={requestClose}
+      onClose={() => {
+        if (!onCollectPage) return requestClose();
+        collect?.back();
+        return false;
+      }}
       // A press outside never closes this dialog (it would lose a pasted
       // recipe), but with recipes ticked it is someone who thinks they're done.
       onBackdropPress={() => {
-        if (tickedCount() > 0) requestClose();
+        if (!onCollectPage && tickedCount() > 0) requestClose();
       }}
-      labelledBy="recipe-add-dialog-title"
+      labelledBy={onCollectPage ? "collection-dialog-title" : "recipe-add-dialog-title"}
       className="recipe-add-dialog no-print"
       backdropClassName="recipe-add-dialog__backdrop"
       panelClassName={`recipe-add-dialog__panel ${
-        mode === "text" ? "recipe-add-dialog__panel--paste" : ""
+        mode === "text" && !onCollectPage ? "recipe-add-dialog__panel--paste" : ""
       }`}
     >
+      {collect?.page?.(() => {
+        collect.close();
+        // Recipes ticked in the form still ask first.
+        requestClose();
+      })}
+      {/* Hidden, not unmounted: what was typed or ticked is there on the way back. */}
+      <div className={onCollectPage ? "hidden" : "contents"}>
       <div className="recipe-add-dialog__header">
         {/* With a chapter to aim at, the title says where: "Add recipes to
             [Desserts ▾]", the chapter picked right in it rather than on a
@@ -362,6 +382,7 @@ export function AddRecipeDialog({
             2026-12-28). Not for picking from the book's own recipes or
             changing one. */}
         {!fromBook && !replacing && <CollectRecipesCard />}
+      </div>
       </div>
       {/* Inside the dialog, so closing both at once closes this one first
           (lib/useBackDismiss). Its X and Escape go back to the ticks. */}
