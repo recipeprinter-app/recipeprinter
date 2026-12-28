@@ -72,6 +72,15 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     height: 1500,
     alt: "A printed Chicken Tzatziki Bowls recipe on a garden table beside the finished bowl.",
   },
+  "pizza-page-and-card": {
+    src: "/images/printed-cards/italian-pizza.jpeg",
+    kind: "photo",
+    width: 1333,
+    height: 2000,
+    alt: "A printed full-page Authentic Italian Pizza recipe with the matching 4×6 recipe card lying on top of it.",
+    // Keeps the page's title and the whole card in a landscape crop.
+    objectPosition: "50% 29%",
+  },
   crunchwrap: {
     src: "/images/printed-cards/crunchwrap.jpeg",
     kind: "photo",
@@ -224,6 +233,13 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     width: 2400,
     height: 1436,
     alt: "A TikTok video with the recipe written out in its caption, beside the Creamy Cajun Chicken Pasta recipe RecipePrinter made from it.",
+  },
+  "pinterest-import": {
+    src: "/images/pinterest-import-flat.jpg",
+    kind: "screenshot",
+    width: 2400,
+    height: 1436,
+    alt: "A Pinterest pin with the recipe written in its description, beside the Honey Garlic Salmon recipe RecipePrinter made from it.",
   },
   "youtube-import": {
     src: "/images/youtube-import-flat.jpg",

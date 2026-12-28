@@ -328,7 +328,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
       <LandingHero
         h1={page.h1}
         lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink, page.ledeLinks)}
-        ledeAfter={page.ledeAfter}
+        ledeAfter={page.ledeAfter && withLinks(page.ledeAfter, page.ledeLinks)}
         belowLede={page.heroImportTypes ? <HeroImportTypes /> : undefined}
         banner={promo && <PromoBanner promo={promo} />}
         above={<Breadcrumb trail={breadcrumbTrail(page)} />}
