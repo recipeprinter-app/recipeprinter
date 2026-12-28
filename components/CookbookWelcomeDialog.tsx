@@ -66,7 +66,7 @@ export function CookbookWelcomeDialog({
       className="sheet-scrim no-print"
       // Taller than its words on a computer, so the photo has room; the buttons
       // keep to the bottom and the gap falls above them (Amelia, 2026-12-28).
-      panelClassName="sheet sheet--split sheet--lg cookbook-welcome sm:min-h-[384px]"
+      panelClassName="sheet sheet--split sheet--lg cookbook-welcome sm:min-h-[356px]"
       portal
     >
       <button
