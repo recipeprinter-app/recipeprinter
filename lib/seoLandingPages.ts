@@ -1553,12 +1553,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "Print TikTok Recipes | RecipePrinter",
+    title: "Print Recipes from TikTok for Free | RecipePrinter",
     description:
-      "Paste a TikTok recipe link and turn the caption, what the creator says, or text added on screen in TikTok into an editable recipe you can print or save.",
-    h1: "Print TikTok recipes",
+      "Turn TikTok recipe links into printable recipe pages and PDFs. Keep your favorite recipes without having to replay cooking videos.",
+    h1: "Print recipes from TikTok",
+    anchor: "Print TikTok recipes",
     lede:
-      "Paste a TikTok recipe link and RecipePrinter looks for the recipe in the caption, in what the creator says, and in text added on screen in TikTok. Review the ingredients and instructions, then print it as a full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Turn your saved TikTok recipes into printable recipes. Paste a video link, review the ingredients and instructions, then print your recipe or save it as a PDF for free.",
     howToHeading: "How to print a recipe from TikTok",
     howTo: [
       {
@@ -1580,7 +1581,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Turn a TikTok recipe into something easier to cook from",
+        heading: "Cook without replaying TikTok videos",
         image: "counter-card",
         imageAlt:
           "A printed Buffalo Chicken Bake recipe card on a kitchen counter beside its ingredients.",
@@ -1596,18 +1597,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Some creators put the full recipe in the caption, while others explain it aloud or show ingredients and amounts on screen. RecipePrinter reads the caption first, then what the creator says and any text added on screen in TikTok.",
       },
       {
-        heading: "Keep TikTok recipes from getting lost in your saved videos",
+        heading: "Keep your favorite TikTok recipes",
         image: "card-in-box",
         imageAlt: "A printed Basil Pesto recipe card filed in a tabbed recipe box.",
         body:
           "Saving a TikTok recipe takes one tap. Finding the exact video again months later can be much harder. Print the recipes you want to keep so they have a permanent place in your recipe box, binder, or cookbook.",
       },
       {
-        heading: "What RecipePrinter can find varies by video",
+        heading: "Review and edit before printing",
         image: "inline-editing",
         imageAlt: "An imported recipe open for editing before it is printed.",
         body:
           "RecipePrinter reads the caption, what the creator says, and text added on screen in TikTok, and pulls whatever the video has into one recipe. Look it over before you print and add anything the creator left out.",
+        afterBody: "Having trouble importing a TikTok recipe? Upload screenshots of the ingredients and instructions instead.",
+        links: [{ phrase: "Upload screenshots", href: "/print-recipe-from-screenshot" }],
       },
     ],
     faqHeading: "TikTok recipe printing questions",

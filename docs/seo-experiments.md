@@ -62,6 +62,7 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 | 12 | /print-youtube-recipes | Ship | Free, nothing to install | | | | | | | | | |
 | 13 | /recipe-card-printer | Ship | Built for paper | | | | | | | | | |
 | 14 | /print-recipe-from-screenshot | Ship | Free, nothing to install | | | | | | | | | |
+| 15 | /print-tiktok-recipes | Ship | Free, nothing to install | | | | | | | | | |
 
 ## Changes
 
@@ -109,6 +110,9 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 14. /print-recipe-from-screenshot (the page's intro, one graphic and a new cookbook section changed in the same release)
    - Was: "Print a Recipe From a Screenshot | RecipePrinter" / "Finally cook from that recipe you screenshotted. Upload it and print it as a clean full page, or as a 4×6 recipe card with Pro, or save it as a PDF."
    - Now: "Print a Recipe from a Screenshot for Free | RecipePrinter" / "Turn recipe screenshots from social media, messages and websites into clean, editable recipes. Print your recipes or save them as PDFs for free."
+15. /print-tiktok-recipes (the H1, intro and section headings changed in the same release)
+   - Was: "Print TikTok Recipes | RecipePrinter" / "Paste a TikTok recipe link and turn the caption, what the creator says, or text added on screen in TikTok into an editable recipe you can print or save."
+   - Now: "Print Recipes from TikTok for Free | RecipePrinter" / "Turn TikTok recipe links into printable recipe pages and PDFs. Keep your favorite recipes without having to replay cooking videos."
 
 ## Queued
 
