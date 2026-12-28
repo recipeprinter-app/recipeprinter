@@ -64,7 +64,9 @@ export function CookbookWelcomeDialog({
       onClose={onClose}
       labelledBy="cookbook-welcome-title"
       className="sheet-scrim no-print"
-      panelClassName="sheet sheet--split sheet--lg cookbook-welcome"
+      // Taller than its words on a computer, so the photo has room; the buttons
+      // keep to the bottom and the gap falls above them (Amelia, 2026-12-28).
+      panelClassName="sheet sheet--split sheet--lg cookbook-welcome sm:min-h-[356px]"
       portal
     >
       <button
@@ -103,7 +105,7 @@ export function CookbookWelcomeDialog({
             </p>
           </div>
         )}
-        <div className="cookbook-welcome__actions flex flex-col gap-cp-2 sm:flex-row-reverse">
+        <div className="cookbook-welcome__actions flex flex-col gap-cp-2 sm:mt-auto sm:flex-row-reverse">
           <button type="button" className="btn btn-primary" onClick={onAddRecipes}>
             Start adding recipes
           </button>

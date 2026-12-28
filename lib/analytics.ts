@@ -211,6 +211,11 @@ export type EventProps = {
    * `recipe_import_started` remains the parse-side denominator.
    */
   recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  /** A signed-in cook with cookbooks added a recipe on the homepage and was
+      asked which one it goes in (components/AddToCookbookDialog). */
+  add_to_cookbook_shown: { cookbooks: number };
+  /** Their answer: a new cookbook, one they had, recipe cards, or closed. */
+  add_to_cookbook_chosen: { choice: "new" | "book" | "cards" | "closed"; cookbooks: number };
   /**
    * An import was accepted and parsing began. The denominator.
    *

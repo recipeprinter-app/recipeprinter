@@ -98,7 +98,9 @@ export function shouldSaveOnLeave(
 
 /**
  * Whether a signed-in cook's job saves itself to Projects without being asked:
- * a cookbook from the moment it exists, a card job once it holds a second
+ * a cookbook once it has a recipe or the cook has changed anything in it (a
+ * book only started and left alone is not work to keep: Projects filled up with
+ * empty ones, Amelia, 2026-12-28), a card job once it holds a second
  * recipe (one card is a quick print), and recipe cards made from a cookbook
  * ("Print as recipe cards", `ProjectMeta.cardsFromCookbook`) from the start,
  * since the cook made them on purpose from a book they keep.
@@ -114,15 +116,18 @@ export function keepsItself({
   recipeCount,
   cardsFromCookbook,
   askedToKeep = false,
+  untouchedBook = false,
 }: {
   cookbookMode: boolean;
   recipeCount: number;
   cardsFromCookbook?: boolean;
   askedToKeep?: boolean;
+  /** A new cookbook exactly as it was made (app/print/state/untouchedBook.ts). */
+  untouchedBook?: boolean;
 }): boolean {
   return (
     askedToKeep ||
-    cookbookMode ||
+    (cookbookMode && !(untouchedBook && recipeCount === 0)) ||
     recipeCount >= 2 ||
     Boolean(cardsFromCookbook && recipeCount >= 1)
   );
@@ -132,6 +137,8 @@ export function keepsItself({
  * Whether the workspace is a document the account can hold at all. Every save
  * goes through this, the automatic ones and the ones a cook or a purchase asks
  * for alike.
+ *
+ * Whether one saves without being asked is `keepsItself`, not this.
  *
  * A cookbook is one from the moment it exists, recipes or not: its cover,
  * dedication and chapters are the cook's work too (Amelia, 2026-11-29). "No
