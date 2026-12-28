@@ -234,6 +234,13 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     height: 1436,
     alt: "A TikTok video with the recipe written out in its caption, beside the Creamy Cajun Chicken Pasta recipe RecipePrinter made from it.",
   },
+  "text-message-recipe": {
+    src: "/images/text-message-recipe-flat.jpg",
+    kind: "screenshot",
+    width: 2400,
+    height: 1436,
+    alt: "A screenshot of a text conversation where a friend sends a cookie recipe, beside the Chocolate Mint Cookies recipe RecipePrinter made from it.",
+  },
   "pinterest-import": {
     src: "/images/pinterest-import-flat.jpg",
     kind: "screenshot",

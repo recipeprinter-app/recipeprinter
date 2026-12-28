@@ -61,6 +61,7 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 | 11 | /print-multiple-recipes (description only) | Ship | Built for paper | | | | | | | | | |
 | 12 | /print-youtube-recipes | Ship | Free, nothing to install | | | | | | | | | |
 | 13 | /recipe-card-printer | Ship | Built for paper | | | | | | | | | |
+| 14 | /print-recipe-from-screenshot | Ship | Free, nothing to install | | | | | | | | | |
 
 ## Changes
 
@@ -105,11 +106,14 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 13. /recipe-card-printer (the page's intro, a feature section and the gallery's place changed in the same release)
    - Was: "Recipe Card Printer | Make & Print 4×6 Recipe Cards" / "Turn recipes from websites, photos, screenshots, and text into printable 4×6 recipe cards. Preview your card free, choose a design, and print it at home with RecipePrinter Pro."
    - Now: "4×6 Recipe Card Printer | RecipePrinter" / "Turn recipes from websites, photos and screenshots into printable 4×6 recipe cards. Choose a design and create a matching collection for your recipe box."
+14. /print-recipe-from-screenshot (the page's intro, one graphic and a new cookbook section changed in the same release)
+   - Was: "Print a Recipe From a Screenshot | RecipePrinter" / "Finally cook from that recipe you screenshotted. Upload it and print it as a clean full page, or as a 4×6 recipe card with Pro, or save it as a PDF."
+   - Now: "Print a Recipe from a Screenshot for Free | RecipePrinter" / "Turn recipe screenshots from social media, messages and websites into clean, editable recipes. Print your recipes or save them as PDFs for free."
 
 ## Queued
 
 - /cookbook-maker title: no design experience, then fair one-time price, once it reaches page one.
 - Homepage description: free printing against scattered recipes into a cookbook, after round 1.
-- Round 2 candidates: /print-social-media-recipes, /print-recipe-from-screenshot, /convert-recipe-to-pdf.
+- Round 2 candidates: /print-social-media-recipes, /convert-recipe-to-pdf.
 - Not listing changes: link /features to /recipe-card-printer with "recipe card printer"; link the
   Instagram paragraph on /print-social-media-recipes to /print-instagram-recipes.
