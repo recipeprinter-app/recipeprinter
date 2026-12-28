@@ -3,6 +3,7 @@
 import { sessionStore } from "@/lib/storage";
 import { hasAuthRedirectPending } from "@/lib/authRedirect";
 import { currentPagePath } from "@/lib/currentPagePath";
+import { importPackIntentReturnPath } from "@/lib/importPackIntent";
 import { proUpgradeIntentReturnPath } from "@/lib/proUpgradeIntent";
 
 /**
@@ -110,7 +111,7 @@ export function takeCookbookPurchaseThenAfterSignIn(
 export function purchaseReturnPath(now = Date.now()): string | null {
   if (!hasAuthRedirectPending()) return null;
   const here = currentPagePath();
-  for (const returnTo of [readLive(now)?.returnTo, proUpgradeIntentReturnPath(now)]) {
+  for (const returnTo of [readLive(now)?.returnTo, proUpgradeIntentReturnPath(now), importPackIntentReturnPath(now)]) {
     if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") && returnTo !== here) return returnTo;
   }
   return null;

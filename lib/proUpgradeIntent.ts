@@ -72,13 +72,6 @@ export function forgetProUpgradeIntent(): void {
   localStore.remove(PRO_UPGRADE_INTENT_KEY);
 }
 
-/** Whether a plan is waiting on a sign-in, without spending it: a page that
- *  loads its checkout lazily asks this to know it must load it now. */
-export function hasProUpgradeIntent(now = Date.now()): boolean {
-  const intent = localStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
-  return !!intent && Number.isFinite(intent.at) && now - intent.at <= PRO_UPGRADE_INTENT_TTL_MS;
-}
-
 /** Where the waiting plan was chosen, while it is still live: the page a
  *  returning sign-in redirect belongs on. Does not spend it. */
 export function proUpgradeIntentReturnPath(now = Date.now()): string | null {

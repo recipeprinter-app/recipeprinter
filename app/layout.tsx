@@ -14,6 +14,7 @@ import { TranslatedPageGuard } from "@/components/TranslatedPageGuard";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { ProWelcomeHost } from "@/components/ProWelcomeHost";
+import { ResumeUpgradeHost } from "@/components/ResumeUpgradeHost";
 import { ProCancelReasonHost } from "@/components/ProCancelReasonHost";
 import { adTagsInlineScript } from "@/lib/adTags";
 import { ActionTitles } from "@/components/ActionTitles";
@@ -389,6 +390,7 @@ export default function RootLayout({
         <NoFocusZoom />
         <AnalyticsProvider />
         <ProWelcomeHost />
+        <ResumeUpgradeHost />
         <ProCancelReasonHost />
         <ActionTitles />
         {children}

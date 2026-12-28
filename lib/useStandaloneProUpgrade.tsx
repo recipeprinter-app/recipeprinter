@@ -17,7 +17,8 @@ import { planOf } from "@/lib/access/plans";
 import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
 import { useProPurchase } from "@/lib/useProPurchase";
-import { forgetImportPackIntent, useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import { forgetImportPackIntent } from "@/lib/importPackIntent";
+import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 

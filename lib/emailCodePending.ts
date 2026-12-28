@@ -47,7 +47,7 @@ export function forgetPendingCode(): void {
 /**
  * Who brings the code step back on this page load. Two things can: the Pro
  * upgrade dialog, when the code was sent for a plan already chosen
- * (FrontDoorUpgradeHost), and the header's own sign-in dialog for any other
+ * (ResumeUpgradeHost), and the header's own sign-in dialog for any other
  * sign-in. The first to ask gets it, so the cook never sees both. The upgrade
  * host asks as the page hydrates, before the header's auth has loaded.
  */
