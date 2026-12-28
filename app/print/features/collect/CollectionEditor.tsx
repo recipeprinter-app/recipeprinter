@@ -47,7 +47,6 @@ export function CollectionEditor({
   const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
   const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
   const [side, setSide] = useState<"edit" | "preview">("edit");
-  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -132,7 +131,7 @@ export function CollectionEditor({
             ) : null}
             {collection ? (
               <label className="flex cursor-pointer items-center justify-between gap-cp-3 border-b border-line pb-cp-4">
-                <span className="field-label mb-0 flex items-center gap-cp-2">
+                <span className="flex items-center gap-cp-2 text-cp-body font-bold">
                   Accepting recipes
                   {canCollect ? null : (
                     <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />
@@ -188,20 +187,8 @@ export function CollectionEditor({
           role="group"
           aria-label="Preview"
         >
-          {/* Above what scrolls, so the size can be switched from anywhere on the page. */}
-          <div className="hidden flex-shrink-0 justify-center pb-cp-2 pt-cp-3 md:flex">
-            <SegmentedControl
-              label="Preview size"
-              value={device}
-              onChange={setDevice}
-              options={[
-                { id: "mobile", label: "Mobile" },
-                { id: "desktop", label: "Desktop" },
-              ]}
-            />
-          </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <div ref={previewRef} className={`mx-auto ${device === "mobile" ? "max-w-[390px]" : ""}`}>
+            <div ref={previewRef}>
               <ContributorFlow
                 token=""
                 link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
