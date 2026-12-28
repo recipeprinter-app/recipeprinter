@@ -3010,8 +3010,10 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    margin-top: -16px;
-    padding: var(--cp-space-3) 0 var(--cp-space-2);
+    /* As wide as the rows, which reach past the column (`.import-recipe-list`),
+       or a selected row would show either side of it while scrolling behind. */
+    margin: -16px calc(-1 * var(--cp-space-2)) 0;
+    padding: var(--cp-space-3) var(--cp-space-2) var(--cp-space-2);
     background: var(--cp-card);
   }
 
@@ -3030,15 +3032,84 @@
        makes one rather than two 215px cells too narrow to hold a title and its
        cooking time without one of them breaking. */
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: var(--cp-space-2);
+    gap: var(--cp-space-1) var(--cp-space-2);
     align-items: stretch;
+    /* The rows have no edge of their own, so what is IN them lines up with the
+       heading above, and the fill behind a hovered or selected one reaches past. */
+    margin-inline: calc(-1 * var(--cp-space-2));
   }
 
-  /* The card fills its cell. `align-items: stretch` stretches the grid ITEM,
-     and the bordered card is a button inside it, so without this two cards in
-     the same row ended at different depths inside a row sized by the taller. */
+  /* The row fills its cell. `align-items: stretch` stretches the grid ITEM,
+     and the row is inside it, so without this two rows side by side ended at
+     different depths when one was taller. */
   .import-recipe-list > li {
     display: flex;
+    min-width: 0;
+  }
+
+  /* One row, in every recipe picker: Paprika, CookPilot, Your recipes, the
+     book's own, found recipes and collected ones (RecipeSourceList). Flat, no
+     border and no line between: nothing at rest, neutral under the pointer,
+     the shared selected fill once chosen (Amelia, 2026-12-28). The focus ring
+     is the app's own (`:focus-visible`, above). */
+  .import-recipe-row {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    gap: var(--cp-space-3);
+    padding: var(--cp-space-2);
+    border-radius: var(--cp-radius-md);
+    text-align: left;
+    transition: background-color 150ms ease;
+  }
+  @media (hover: hover) {
+    .import-recipe-row:not(:disabled, .is-selected):hover {
+      background: var(--cp-surface-muted);
+    }
+  }
+  .import-recipe-row.is-selected {
+    background: var(--cp-selected-fill);
+    color: var(--cp-selected-text);
+  }
+
+  /* One that opens too: the tickbox and the rest are two controls, which hold
+     the row's padding themselves so that all of it can be pressed. */
+  .import-recipe-row--opens {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+  .import-recipe-row__tick {
+    display: grid;
+    flex: 0 0 auto;
+    width: 48px;
+    align-items: center;
+    justify-content: start;
+    padding-left: var(--cp-space-2);
+    border-radius: inherit;
+  }
+  .import-recipe-row__open {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--cp-space-3);
+    padding: var(--cp-space-2) var(--cp-space-2) var(--cp-space-2) 0;
+    border-radius: inherit;
+    text-align: left;
+  }
+
+  .import-recipe-row__picture {
+    display: grid;
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--cp-radius-thumbnail);
+    background: var(--cp-surface-strong);
+    color: var(--cp-ink-soft);
   }
 
   /* ── One card height, arrived at rather than imposed ──────────────────────
@@ -3082,6 +3153,7 @@
   }
 
   .import-recipe-row__title {
+    overflow-wrap: anywhere;
     font-size: var(--cp-fs-body);
     font-weight: 700;
     line-height: 1.375;

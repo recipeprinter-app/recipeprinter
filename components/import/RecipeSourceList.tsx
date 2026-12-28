@@ -64,7 +64,7 @@ function RowPicture({
   fallbackIcon: ComponentType<{ size?: number }>;
 }) {
   return (
-    <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-brand/50">
+    <div className="import-recipe-row__picture">
       {summary.imageURL ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -98,7 +98,7 @@ function Tickbox({ ticked }: { ticked: boolean }) {
 }
 
 /**
- * A row to read before choosing (`onOpen`): one card holding two controls, the
+ * A row to read before choosing (`onOpen`): the same row holding two controls, the
  * tickbox at its start and everything else, which opens the recipe.
  */
 function OpenableRow({
@@ -116,18 +116,14 @@ function OpenableRow({
 }) {
   return (
     <div
-      className={`import-recipe-row flex w-full items-stretch rounded-xl border transition-colors ${
-        selected
-          ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-fill)] text-[var(--cp-selected-text)]"
-          : "border-line bg-card hover:border-line-strong"
-      }`}
+      className={`import-recipe-row import-recipe-row--opens${selected ? " is-selected" : ""}`}
     >
       <button
         type="button"
         role="checkbox"
         aria-checked={selected}
         aria-label={selected ? `Don't add ${summary.title}` : `Add ${summary.title}`}
-        className="group grid w-[48px] shrink-0 place-items-center"
+        className="group import-recipe-row__tick"
         onClick={onToggle}
       >
         <Tickbox ticked={selected} />
@@ -135,7 +131,7 @@ function OpenableRow({
       <button
         type="button"
         aria-label={`Read ${summary.title}`}
-        className="flex min-w-0 flex-1 items-center gap-cp-3 py-cp-2 pr-cp-3 text-left"
+        className="import-recipe-row__open"
         onClick={onOpen}
       >
         <RowPicture summary={summary} fallbackIcon={fallbackIcon} />
@@ -203,15 +199,7 @@ function RecipeRow({
               ? `Don't add ${summary.title}`
               : `Add ${summary.title}`
       }
-      className={`import-recipe-row group flex w-full items-center gap-cp-3 rounded-xl border text-left transition-colors ${
-        thumbnail ? "p-cp-2" : "px-cp-3 py-cp-2"
-      } ${
-        selected
-          ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-fill)] text-[var(--cp-selected-text)]"
-          : added
-            ? "border-line bg-page"
-            : "border-line bg-card hover:border-line-strong"
-      }`}
+      className={`import-recipe-row group${selected ? " is-selected" : ""}`}
     >
       {thumbnail && <RowPicture summary={summary} fallbackIcon={FallbackIcon} />}
 
@@ -262,7 +250,7 @@ function RecipeRow({
       ) : singleSelect ? (
         // No box when unselected — an empty tickbox next to every other row
         // reads as "tick as many as you want," which isn't true here. The
-        // row's own selected styling (the tinted background/border above)
+        // row's own selected fill
         // already says which one is picked; this is just the confirming mark.
         selected && <CheckIcon size={ICON_SIZE.md} className="flex-shrink-0 text-[var(--cp-selected-text)]" />
       ) : (
