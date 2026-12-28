@@ -76,12 +76,12 @@ export function CookbookWelcomeDialog({
         <XIcon size={ICON_SIZE.md} />
       </button>
       <ProDialogArt images={ART} className="cookbook-welcome__art shrink-0 sm:w-[42%]" />
-      <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:justify-between sm:overflow-y-auto sm:p-cp-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6">
         <div>
           <h2 id="cookbook-welcome-title" className="text-cp-dialog-title font-extrabold tracking-tight sm:pr-8">
             Create your own cookbook
           </h2>
-          <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
+          <p className="mt-cp-2 text-cp-body leading-normal text-ink-soft">
             {/* A book already theirs to design and download has no preview. */}
             {partner || included
               ? "Bring your favorite recipes together in a personalized cookbook."
@@ -92,13 +92,13 @@ export function CookbookWelcomeDialog({
           <PartnerCookbookPrice className="cookbook-tour__price !mt-0" />
         ) : (
           <div className="cookbook-welcome__studio rounded-xl p-cp-4 text-cp-body">
-            <p className="flex items-baseline justify-between gap-cp-3 font-semibold text-ink">
-              <span>Studio</span>
-              <span data-studio-price>
+            <p className="flex flex-wrap items-baseline justify-between gap-x-cp-1 text-cp-body-lg font-semibold leading-normal text-ink">
+              <span className="whitespace-nowrap">RecipePrinter Studio</span>
+              <span data-studio-price className="whitespace-nowrap">
                 {included ? "Included" : `${local(STUDIO_PRICE_FALLBACKS.monthly)}/month`}
               </span>
             </p>
-            <p className="mt-cp-1 leading-relaxed text-ink-soft">
+            <p className="mt-cp-1 leading-normal text-ink-soft">
               Customize covers, chapters and page layouts and download <span className="whitespace-nowrap">print-ready</span> cookbook PDFs.
             </p>
           </div>

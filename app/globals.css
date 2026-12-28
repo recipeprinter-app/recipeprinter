@@ -454,12 +454,9 @@
    shared split sheet, with its picture kept on a phone as a band across the
    top, shorter on a short screen so both buttons stay in view. */
 @media (min-width: 640px) {
-  .cookbook-welcome {
-    min-height: 356px;
-  }
-  /* Down a little, so the whole book shows. */
+  /* Down a little, so the whole cover shows. */
   .cookbook-welcome__art .pro-dialog-art__image {
-    object-position: 50% 75%;
+    object-position: 50% 65%;
   }
 }
 @media (max-width: 639.98px) {
