@@ -1652,9 +1652,9 @@
   z-index: 1;
   pointer-events: none;
   /* A stronger tint than the pill's, cut out from the dark button by a ring of
-     the card: noticed, not shouted (Amelia, 2026-12-28). The ink number is
-     6.2:1 on it; on solid clay it would fail. */
-  background: color-mix(in srgb, var(--cp-accent-warm) 62%, var(--cp-card));
+     the card: noticed, not shouted (Amelia, 2026-12-28). As much clay as
+     the ink number can stand on: 4.52:1 here, under 4.5 any stronger. */
+  background: color-mix(in srgb, var(--cp-accent-warm) 85%, var(--cp-card));
   box-shadow: 0 0 0 1px var(--cp-card);
 }
 
