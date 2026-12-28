@@ -25,7 +25,7 @@ export function replaceBlocker({
 const BLOCKED: Record<Exclude<ReplaceBlocker, null>, string> = {
   "no-search": "Type what to find above first.",
   "no-match": "No recipes have that. Check the spelling above.",
-  "none-ticked": "Tick a recipe to change it.",
+  "none-ticked": "Select a recipe to change it.",
 };
 
 /**
@@ -84,8 +84,8 @@ export function ReplaceRun({
             : matchCount === 0
               ? null
               : matchTotal === 1
-                ? "1 match. Untick a recipe to leave it as it is."
-                : `${matchTotal} matches. Untick a recipe to leave it as it is.`}
+                ? "1 match. Deselect a recipe to leave it as it is."
+                : `${matchTotal} matches. Deselect a recipe to leave it as it is.`}
         </p>
       )}
     </>

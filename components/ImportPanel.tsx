@@ -238,7 +238,7 @@ export function ImportPanel({
   /** Drop the panel's own submit button: the surface around it owns the action
       (the add dialog puts one Add at the bottom instead of two buttons). */
   hideSubmit?: boolean;
-  /** The recipe-app tab's refusal ("Tick the recipes you want to add."), for
+  /** The recipe-app tab's refusal ("Select the recipes you want to add."), for
       the surface that owns the button to show beside it. Given, the panel
       doesn't show it itself: under a library it sat at the foot of the whole
       list, out of sight of anyone scrolled up it (2026-12-06). */
@@ -662,7 +662,7 @@ export function ImportPanel({
           if (!library) return fail("Choose a recipe app first.");
           setError(null);
           return library.commit().then((result) =>
-            result === "nothing" ? fail("Tick the recipes you want to add.") : result,
+            result === "nothing" ? fail("Select the recipes you want to add.") : result,
           );
         }
         return handleSubmit();

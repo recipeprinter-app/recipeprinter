@@ -25,3 +25,4 @@ How the app, the site and every error message talk.
 | download | export |
 | print several recipes at once | print multiple recipes, printing in batches, batch printing |
 | card stock | |
+| select, deselect (a recipe in a list) | tick, untick |
