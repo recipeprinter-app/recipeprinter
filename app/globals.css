@@ -3335,6 +3335,10 @@
     font-size: var(--cp-fs-small);
     cursor: pointer;
   }
+  /* "Type it out" on one line on the narrowest phones. */
+  .rp-import-panel--guest .btn-toggle__option {
+    padding: 0 var(--cp-space-2);
+  }
   @media (hover: hover) and (pointer: fine) {
     .btn-toggle__option:hover:not(.is-active):not(:disabled) {
       background: var(--cp-surface-muted);
@@ -4689,6 +4693,10 @@
     .rp-import-panel .field {
       min-height: 48px;
       padding: 12px 14px;
+    }
+    /* Room to type a whole recipe, not the one line of a link box. */
+    .rp-import-panel--guest textarea.field {
+      min-height: 14rem;
     }
   }
 

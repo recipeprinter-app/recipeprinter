@@ -82,10 +82,14 @@ const MODES: {
   { id: "text", label: "Text", hint: "Paste recipe text to import", icon: TextIcon },
 ];
 
-/** A guest has one app to bring recipes from, so the tab names it. */
-const GUEST_MODES = MODES.map((mode) =>
-  mode.id === "apps" ? { ...mode, label: "Paprika", hint: "Send recipes from Paprika", icon: PaprikaLogoIcon } : mode,
-);
+/** A guest most often has a card or a cookbook page in front of them, so Photo
+    leads (Amelia, 2026-12-28), and one app to bring recipes from, so that tab
+    names it. */
+const GUEST_MODES = (["image", "url", "apps", "text"] as const).map((id) => {
+  const mode = MODES.find((option) => option.id === id)!;
+  if (id === "apps") return { ...mode, label: "Paprika", hint: "Add recipes from Paprika", icon: PaprikaLogoIcon };
+  return id === "text" ? { ...mode, label: "Type it out", hint: "Type or paste a recipe" } : mode;
+});
 
 const PRIMARY_MODES = MODES.filter((mode) => mode.id === "url" || mode.id === "apps");
 const OVERFLOW_MODES = MODES.filter((mode) => mode.id === "image" || mode.id === "text");
@@ -584,7 +588,7 @@ export function ImportPanel({
       // start-empty link.
       if (imageFiles.length === 0) {
         trackImageFailure("no_files", "no usable photo selected");
-        return fail("Please add an image to start.");
+        return fail(guest ? "Add a photo or PDF of your recipe first." : "Please add an image to start.");
       }
       const validationError = validateImageFiles(imageFiles);
       if (validationError) {
@@ -597,8 +601,8 @@ export function ImportPanel({
 
     const trimmed = text.trim();
     if (!trimmed && onStartEmpty) return startEmpty(onStartEmpty);
-    if (!trimmed) return fail("Paste a recipe first.");
-    if (trimmed.length < 20) return fail("Paste a bit more recipe text first.");
+    if (!trimmed) return fail(guest ? "Type your recipe first." : "Paste a recipe first.");
+    if (trimmed.length < 20) return fail(guest ? "Add a bit more of the recipe first." : "Paste a bit more recipe text first.");
     onAddText(trimmed);
     setText("");
     return true;
@@ -709,7 +713,7 @@ export function ImportPanel({
       // fields, labels and buttons stay on the same left edge as the headline
       // above them and the photographs below. Written here rather than in
       // globals.css because the padding utility on this element would win.
-      className={`rp-import-panel ${guest ? "" : "panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up"} ${
+      className={`rp-import-panel ${guest ? "rp-import-panel--guest" : "panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up"} ${
         workspace || homeSpacing ? "rp-import-panel--workspace" : ""
       } ${mode === "apps" ? "rp-import-panel--apps" : ""}`}
       // The visible "Add a recipe" heading is gone: the mode buttons, the
@@ -785,7 +789,7 @@ export function ImportPanel({
                says what every other source's submit says. Four import types
                that all end in the same words read as one panel with four ways
                in; four different verbs read as four different tools. */
-            commitLabel={submitLabel}
+            commitLabel={guest ? "Add recipes" : submitLabel}
             commitLeavesPage={workspace}
             reselects={reselects}
             locked={libraryLocked}
@@ -1014,7 +1018,7 @@ export function ImportPanel({
               ref={textRef}
               placeholder={
                 copy?.placeholder ??
-                "Paste a full recipe with the title, ingredients, and steps.\n\nGrandma's Banana Bread\n\n2 cups flour\n3 ripe bananas\n…\n\nwww.example.com/banana-bread"
+                `${guest ? "Type or paste your recipe" : "Paste a full recipe"} with the title, ingredients, and steps.\n\nGrandma's Banana Bread\n\n2 cups flour\n3 ripe bananas\n…\n\nwww.example.com/banana-bread`
               }
               value={text}
               onChange={(e) => {
@@ -1026,7 +1030,9 @@ export function ImportPanel({
           </div>
         )}
 
-        {mode !== "url" && !hideSubmit && (
+        {/* A guest's photo is added the moment it is chosen, and a second button
+            under it read as another way to send. */}
+        {mode !== "url" && !hideSubmit && !(guest && mode === "image") && (
           <button
             ref={submitRef}
             type="submit"

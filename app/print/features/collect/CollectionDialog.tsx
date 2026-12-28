@@ -33,7 +33,7 @@ import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } fr
  */
 
 const DEFAULT_MESSAGE =
-  "I'm putting together a cookbook and I'd love to include your recipe. A photo of the card, a link or typed out, any way works.";
+  "I'm putting together a cookbook and I'd love to include one of your favorite recipes!";
 
 const STORAGE_HOSTS = ["firebasestorage.googleapis.com", "storage.googleapis.com"];
 function isStoredPhoto(url: string | null | undefined): url is string {

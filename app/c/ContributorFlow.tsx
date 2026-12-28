@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
 import { ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
@@ -24,15 +24,16 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
 /**
  * `/c/{token}`: someone was sent a link to add recipes to a cookbook. One
  * card, as Amelia's mockup has it: their name, their recipes, an optional
- * memory or note, and Submit. No account, no paywall, no import count. The
+ * memory or note, and Send. Recipes are added to the page, then sent: every
+ * button and message says which of the two it is. No account, no paywall, no import count. The
  * organizer decides what goes in the book.
  *
  * Recipes come in through the app's own importer (ImportPanel in its `guest`
- * form: link, photo or PDF, text, and a Paprika export) and wait in a short
+ * form: photo or PDF, link, a Paprika export, or typed out) and wait in a short
  * list to be checked, up to `MAX_GUEST_RECIPES` at a time. Reading uses the
  * parsers every import does, on a ticket the collection reserved, so it counts
  * against nobody's allowance. Each recipe is its own submission, sent one
- * after another with its own key, so pressing Submit again after a dropped
+ * after another with its own key, so pressing Send again after a dropped
  * connection sends only what didn't arrive.
  */
 
@@ -80,7 +81,7 @@ export function ContributorFlow({
   // The importer steps aside once there is a recipe, and comes back on "Add
   // another recipe" with whichever way in they used last.
   const [adding, setAdding] = useState(true);
-  const [source, setSource] = useState<ImportTab>("url");
+  const [source, setSource] = useState<ImportTab>("image");
   const [name, setName] = useState("");
   // The page's one memory field, until there is a recipe to hang it on.
   const [firstNote, setFirstNote] = useState("");
@@ -253,7 +254,7 @@ export function ContributorFlow({
         {phase === "done" && sent.length > 0 ? (
           <ThankYou
             name={name.trim()}
-            owner={owner}
+            owner={link.ownerName || "the organizer"}
             recipes={sent}
             collectionId={link.collectionId}
             onAddAnother={addAnother}
@@ -268,7 +269,11 @@ export function ContributorFlow({
             ) : null}
             <header className="text-center">
               <p className="text-cp-body text-ink-soft">
-                {open ? "You're invited to contribute to" : "Recipes for"}
+                {!open
+                  ? "Recipes for"
+                  : link.ownerName.trim()
+                    ? `${link.ownerName.trim()} invited you to contribute to`
+                    : "You're invited to contribute to"}
               </p>
               <h1 className="mt-cp-1 text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
               {link.message ? <p className="mt-cp-3 whitespace-pre-line text-cp-body">{link.message}</p> : null}
@@ -283,8 +288,9 @@ export function ContributorFlow({
                     {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
                   </p>
                 ) : null}
-                <div className="mt-cp-5">
+                <div className="mt-cp-5 flex flex-col gap-cp-5">
                   <ExploreRecipePrinter collectionId={link.collectionId} />
+                  <PageFooter collectionId={link.collectionId} />
                 </div>
               </div>
             ) : (
@@ -347,6 +353,7 @@ export function ContributorFlow({
                       initialMode={source}
                       onModeChange={setSource}
                       autoFocusUrl={false}
+                      submitLabel="Add recipe"
                       submitVariant="secondary"
                       onAddUrl={(url) => {
                         added();
@@ -396,20 +403,20 @@ export function ContributorFlow({
                       {error}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    className="btn btn-primary min-h-[52px] w-full"
-                    aria-busy={sending || undefined}
-                    onClick={() => void send()}
-                  >
-                    {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-                    {recipes.length > 1 ? `Submit ${recipes.length} recipes` : "Submit recipe"}
-                  </button>
+                  <PageFooter collectionId={link.collectionId}>
+                    <button
+                      type="button"
+                      className="btn btn-primary min-h-[52px] w-full [@container(min-width:24rem)]:w-auto"
+                      aria-busy={sending || undefined}
+                      onClick={() => void send()}
+                    >
+                      {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+                      {recipes.length > 1 ? `Send ${recipes.length} recipes` : "Send recipe"}
+                    </button>
+                  </PageFooter>
                 </div>
               </div>
             )}
-
-            <MadeWithRecipePrinter collectionId={link.collectionId} />
           </>
         )}
       </Card>
@@ -437,7 +444,9 @@ function ThankYou({
           <CheckCircleBig />
         </span>
         <h1 className="mt-cp-3 text-cp-h2 font-extrabold tracking-tight">Thanks, {name}</h1>
-        <p className="mt-cp-1 text-cp-body">{owner} will get your {recipes.length > 1 ? `${recipes.length} recipes` : "recipe"}.</p>
+        <p className="mt-cp-1 text-cp-body">
+          {recipes.length > 1 ? `Your ${recipes.length} recipes were` : "Your recipe was"} sent to {owner}.
+        </p>
       </div>
       {recipes.length === 1 ? (
         <ContributedRecipeCard recipe={recipes[0]!} contributor={name} />
@@ -451,7 +460,7 @@ function ThankYou({
         </ul>
       )}
       <button type="button" className="btn btn-secondary min-h-[52px] w-full" onClick={onAddAnother}>
-        {recipes.length > 1 ? "Add more recipes" : "Add another recipe"}
+        {recipes.length > 1 ? "Send more recipes" : "Send another recipe"}
       </button>
       <ExploreRecipePrinter collectionId={collectionId} />
     </div>
@@ -496,23 +505,35 @@ function CheckCircleBig() {
   );
 }
 
-/** Whose form this is, on every form people are sent (Amelia, 2026-12-28).
-    A new tab, so looking doesn't lose a half-written recipe. */
-function MadeWithRecipePrinter({ collectionId }: { collectionId: string }) {
+/**
+ * The foot of the page: Send, and whose form this is, on every form people are
+ * sent (Amelia, 2026-12-28). Side by side where the card has room, Send first
+ * and full width where it doesn't. Measured on the card rather than the
+ * screen, so the organizer's preview lays out as the phone will.
+ */
+function PageFooter({ collectionId, children }: { collectionId: string; children?: ReactNode }) {
   return (
-    <div className="mt-cp-5 flex justify-center border-t border-line pt-cp-4">
-      <Link
-        href="/"
-        target="_blank"
-        className="inline-flex min-h-[44px] items-center gap-cp-3 text-ink"
-        onClick={() => track("collection_start_own_clicked", { collectionId, target: "print" })}
-      >
-        <LogoMark size={36} />
-        <span>
-          <span className="block text-cp-caption text-ink-soft">Made with</span>
-          <Wordmark className="text-cp-body-lg" />
-        </span>
-      </Link>
+    <div className="[container-type:inline-size]">
+      <div className="flex flex-col items-center gap-cp-4 [@container(min-width:24rem)]:flex-row-reverse [@container(min-width:24rem)]:justify-between">
+        {children}
+        {/* A new tab, so looking doesn't lose a half-written recipe. */}
+        <Link
+          href="/"
+          target="_blank"
+          rel="noopener"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-cp-3 text-left text-ink [@container(min-width:24rem)]:mr-auto"
+          onClick={() => {
+            // No collection yet: the organizer is looking at their own preview.
+            if (collectionId) track("collection_start_own_clicked", { collectionId, target: "print" });
+          }}
+        >
+          <LogoMark size={36} />
+          <span>
+            <span className="block text-cp-caption text-ink-soft">Made with</span>
+            <Wordmark className="text-cp-body-lg" />
+          </span>
+        </Link>
+      </div>
     </div>
   );
 }

@@ -52,24 +52,26 @@ afterEach(cleanup);
 
 const titlesSent = () => calls.submit.mock.calls.map(([input]) => input.recipe.title);
 
-it("adds a recipe typed but not added when Submit is pressed, to check before it goes", async () => {
+it("adds a recipe typed but not added when Send is pressed, to check before it goes", async () => {
   render(
     <ContributorFlow
       token="t"
       link={{ collectionId: "c", title: "Book", message: "", ownerName: "Amelia", coverUrl: null, status: "open" }}
     />,
   );
-  const submit = () => fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  const send = () => fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   calls.submit.mockResolvedValue({ status: "ok" });
   fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
-  fireEvent.click(screen.getByRole("button", { name: "Text" }));
-  submit();
+  fireEvent.click(screen.getByRole("button", { name: "Type it out" }));
+  send();
   expect(await screen.findByRole("alert")).toBeTruthy();
+  // Looking at RecipePrinter never takes them off a half-written page.
+  expect(screen.getByRole("link", { name: /RecipePrinter/ }).getAttribute("target")).toBe("_blank");
   fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Gran's soup\nsalt and plenty of water" } });
-  submit();
+  send();
   await screen.findByRole("button", { name: "Remove Gran's soup" });
   expect(calls.submit).not.toHaveBeenCalled();
-  submit();
+  send();
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
 });
 
@@ -93,11 +95,11 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
 
   // The third send fails: two are in, eight stay to be sent again.
   calls.submit.mockImplementation(async () => (calls.submit.mock.calls.length === 3 ? { status: "unavailable" } : { status: "ok" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   await waitFor(() => expect(screen.getAllByRole("button", { name: /^Remove Dish/ })).toHaveLength(8));
   const failedKey = calls.submit.mock.calls[2]![0].submissionKey;
 
-  fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   await waitFor(() => expect(calls.submit).toHaveBeenCalledTimes(11));
   expect(calls.submit.mock.calls[3]![0]).toMatchObject({ submissionKey: failedKey, contributorName: "Jo", method: "paprika" });
   expect(new Set(titlesSent()).size).toBe(10);

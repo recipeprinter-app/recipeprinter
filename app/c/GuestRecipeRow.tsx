@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { RecipeForm } from "@/app/c/RecipeForm";
@@ -68,7 +68,7 @@ export function GuestRecipeRow({
       {open && recipe.status === "ready" ? (
         <div id={`${id}-form`} className="flex flex-col gap-cp-4 border-t border-line p-cp-4">
           <p className="text-cp-body text-ink-soft">
-            {recipe.notice ?? "Here's what we read. Fix anything that's off."}
+            {recipe.notice ?? "Here's what we read. Fix anything that's off, then send it."}
           </p>
           <RecipeForm
             values={recipe.form}
@@ -100,6 +100,15 @@ export function MemoryField({
   disabled: boolean;
 }) {
   const id = useId();
+  const field = useRef<HTMLTextAreaElement | null>(null);
+  // One line until there is more than that to say, then as tall as what's in it.
+  useEffect(() => {
+    const box = field.current;
+    if (!box) return;
+    box.style.height = "";
+    // Not laid out yet (the organizer's preview, hidden on a phone): one line.
+    if (box.scrollHeight) box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  }, [value]);
   return (
     <div>
       <label className="field-label" htmlFor={id}>
@@ -107,8 +116,9 @@ export function MemoryField({
       </label>
       <textarea
         id={id}
-        className="field bg-card"
-        rows={3}
+        ref={field}
+        className="field block !min-h-0 !resize-none overflow-hidden bg-card"
+        rows={1}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         maxLength={1000}
