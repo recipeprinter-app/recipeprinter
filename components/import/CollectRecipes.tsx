@@ -29,7 +29,7 @@ export function CollectRecipesCard() {
           {started && waitingCount > 0 && <span className="collect-count">{readyLabel(waitingCount)}</span>}
         </span>
         <span className="block text-cp-caption text-ink-soft">
-          {started ? "View submissions and manage your sharing link." : "Share a link so anyone can send you recipes."}
+          {started ? "Review recipes and manage your sharing link." : "Share a link so anyone can send you recipes."}
         </span>
       </span>
       <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
