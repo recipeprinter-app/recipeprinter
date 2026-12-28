@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { SegmentedControl } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon, XIcon } from "@/components/icons";
-import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
+import { ArrowLeftIcon, DownloadIcon, ICON_SIZE, LinkIcon, PencilIcon, SpinnerIcon, XIcon } from "@/components/icons";
+import { CollectionInbox, CollectionRecipeView } from "@/app/print/features/collect/CollectionInbox";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
@@ -42,7 +41,8 @@ function isStoredPhoto(url: string | null | undefined): url is string {
   }
 }
 
-type View = "inbox" | "share";
+/** The list, the link, or one sent recipe opened to read. */
+type View = "list" | "share" | { read: string };
 
 export function CollectionDialog({
   projectId,
@@ -76,8 +76,10 @@ export function CollectionDialog({
   onSetStatus: (submissionId: string, status: "pending" | "declined") => Promise<void>;
   onClose: () => void;
 }) {
-  const pendingCount = inbox.waiting.length;
-  const [view, setView] = useState<View>(pendingCount > 0 ? "inbox" : "share");
+  const [view, setView] = useState<View>("list");
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  /** Sent recipes whose note the organizer wants with them. */
+  const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
   // The just-made collection, until the live listener catches up with it.
   const [editing, setEditing] = useState(false);
   const [created, setCreated] = useState<RecipeCollection | null>(null);
@@ -137,7 +139,7 @@ export function CollectionDialog({
   }
 
   if (current && editing) {
-    // Closing goes back to the link, not out of Collect recipes.
+    // Closing goes back to the list, not out of Collect recipes.
     const back = (): false => {
       setEditing(false);
       return false;
@@ -161,49 +163,91 @@ export function CollectionDialog({
     );
   }
 
+  const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
+  const atList = view === "list" || (view !== "share" && !reading);
+  const heading = atList ? "Your recipe collection" : reading ? reading.recipe.title : "Share your link";
+  // Escape and the arrow go back to the list; only the list closes.
+  const back = (): false => {
+    setView("list");
+    return false;
+  };
+  const approve = (submission: CollectionSubmission) =>
+    onApprove(submission, { includeNote: withNote.has(submission.id) });
+
   return (
-    <Dialog onClose={onClose} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--sm" portal>
-      <button type="button" className="absolute right-3 top-3 icon-close-btn" onClick={onClose} aria-label="Close">
-        <XIcon size={ICON_SIZE.md} />
-      </button>
-      <div className="pr-cp-6">
-        <h2 id="collection-dialog-title" className="text-cp-dialog-title font-bold tracking-tight">
-          Collect recipes
-        </h2>
-        <p className="mt-cp-1 text-cp-body text-ink-soft">Send one link. Anyone can add a recipe, no account needed.</p>
-      </div>
-      <div>
-        {!current ? (
-          <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
-            <SpinnerIcon size={ICON_SIZE.lg} />
+    <Dialog
+      onClose={atList ? onClose : back}
+      labelledBy="collection-dialog-title"
+      className="recipe-add-dialog no-print"
+      backdropClassName="recipe-add-dialog__backdrop"
+      panelClassName="recipe-add-dialog__panel"
+      portal
+    >
+      <header className="recipe-add-dialog__header">
+        <div className="flex min-w-0 items-center gap-cp-2">
+          {atList ? null : (
+            <button type="button" className="icon-close-btn -ml-cp-2 shrink-0" onClick={back} aria-label="Back">
+              <ArrowLeftIcon size={ICON_SIZE.md} />
+            </button>
+          )}
+          <div className="min-w-0">
+            <h2 id="collection-dialog-title" className="truncate">
+              {heading}
+            </h2>
+            {reading ? <p className="truncate text-cp-body text-ink-soft">From {reading.contributorName}</p> : null}
           </div>
-        ) : (
-          <div className="flex flex-col gap-cp-5">
-            <SegmentedControl
-              label="Collection"
-              value={view}
-              onChange={setView}
-              options={[
-                { id: "inbox", label: pendingCount > 0 ? `Recipes (${pendingCount})` : "Recipes" },
-                { id: "share", label: "Link" },
-              ]}
-            />
-            {view === "share" ? (
-              <ShareView collection={current} canCollect={canCollect} getStudio={getStudio} onEdit={() => setEditing(true)} />
-            ) : (
-              <>
-                {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
-                <CollectionInbox
-                  inbox={inbox}
-                  onApprove={onApprove}
-                  onDecline={(s) => onSetStatus(s.id, "declined")}
-                  onRestore={(s) => onSetStatus(s.id, "pending")}
-                />
-              </>
-            )}
-          </div>
-        )}
-      </div>
+        </div>
+        <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
+          <XIcon size={ICON_SIZE.md} />
+        </button>
+      </header>
+      {current && reading ? (
+        <CollectionRecipeView
+          submission={reading}
+          includeNote={withNote.has(reading.id)}
+          onIncludeNote={(include) => {
+            const next = new Set(withNote);
+            if (include) next.add(reading.id);
+            else next.delete(reading.id);
+            setWithNote(next);
+          }}
+          onApprove={approve}
+          onDecline={(s) => onSetStatus(s.id, "declined")}
+          onDone={back}
+        />
+      ) : (
+        <div className="recipe-add-dialog__body">
+          {!current ? (
+            <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
+              <SpinnerIcon size={ICON_SIZE.lg} />
+            </div>
+          ) : view === "share" ? (
+            <ShareView collection={current} canCollect={canCollect} getStudio={getStudio} />
+          ) : (
+            <div className="flex flex-col gap-cp-5">
+              <div className="grid grid-cols-2 gap-cp-2 border-b border-line pb-cp-5">
+                <button type="button" className="btn btn-secondary" onClick={() => setView("share")}>
+                  <LinkIcon size={ICON_SIZE.md} />
+                  Share link
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+                  <PencilIcon size={ICON_SIZE.md} />
+                  Edit page
+                </button>
+              </div>
+              {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
+              <CollectionInbox
+                inbox={inbox}
+                selected={selected}
+                onSelect={setSelected}
+                onOpen={(s) => setView({ read: s.id })}
+                onApprove={approve}
+                onRestore={(s) => onSetStatus(s.id, "pending")}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </Dialog>
   );
 }
@@ -212,12 +256,10 @@ function ShareView({
   collection,
   canCollect,
   getStudio,
-  onEdit,
 }: {
   collection: RecipeCollection;
   canCollect: boolean;
   getStudio: (action: "reopen" | "regenerate") => void;
-  onEdit: () => void;
 }) {
   const url = collectionUrl(collection.token);
   const [copied, setCopied] = useState(false);
@@ -296,9 +338,6 @@ function ShareView({
       </button>
       <p className="text-cp-caption text-ink-soft">Print the QR code for a shower, a church table or a reunion.</p>
       {paused ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
-      <button type="button" className="btn btn-ghost self-start" onClick={onEdit}>
-        Edit your page
-      </button>
       {error ? (
         <p role="alert" className="text-cp-body">
           {error}

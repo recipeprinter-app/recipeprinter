@@ -87,7 +87,7 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   expect(screen.queryByText("CookPilot")).toBeNull();
 
   for (let i = 0; i < 11; i += 1) fireEvent.click(screen.getByText(`Dish ${i}`));
-  expect(document.querySelector('[data-error="limit"]')).toBeTruthy();
+  expect(document.querySelector('[data-error="commit-note"]')).toBeTruthy();
   fireEvent.click(document.querySelector(".import-source-commit button")!);
   await waitFor(() => expect(screen.getAllByRole("button", { name: /^Remove Dish/ })).toHaveLength(10));
 

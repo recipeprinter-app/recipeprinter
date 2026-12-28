@@ -435,7 +435,7 @@ export function PaprikaImportSource({
         locked={locked}
         singleSelect={singleSelect}
         selectAll={pickLimit === null || rows.length <= pickLimit}
-        limitNote={
+        commitNote={
           overLimit && pickLimit !== null
             ? `You can pick ${pickLimit === 1 ? "1 more recipe" : `up to ${pickLimit} recipes`}. Untick one to swap it.`
             : null

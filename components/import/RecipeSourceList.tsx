@@ -8,6 +8,7 @@ import { ProBadge } from "@/components/ProBadge";
 import {
   ArrowRightIcon,
   CheckIcon,
+  ChevronRightIcon,
   ClockIcon,
   ICON_SIZE,
   PlusIcon,
@@ -156,7 +157,8 @@ function RecipeRow({
             weighs the title down: a recipe with no time and no serving count
             centred its title-plus-an-invisible-line, which put the title a third
             of the way down its card while every card beside it looked centred. */}
-        {showMeta && thumbnail && (time || servings) && (
+        {summary.caption && <p className="import-recipe-row__meta">{summary.caption}</p>}
+        {!summary.caption && showMeta && thumbnail && (time || servings) && (
           <p className="import-recipe-row__meta">
             {time && (
               <span>
@@ -237,7 +239,8 @@ export function RecipeSourceList({
   locked = false,
   singleSelect = false,
   selectAll = true,
-  limitNote,
+  commitNote,
+  onOpen,
   searchable = true,
   thumbnails = true,
   groups,
@@ -309,9 +312,12 @@ export function RecipeSourceList({
   singleSelect?: boolean;
   /** Off where more is showing than may be ticked at once. */
   selectAll?: boolean;
-  /** Why the last tick didn't take, said beside the pinned button: the rows
-      it is about can be a long scroll from the heading. */
-  limitNote?: string | null;
+  /** Why the last tick or Add didn't take, said beside the pinned button: the
+      rows it is about can be a long scroll from the heading. */
+  commitNote?: string | null;
+  /** Opens one recipe to read before choosing it. Given, each row ends in an
+      arrow beside its tickbox. */
+  onOpen?: (summary: ImportSummary) => void;
   /** The search box. Off for a list short enough to read at a glance. */
   searchable?: boolean;
   /** Each row's picture square; off, a row is one line of title (see
@@ -338,7 +344,7 @@ export function RecipeSourceList({
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
 
   const row = (summary: ImportSummary) => (
-    <li key={summary.queueId}>
+    <li key={summary.queueId} className={onOpen ? "items-center gap-cp-1" : undefined}>
       <RecipeRow
         showMeta={showMeta}
         thumbnail={thumbnails}
@@ -350,6 +356,16 @@ export function RecipeSourceList({
         fallbackIcon={fallbackIcon}
         onToggle={() => onToggle(summary)}
       />
+      {onOpen && (
+        <button
+          type="button"
+          className="icon-close-btn shrink-0"
+          aria-label={`Read ${summary.title}`}
+          onClick={() => onOpen(summary)}
+        >
+          <ChevronRightIcon size={ICON_SIZE.md} />
+        </button>
+      )}
     </li>
   );
 
@@ -492,9 +508,9 @@ export function RecipeSourceList({
           The count it used to carry is up beside "Select all". */}
       {!hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0) && (
         <div className="import-source-commit">
-          {limitNote && (
-            <p className="field-error" role="alert" data-error="limit">
-              {limitNote}
+          {commitNote && (
+            <p className="field-error" role="alert" data-error="commit-note">
+              {commitNote}
             </p>
           )}
           {showNothing && (

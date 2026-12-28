@@ -475,6 +475,9 @@ for (const [file, limit] of spacingLiteralLimits) {
   // dialog is a sheet. Moving these onto it changes how they open on a phone,
   // so each is a design call, not a cleanup (docs/design-system.md).
   const preSheetPanels = new Map([
+    // The Add recipes sheet itself, reused at Amelia's request (2026-12-28), so
+    // received recipes are picked where every other recipe is.
+    ["app/print/features/collect/CollectionDialog.tsx", 1],
     ["components/AccountGiftPurchases.tsx", 1],
     ["components/AddRecipeDialog.tsx", 1],
     ["components/ConfirmDialog.tsx", 1],
