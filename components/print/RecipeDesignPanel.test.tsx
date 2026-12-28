@@ -109,12 +109,31 @@ describe("Recipe design panel", () => {
     }
   });
 
-  it("stays on the themes through a pick", () => {
-    const props = renderPanel();
+  it("keeps the themes up through a pick on a desktop; on a phone a pick closes the sheet, the chosen theme too", () => {
+    const desktop = renderPanel();
     fireEvent.click(document.querySelector(".recipe-template-option--garden")!);
-    expect(props.setTemplate).toHaveBeenCalledWith("garden");
+    expect(desktop.setTemplate).toHaveBeenCalledWith("garden");
     expect(themes()).toBeGreaterThan(5);
-    expect(props.setMobileDrawer).not.toHaveBeenCalled();
+    cleanup();
+
+    const phones = [
+      { mobileDrawer: "theme", cookbookMode: false },
+      { mobileDrawer: "basics", cookbookMode: true },
+    ] as const;
+    for (const phone of phones) {
+      for (const theme of ["garden", "bistro"]) {
+        const props = renderPanel(phone);
+        fireEvent.click(document.querySelector(`.recipe-template-option--${theme}`)!);
+        expect(props.setTemplate).toHaveBeenCalledWith(theme);
+        expect(props.setMobileDrawer, `${phone.mobileDrawer}, ${theme}`).toHaveBeenCalledWith(null);
+        cleanup();
+      }
+      // Its Customize button opens the theme's settings in the same sheet.
+      const props = renderPanel(phone);
+      fireEvent.click(document.querySelector(".recipe-template-customize")!);
+      expect(props.setMobileDrawer).not.toHaveBeenCalled();
+      cleanup();
+    }
   });
 
   it("customizes the chosen theme from its tile or the list's heading, with a way back to the themes", () => {

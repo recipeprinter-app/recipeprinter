@@ -400,9 +400,6 @@ export function PrintConfigPanel({
                 access={access}
                 setToastMessage={setToastMessage}
                 setMobileDrawer={setMobileDrawer}
-                // A pick stays here: a cook trying themes tries several, and
-                // the page beside shows each one (Amelia, 2026-12-21).
-                onPicked={() => {}}
                 onCustomize={() => setThemeCustomizing(true)}
                 // A phone has no Customize over the list, so its tile's says it.
                 customizeCrown={mobileDrawer ? themeCrown : null}

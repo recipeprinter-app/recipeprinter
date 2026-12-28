@@ -43,7 +43,8 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
   `app/print/features/config/useSettingsOverlay.ts`, print.css "Settings over
   the page".
 - `compact`: settings are bottom sheets from the phone toolbar. Themes is a
-  full-height sheet, three themes to a row.
+  full-height sheet, two themes to a row; picking one closes it, so the page
+  shows the new theme.
 
 ## Dialogs
 
