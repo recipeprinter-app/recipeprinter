@@ -11,6 +11,8 @@ export interface CollectRecipesEntry {
   open: () => void;
   /** The book has a collection: its link has been made. */
   started: boolean;
+  /** Needs Studio (or a bought book) to collect: marked with the crown. */
+  locked: boolean;
   /** Sent recipes waiting for a decision. */
   waitingCount: number;
 }

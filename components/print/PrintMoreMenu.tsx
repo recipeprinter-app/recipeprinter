@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
+import { ProBadge } from "@/components/ProBadge";
 import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon, UsersIcon } from "@/components/icons";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
@@ -225,6 +226,7 @@ export function PrintMoreMenu({
                 <span className="rp-save-menu__label">
                   <UsersIcon size={ICON_SIZE.md} />
                   Collect recipes
+                  {collectRecipes.locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
                   {collectRecipes.waitingCount > 0 ? ` (${collectRecipes.waitingCount} new)` : ""}
                 </span>
                 <span className="cp-menu__note">Share a link to collect recipes from others.</span>

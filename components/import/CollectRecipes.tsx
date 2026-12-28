@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRightIcon, ICON_SIZE, UsersIcon } from "@/components/icons";
+import { ProBadge } from "@/components/ProBadge";
 import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 
 const readyLabel = (count: number) => `${count} ${count === 1 ? "recipe" : "recipes"} ready`;
@@ -13,7 +14,7 @@ const readyLabel = (count: number) => `${count} ${count === 1 ? "recipe" : "reci
 export function CollectRecipesCard() {
   const collect = useCollectRecipesEntry();
   if (!collect) return null;
-  const { open, started, waitingCount } = collect;
+  const { open, started, locked, waitingCount } = collect;
   return (
     <button
       type="button"
@@ -24,6 +25,7 @@ export function CollectRecipesCard() {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-cp-2 gap-y-cp-1 text-cp-body font-bold leading-snug">
           {started ? "Your recipe collection" : "Collect recipes from others"}
+          {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
           {started && waitingCount > 0 && <span className="collect-count">{readyLabel(waitingCount)}</span>}
         </span>
         <span className="block text-cp-caption text-ink-soft">
