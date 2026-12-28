@@ -6,8 +6,21 @@ import { CollectionDialog, type CollectionView } from "@/app/print/features/coll
 import type { CollectionSubmission } from "@/lib/book/collection";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
-vi.mock("@/lib/collections", () => ({ collectionUrl: (token: string) => `https://x/c/${token}` }));
-vi.mock("@/app/print/features/collect/CollectionEditor", () => ({ CollectionEditor: () => null }));
+const calls = vi.hoisted(() => ({ update: vi.fn(), setStatus: vi.fn() }));
+vi.mock("@/lib/collections", () => ({
+  collectionUrl: (token: string) => `https://x/c/${token}`,
+  updateCollection: calls.update,
+  setCollectionStatus: calls.setStatus,
+}));
+// Its Save, with the switch on or off.
+vi.mock("@/app/print/features/collect/CollectionEditor", () => ({
+  CollectionEditor: ({ onSubmit }: { onSubmit: (details: object, accepting: boolean) => void }) => (
+    <>
+      <button onClick={() => onSubmit({ title: "New" }, true)}>Save open</button>
+      <button onClick={() => onSubmit({ title: "New" }, false)}>Save closed</button>
+    </>
+  ),
+}));
 
 beforeAll(() => {
   window.ResizeObserver = class {
@@ -81,4 +94,56 @@ it("adds the ticked recipes, with the note chosen while reading one, and stops a
   add();
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   expect(onApprove.mock.calls.map(([s, o]) => [s.id, o.includeNote])).toEqual([["Pie", true], ["Bars", false]]);
+});
+
+it("saves whether it takes recipes only when that changed, and asks for Studio to reopen without it", async () => {
+  const cases = [
+    { status: "open", canCollect: true, press: "Save open", sets: null, studio: false },
+    { status: "open", canCollect: true, press: "Save closed", sets: "closed", studio: false },
+    { status: "closed", canCollect: true, press: "Save open", sets: "open", studio: false },
+    { status: "closed", canCollect: true, press: "Save closed", sets: null, studio: false },
+    // Paused: left off, it collects again by itself once they have Studio.
+    { status: "open", canCollect: false, press: "Save closed", sets: null, studio: false },
+    { status: "open", canCollect: false, press: "Save open", sets: null, studio: true },
+    { status: "closed", canCollect: false, press: "Save open", sets: null, studio: true },
+  ] as const;
+  for (const { status, canCollect, press, sets, studio } of cases) {
+    const collection = {
+      id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+      status, token: "t", maxSubmissions: 300, submissionCount: 0,
+    };
+    calls.update.mockReset().mockResolvedValue({ status: "ok", collection });
+    calls.setStatus.mockReset().mockResolvedValue({ status: "ok", collection });
+    const getStudio = vi.fn();
+    render(
+      <CollectionDialog
+        projectId="p"
+        bookTitle="Book"
+        bookCoverUrl={null}
+        bookPhotos={[]}
+        ownerFirstName="Amelia"
+        collection={collection}
+        onSaved={() => {}}
+        loaded
+        inside={false}
+        view="list"
+        setView={() => {}}
+        inbox={{ waiting: [], added: [], declined: [], toMarkApproved: [] }}
+        canCollect={canCollect}
+        getStudio={getStudio}
+        onApprove={async () => "added"}
+        onSetStatus={async () => {}}
+        onBack={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    const name = `${status}, ${canCollect ? "" : "no "}plan, ${press}`;
+    fireEvent.click(screen.getByRole("button", { name: "Edit collection" }));
+    fireEvent.click(screen.getByText(press));
+    await waitFor(() => (studio ? expect(getStudio, name).toHaveBeenCalled() : expect(screen.queryByText(press), name).toBeNull()));
+    expect(calls.update, name).toHaveBeenCalledTimes(1);
+    expect(calls.setStatus.mock.calls.map((call) => call[1]), name).toEqual(sets ? [sets] : []);
+    expect(getStudio, name).toHaveBeenCalledTimes(studio ? 1 : 0);
+    cleanup();
+  }
 });

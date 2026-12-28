@@ -3,9 +3,12 @@
 import { useCallback, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
-import { SegmentedControl } from "@/components/Controls";
-import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
-import type { CollectionDetails } from "@/lib/collections";
+import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
+import { SegmentedControl, Switch } from "@/components/Controls";
+import { ProBadge } from "@/components/ProBadge";
+import { ArrowLeftIcon, ExternalIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import type { RecipeCollection } from "@/lib/book/collection";
+import { collectionUrl, type CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 
 /**
@@ -17,6 +20,8 @@ import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
  */
 export function CollectionEditor({
   heading,
+  collection,
+  canCollect = true,
   initial,
   bookPhotos,
   submitLabel,
@@ -24,17 +29,23 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
+  /** The one being changed; absent while it is being made. */
+  collection?: RecipeCollection;
+  canCollect?: boolean;
   initial: CollectionDetails;
   bookPhotos: string[];
   submitLabel: string;
   /** Saves it; answers with what to tell them when it didn't, or null. */
-  onSubmit: (details: CollectionDetails) => Promise<string | null>;
+  onSubmit: (details: CollectionDetails, accepting: boolean) => Promise<string | null>;
   onClose: () => void;
 }) {
   const [title, setTitle] = useState(initial.title);
   const [ownerName, setOwnerName] = useState(initial.ownerName);
   const [message, setMessage] = useState(initial.message);
   const [cover, setCover] = useState<CoverPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
+  // Paused (no plan) takes nothing, so it reads as off.
+  const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
+  const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
   const [side, setSide] = useState<"edit" | "preview">("edit");
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
   const [busy, setBusy] = useState(false);
@@ -60,7 +71,7 @@ export function CollectionEditor({
     let failure: string | null;
     try {
       const coverUrl = await storedCover();
-      failure = await onSubmit({ title, ownerName, message, coverUrl });
+      failure = await onSubmit({ title, ownerName, message, coverUrl }, accepting);
     } catch (coverError) {
       console.warn("RecipePrinter: collection cover did not save", coverError);
       failure = "Your cover photo didn't save. Try again, or choose another one.";
@@ -110,6 +121,23 @@ export function CollectionEditor({
                 {error}
               </p>
             ) : null}
+            {collection ? (
+              <div>
+                <div className="mb-cp-2 flex items-baseline justify-between gap-cp-3">
+                  <h3 className="field-label mb-0">Your link</h3>
+                  <a
+                    className="text-action inline-flex items-center gap-cp-1"
+                    href={collectionUrl(collection.token)}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Open page
+                    <ExternalIcon size={ICON_SIZE.sm} />
+                  </a>
+                </div>
+                <CollectionLinkBox collection={collection} />
+              </div>
+            ) : null}
             <CoverPhotoField value={cover} images={bookPhotos} onChange={setCover} />
             <div>
               <label className="field-label" htmlFor="collection-title">
@@ -148,6 +176,17 @@ export function CollectionEditor({
                 onChange={(event) => setOwnerName(event.target.value)}
               />
             </div>
+            {collection ? (
+              <label className="flex cursor-pointer items-center justify-between gap-cp-3">
+                <span className="field-label mb-0 flex items-center gap-cp-2">
+                  Accepting recipes
+                  {canCollect ? null : (
+                    <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />
+                  )}
+                </span>
+                <Switch label="Accepting recipes" checked={accepting} disabled={busy} onChange={setAccepting} />
+              </label>
+            ) : null}
           </div>
         </div>
         <div
@@ -174,7 +213,7 @@ export function CollectionEditor({
               <ContributorFlow
                 token=""
                 link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
-                preview={{ coverStyle: coverCropStyle(cover.crop) }}
+                preview={{ coverStyle: coverCropStyle(cover.crop), state: accepting ? (full ? "full" : "open") : "closed" }}
               />
             </div>
           </div>

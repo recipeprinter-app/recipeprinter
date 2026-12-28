@@ -68,11 +68,13 @@ export function ContributorFlow({
   link: CollectionLink;
   /** The organizer's look at the page while they make it (CollectionEditor):
       nobody's visit, so nothing is counted, remembered or asked. */
-  preview?: { coverStyle?: CSSProperties };
+  preview?: { coverStyle?: CSSProperties; state: CollectionState };
 }) {
   const previewing = Boolean(preview);
   const [phase, setPhase] = useState<Phase>("form");
-  const [linkState, setLinkState] = useState<LinkState>(link.status === "open" ? "open" : "closed");
+  const [answered, setLinkState] = useState<LinkState>(link.status === "open" ? "open" : "closed");
+  // A preview shows the state being chosen, as it is chosen.
+  const linkState = preview?.state ?? answered;
   const guest = useGuestRecipes({ token, onLinkState: setLinkState });
   const { recipes } = guest;
   // The importer steps aside once there is a recipe, and comes back on "Add
@@ -281,7 +283,9 @@ export function ContributorFlow({
                     {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
                   </p>
                 ) : null}
-                <ExploreRecipePrinter collectionId={link.collectionId} />
+                <div className="mt-cp-5">
+                  <ExploreRecipePrinter collectionId={link.collectionId} />
+                </div>
               </div>
             ) : (
               <div className="flex flex-col gap-cp-5">

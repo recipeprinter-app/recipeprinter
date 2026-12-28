@@ -1,12 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Switch } from "@/components/Controls";
+import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import {
   ArrowLeftIcon,
-  CheckIcon,
-  CopyIcon,
   ICON_SIZE,
   LinkIcon,
   PencilIcon,
@@ -16,6 +13,7 @@ import {
 } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
+import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
@@ -27,7 +25,6 @@ import {
   type CollectionDetails,
   type OrganizerAnswer,
 } from "@/lib/collections";
-import { opensShareSheet, shareLink } from "@/lib/shareLink";
 import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
 
 /**
@@ -127,10 +124,32 @@ export function CollectionDialog({
     return null;
   }
 
-  async function saveChanges(details: CollectionDetails): Promise<string | null> {
+  /** The page's words, then whether it takes recipes, which is its own call:
+      reopening is checked against their plan. Closing keeps the link and
+      everything sent, so opening it again is the same link. */
+  async function saveChanges(details: CollectionDetails, accepting: boolean): Promise<string | null> {
     const answer = await updateCollection(projectId, details).catch(() => null);
     if (answer?.status !== "ok") return "That didn't save. Try again.";
     onSaved(answer.collection);
+    // Paused reads as off. Left off, it stays as it is and collects again with Studio.
+    const open = answer.collection.status === "open";
+    if (accepting && !canCollect) {
+      getStudio("reopen");
+      return null;
+    }
+    if (canCollect && accepting !== open) {
+      const status = await setCollectionStatus(projectId, accepting ? "open" : "closed").catch(() => null);
+      if (status?.status === "needs_plan") {
+        getStudio("reopen");
+        return null;
+      }
+      if (status?.status !== "ok") {
+        return accepting
+          ? "Your changes saved, but your collection didn't open. Try again."
+          : "Your changes saved, but your collection didn't close. Try again.";
+      }
+      onSaved(status.collection);
+    }
     setEditing(false);
     return null;
   }
@@ -209,7 +228,7 @@ export function CollectionDialog({
               <SpinnerIcon size={ICON_SIZE.lg} />
             </div>
           ) : view === "share" ? (
-            <ShareView collection={current} canCollect={canCollect} getStudio={getStudio} />
+            <ShareView collection={current} accepting={canCollect && current.status === "open"} />
           ) : (
             <div className="flex flex-col gap-cp-5">
               <div className="grid grid-cols-2 gap-cp-2 border-b border-line pb-cp-5">
@@ -219,7 +238,7 @@ export function CollectionDialog({
                 </button>
                 <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
                   <PencilIcon size={ICON_SIZE.md} />
-                  Edit page
+                  Edit collection
                 </button>
               </div>
               {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
@@ -266,7 +285,9 @@ export function CollectionDialog({
       {current && editing ? (
         <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
           <CollectionEditor
-            heading="Edit collection page"
+            heading="Edit collection"
+            collection={current}
+            canCollect={canCollect}
             initial={{
               title: current.title,
               message: current.message,
@@ -284,41 +305,16 @@ export function CollectionDialog({
   );
 }
 
-function ShareView({
-  collection,
-  canCollect,
-  getStudio,
-}: {
-  collection: RecipeCollection;
-  canCollect: boolean;
-  getStudio: (action: "reopen") => void;
-}) {
-  const url = collectionUrl(collection.token);
-  const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState<"status" | "qr" | null>(null);
+/** Only the link: copying it, and its QR code. */
+function ShareView({ collection, accepting }: { collection: RecipeCollection; accepting: boolean }) {
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const open = collection.status === "open";
-  const paused = open && !canCollect;
-  const accepting = open && !paused;
-  const sheet = opensShareSheet();
-  // What the switch was just set to, until the live collection says the same.
-  const [wanted, setWanted] = useState<boolean | null>(null);
-  useEffect(() => setWanted(null), [open]);
-
-  async function share() {
-    const method = await shareLink(url, `Add a recipe to ${collection.title}`);
-    if (!method) return;
-    track("collection_shared", { collectionId: collection.id, method });
-    if (method === "copy") {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
-  }
 
   async function downloadQr() {
-    setBusy("qr");
+    setBusy(true);
+    setError(null);
     try {
-      const dataUrl = await collectionQrPng(url);
+      const dataUrl = await collectionQrPng(collectionUrl(collection.token));
       const anchor = document.createElement("a");
       anchor.href = dataUrl;
       anchor.download = `${collection.title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "recipes"}-qr.png`;
@@ -327,73 +323,24 @@ function ShareView({
     } catch {
       setError("The QR code didn't download. Try again.");
     }
-    setBusy(null);
-  }
-
-  async function toggleOpen() {
-    setBusy("status");
-    setWanted(!open);
-    setError(null);
-    const answer = await setCollectionStatus(collection.projectId, open ? "closed" : "open").catch(() => null);
-    if (answer?.status !== "ok") setWanted(null);
-    if (answer?.status === "needs_plan") getStudio("reopen");
-    else if (answer?.status !== "ok") setError("That didn't save. Try again.");
-    setBusy(null);
+    setBusy(false);
   }
 
   return (
-    <div className="flex flex-col gap-cp-5">
-      <div className="flex flex-col gap-cp-3">
-        <p className="text-cp-caption text-ink-soft">
-          {(wanted ?? accepting) ? "Anyone with your link can send you recipes." : "Your link isn't taking recipes right now."}
-        </p>
-        {/* One box: the link, and the button that takes it. */}
-        <div className="flex items-center gap-cp-2 rounded bg-page p-cp-2 pl-cp-4">
-          <input
-            className="min-w-0 flex-1 truncate bg-transparent text-cp-body text-ink outline-none"
-            readOnly
-            value={url.replace(/^https?:\/\//, "")}
-            onFocus={(event) => event.target.select()}
-            aria-label="Your link"
-          />
-          <button type="button" className="btn btn-primary shrink-0" onClick={() => void share()}>
-            {copied ? <CheckIcon size={ICON_SIZE.md} /> : sheet ? <LinkIcon size={ICON_SIZE.md} /> : <CopyIcon size={ICON_SIZE.md} />}
-            {copied ? "Copied" : sheet ? "Share" : "Copy"}
-          </button>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary self-start"
-          disabled={busy === "qr"}
-          onClick={() => void downloadQr()}
-        >
-          {busy === "qr" ? <SpinnerIcon size={ICON_SIZE.md} /> : <QrCodeIcon size={ICON_SIZE.md} />}
-          Download QR code
-        </button>
-      </div>
+    <div className="flex flex-col gap-cp-3">
+      <p className="text-cp-caption text-ink-soft">
+        {accepting ? "Anyone with your link can send you recipes." : "Your link isn't taking recipes right now."}
+      </p>
+      <CollectionLinkBox collection={collection} />
+      <button type="button" className="btn btn-secondary self-start" disabled={busy} onClick={() => void downloadQr()}>
+        {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : <QrCodeIcon size={ICON_SIZE.md} />}
+        Download QR code
+      </button>
       {error ? (
         <p role="alert" className="field-error mt-0">
           {error}
         </p>
       ) : null}
-      <div className="border-t border-line pt-cp-4">
-        <label className="flex cursor-pointer items-center justify-between gap-cp-3">
-          <span className="text-cp-body font-bold">Accepting recipes</span>
-          <Switch
-            label="Accepting recipes"
-            checked={wanted ?? accepting}
-            disabled={Boolean(busy)}
-            onChange={() => (paused ? getStudio("reopen") : void toggleOpen())}
-          />
-        </label>
-        {paused ? (
-          <p className="mt-cp-1 text-cp-caption text-ink-soft">
-            <button type="button" className="font-bold text-brand-ink underline underline-offset-2" onClick={() => getStudio("reopen")}>
-              Get Studio to collect again
-            </button>
-          </p>
-        ) : null}
-      </div>
     </div>
   );
 }
