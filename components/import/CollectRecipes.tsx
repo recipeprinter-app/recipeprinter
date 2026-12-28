@@ -30,7 +30,7 @@ export function CollectRecipesCard() {
         ref={button}
         type="button"
         onClick={() => open("add")}
-        className="flex w-full items-center gap-cp-3 rounded bg-page p-cp-3 text-left"
+        className="-mx-cp-2 flex w-[calc(100%+2*var(--cp-space-2))] items-center gap-cp-3 rounded p-cp-2 text-left transition-colors hover:bg-[var(--cp-surface-muted)]"
       >
         <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
         <span className="min-w-0 flex-1">

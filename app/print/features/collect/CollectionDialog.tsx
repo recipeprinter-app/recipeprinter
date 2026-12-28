@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Switch } from "@/components/Controls";
 import { Dialog } from "@/components/Dialog";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -23,7 +22,6 @@ import { referringCollectionId } from "@/lib/collectionReferral";
 import {
   collectionUrl,
   createCollection,
-  regenerateCollectionLink,
   setCollectionStatus,
   updateCollection,
   type CollectionDetails,
@@ -94,7 +92,7 @@ export function CollectionDialog({
   /** The organizer holds `collect_recipes` here. */
   canCollect: boolean;
   /** Opens the Studio upgrade, for collecting again. */
-  getStudio: (action: "create" | "reopen" | "regenerate") => void;
+  getStudio: (action: "create" | "reopen") => void;
   onApprove: (submission: CollectionSubmission, options: { includeNote: boolean }) => Promise<ApproveOutcome>;
   onSetStatus: (submissionId: string, status: "pending" | "declined") => Promise<void>;
   /** One step back: to the list, then out of the collection. */
@@ -293,12 +291,11 @@ function ShareView({
 }: {
   collection: RecipeCollection;
   canCollect: boolean;
-  getStudio: (action: "reopen" | "regenerate") => void;
+  getStudio: (action: "reopen") => void;
 }) {
   const url = collectionUrl(collection.token);
   const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState<"status" | "regenerate" | "qr" | null>(null);
-  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+  const [busy, setBusy] = useState<"status" | "qr" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const open = collection.status === "open";
   const paused = open && !canCollect;
@@ -344,16 +341,6 @@ function ShareView({
     setBusy(null);
   }
 
-  async function regenerate() {
-    setBusy("regenerate");
-    setError(null);
-    const answer = await regenerateCollectionLink(collection.projectId).catch(() => null);
-    if (answer?.status === "needs_plan") getStudio("regenerate");
-    else if (answer?.status !== "ok") setError("We couldn't make a new link. Try again.");
-    setBusy(null);
-    setConfirmRegenerate(false);
-  }
-
   return (
     <div className="flex flex-col gap-cp-5">
       <div className="flex flex-col gap-cp-3">
@@ -371,12 +358,12 @@ function ShareView({
           />
           <button type="button" className="btn btn-primary shrink-0" onClick={() => void share()}>
             {copied ? <CheckIcon size={ICON_SIZE.md} /> : sheet ? <LinkIcon size={ICON_SIZE.md} /> : <CopyIcon size={ICON_SIZE.md} />}
-            {copied ? "Copied" : sheet ? "Share link" : "Copy link"}
+            {copied ? "Copied" : sheet ? "Share" : "Copy"}
           </button>
         </div>
         <button
           type="button"
-          className="btn-ghost -ml-cp-3 self-start !text-brand-ink"
+          className="btn btn-secondary self-start"
           disabled={busy === "qr"}
           onClick={() => void downloadQr()}
         >
@@ -406,25 +393,7 @@ function ShareView({
             </button>
           </p>
         ) : null}
-        <button
-          type="button"
-          className="btn-ghost -ml-cp-3 mt-cp-1"
-          disabled={Boolean(busy)}
-          onClick={() => setConfirmRegenerate(true)}
-        >
-          Generate a new link
-        </button>
       </div>
-      <ConfirmDialog
-        open={confirmRegenerate}
-        title="Generate a new link?"
-        description="The link you've shared will stop working. Recipes already sent stay here."
-        confirmLabel="Generate link"
-        tone="primary"
-        busy={busy === "regenerate"}
-        onCancel={() => setConfirmRegenerate(false)}
-        onConfirm={() => void regenerate()}
-      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { CollectRecipesCard } from "@/components/import/CollectRecipes";
 import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
+import type { RecipeAppsSourceId } from "@/lib/recipeAppsSource";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
@@ -138,6 +139,12 @@ export function AddRecipeDialog({
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(openingSource);
+  /** The app open on the Apps tab, its file or its recipes; `null` on the list. */
+  const [openApp, setOpenApp] = useState<RecipeAppsSourceId | null>(null);
+  /** Collect recipes is one of the ways in, so it is offered only where one is
+      being chosen: inside an app the import has the window to itself (Amelia,
+      2026-12-28). Never for the book's own recipes or changing one. */
+  const offersCollect = !fromBook && !replacing && !(mode === "apps" && (openApp || primarySource));
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /** The recipe-app tab's refusal, shown above Add rather than under a long
@@ -317,6 +324,7 @@ export function AddRecipeDialog({
           initialMode={openingSource}
           primarySource={primarySource}
           onModeChange={setMode}
+          onAppChange={setOpenApp}
           onLibraryError={setLibraryError}
           items={items}
           onAddUrl={handleAddUrl}
@@ -378,10 +386,8 @@ export function AddRecipeDialog({
                 : "Add"}
         </button>
         {/* Other people's recipes, not one of the cook's own sources, so it
-            stays put under every tab rather than among the apps (Amelia,
-            2026-12-28). Not for picking from the book's own recipes or
-            changing one. */}
-        {!fromBook && !replacing && <CollectRecipesCard />}
+            sits under the tabs rather than among the apps (Amelia, 2026-12-28). */}
+        {offersCollect && <CollectRecipesCard />}
       </div>
       </div>
       {/* Inside the dialog, so closing both at once closes this one first

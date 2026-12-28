@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { CollectRecipesContext } from "@/components/import/CollectRecipesContext";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
+vi.mock("@/components/CookPilotAuth", () => ({ useCookPilotAuth: () => ({ user: null, ready: true, proEntitled: false }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/print", useSearchParams: () => new URLSearchParams() }));
 
 beforeAll(() => {
@@ -67,4 +68,20 @@ it("turns to the collection in the same window: Escape goes back to what was typ
   fireEvent.click(card());
   fireEvent.click(screen.getByText("Collection X"));
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("offers collecting while choosing a way in, never inside an app", async () => {
+  render(<Page onClose={() => {}} />);
+  const card = () => screen.queryByRole("button", { name: /1 recipe ready/ });
+  const press = (name: RegExp) => fireEvent.click(screen.getAllByRole("button", { name })[0]!);
+  for (const tab of [/^Link$/, /^Photo$/, /^Text$/, /^Apps$/]) {
+    press(tab);
+    expect(card(), String(tab)).toBeTruthy();
+  }
+
+  fireEvent.click(await screen.findByRole("button", { name: /^Paprika/ }));
+  await waitFor(() => expect(card()).toBeNull());
+
+  press(/^Apps$/);
+  await waitFor(() => expect(card()).toBeTruthy());
 });

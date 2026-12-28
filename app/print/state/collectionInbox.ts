@@ -30,7 +30,8 @@ function collectionPath(uid: string, projectId: string) {
 
 export interface CollectionInboxState {
   collection: RecipeCollection | null;
-  /** The collection document has answered at least once. */
+  /** Everything there is to show has answered at least once: the collection,
+      and what was sent to it when there is one. */
   loaded: boolean;
   inbox: Inbox;
   /** Sent recipes waiting for a decision. */
@@ -53,6 +54,7 @@ export function useCollectionInbox({
   const [collection, setCollection] = useState<RecipeCollection | null>(null);
   const [submissions, setSubmissions] = useState<CollectionSubmission[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [submissionsLoaded, setSubmissionsLoaded] = useState(false);
   const reconciling = useRef(new Set<string>());
   const exists = collection !== null;
   const listening = enabled && Boolean(uid && projectId);
@@ -86,6 +88,7 @@ export function useCollectionInbox({
 
   useEffect(() => {
     setSubmissions([]);
+    setSubmissionsLoaded(false);
     if (!listening || !exists || !uid || !projectId) return;
     let cancelled = false;
     let unsubscribe = () => {};
@@ -97,10 +100,15 @@ export function useCollectionInbox({
       if (cancelled) return;
       unsubscribe = onSnapshot(
         col(getDb(), ...collectionPath(uid, projectId), "submissions"),
-        (snap) => setSubmissions(snap.docs.flatMap((d) => submissionFromStored(d.id, d.data()) ?? [])),
-        () => undefined,
+        (snap) => {
+          setSubmissions(snap.docs.flatMap((d) => submissionFromStored(d.id, d.data()) ?? []));
+          setSubmissionsLoaded(true);
+        },
+        () => setSubmissionsLoaded(true),
       );
-    })().catch(() => undefined);
+    })().catch(() => {
+      if (!cancelled) setSubmissionsLoaded(true);
+    });
     return () => {
       cancelled = true;
       unsubscribe();
@@ -133,5 +141,5 @@ export function useCollectionInbox({
     }
   }, [inbox, setStatus]);
 
-  return { collection, loaded, inbox, waitingCount: inbox.waiting.length, setStatus };
+  return { collection, loaded: loaded && (!exists || submissionsLoaded), inbox, waitingCount: inbox.waiting.length, setStatus };
 }

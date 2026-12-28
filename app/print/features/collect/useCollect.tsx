@@ -9,8 +9,7 @@
  * `collect_recipes` and no collection yet opens the Studio upgrade, which
  * handles signing in; with a collection, the inbox opens paused.
  */
-import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import type { CollectionView } from "@/app/print/features/collect/CollectionDialog";
 import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
@@ -24,10 +23,9 @@ import { projectDisplayTitle } from "@/lib/project";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 
-const CollectionDialog = dynamic(
-  () => retryChunkLoad(() => import("@/app/print/features/collect/CollectionDialog")).then((m) => m.CollectionDialog),
-  { ssr: false },
-);
+const loadDialog = () =>
+  retryChunkLoad(() => import("@/app/print/features/collect/CollectionDialog")).then((m) => m.CollectionDialog);
+type CollectionDialogComponent = Awaited<ReturnType<typeof loadDialog>>;
 
 export function useCollect({
   access,
@@ -49,6 +47,9 @@ export function useCollect({
   /** Where it is open: a page of Add recipes, or a window of its own. */
   const [open, setOpen] = useState<"add" | "window" | null>(null);
   const [view, setView] = useState<CollectionView>("list");
+  /** Its code, fetched before it is needed: shown only once it is here, so Add
+      recipes never empties and shrinks while waiting for it. */
+  const [Dialog, setDialog] = useState<CollectionDialogComponent | null>(null);
   const [saved, setSaved] = useState<RecipeCollection | null>(null);
   const offered = cookbookMode && collectRecipesLive();
   const canCollect = access.can({ kind: "collect_recipes" });
@@ -65,7 +66,7 @@ export function useCollect({
   }, [view]);
 
   const getStudio = useCallback(
-    (action: "create" | "reopen" | "regenerate") => {
+    (action: "create" | "reopen") => {
       track("collection_needs_plan", { collectionId: projectId ?? "", action });
       setOpen(null);
       openUpgrade(STUDIO_TRIGGERS.collect);
@@ -74,6 +75,24 @@ export function useCollect({
   );
 
   const started = collection !== null;
+  const fetchDialog = started || open !== null;
+  useEffect(() => {
+    if (!fetchDialog || Dialog) return;
+    let stale = false;
+    loadDialog().then(
+      (component) => {
+        if (!stale) setDialog(() => component);
+      },
+      (error) => {
+        console.warn("RecipePrinter: Collect recipes did not load", error);
+        // The next press asks again.
+        if (!stale) setOpen(null);
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [fetchDialog, open, Dialog]);
   const openCollect = useCallback(
     (inside?: "add") => {
       if (!canCollect && !started) {
@@ -107,8 +126,8 @@ export function useCollect({
   );
 
   const render = (closeWindow: () => void) =>
-    projectId ? (
-      <CollectionDialog
+    projectId && Dialog ? (
+      <Dialog
         projectId={projectId}
         bookTitle={projectDisplayTitle(meta, items?.find((item) => item.recipe)?.recipe?.title)}
         bookCoverUrl={meta.cover?.imageUrl ?? null}
@@ -129,7 +148,11 @@ export function useCollect({
         onClose={closeWindow}
       />
     ) : null;
-  const page = open === "add" && projectId ? render : null;
+  // One made just now has nothing sent to it yet, so there is nothing to wait for.
+  const ready = collection !== null && (state.loaded || saved?.projectId === projectId);
+  // Takes over Add recipes only with all of it to show. Until then Add recipes
+  // stays as it is, and setting a collection up opens over it.
+  const page = open === "add" && projectId && Dialog && ready ? render : null;
 
   const entry = useMemo(
     () =>
@@ -139,5 +162,5 @@ export function useCollect({
     [offered, openCollect, page, back, close, started, canCollect, state.waitingCount],
   );
 
-  return { entry, pane: open === "window" && offered ? render(close) : null };
+  return { entry, pane: offered && (open === "window" || (open === "add" && !collection)) ? render(close) : null };
 }

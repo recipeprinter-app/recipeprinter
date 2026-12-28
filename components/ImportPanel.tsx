@@ -198,6 +198,7 @@ export function ImportPanel({
   fieldCopy,
   onModeChange,
   onLibraryError,
+  onAppChange,
   autoFocusUrl = true,
   submitVariant = "primary",
   onAddUrl,
@@ -250,6 +251,8 @@ export function ImportPanel({
       the surface that owns the button to show beside it. Given, the panel
       doesn't show it itself: under a library it sat at the foot of the whole
       list, out of sight of anyone scrolled up it (2026-12-06). */
+  /** Which app is open on the Apps tab; `null` on its list. */
+  onAppChange?: (source: RecipeAppsSourceId | null) => void;
   onLibraryError?: (message: string | null) => void;
   /** Show every source, whatever is already in the queue. The overflow exists to
       keep the workspace rail quiet; a dialog whose only job is adding has no
@@ -485,9 +488,10 @@ export function ImportPanel({
   const [appsView, setAppsView] = useState<{ source: RecipeAppsSourceId | null; yourRecipes: boolean }>({ source: null, yourRecipes: false });
   const [wantSaved, setWantSaved] = useState(false);
   const onAppsViewChange = useCallback((view: { source: RecipeAppsSourceId | null; yourRecipes: boolean }) => {
+    onAppChange?.(view.source);
     setAppsView((current) => (current.source === view.source && current.yourRecipes === view.yourRecipes ? current : view));
     if (view.source === "saved") setWantSaved(false);
-  }, []);
+  }, [onAppChange]);
 
   // On the other tabs a second press is read the same way people were reading
   // it: as asking for the thing the tab is for. A phone replay (2026-12-04)
@@ -796,7 +800,7 @@ export function ImportPanel({
             onLockedTap={onLibraryLockedTap}
             primarySource={guest ? "paprika" : primarySource}
             openSaved={wantSaved}
-            onViewChange={primarySource ? onAppsViewChange : undefined}
+            onViewChange={primarySource || onAppChange ? onAppsViewChange : undefined}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
