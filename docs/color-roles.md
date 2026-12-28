@@ -72,6 +72,9 @@ a border, a rule or an ICON answers to, and nothing else. So:
 - **Not a text background** at UI sizes — a tinted panel with an ink word is the
   way to make something warm and readable at once.
 
+One exception: the count on the Add recipes button (`.collect-count--corner`),
+a white number on clay deepened halfway to `--cp-error`, which is 5:1.
+
 Everywhere it *can* go, it should.
 
 ## Fill or edge? (the selected-state question)
