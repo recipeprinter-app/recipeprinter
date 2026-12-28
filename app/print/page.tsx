@@ -1483,7 +1483,7 @@ function PrintPage() {
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
       <CookbookWelcomePane {...{ cookbookPrice, partner: isPartner && !partnerAllowanceUsed, studio: studioWelcome, cookbookMode, cookbookProjectId }} />
-      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered }} />
+      <ProUpgradePane {...{ showProUpgradeDialog, cookbookMode, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}

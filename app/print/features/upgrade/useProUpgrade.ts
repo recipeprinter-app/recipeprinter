@@ -148,7 +148,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       ...printPaywallReason(trigger),
       ...(comparesCardPlans(trigger, opening) ? { presentation: cardPlansPresentation() } : {}),
       ...(printed ? { printed_one_at_a_time: printed } : {}),
-      ...(offersImportPack(trigger, opening.plans) ? { packOffered: true as const } : {}),
+      ...(offersImportPack(trigger, opening.plans, inCookbook) ? { packOffered: true as const } : {}),
     });
     setShowProUpgradeDialog(true);
   }
