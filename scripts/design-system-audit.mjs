@@ -122,7 +122,7 @@ const cssTargets = [
 // literal fails here, and moving one to a token fails until its limit is
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
-  ["app/globals.css", 80],
+  ["app/globals.css", 75],
   ["app/print/print.css", 77],
 ]);
 const spacingLiteralCounts = new Map();
@@ -468,9 +468,6 @@ for (const [file, limit] of spacingLiteralLimits) {
   const ownModalPanels = new Map([
     ["components/FeedbackButton.tsx", "full screen on a phone, by design: a long form with a keyboard up"],
   ]);
-  const ownSheetPanels = new Map([
-    ["components/CookbookWelcomeDialog.tsx", "the cookbook tour's own stepped panel (cookbook-tour__panel)"],
-  ]);
   // Dialogs from before the sheet, each a centred card of its own making (most
   // repeat "relative w-full max-w-md rounded-2xl border ... shadow-cp-lg").
   // Frozen: a file may keep the number it has and may only go down. A new
@@ -481,7 +478,6 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/AddRecipeDialog.tsx", 1],
     ["components/ConfirmDialog.tsx", 1],
     ["components/CookbookReadyDialog.tsx", 1],
-    ["components/CookbookWelcomeDialog.tsx", 1],
     ["components/FeedbackButton.tsx", 1],
     ["components/FoundRecipesDialog.tsx", 1],
     ["components/ImagePicker.tsx", 1],
@@ -517,8 +513,8 @@ for (const [file, limit] of spacingLiteralLimits) {
         if (/panel--modal/.test(line) && !ownModalPanels.has(relative)) {
           report(file, index + 1, "build a dialog panel from .sheet, not panel--modal (or add this file to ownModalPanels with why)");
         }
-        if (/mobile-sheet-panel/.test(line) && !ownSheetPanels.has(relative)) {
-          report(file, index + 1, "build a dialog panel from .sheet, not mobile-sheet-panel (or add this file to ownSheetPanels with why)");
+        if (/mobile-sheet-panel/.test(line)) {
+          report(file, index + 1, "build a dialog panel from .sheet, not mobile-sheet-panel");
         }
       });
     }

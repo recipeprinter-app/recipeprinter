@@ -39,7 +39,6 @@ export function AddRecipeDialog({
   title,
   replacing = false,
   primarySource,
-  step,
 }: {
   open: boolean;
   /** `added` when it closed because something went in (Add, or a form that
@@ -100,9 +99,6 @@ export function AddRecipeDialog({
   /** Opens on this app's export alone (see ImportPanel's own
       `primarySource`): a book started from the Paprika cookbook page. */
   primarySource?: PrimaryImportSource;
-  /** Opened as the new cookbook welcome's last step: "Step 3 of 3" over the
-      title. Otherwise it is the same dialog (Amelia, 2026-12-22). */
-  step?: { at: number; of: number };
 }) {
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
@@ -249,11 +245,6 @@ export function AddRecipeDialog({
             [Desserts ▾]", the chapter picked right in it rather than on a
             line of its own under the header. */}
         <div className="recipe-add-dialog__heading">
-        {step && (
-          <p className="recipe-add-dialog__step">
-            Step {step.at} of {step.of}
-          </p>
-        )}
         <div className="recipe-add-dialog__title">
           <h2 id="recipe-add-dialog-title">
             {title ?? (fromBook ? "Add existing recipes" : "Add recipes")}

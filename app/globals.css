@@ -450,148 +450,37 @@
   backdrop-filter: var(--cp-scrim-blur);
 }
 
-/* The cookbook walkthrough (components/CookbookWelcomeDialog.tsx): a dialog
-   the size of every other one, not a whole screen (Amelia, 2026-11-17). On a
-   computer the picture fills the left of the panel and the words sit on the
-   right, as in the Pro dialog; on a phone it is a bottom sheet with the
-   picture as a band across its top. */
-.cookbook-tour {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-dialog);
-  display: grid;
-  place-items: center;
-  padding: var(--cp-space-6);
-  color: var(--cp-ink);
-}
-.cookbook-tour__backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--cp-scrim);
-  backdrop-filter: var(--cp-scrim-blur);
-}
-.cookbook-tour__panel {
-  position: relative;
-  z-index: 1;
-  width: min(820px, calc(100vw - 48px));
-  /* As tall as the step it shows, so each step hugs its words and steps
-     differ in height (Amelia, 2026-12-12). It was a fixed 400px, with every
-     step held at the last step's size, which left the short steps floating
-     in an empty band. */
-  max-height: calc(100dvh - 48px);
-  overflow: hidden;
-  border-radius: var(--cp-radius-dialog);
-  background: var(--cp-card);
-  box-shadow: var(--cp-shadow-xl);
-}
-.cookbook-tour__stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: 44% minmax(0, 1fr);
-  /* For the picture column's floor below: cqw is this stage's width. */
-  container-type: inline-size;
-  max-height: calc(100dvh - 48px);
-  /* Vertical scrolling stays the browser's; sideways is a swipe. */
-  touch-action: pan-y;
-}
-
-/* Every step's picture is drawn, stacked; the current one fades in. */
-.cookbook-tour__pictures {
-  position: relative;
-  /* The pictures are stacked out of the flow, so the words set the height.
-     Never shorter than the pictures are drawn (1440×1600, in a column 44% of
-     the stage wide): a 300px floor showed them in a wide, short box that cut
-     a quarter off their top and bottom (Amelia, 2026-12-14). */
-  min-height: calc(44cqw * 1600 / 1440);
-  overflow: hidden;
-  /* The pictures' own flat edge colour (226 232 244), mixed from tokens to
-     within 3 of it, so a step whose words run taller than the picture shows
-     it whole on a band that reads as part of it. */
-  background: color-mix(in srgb, var(--cp-accent) 16%, var(--cp-card));
-}
-.cookbook-tour__picture {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 450ms ease;
-}
-.cookbook-tour__picture.is-active {
-  opacity: 1;
-}
-/* Each step has a picture laid out for the computer's tall panel and one for
-   the phone's wide band (a <picture> picks it). */
-.cookbook-tour__picture picture {
-  display: contents;
-}
-.cookbook-tour__img {
-  width: 100%;
-  height: 100%;
-  /* Whole, never cropped: the column is at least the picture's shape, and any
-     extra height is the picture's own background colour. */
-  object-fit: contain;
-}
-
-.cookbook-tour__copy {
-  display: grid;
-  /* One column, never wider than the panel. Left to grow, it took the width
-     of its widest unbreakable line (two button labels side by side), and on a
-     320px phone the words ran off the screen and slid sideways
-     (2026-12-16). */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  align-content: start;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 28px 36px 36px 40px;
-}
-.cookbook-tour__top {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--cp-space-3);
-}
-.cookbook-tour__top-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 2px;
-}
-/* The X over the picture is the phone's; a computer's sits by the
-   progress bar. */
-.cookbook-tour__close--over {
-  display: none;
-}
-
-.cookbook-tour__words {
-  align-self: center;
-  padding: var(--cp-space-3) 0 var(--cp-space-7);
-  animation: cookbook-tour-in 320ms ease both;
-}
-@keyframes cookbook-tour-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+/* The new cookbook's welcome (components/CookbookWelcomeDialog.tsx): the
+   shared split sheet, with its picture kept on a phone as a band across the
+   top, shorter on a short screen so both buttons stay in view. */
+@media (min-width: 640px) {
+  /* Down a little, so the whole cover shows. */
+  .cookbook-welcome__art .pro-dialog-art__image {
+    object-position: 50% 65%;
   }
 }
-.cookbook-tour__count {
-  margin: 0 0 8px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
+@media (max-width: 639.98px) {
+  .cookbook-welcome__art {
+    height: clamp(80px, 100dvh - 450px, 204px);
+  }
+  .cookbook-welcome__actions .btn {
+    min-height: 44px;
+  }
+  /* On a disc, so it reads over any photo. */
+  .icon-close-btn.cookbook-welcome__close {
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cp-card) 90%, transparent);
+    color: var(--cp-ink);
+  }
 }
-.cookbook-tour__words h2 {
-  margin: 0;
-  font-size: var(--cp-fs-dialog-title);
-  font-weight: 850;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+
+.cookbook-welcome__studio {
+  background: var(--cp-surface-muted);
 }
-.cookbook-tour__body {
-  margin: 8px 0 0;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-body);
-  line-height: 1.5;
-}
+
+/* What a cookbook costs (StudioCookbookPrice, PartnerCookbookPrice). */
 /* The price on a soft grey card rather than under a rule (Amelia,
    2026-11-17). */
 .cookbook-tour__price {
@@ -612,44 +501,11 @@
   font-weight: 850;
   line-height: 1.2;
 }
-/* Step 4 for a Studio member (CookbookWelcomeDialog): what the plan they
-   have includes, on the same light gray as the price box it replaces. */
-.cookbook-tour__unlocked {
-  margin-top: 18px;
-  padding: var(--cp-space-3) var(--cp-space-4);
-  border-radius: 12px;
-  background: var(--cp-surface-muted);
-}
-.cookbook-tour__unlocked ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cp-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cookbook-tour__unlocked li {
-  display: flex;
-  gap: var(--cp-space-2);
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-  line-height: 1.4;
-}
-.cookbook-tour__note {
-  margin: 10px 0 0;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
 .cookbook-tour__per {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-body);
   font-weight: 600;
 }
-.cookbook-tour__was {
-  color: var(--cp-ink-soft);
-  font-weight: 600;
-}
-
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
    cookbook (components/print/AddMoreChoiceDialog). Flat cards on a hairline,
    side by side from sm up, stacked on a phone. */
@@ -972,116 +828,13 @@
   font-size: var(--cp-fs-small);
 }
 
-.cookbook-tour__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--cp-space-2);
-}
-.cookbook-tour__next,
-.cookbook-tour__back {
-  gap: 6px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cookbook-tour__picture {
-    transition: none;
-  }
-  .cookbook-tour__words {
-    animation: none;
-  }
-}
-
-/* Phones: a bottom sheet like every other dialog there, the picture a band
-   across its top, the buttons at the thumb. */
 @media (max-width: 639.98px) {
-  .cookbook-tour {
-    place-items: end stretch;
-    padding: 0;
-  }
-  .cookbook-tour__panel {
-    width: 100%;
-    height: auto;
-    max-height: var(--cp-sheet-max-h);
-    border-radius: var(--cp-radius-2xl) var(--cp-radius-2xl) 0 0;
-  }
-  .cookbook-tour__stage {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 180px auto;
-  }
-  .cookbook-tour__pictures {
-    min-height: 0;
-  }
-  /* The phone's band is drawn for its own 180px slot and fills it. */
-  .cookbook-tour__img {
-    object-fit: cover;
-  }
-  /* The first step's book, zoomed out inside the band (Amelia, 2026-12-16):
-     drawn to the band's edges it felt cramped. Its edges fade into the
-     band, which is within 3 of the picture's edge colour and would otherwise
-     show as a faint box, as would the card's shadow where the picture cuts
-     it off at the bottom. */
-  .cookbook-tour__picture[data-picture="recipes"] .cookbook-tour__img {
-    transform: scale(0.8);
-    mask-image:
-      linear-gradient(to right, transparent, var(--cp-ink) 4%, var(--cp-ink) 96%, transparent),
-      linear-gradient(to bottom, transparent, var(--cp-ink) 8%, var(--cp-ink) 92%, transparent);
-    mask-composite: intersect;
-  }
-  .cookbook-tour__copy {
-    padding: 16px 24px max(24px, env(safe-area-inset-bottom));
-  }
-  .cookbook-tour__words {
-    padding: 18px 0 28px;
-  }
-  /* Calmer on a phone (Amelia, 2026-11-30: "each step feels kinda
-     overwhelming"): a quiet step label, a smaller title with room under it,
-     and body text a size up with more line height, so each step reads as one
-     idea rather than a block. */
-  .cookbook-tour__count {
-    margin-bottom: 10px;
-    font-size: var(--cp-fs-label);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .cookbook-tour__words h2 {
-    font-size: var(--cp-fs-h2-lg);
-    line-height: 1.3;
-  }
-  .cookbook-tour__body {
-    margin-top: 10px;
-    font-size: var(--cp-fs-body-lg);
-    line-height: 1.6;
-  }
   .cookbook-tour__price {
     margin-top: 20px;
     padding: 12px 14px;
   }
   .cookbook-tour__price .cookbook-tour__amount {
     font-size: var(--cp-fs-h2-lg);
-  }
-  .cookbook-tour__close--top {
-    display: none;
-  }
-  /* On a disc, so it reads over any photo. */
-  .icon-close-btn.cookbook-tour__close--over {
-    position: absolute;
-    z-index: 2;
-    top: 12px;
-    right: 12px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--cp-card) 90%, transparent);
-    color: var(--cp-ink);
-  }
-  .cookbook-tour__actions .btn {
-    flex: 1 1 0;
-    min-width: 0;
-    /* A label longer than half a narrow phone takes two lines rather than
-       running out of its button. */
-    white-space: normal;
-    text-wrap: balance;
   }
 }
 

@@ -1,75 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { getImageProps } from "next/image";
 import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
-import type { CoverConfig } from "@/types/recipe";
+import { ProDialogArt } from "@/components/ProDialogArt";
+import { ICON_SIZE, XIcon } from "@/components/icons";
+import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { track } from "@/lib/analytics";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 
-interface TourStep {
-  title: string;
-  body: string;
-  /** What the step shows the app doing, drawn in the flat style of the other
-      upgrade and SEO pictures (Amelia, 2026-12-11: functionality, not product
-      photos). One picture for the computer's tall panel and one for the
-      phone's wide band, each laid out for its own shape rather than cropped. */
-  image: { name: string };
-}
-
-const PICTURE = {
-  desktop: { width: 1440, height: 1600 },
-  phone: { width: 1560, height: 750 },
-} as const;
-const pictureSrc = (name: string, size: keyof typeof PICTURE) => `/images/cookbook-welcome-${name}-${size}.jpg`;
-
-/**
- * What they'll get, one picture at a time (Amelia, 2026-11-17), then their
- * recipes into the book (2026-12-16). Each step is a result, not a chore.
- *
- * Organizing and designing were two steps; they are one now, with step 2's
- * picture, so the welcome stays three steps with recipes as the last (Amelia,
- * 2026-12-16). Of 86 people who opened an empty cookbook none bought, and every
- * buyer's book had at least ten recipes.
- */
-const TOUR_STEPS: readonly TourStep[] = [
-  {
-    title: "Import recipes from anywhere",
-    body: "Add recipes from websites, social media, photos, handwritten cards or recipe apps. We'll automatically format them into cookbook pages.",
-    image: { name: "recipes" },
-  },
-  {
-    title: "Organize it and make it your own",
-    body: "Sort recipes into chapters, choose a theme and design your cover.",
-    image: { name: "chapters" },
-  },
-];
-/**
- * The last step is the Add dialog itself, with "Step 3 of 3" and this title
- * over it (Amelia, 2026-12-22): the same dialog, doing what it always does,
- * rather than a recipe step of its own with its own list of what was added.
- * Next on the step before closes the welcome and opens it
- * (features/cookbook/CookbookWelcomePane, features/add/AddRecipePane).
- */
-const STEP_COUNT = TOUR_STEPS.length + 1;
-export const WELCOME_ADD_STEP = { at: STEP_COUNT, of: STEP_COUNT } as const;
-export const WELCOME_ADD_TITLE = "Let's add your recipes";
-/**
- * Where the price goes. It sat on the last step, the Studio pitch, which is
- * now the recipe step. It comes before it rather than after or beside it: a
- * cook should know what the book costs before putting their recipes in (the
- * same reason the preview rule was stated "before the first recipe"), and the
- * recipe step stays about recipes. The design step is where Studio's own tools
- * are described, so the price sits under them.
- */
-const PRICE_STEP = 1;
-
-/** Which last step a book gets: the Studio pitch, or what a member (or a
-    bought book) already has. */
+/** Which Studio line a book gets: its price, or that this book already has it. */
 export type StudioWelcomeMode = "pitch" | "included";
 export interface StudioWelcome {
   mode: StudioWelcomeMode;
@@ -77,222 +16,100 @@ export interface StudioWelcome {
   getStudio: () => void;
 }
 
-/** On the price step for a Studio member, under what the plan they have gives
-    them (Amelia, 2026-12-14), where a pitch has the price. */
-const STUDIO_MEMBER_PRINT = "Print at home, at a local print shop, or through Lulu or Blurb.";
-const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
-
-/** One picture per step, the phone's band under 640px (the same line as the
-    sheet layout in globals.css) and the computer's panel above it: a
-    `<picture>` so each screen downloads only its own. */
-function TourPicture({ name, first }: { name: string; first: boolean }) {
-  const loading = first ? undefined : ("eager" as const);
-  const { props: phone } = getImageProps({ src: pictureSrc(name, "phone"), alt: "", ...PICTURE.phone, sizes: "100vw", priority: first, loading });
-  const { props: desktop } = getImageProps({ src: pictureSrc(name, "desktop"), alt: "", ...PICTURE.desktop, sizes: "360px", priority: first, loading });
-  return (
-    <picture>
-      <source media="(max-width: 639.98px)" srcSet={phone.srcSet} sizes={phone.sizes} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- getImageProps output, the documented art-direction pattern */}
-      <img {...desktop} alt="" className="cookbook-tour__img" />
-    </picture>
-  );
-}
-
-/** The last step in this dialog; Next on it goes to the Add dialog. */
-const LAST = TOUR_STEPS.length - 1;
-// A swipe has to travel this far sideways (and more sideways than down) to
-// turn the page, so a tap or a scroll never does.
-const SWIPE_PX = 48;
-
-type StepVia = "next" | "back" | "swipe" | "key";
+/** A finished, printed cookbook: its cover in the computer's tall panel, and
+    a book lying open in the phone's wide band, where the cover would lose its
+    title to the crop. */
+const ART: ProDialogImage[] = [
+  {
+    src: "/images/cookbook.jpeg",
+    phoneSrc: "/images/cookbook-onboarding-hero.jpg",
+    alt: "A finished, printed cookbook",
+    width: 1600,
+    height: 2400,
+  },
+];
 
 /**
- * The cookbook walkthrough, in a dialog the size of every other one. On a
- * computer the picture fills the left and the words sit on the right; on a
- * phone it is a bottom sheet with the picture across its top, and the cook
- * swipes or taps Next. Escape and the X close it; there is no Skip (Amelia,
- * 2026-11-17). Its last step is the Add dialog (`WELCOME_ADD_STEP`).
+ * A new cookbook's welcome, on one screen (Amelia, 2026-12-27): a finished
+ * book, that previewing one is free, and what Studio adds. It was a
+ * three-step tour that showed the price and never said the preview was free;
+ * most people who opened an empty cookbook left without adding a recipe.
+ *
+ * "Start adding recipes" opens the Add dialog. "Look around first", the X and
+ * Escape leave the cook in the book with nothing else opened.
  */
 export function CookbookWelcomeDialog({
   open,
   partner = false,
   studio,
   onAddRecipes,
+  onLookAround,
   onClose,
 }: {
   open: boolean;
-  cover?: CoverConfig;
-  /** A partner's books are free: no price on the price step. */
+  /** A partner's books are free: no price. */
   partner?: boolean;
-  /** Which price step this book gets. */
   studio?: StudioWelcome;
-  /** Next past the tour: close it and open the Add dialog as the last step. */
-  onAddRecipes: (via: "next" | "swipe" | "key") => void;
-  /** Dismiss and stay in the book: the X, Escape and the backdrop. */
+  onAddRecipes: () => void;
+  onLookAround: () => void;
+  /** The X and Escape. */
   onClose: () => void;
 }) {
   const { label: local } = useVisitorPrices();
-  const [step, setStep] = useState(0);
-  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
-
-  // Every opening starts at the beginning.
-  useEffect(() => {
-    if (open) setStep(0);
-  }, [open]);
-
-  const go = (to: number, via: StepVia) => {
-    if (to > LAST && via !== "back") {
-      onAddRecipes(via);
-      return;
-    }
-    const next = Math.max(0, Math.min(LAST, to));
-    if (next === step) return;
-    setStep(next);
-    track("cookbook_tour_step", { step: next + 1, via });
-  };
-
-  // Arrow keys turn the page, never out of a field.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
-      if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return;
-      if (event.key === "ArrowRight") go(step + 1, "key");
-      else if (event.key === "ArrowLeft") go(step - 1, "key");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const onPointerDown = (event: ReactPointerEvent) => {
-    if (event.pointerType === "mouse") return;
-    swipeFrom.current = { x: event.clientX, y: event.clientY };
-  };
-  const onPointerUp = (event: ReactPointerEvent) => {
-    const from = swipeFrom.current;
-    swipeFrom.current = null;
-    if (!from) return;
-    const dx = event.clientX - from.x;
-    const dy = event.clientY - from.y;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
-    go(step + (dx < 0 ? 1 : -1), "swipe");
-  };
-
-  const close = () => onClose();
-
-  const studioMode = studio?.mode ?? "pitch";
-  const studioMonthly = local(STUDIO_PRICE_FALLBACKS.monthly);
-
-  /** What the book costs, or that it's included or free: under the design
-      step's words (see `PRICE_STEP`). */
-  function renderPrice() {
-    if (partner) return <PartnerCookbookPrice />;
-    if (studioMode === "included") {
-      return (
-        <>
-          <div className="cookbook-tour__unlocked">
-            <ul>
-              {STUDIO_BENEFITS.map((line) => (
-                <li key={line}>
-                  <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="cookbook-tour__note">{STUDIO_MEMBER_PRINT}</p>
-        </>
-      );
-    }
-    return (
-      <>
-        <div className="cookbook-tour__price">
-          <p className="cookbook-tour__amount">
-            {studioMonthly} <span className="cookbook-tour__per">/ month</span>
-          </p>
-          <p>{STUDIO_INCLUDES}</p>
-        </div>
-      </>
-    );
-  }
-
-  function renderWords(at: number) {
-    const words = TOUR_STEPS[at]!;
-    return (
-      <>
-        <p className="cookbook-tour__count">
-          Step {at + 1} of {STEP_COUNT}
-        </p>
-        <h2 id="cookbook-tour-title">{words.title}</h2>
-        <p className="cookbook-tour__body">{words.body}</p>
-        {at === PRICE_STEP && renderPrice()}
-      </>
-    );
-  }
+  if (!open) return null;
+  const included = studio?.mode === "included";
 
   return (
     <Dialog
-      open={open}
-      onClose={close}
-      labelledBy="cookbook-tour-title"
-      className="cookbook-tour no-print"
-      backdropClassName="cookbook-tour__backdrop"
-      panelClassName="cookbook-tour__panel mobile-sheet-panel"
+      onClose={onClose}
+      labelledBy="cookbook-welcome-title"
+      className="sheet-scrim no-print"
+      panelClassName="sheet sheet--split sheet--lg cookbook-welcome"
       portal
     >
-      <div
-        className="cookbook-tour__stage"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          swipeFrom.current = null;
-        }}
+      <button
+        type="button"
+        className="icon-close-btn cookbook-welcome__close absolute right-3 top-3 z-10"
+        aria-label="Close"
+        onClick={onClose}
       >
-        {/* On a phone the X sits over the top of the picture; the one beside
-            the progress bar is the computer's. */}
-        <button
-          type="button"
-          className="cookbook-tour__close cookbook-tour__close--over icon-close-btn"
-          aria-label="Close"
-          onClick={close}
-        >
-          <XIcon size={ICON_SIZE.md} />
-        </button>
-        <div className="cookbook-tour__pictures" aria-hidden>
-          {TOUR_STEPS.map((item, index) => (
-            <div key={item.image.name} data-picture={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
-              <TourPicture name={item.image.name} first={index === 0} />
-            </div>
-          ))}
+        <XIcon size={ICON_SIZE.md} />
+      </button>
+      <ProDialogArt images={ART} className="cookbook-welcome__art shrink-0 sm:w-[42%]" />
+      <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6">
+        <div>
+          <h2 id="cookbook-welcome-title" className="text-cp-dialog-title font-extrabold tracking-tight sm:pr-8">
+            Create your own cookbook
+          </h2>
+          <p className="mt-cp-2 text-cp-body leading-normal text-ink-soft">
+            {/* A book already theirs to design and download has no preview. */}
+            {partner || included
+              ? "Bring your favorite recipes together in a personalized cookbook."
+              : "Bring your favorite recipes together in a personalized cookbook that you can preview for free."}
+          </p>
         </div>
-
-        <div className="cookbook-tour__copy">
-          <div className="cookbook-tour__top">
-            <div className="cookbook-tour__top-actions">
-              <button type="button" className="cookbook-tour__close cookbook-tour__close--top icon-close-btn" aria-label="Close" onClick={close}>
-                <XIcon size={ICON_SIZE.md} />
-              </button>
-            </div>
+        {partner ? (
+          <PartnerCookbookPrice className="cookbook-tour__price !mt-0" />
+        ) : (
+          <div className="cookbook-welcome__studio rounded-xl p-cp-4 text-cp-body">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-cp-1 text-cp-body-lg font-semibold leading-normal text-ink">
+              <span className="whitespace-nowrap">Studio</span>
+              <span data-studio-price className="whitespace-nowrap">
+                {included ? "Included" : `${local(STUDIO_PRICE_FALLBACKS.monthly)}/month`}
+              </span>
+            </p>
+            <p className="mt-cp-1 leading-normal text-ink-soft">
+              Customize covers, chapters and page layouts and download <span className="whitespace-nowrap">print-ready</span> cookbook PDFs.
+            </p>
           </div>
-
-          {/* Keyed by step so each one's words fade in fresh. Each step is
-              its own height (Amelia, 2026-12-12). */}
-          <div key={step} className="cookbook-tour__words" aria-live="polite">
-            {renderWords(step)}
-          </div>
-
-          <div className="cookbook-tour__actions">
-            {step > 0 && (
-              <button type="button" className="btn btn-secondary cookbook-tour__back" onClick={() => go(step - 1, "back")}>
-                <ChevronLeftIcon size={ICON_SIZE.md} />
-                Back
-              </button>
-            )}
-            <button type="button" className="btn btn-primary cookbook-tour__next" onClick={() => go(step + 1, "next")}>
-              Next
-              <ChevronRightIcon size={ICON_SIZE.md} />
-            </button>
-          </div>
+        )}
+        <div className="cookbook-welcome__actions flex flex-col gap-cp-2 sm:flex-row-reverse">
+          <button type="button" className="btn btn-primary" onClick={onAddRecipes}>
+            Start adding recipes
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onLookAround}>
+            Look around first
+          </button>
         </div>
       </div>
     </Dialog>
