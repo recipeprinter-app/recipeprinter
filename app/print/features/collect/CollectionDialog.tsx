@@ -233,7 +233,7 @@ export function CollectionDialog({
                 headingAction={
                   <button
                     type="button"
-                    className="text-action inline-flex items-center gap-cp-1 touch:-my-3 touch:py-3"
+                    className="btn btn-secondary btn-compact"
                     onClick={() => setEditing(true)}
                   >
                     <PencilIcon size={ICON_SIZE.sm} />
