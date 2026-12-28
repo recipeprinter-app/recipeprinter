@@ -3200,12 +3200,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           icon: "print",
           title: "At home",
-          body: "Print your cookbook at home and keep the pages in a three-ring binder so you can add recipes over time.",
+          body: "Print your cookbook PDF at home and keep the pages in a three-ring binder so you can add recipes over time. It's often the cheapest way to print just one copy.",
         },
         {
           icon: "storefront",
           title: "At a local print shop",
-          body: "Have your cookbook printed and spiral bound so it stays open on the counter while you cook.",
+          body: "Take your cookbook PDF to a print shop and have it spiral or coil bound so it stays open on the counter while you cook.",
         },
         {
           icon: "globe",
