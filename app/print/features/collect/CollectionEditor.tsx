@@ -6,9 +6,9 @@ import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "
 import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
 import { SegmentedControl, Switch } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
-import { ArrowLeftIcon, ExternalIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import type { RecipeCollection } from "@/lib/book/collection";
-import { collectionUrl, type CollectionDetails } from "@/lib/collections";
+import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 
 /**
@@ -122,19 +122,19 @@ export function CollectionEditor({
               </p>
             ) : null}
             {collection ? (
+              <label className="flex cursor-pointer items-center justify-between gap-cp-3">
+                <span className="field-label mb-0 flex items-center gap-cp-2">
+                  Accepting recipes
+                  {canCollect ? null : (
+                    <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />
+                  )}
+                </span>
+                <Switch label="Accepting recipes" checked={accepting} disabled={busy} onChange={setAccepting} />
+              </label>
+            ) : null}
+            {collection ? (
               <div>
-                <div className="mb-cp-2 flex items-baseline justify-between gap-cp-3">
-                  <h3 className="field-label mb-0">Your link</h3>
-                  <a
-                    className="text-action inline-flex items-center gap-cp-1"
-                    href={collectionUrl(collection.token)}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    Open page
-                    <ExternalIcon size={ICON_SIZE.sm} />
-                  </a>
-                </div>
+                <h3 className="field-label">Your link</h3>
                 <CollectionLinkBox collection={collection} />
               </div>
             ) : null}
@@ -176,17 +176,6 @@ export function CollectionEditor({
                 onChange={(event) => setOwnerName(event.target.value)}
               />
             </div>
-            {collection ? (
-              <label className="flex cursor-pointer items-center justify-between gap-cp-3">
-                <span className="field-label mb-0 flex items-center gap-cp-2">
-                  Accepting recipes
-                  {canCollect ? null : (
-                    <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />
-                  )}
-                </span>
-                <Switch label="Accepting recipes" checked={accepting} disabled={busy} onChange={setAccepting} />
-              </label>
-            ) : null}
           </div>
         </div>
         <div
