@@ -13,7 +13,7 @@ export function GuestRecipeRow({
   onToggle,
   onChange,
   onRemove,
-  noteInside,
+  only,
   error,
   disabled,
 }: {
@@ -22,8 +22,9 @@ export function GuestRecipeRow({
   onToggle: () => void;
   onChange: (changes: Partial<GuestRecipe>) => void;
   onRemove: () => void;
-  /** With several recipes, each has its own memory; with one, the page asks. */
-  noteInside: boolean;
+  /** The one recipe being sent: its memory is asked for open or closed. With
+      several, opening one shows its own. */
+  only: boolean;
   error?: string | null;
   disabled: boolean;
 }) {
@@ -76,9 +77,11 @@ export function GuestRecipeRow({
             showNotes={Boolean(recipe.read?.note)}
             disabled={disabled}
           />
-          {noteInside ? (
-            <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} disabled={disabled} />
-          ) : null}
+        </div>
+      ) : null}
+      {(open || only) && recipe.status === "ready" ? (
+        <div className={`px-cp-4 pb-cp-4 ${open ? "" : "border-t border-line pt-cp-4"}`}>
+          <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} disabled={disabled} />
         </div>
       ) : null}
       {error ? (
@@ -90,7 +93,8 @@ export function GuestRecipeRow({
   );
 }
 
-export function MemoryField({
+/** The recipe's own memory or note, never the whole page's (Amelia, 2026-12-28). */
+function MemoryField({
   value,
   onChange,
   disabled,

@@ -6,7 +6,7 @@ import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
 import { ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
-import { GuestRecipeRow, MemoryField } from "@/app/c/GuestRecipeRow";
+import { GuestRecipeRow } from "@/app/c/GuestRecipeRow";
 import { useGuestRecipes } from "@/app/c/useGuestRecipes";
 import { track } from "@/lib/analytics";
 import { rememberReferringCollection } from "@/lib/collectionReferral";
@@ -23,8 +23,8 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
 
 /**
  * `/c/{token}`: someone was sent a link to add recipes to a cookbook. One
- * card, as Amelia's mockup has it: their name, their recipes, an optional
- * memory or note, and Send. Recipes are added to the page, then sent: every
+ * card, as Amelia's mockup has it: their name, their recipes, each with an
+ * optional memory or note, and Send. Recipes are added to the page, then sent: every
  * button and message says which of the two it is. No account, no paywall, no import count. The
  * organizer decides what goes in the book.
  *
@@ -83,8 +83,6 @@ export function ContributorFlow({
   const [adding, setAdding] = useState(true);
   const [source, setSource] = useState<ImportTab>("image");
   const [name, setName] = useState("");
-  // The page's one memory field, until there is a recipe to hang it on.
-  const [firstNote, setFirstNote] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
@@ -191,12 +189,11 @@ export function ContributorFlow({
     } catch {
       // Fine: they type it next time.
     }
-    const batch = recipes.map(withNote);
+    const batch = recipes;
     for (const [index, recipe] of batch.entries()) {
       const outcome = await sendOne(recipe, recipe.note);
       if (outcome === "ok") continue;
       // What went is out of the list; the rest stays to be sent again.
-      if (index > 0) setFirstNote("");
       batch.slice(0, index).forEach((done) => guest.remove(done.id));
       setPhase("form");
       const state = linkStateOf(outcome);
@@ -224,22 +221,9 @@ export function ContributorFlow({
     guest.clear();
     setAdding(true);
     setSent([]);
-    setFirstNote("");
     setError(null);
     setRowError(null);
     setPhase("form");
-  }
-
-  // With one recipe its memory is asked for on the page, whether they write it
-  // before or after adding the recipe; with several, each has its own, and one
-  // already written is the first recipe's.
-  function withNote(recipe: GuestRecipe, index: number): GuestRecipe {
-    return index === 0 && !recipe.note ? { ...recipe, note: firstNote } : recipe;
-  }
-  const only = recipes.length === 1 ? withNote(recipes[0]!, 0) : null;
-  function onPageNote(note: string) {
-    setFirstNote(note);
-    if (only) guest.patch(only.id, { note });
   }
 
   // The print page around a preview has a main of its own.
@@ -325,7 +309,7 @@ export function ContributorFlow({
                   <h2 className="field-label mb-0">{recipes.length > 1 ? "Your recipes" : "Your recipe"}</h2>
                   {recipes.length > 0 ? (
                     <ul className="flex flex-col gap-cp-2">
-                      {recipes.map(withNote).map((recipe, index) => (
+                      {recipes.map((recipe) => (
                         <GuestRecipeRow
                           key={recipe.id}
                           recipe={recipe}
@@ -333,11 +317,10 @@ export function ContributorFlow({
                           onToggle={() => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)}
                           onChange={(changes) => {
                             guest.patch(recipe.id, changes);
-                            if (index === 0 && changes.note !== undefined) setFirstNote("");
                             if (rowError?.id === recipe.id) setRowError(null);
                           }}
                           onRemove={() => guest.remove(recipe.id)}
-                          noteInside={recipes.length > 1}
+                          only={recipes.length === 1}
                           error={rowError?.id === recipe.id ? rowError.text : null}
                           disabled={sending}
                         />
@@ -394,8 +377,6 @@ export function ContributorFlow({
                     </p>
                   ) : null}
                 </div>
-
-                {recipes.length < 2 ? <MemoryField value={only ? only.note : firstNote} onChange={onPageNote} disabled={sending} /> : null}
 
                 <div>
                   {error ? (

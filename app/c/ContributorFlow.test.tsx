@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { setPaprikaLibrary } from "@/lib/paprikaLibrary";
@@ -65,14 +65,21 @@ it("adds a recipe typed but not added when Send is pressed, to check before it g
   fireEvent.click(screen.getByRole("button", { name: "Type it out" }));
   send();
   expect(await screen.findByRole("alert")).toBeTruthy();
+  // No recipe yet, so nothing for a memory to belong to.
+  expect(screen.queryByLabelText(/memory/i)).toBeNull();
   // Looking at RecipePrinter never takes them off a half-written page.
   expect(screen.getByRole("link", { name: /RecipePrinter/ }).getAttribute("target")).toBe("_blank");
   fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Gran's soup\nsalt and plenty of water" } });
   send();
   await screen.findByRole("button", { name: "Remove Gran's soup" });
   expect(calls.submit).not.toHaveBeenCalled();
+  // Its memory is the recipe's own: on its card, open or closed, and sent with it.
+  const card = within(screen.getByRole("listitem"));
+  fireEvent.click(card.getByRole("button", { expanded: true }));
+  fireEvent.change(card.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
   send();
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
+  expect(calls.submit.mock.calls[0]![0].note).toBe("Every Sunday");
 });
 
 it("sends up to 10 Paprika recipes with no account, and resends only what didn't arrive", { timeout: 30_000 }, async () => {
