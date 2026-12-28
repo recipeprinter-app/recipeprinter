@@ -130,6 +130,9 @@ export type SeoLandingPage = {
   importPlaceholder?: string;
   /** Resting title inside a single-image upload dropzone. */
   importUploadTitle?: string;
+  /** The Photo tab's button on a page that opens on it, in place of the
+      app-wide "Scan my photo". */
+  importPhotoSubmitLabel?: string;
   /** A FEATURE_IMAGES key for the hero photo, when the page's subject is not
       one of the printed cards. Without it every utility page opens on the same
       card. */
@@ -1131,14 +1134,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "Recipe screenshots",
     importUploadTitle: "Choose or drop screenshots",
     importPlaceholder: "Upload a screenshot that shows the recipe's ingredients and instructions. If it runs over a few, choose them all together.",
-    importSubmitLabel: "Read the screenshot",
+    importPhotoSubmitLabel: "Make it printable",
+    cookbookPitch: true,
+    cookbookPitchHeading: "Turn your saved recipes into a cookbook",
+    cookbookPitchBody:
+      "Give the recipes you've been saving in your camera roll a place of their own. Import your screenshots, organize your recipes and turn them into a cookbook you can preview for free.",
+    cookbookPitchLink: { phrase: "turn them into a cookbook", href: "/cookbook-maker" },
     heroImage: "screenshot-to-card",
-    title: "Print a Recipe From a Screenshot | RecipePrinter",
+    title: "Print a Recipe from a Screenshot for Free | RecipePrinter",
     description:
-      "Finally cook from that recipe you screenshotted. Upload it and print it as a clean full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Turn recipe screenshots from social media, messages and websites into clean, editable recipes. Print your recipes or save them as PDFs for free.",
     h1: "Print a recipe from a screenshot",
     lede:
-      "That recipe you screenshotted deserves better than your camera roll. Upload it from a post, message, app, or website and print it as a clean recipe you can cook from.",
+      "Turn recipe screenshots from social media, messages, apps or websites into clean, editable recipes. Print them or save them as a PDF for free.",
+    howToHeading: "How to print a recipe from a screenshot",
     howTo: [
       {
         name: "Screenshot the recipe",
@@ -1166,7 +1175,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Keep the recipes that never had a link",
-        image: "steps",
+        image: "text-message-recipe",
         body:
           "The recipe a friend texted you, the one posted in a private group, the one buried in an app: they are easy to lose and hard to find again. A screenshot is all it takes to give them a permanent place in your recipe box or binder.",
       },
@@ -4857,13 +4866,15 @@ export function seoCaptureProps(page: SeoLandingPage) {
     // The capture shows every source, so its button label is on every tab.
     // A photo or Paprika page's label ("Read the photo", "Open a Paprika file")
     // names its own source and would be wrong under Link or Text; the Photo
-    // tab says "Scan my photo" (or "Scan my PDF") whatever it is given.
+    // tab says "Scan my photo" (or "Scan my PDF") unless the page names its
+    // own (`importPhotoSubmitLabel`).
     submitLabel:
       (initialMode === "url" || initialMode === "text" ? page.importSubmitLabel : undefined) ??
       "Make it printable",
     fieldLabel: page.importFieldLabel,
     placeholder: page.importPlaceholder,
     uploadTitle: page.importUploadTitle,
+    photoSubmitLabel: initialMode === "image" ? page.importPhotoSubmitLabel : undefined,
     primarySource: page.importPrimarySource,
   } as const;
 }

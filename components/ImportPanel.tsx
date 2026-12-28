@@ -229,7 +229,7 @@ export function ImportPanel({
       source can say "Pinterest link" where the generic panel says "Recipe
       link", which tells someone holding a Pinterest URL that this box is for
       it. Applies only while that source is showing. */
-  fieldCopy?: { mode: ImportTab; label?: string; placeholder?: string; uploadTitle?: string };
+  fieldCopy?: { mode: ImportTab; label?: string; placeholder?: string; uploadTitle?: string; submitLabel?: string };
   /** The submit is busy taking you somewhere, so say so on the button.
       Owned by the surface, not by this panel: the panel's own work ends the
       moment it validates (see `handleSubmit`), and what takes the time happens
@@ -435,9 +435,10 @@ export function ImportPanel({
    */
   // The Image tab's button always says what it does, on every surface (a
   // cookbook's "Start a cookbook" included), and does not change with the
-  // number of photos.
+  // number of photos. Only a page that names its own (fieldCopy) differs.
   const pdfAttached = imageFiles.some(isPdf);
-  const faceLabel = mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel;
+  const faceLabel =
+    copy?.submitLabel ?? (mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel);
   const submitFace = workspace ? (
     <>
       {faceLabel}
