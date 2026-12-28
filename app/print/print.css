@@ -1652,9 +1652,9 @@
   z-index: 1;
   pointer-events: none;
   /* Solid where the pill is a tint, cut out from the dark button by a ring of
-     the card. White is only 3.72:1 on plain clay, 4.497:1 on this. */
-  background: var(--cp-accent-warm-deep);
-  color: var(--cp-on-accent-warm);
+     the card. White is 4.8:1 on this red. */
+  background: var(--cp-count);
+  color: var(--cp-card);
   box-shadow: 0 0 0 1px var(--cp-card);
 }
 

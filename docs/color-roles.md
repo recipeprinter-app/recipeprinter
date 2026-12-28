@@ -72,8 +72,8 @@ a border, a rule or an ICON answers to, and nothing else. So:
 - **Not a text background** at UI sizes — a tinted panel with an ink word is the
   way to make something warm and readable at once.
 
-One exception: the count on the Add recipes button (`.collect-count--corner`),
-a white number on `--cp-accent-warm-deep`, a deeper clay where white is 4.497:1.
+So the count on the Add recipes button (`.collect-count--corner`), a white
+number, isn't clay: it has a red of its own, `--cp-count`, where white is 4.8:1.
 
 Everywhere it *can* go, it should.
 
