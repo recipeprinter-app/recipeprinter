@@ -1644,18 +1644,18 @@
 /* On an Add recipes button's corner, over both halves of the rail's. */
 .collect-count--corner {
   position: absolute;
-  min-width: 16px;
-  height: 16px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 var(--cp-space-1);
-  top: -6px;
-  right: -6px;
+  top: -7px;
+  right: -7px;
   z-index: 1;
   pointer-events: none;
   /* A stronger tint than the pill's, cut out from the dark button by a ring of
      the card: noticed, not shouted (Amelia, 2026-12-28). The ink number is
      6.2:1 on it; on solid clay it would fail. */
   background: color-mix(in srgb, var(--cp-accent-warm) 62%, var(--cp-card));
-  box-shadow: 0 0 0 2px var(--cp-card);
+  box-shadow: 0 0 0 1px var(--cp-card);
 }
 
 /* Inside the phone's tile: its row scrolls, so anything past the edge is cut. */
