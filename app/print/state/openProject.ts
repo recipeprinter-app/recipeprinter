@@ -22,6 +22,8 @@ import { track } from "@/lib/analytics";
 import { readCurrentPrintJobIds } from "@/lib/queue";
 import type { PrintProject, PrintProjectSettings } from "@/types/recipe";
 import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
+import type { PrintLayoutSettings } from "@/lib/printProjects";
+import { useUntouchedBook } from "./untouchedBook";
 import { hasSomethingToSave, keepsItself, LOADED_BASELINE } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus, EffectiveCustomerInfo } from "@/lib/proAccessFallback";
@@ -42,9 +44,10 @@ export interface OpenProjectDeps {
   /** Whether the open book is bought, or "loading" until that is known. */
   cookbookAccessStatus: "loading" | "unlocked" | "locked";
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  currentLayoutSettings: () => PrintLayoutSettings;
 }
 
-export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, cookbookAccessStatus, handleSaveProject }: OpenProjectDeps) {
+export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, cookbookAccessStatus, handleSaveProject, currentLayoutSettings }: OpenProjectDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef } = useSaveStateStore();
   const identity = useBookIdentityStore();
@@ -578,8 +581,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
   /**
    * The two kinds of job a signed-in cook never has to ask us to keep.
    *
-   * A cookbook is kept from the moment it exists: it is deliberate, and it is
-   * the thing most worth not losing. A card job is kept once it has a second
+   * A cookbook is kept from its first recipe or its first change: it is
+   * deliberate, and it is the thing most worth not losing. One started and
+   * left alone is not saved (`useUntouchedBook`). A card job is kept once it has a second
    * recipe: one recipe is a quick print that should not feel like a project,
    * two is something a cook is putting together and will want back. Neither
    * has a Save button. Below that (one card) nothing is written until the job
@@ -602,11 +606,20 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
    * and a failure surfaces in the header with a retry.
    */
   const keptOnItsOwnRef = useRef<string | null>(null);
+  const untouchedBook = useUntouchedBook({
+    projectId: cookbookProjectId,
+    cookbookMode,
+    building: cookbookBuilding,
+    items,
+    meta: projectMeta.meta,
+    layout: currentLayoutSettings,
+  });
   const keptAutomatically = keepsItself({
     cookbookMode,
     recipeCount: items?.length ?? 0,
     cardsFromCookbook: projectMeta.meta.cardsFromCookbook,
     askedToKeep: everKeptProjectId !== null && everKeptProjectId === cookbookProjectId,
+    untouchedBook,
   });
   useEffect(() => {
     if (!cookPilotUser || !keptAutomatically || savedToProfile) return;
