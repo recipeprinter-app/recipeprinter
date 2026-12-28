@@ -97,7 +97,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
               A full free preview says "Buy & add", as the rail does: this
               tile goes to the same checkout. */}
           {phoneAddTileLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
-          <CollectWaitingBadge corner />
+          <CollectWaitingBadge />
         </button>
         {/* Pages: the same overview the page count's caret opens, a strip of
             every page under the top bar (MobilePagesPanel), with Organize

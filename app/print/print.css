@@ -1641,25 +1641,24 @@
   line-height: 1;
 }
 
-/* Beside the rail's Add recipes: no taller than the button's own icon row. */
-.collect-count--inline {
-  min-width: 18px;
-  height: 18px;
+/* On an Add recipes button's corner, over both halves of the rail's. */
+.collect-count--corner {
+  position: absolute;
   padding: 0 var(--cp-space-1);
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  pointer-events: none;
 }
 
-/* The phone's tile, inside its corner: its row scrolls, so anything past the
-   edge is cut. */
+/* Inside the phone's tile: its row scrolls, so anything past the edge is cut. */
 .recipe-mobile-toolbar__btn:has(.collect-count--corner) {
   position: relative;
 }
 
-.collect-count--corner {
-  position: absolute;
-  padding: 0 var(--cp-space-1);
+.recipe-mobile-toolbar__btn .collect-count--corner {
   top: 4px;
   right: 4px;
-  pointer-events: none;
 }
 
 /* The organizer's own toolbar — Sort, Add chapter, the collapse
