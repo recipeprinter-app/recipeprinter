@@ -41,10 +41,6 @@ export interface PrintActionsDeps {
       partner unlock to spend: Download sells Studio, never one book
       (decisions D3, D7). */
   downloadSellsStudio?: boolean;
-  /** A book started before Studio launched and not bought (lib/access/plans
-      downloadOffer): Download opens Studio's dialog, which also offers this
-      one book once at its original price (`buyBookAndDownload`). */
-  bookOrStudio?: boolean;
   cookbookProjectId: string;
   proLocked: boolean;
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
@@ -58,7 +54,7 @@ export interface PrintActionsDeps {
   offerMoreBeforePrint: (proLocked: boolean) => boolean;
 }
 
-export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint = false, onNothingToPrint, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset, offerMoreBeforePrint }: PrintActionsDeps) {
+export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint = false, onNothingToPrint, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio = false, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset, offerMoreBeforePrint }: PrintActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookJustPurchased, cookbookJustPurchased, setShowCookbookPrintDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -152,7 +148,7 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
       cookbookLocked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
       proLocked,
     });
-    if (gate === "unlock-cookbook" && (downloadSellsStudio || bookOrStudio)) {
+    if (gate === "unlock-cookbook" && downloadSellsStudio) {
       // A completed Studio purchase re-runs this (useProCheckout resumes
       // Download), and Studio clears the lock.
       openProUpgradeDialog(STUDIO_TRIGGERS.download);
@@ -240,8 +236,7 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
   }, [printPending, printLayoutReady, recipeCount, proBusy, cookbookPurchaseBusy]);
 
   /**
-   * Buy this one book, then download it. Also the "buy just this cookbook"
-   * choice in Studio's dialog for a book started before Studio.
+   * Unlock this one book, then download it.
    */
   function buyBookAndDownload() {
     // No interstitial paywall dialog — a click on Export goes straight to
@@ -261,5 +256,5 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
     });
   }
 
-  return { handlePrint, printFromButton, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload };
+  return { handlePrint, printFromButton, handlePrintRef, pressPrint, warmPrint };
 }

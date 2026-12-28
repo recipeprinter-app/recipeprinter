@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled, bookStartedBeforeStudio } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, openBooksAreBought } from "./workspace";
 
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+// About the design tools themselves, in a book that was bought.
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 /**
  * A chapter made from anywhere opens on its own page with its name ready to

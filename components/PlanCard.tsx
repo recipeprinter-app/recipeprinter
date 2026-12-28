@@ -18,7 +18,6 @@ export function PlanCard({
   tagline,
   underName,
   price,
-  per = "month",
   was,
   billing,
   action,
@@ -35,8 +34,6 @@ export function PlanCard({
   /** A control under the name (the Studio dialog's Monthly/Yearly switch on a phone). */
   underName?: ReactNode;
   price: ReactNode;
-  /** What the price is per; null for a one-time price. */
-  per?: "month" | null;
   /** A struck-through earlier price. */
   was?: ReactNode;
   /** Under the price ("Billed monthly"). */
@@ -70,15 +67,11 @@ export function PlanCard({
               </>
             )}
             {price}
-            {per && (
-              <>
-                {" "}
-                <span className="plan-choice__per">
-                  <span className="sm:hidden">/mo</span>
-                  <span className="max-sm:hidden">/ month</span>
-                </span>
-              </>
-            )}
+            {" "}
+            <span className="plan-choice__per">
+              <span className="sm:hidden">/mo</span>
+              <span className="max-sm:hidden">/ month</span>
+            </span>
           </p>
           {billing && <p className="plan-choice__billing">{billing}</p>}
         </div>

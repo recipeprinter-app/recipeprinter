@@ -12,30 +12,25 @@ export const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 export const RECIPE_TITLE = reply.recipe.title;
 
 /**
- * Runs the page's clock from the day before Studio went on sale
- * (lib/studioProduct.ts STUDIO_LAUNCHED_AT_MS), still ticking, so a book the
- * test starts is one started before Studio: it keeps the free design tools
- * (chapters, themes, layouts, page editing) for good, as such books do for
- * customers (lib/access/plans.ts isGrandfatheredBook). For specs about those
- * tools themselves; a book started today is Studio's, and the specs about
- * buying test that. Call before the first `goto`; it holds for every tab the
- * test opens.
+ * Every cookbook this browser opens signed out is one it bought, so its design
+ * tools (chapters, themes, layouts, page editing) are unlocked. For specs
+ * about those tools themselves; the specs about buying test the locked book.
+ *
+ * Signed out, the browser's own record of what it bought is the only answer
+ * (lib/cookbookUnlocks.ts), so this answers that record with whichever book is
+ * open. Signed in, the account's record wins: grant Studio instead
+ * (./account `grantStudio`). Call before the first `goto`; it holds for every
+ * tab the test opens.
  */
-export async function bookStartedBeforeStudio(page: Page): Promise<void> {
-  await page.context().addInitScript((startMs) => {
-    const RealDate = Date;
-    const shift = startMs - RealDate.now();
-    class ShiftedDate extends RealDate {
-      constructor(...args: unknown[]) {
-        if (args.length === 0) super(RealDate.now() + shift);
-        else super(...(args as [string]));
-      }
-      static now() {
-        return RealDate.now() + shift;
-      }
-    }
-    (globalThis as { Date: DateConstructor }).Date = ShiftedDate as DateConstructor;
-  }, Date.UTC(2026, 11, 11, 12, 0, 0));
+export async function openBooksAreBought(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (this: Storage, key: string) {
+      if (key !== "recipeprinter:cookbook-unlocks:v1") return read.call(this, key);
+      const meta = JSON.parse(read.call(sessionStorage, "recipeprinter:project-meta:v1") ?? "{}") as { projectId?: string };
+      return meta.projectId ? JSON.stringify({ [meta.projectId]: { unlockedAt: 1 } }) : null;
+    };
+  });
 }
 
 /**

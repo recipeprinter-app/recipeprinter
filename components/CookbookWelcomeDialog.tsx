@@ -68,10 +68,9 @@ export const WELCOME_ADD_TITLE = "Let's add your recipes";
  */
 const PRICE_STEP = 1;
 
-/** Which last step a book gets once Studio is live: the Studio pitch, what a
-    member (or a bought book) already has, or a book made before Studio, which
-    can still be bought once (lib/access/plans.ts `downloadOffer`). */
-export type StudioWelcomeMode = "pitch" | "included" | "grandfathered";
+/** Which last step a book gets: the Studio pitch, or what a member (or a
+    bought book) already has. */
+export type StudioWelcomeMode = "pitch" | "included";
 export interface StudioWelcome {
   mode: StudioWelcomeMode;
   /** Opens the Studio upgrade dialog. */
@@ -116,7 +115,6 @@ type StepVia = "next" | "back" | "swipe" | "key";
  */
 export function CookbookWelcomeDialog({
   open,
-  price,
   partner = false,
   studio,
   onAddRecipes,
@@ -124,7 +122,6 @@ export function CookbookWelcomeDialog({
 }: {
   open: boolean;
   cover?: CoverConfig;
-  price: string;
   /** A partner's books are free: no price on the price step. */
   partner?: boolean;
   /** Which price step this book gets. */
@@ -214,7 +211,6 @@ export function CookbookWelcomeDialog({
             {studioMonthly} <span className="cookbook-tour__per">/ month</span>
           </p>
           <p>{STUDIO_INCLUDES}</p>
-          {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
         </div>
       </>
     );
