@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_GUEST_RECIPES,
+  photosToSend,
   readingRecipe,
   readyRecipe,
   roomFor,
@@ -32,6 +33,13 @@ describe("recipes a contributor is about to send", () => {
     expect(result.list).toHaveLength(MAX_GUEST_RECIPES);
     expect(roomFor(result.list)).toBe(0);
     expect(result.dropped).toBe(2);
+  });
+
+  it("sends the dish first, as the recipe's picture, then only the pages that fit", () => {
+    expect(photosToSend({ dishPhoto: null, photos: ["page"] })).toEqual(["page"]);
+    expect(photosToSend({ dishPhoto: "dish", photos: ["1", "2", "3", "4"] })).toEqual(["dish", "1", "2", "3"]);
+    const big = "x".repeat(3_400_000);
+    expect(photosToSend({ dishPhoto: "dish", photos: [big, big, big] })).toEqual(["dish", big, big]);
   });
 
   it("leaves out a recipe removed while it was being read", () => {

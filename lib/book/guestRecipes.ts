@@ -30,7 +30,12 @@ export interface GuestRecipe {
   form: SubmissionForm;
   /** As it was read; null when the contributor is typing it in. */
   read: SubmittedRecipe | null;
+  /** What it was read from: the card's or page's own pictures. */
   photos: string[];
+  /** Their picture of the dish. */
+  dishPhoto: string | null;
+  /** A dish photo chosen and still being got ready. */
+  addingPhoto?: boolean;
   /** The contributor's memory of this recipe. */
   note: string;
   /** Something to know about this one, like a read that didn't work. */
@@ -42,7 +47,7 @@ export function roomFor(list: readonly GuestRecipe[]): number {
 }
 
 export function readingRecipe(id: string, method: SubmissionMethod, label: string): GuestRecipe {
-  return { id, submissionKey: id, status: "reading", method, label, form: EMPTY_SUBMISSION_FORM, read: null, photos: [], note: "" };
+  return { id, submissionKey: id, status: "reading", method, label, form: EMPTY_SUBMISSION_FORM, read: null, photos: [], dishPhoto: null, note: "" };
 }
 
 export function readyRecipe(
@@ -53,7 +58,7 @@ export function readyRecipe(
   photos: string[],
 ): GuestRecipe {
   const read = submittedFieldsOf(recipe);
-  return { id, submissionKey, status: "ready", method, label: "", form: submissionFormFrom(read), read, photos, note: "" };
+  return { id, submissionKey, status: "ready", method, label: "", form: submissionFormFrom(read), read, photos, dishPhoto: null, note: "" };
 }
 
 /**
@@ -95,6 +100,25 @@ export function withReadFailed(
   return list.map((entry) =>
     entry.id === id ? { ...entry, status: "ready" as const, form, read: null, photos: kept.photos ?? [], notice } : entry,
   );
+}
+
+/** What one submission can carry (CookPilot's LIMITS.photos and the callable's
+    10 MB request, with room for the recipe). */
+const MAX_SENT_PHOTOS = 4;
+const MAX_SENT_PHOTO_CHARS = 8_500_000;
+
+/**
+ * The photos to send. The dish goes first, since the first becomes the
+ * recipe's picture in the book. A page there isn't room for is left out: it
+ * has been read already.
+ */
+export function photosToSend({ dishPhoto, photos }: Pick<GuestRecipe, "dishPhoto" | "photos">): string[] {
+  let chars = 0;
+  return [...(dishPhoto ? [dishPhoto] : []), ...photos].slice(0, MAX_SENT_PHOTOS).filter((photo) => {
+    if (chars + photo.length > MAX_SENT_PHOTO_CHARS) return false;
+    chars += photo.length;
+    return true;
+  });
 }
 
 /** "8 ingredients · 5 steps", and that its own notes are going along. */

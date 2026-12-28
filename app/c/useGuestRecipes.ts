@@ -13,6 +13,7 @@ import {
 } from "@/lib/book/guestRecipes";
 import { methodOf, readForCollection, sendablePhoto, type GuestSource } from "@/lib/collectionRead";
 import { newCollectionKey, reserveCollectionRead } from "@/lib/collections";
+import { isPdf } from "@/lib/pdfImport";
 import type { QueueItem } from "@/types/recipe";
 
 const READ_FAILED: Record<GuestSource["kind"], string> = {
@@ -93,8 +94,9 @@ export function useGuestRecipes({
     const ready: GuestRecipe[] = [];
     for (const item of items) {
       if (!item.recipe) continue;
-      const photos = await sendablePhoto(item.localPhotoId ? item.recipe.image : undefined);
-      ready.push(readyRecipe(item.id, newCollectionKey(), "paprika", item.recipe, photos));
+      // Paprika keeps a picture of the dish, not of the recipe.
+      const [dishPhoto = null] = await sendablePhoto(item.localPhotoId ? item.recipe.image : undefined);
+      ready.push({ ...readyRecipe(item.id, newCollectionKey(), "paprika", item.recipe, []), dishPhoto });
     }
     const taken = ready.slice(0, roomFor(current.current));
     commit([...current.current, ...taken]);
@@ -104,6 +106,23 @@ export function useGuestRecipes({
 
   const patch = (id: string, changes: Partial<GuestRecipe>) =>
     commit(current.current.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)));
+
+  /** Their picture of the dish. Answers what went wrong, if anything did. */
+  async function addDishPhoto(id: string, file: File): Promise<string | null> {
+    const { prepareImageDataUrls, validateImageFiles } = await import("@/lib/imageImport");
+    if (isPdf(file)) return "Choose a photo, like a JPG or PNG.";
+    const invalid = validateImageFiles([file]);
+    if (invalid) return invalid.message;
+    patch(id, { addingPhoto: true });
+    try {
+      const [dishPhoto = null] = await prepareImageDataUrls([file]);
+      patch(id, { dishPhoto, addingPhoto: false });
+      return null;
+    } catch {
+      patch(id, { addingPhoto: false });
+      return "We couldn't open that photo. Try another one, like a JPG or PNG.";
+    }
+  }
 
   const remove = (id: string) => {
     commit(current.current.filter((entry) => entry.id !== id));
@@ -115,6 +134,7 @@ export function useGuestRecipes({
     latest: () => current.current,
     room: roomFor(recipes),
     reading: recipes.some((entry) => entry.status === "reading"),
+    addingPhoto: recipes.some((entry) => entry.addingPhoto),
     /** The first one with no name, or neither ingredients nor steps. */
     incomplete: () => current.current.find((entry) => !submissionFormComplete(entry.form)),
     openId,
@@ -122,6 +142,7 @@ export function useGuestRecipes({
     message,
     add,
     addReady,
+    addDishPhoto,
     patch,
     remove,
     clear: () => {

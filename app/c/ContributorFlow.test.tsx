@@ -15,6 +15,10 @@ vi.mock("@/lib/collections", () => ({
   reserveCollectionRead: async () => "ok",
   submitToCollection: calls.submit,
 }));
+vi.mock("@/lib/imageImport", async (original) => ({
+  ...(await original<object>()),
+  prepareImageDataUrls: async () => ["data:image/jpeg;base64,eA=="],
+}));
 vi.mock("@/lib/collectionRead", () => ({
   methodOf: () => "text",
   sendablePhoto: async () => [],
@@ -77,9 +81,17 @@ it("adds a recipe typed but not added when Send is pressed, to check before it g
   const card = within(screen.getByRole("listitem"));
   fireEvent.click(card.getByRole("button", { expanded: true }));
   fireEvent.change(card.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
+  // So is a picture of the dish.
+  fireEvent.change(card.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
+  await card.findByRole("button", { name: "Remove photo" });
   send();
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
+  expect(calls.submit.mock.calls[0]![0].photos).toEqual(["data:image/jpeg;base64,eA=="]);
   expect(calls.submit.mock.calls[0]![0].note).toBe("Every Sunday");
+  // The next one starts from an empty form that still knows their name.
+  fireEvent.click(await screen.findByRole("button", { name: /^Send another/ }));
+  expect(document.querySelector<HTMLInputElement>("#collection-name")!.value).toBe("Jo");
+  expect(screen.queryByRole("listitem")).toBeNull();
 });
 
 it("sends up to 10 Paprika recipes with no account, and resends only what didn't arrive", { timeout: 30_000 }, async () => {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { IconButton } from "@/components/Controls";
-import { ICON_SIZE, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { ICON_SIZE, ImageIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { RecipeForm } from "@/app/c/RecipeForm";
 import { guestRecipeSummary, type GuestRecipe } from "@/lib/book/guestRecipes";
 
@@ -12,6 +12,7 @@ export function GuestRecipeRow({
   open,
   onToggle,
   onChange,
+  onAddPhoto,
   onRemove,
   only,
   error,
@@ -21,22 +22,25 @@ export function GuestRecipeRow({
   open: boolean;
   onToggle: () => void;
   onChange: (changes: Partial<GuestRecipe>) => void;
+  /** Answers what went wrong with the photo, if anything did. */
+  onAddPhoto: (file: File) => Promise<string | null>;
   onRemove: () => void;
-  /** The one recipe being sent: its memory is asked for open or closed. With
+  /** The one recipe being sent: its photo and memory are asked for open or closed. With
       several, opening one shows its own. */
   only: boolean;
   error?: string | null;
   disabled: boolean;
 }) {
   const id = useId();
+  const thumb = recipe.dishPhoto ?? recipe.photos[0];
   const title = recipe.form.title.trim() || "Your recipe";
 
   return (
     <li className="rounded-xl border border-line bg-card">
       <div className="flex items-center gap-cp-3 p-cp-3 pl-cp-4">
-        {recipe.photos[0] ? (
+        {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={recipe.photos[0]} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover" />
+          <img src={thumb} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover" />
         ) : null}
         <div className="min-w-0 flex-1">
           {recipe.status === "reading" ? (
@@ -80,7 +84,14 @@ export function GuestRecipeRow({
         </div>
       ) : null}
       {(open || only) && recipe.status === "ready" ? (
-        <div className={`px-cp-4 pb-cp-4 ${open ? "" : "border-t border-line pt-cp-4"}`}>
+        <div className={`flex flex-col gap-cp-4 px-cp-4 pb-cp-4 ${open ? "" : "border-t border-line pt-cp-4"}`}>
+          <DishPhotoField
+            value={recipe.dishPhoto}
+            adding={Boolean(recipe.addingPhoto)}
+            onAdd={onAddPhoto}
+            onRemove={() => onChange({ dishPhoto: null })}
+            disabled={disabled}
+          />
           <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} disabled={disabled} />
         </div>
       ) : null}
@@ -90,6 +101,84 @@ export function GuestRecipeRow({
         </p>
       ) : null}
     </li>
+  );
+}
+
+/** Their picture of the dish, drawn like the collection's own cover photo field. */
+function DishPhotoField({
+  value,
+  adding,
+  onAdd,
+  onRemove,
+  disabled,
+}: {
+  value: string | null;
+  adding: boolean;
+  onAdd: (file: File) => Promise<string | null>;
+  onRemove: () => void;
+  disabled: boolean;
+}) {
+  const input = useRef<HTMLInputElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const choose = () => input.current?.click();
+  return (
+    <div>
+      <span className="field-label">Photo of the dish (optional)</span>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label="Photo of the dish"
+        disabled={disabled || adding}
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          // Cleared, so choosing the same photo again still counts.
+          event.target.value = "";
+          if (!file) return;
+          setError(null);
+          setError(await onAdd(file));
+        }}
+      />
+      {value && !adding ? (
+        <div className="flex items-center gap-cp-3 overflow-hidden rounded border border-line bg-card pr-cp-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="" className="h-16 w-20 shrink-0 object-cover" />
+          <button
+            type="button"
+            className="min-h-[44px] whitespace-nowrap text-cp-body font-semibold underline"
+            disabled={disabled}
+            onClick={choose}
+          >
+            Change photo
+          </button>
+          <IconButton
+            tone="danger"
+            className="ml-auto border-transparent"
+            aria-label="Remove photo"
+            disabled={disabled}
+            onClick={onRemove}
+          >
+            <TrashIcon size={ICON_SIZE.md} />
+          </IconButton>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="flex h-14 w-full items-center justify-center gap-cp-2 rounded border border-dashed border-line-strong text-cp-body font-semibold"
+          disabled={disabled || adding}
+          onClick={choose}
+        >
+          {adding ? <SpinnerIcon size={ICON_SIZE.md} /> : <ImageIcon size={ICON_SIZE.md} />}
+          {adding ? "Adding your photo…" : "Add a photo"}
+        </button>
+      )}
+      {error ? (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

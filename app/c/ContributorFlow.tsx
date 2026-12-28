@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
-import { ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
+import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
 import { GuestRecipeRow } from "@/app/c/GuestRecipeRow";
@@ -17,7 +17,7 @@ import {
   type CollectionState,
   type SubmittedRecipe,
 } from "@/lib/book/collection";
-import { MAX_GUEST_RECIPES, type GuestRecipe } from "@/lib/book/guestRecipes";
+import { photosToSend, type GuestRecipe } from "@/lib/book/guestRecipes";
 import { collectionStatusFor, submitToCollection, type ContributorRefusal } from "@/lib/collections";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 
@@ -30,7 +30,8 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
  *
  * Recipes come in through the app's own importer (ImportPanel in its `guest`
  * form: photo or PDF, link, a Paprika export, or typed out) and wait in a short
- * list to be checked, up to `MAX_GUEST_RECIPES` at a time. Reading uses the
+ * list to be checked. They send one at a time; only a Paprika export, or a
+ * photo or link with several recipes in it, puts more than one there. Reading uses the
  * parsers every import does, on a ticket the collection reserved, so it counts
  * against nobody's allowance. Each recipe is its own submission, sent one
  * after another with its own key, so pressing Send again after a dropped
@@ -41,23 +42,12 @@ type Phase = "form" | "sending" | "done";
 type LinkState = CollectionState | "not_found";
 
 const NAME_KEY = "rp_collection_name";
+const NONE_ADDED: QueueItem[] = [];
 const INCOMPLETE = "Add a recipe name and at least one ingredient or step.";
 
 /** A refusal that says the link no longer takes recipes, as the page's state. */
 function linkStateOf(refusal: ContributorRefusal | "ok" | undefined): LinkState | null {
   return refusal === "closed" || refusal === "paused" || refusal === "full" || refusal === "not_found" ? refusal : null;
-}
-
-/** What the import panel needs to know is already here: a Paprika recipe picked earlier reads "Added". */
-function asQueueItems(recipes: readonly GuestRecipe[]): QueueItem[] {
-  return recipes.map((recipe) => ({
-    id: recipe.id,
-    method: recipe.method === "photo" ? "image" : recipe.method,
-    source: "",
-    status: "ready",
-    title: recipe.form.title,
-    addedAt: 0,
-  }));
 }
 
 export function ContributorFlow({
@@ -78,9 +68,9 @@ export function ContributorFlow({
   const linkState = preview?.state ?? answered;
   const guest = useGuestRecipes({ token, onLinkState: setLinkState });
   const { recipes } = guest;
-  // The importer steps aside once there is a recipe, and comes back on "Add
-  // another recipe" with whichever way in they used last.
-  const [adding, setAdding] = useState(true);
+  // One recipe at a time (Amelia, 2026-12-28): the importer steps aside once
+  // there is one, and the next starts from the thank-you, name still filled in,
+  // with whichever way in they used last.
   const [source, setSource] = useState<ImportTab>("image");
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
@@ -93,7 +83,7 @@ export function ContributorFlow({
   const open = linkState === "open";
   const owner = link.ownerName || "The organizer";
   const sending = phase === "sending";
-  const showImporter = recipes.length === 0 || (adding && guest.room > 0);
+  const showImporter = recipes.length === 0;
 
   useEffect(() => {
     if (previewing) return;
@@ -128,13 +118,9 @@ export function ContributorFlow({
     if (phase === "done") cardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [phase]);
 
-  function added() {
-    setAdding(false);
-    setError(null);
-  }
-
   /** Sends one. True when it is stored, or already was. */
   async function sendOne(recipe: GuestRecipe, note: string) {
+    const photos = photosToSend(recipe);
     const fields = recipeFromSubmissionForm(recipe.form, recipe.read);
     const answer = await submitToCollection({
       token,
@@ -142,14 +128,14 @@ export function ContributorFlow({
       recipe: fields,
       contributorName: name.trim(),
       note: note.trim(),
-      photos: recipe.photos,
+      photos,
       method: recipe.method,
     }).catch(() => null);
     if (answer?.status !== "ok") return answer?.status ?? "unavailable";
     track("collection_submitted", {
       collectionId: link.collectionId,
       method: recipe.method,
-      photoCount: recipe.photos.length,
+      photoCount: photos.length,
       edited: recipe.read ? JSON.stringify(submissionFormFrom(recipe.read)) !== JSON.stringify(recipe.form) : true,
     });
     setSent((all) => [...all, fields]);
@@ -175,13 +161,16 @@ export function ContributorFlow({
     }
     // Something typed or ticked but not added yet goes in first, to be checked
     // before it is sent. With nothing at all, the importer says what it needs.
-    const unadded = showImporter ? importer.current : null;
-    if (unadded && (recipes.length === 0 || unadded.typed() || unadded.ticked() > 0)) {
-      if (!(await unadded.commit())) showProblem();
+    if (showImporter) {
+      if (!(await importer.current?.commit())) showProblem();
       return;
     }
     if (guest.reading) {
       setError("We're still reading a recipe. Give it a moment.");
+      return;
+    }
+    if (guest.addingPhoto) {
+      setError("We're still adding your photo. Give it a moment.");
       return;
     }
     const unfinished = guest.incomplete();
@@ -228,7 +217,6 @@ export function ContributorFlow({
 
   function addAnother() {
     guest.clear();
-    setAdding(true);
     setSent([]);
     setError(null);
     setRowError(null);
@@ -333,6 +321,7 @@ export function ContributorFlow({
                             guest.patch(recipe.id, changes);
                             if (rowError?.id === recipe.id) setRowError(null);
                           }}
+                          onAddPhoto={(file) => guest.addDishPhoto(recipe.id, file)}
                           onRemove={() => guest.remove(recipe.id)}
                           only={recipes.length === 1}
                           error={rowError?.id === recipe.id ? rowError.text : null}
@@ -343,7 +332,7 @@ export function ContributorFlow({
                   ) : null}
                   {showImporter ? (
                     <ImportPanel
-                      items={asQueueItems(recipes)}
+                      items={NONE_ADDED}
                       guest={{ room: guest.room }}
                       commitRef={importer}
                       showAllModes
@@ -353,38 +342,23 @@ export function ContributorFlow({
                       submitLabel="Add recipe"
                       submitVariant="secondary"
                       onAddUrl={(url) => {
-                        added();
+                        setError(null);
                         void guest.add({ kind: "url", url });
                       }}
                       onAddText={(text) => {
-                        added();
+                        setError(null);
                         void guest.add({ kind: "text", text });
                       }}
                       onAddImageFiles={(files) => {
-                        added();
+                        setError(null);
                         void guest.add({ kind: "files", files });
                       }}
-                      onAddReadyRecipes={async (items) => {
-                        const landed = await guest.addReady(items);
-                        if (landed > 0) added();
-                        return landed;
+                      onAddReadyRecipes={(items) => {
+                        setError(null);
+                        return guest.addReady(items);
                       }}
                     />
-                  ) : guest.room > 0 ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary w-full"
-                      disabled={sending}
-                      onClick={() => setAdding(true)}
-                    >
-                      <PlusIcon size={ICON_SIZE.md} />
-                      Add another recipe
-                    </button>
-                  ) : (
-                    <p className="text-cp-caption text-ink-soft">
-                      That&apos;s {MAX_GUEST_RECIPES}, the most you can send at once. You can add more after these.
-                    </p>
-                  )}
+                  ) : null}
                   {guest.message ? (
                     <p role="status" className="text-cp-body">
                       {guest.message}
@@ -519,7 +493,7 @@ function MadeWithRecipePrinter({ collectionId }: { collectionId: string }) {
         if (collectionId) track("collection_start_own_clicked", { collectionId, target: "print" });
       }}
     >
-      <LogoMark size={26} rounded={0} />
+      <LogoMark size={32} rounded={0} />
       <span>
         <span className="block text-cp-caption text-ink-soft">Made with</span>
         <Wordmark className="text-cp-small" />
