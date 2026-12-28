@@ -93,7 +93,7 @@ export function CookbookWelcomeDialog({
         ) : (
           <div className="cookbook-welcome__studio rounded-xl p-cp-4 text-cp-body">
             <p className="flex flex-wrap items-baseline justify-between gap-x-cp-1 text-cp-body-lg font-semibold leading-normal text-ink">
-              <span className="whitespace-nowrap">RecipePrinter Studio</span>
+              <span className="whitespace-nowrap">Studio</span>
               <span data-studio-price className="whitespace-nowrap">
                 {included ? "Included" : `${local(STUDIO_PRICE_FALLBACKS.monthly)}/month`}
               </span>
