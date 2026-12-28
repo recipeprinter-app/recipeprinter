@@ -85,7 +85,7 @@ export function PrintAsCardsDialog({
           onClick={async () => {
             // Pressable with nothing ticked: say what to do instead of greying out.
             if (count === 0) {
-              setError("Tick the recipes you want to print as cards.");
+              setError("Select the recipes you want to print as cards.");
               return;
             }
             setBusy(true);

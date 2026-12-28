@@ -94,6 +94,7 @@ export function SeoCapture({
   fieldLabel,
   placeholder,
   uploadTitle,
+  photoSubmitLabel,
   primarySource,
 }: {
   initialMode?: ImportTab;
@@ -109,6 +110,8 @@ export function SeoCapture({
   fieldLabel?: string;
   placeholder?: string;
   uploadTitle?: string;
+  /** The Photo tab's button on a photo page, in place of "Scan my photo". */
+  photoSubmitLabel?: string;
   /** See ImportPanel's own `primarySource`: the Paprika page. */
   primarySource?: PrimaryImportSource;
 }) {
@@ -134,7 +137,7 @@ export function SeoCapture({
         mostSites={!primarySource}
         initialMode={initialMode}
         primarySource={primarySource}
-        fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle }}
+        fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle, submitLabel: photoSubmitLabel }}
         submitLabel={submitLabel}
         submitBusy={busy}
         autoFocusUrl={false}

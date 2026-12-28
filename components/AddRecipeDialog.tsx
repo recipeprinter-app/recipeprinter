@@ -197,7 +197,7 @@ export function AddRecipeDialog({
   async function submit() {
     if (fromBook) {
       if (bookSelection.size === 0 || !targetSectionId) {
-        setBookError("Tick the recipes you want to add.");
+        setBookError("Select the recipes you want to add.");
         return;
       }
       // In book order, not the order they were ticked in.

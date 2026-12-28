@@ -130,6 +130,9 @@ export type SeoLandingPage = {
   importPlaceholder?: string;
   /** Resting title inside a single-image upload dropzone. */
   importUploadTitle?: string;
+  /** The Photo tab's button on a page that opens on it, in place of the
+      app-wide "Scan my photo". */
+  importPhotoSubmitLabel?: string;
   /** A FEATURE_IMAGES key for the hero photo, when the page's subject is not
       one of the printed cards. Without it every utility page opens on the same
       card. */
@@ -210,7 +213,8 @@ export type SeoLandingPage = {
       for the one sentence near the top that points a visitor who wanted the
       sibling page (single recipes vs a whole cookbook) to it. */
   ledeLinks?: { phrase: string; href: string }[];
-  /** A second, shorter paragraph straight under `lede`. */
+  /** A second, shorter paragraph straight under `lede`. `ledeLinks` phrases
+      in it are linked too. */
   ledeAfter?: string;
   /** One small line under the lede naming what recipes can be imported from
       (components/seo/HeroImportTypes). */
@@ -418,8 +422,7 @@ export type SeoLandingPage = {
   };
   /** Real printed-card photo keys (PRINTED_CARDS) for the examples gallery. */
   examples?: string[];
-  /** Subtitle under the examples gallery's heading. Defaults to "Actual
-      recipe cards printed with RecipePrinter, no mockups." */
+  /** Subtitle under the examples gallery's heading. */
   examplesSubtitle?: string;
   /**
    * Heading over the FAQ section. Required, and named for the page's topic in
@@ -807,7 +810,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-card-printer",
-    captureReassurance: "4×6 cards come with Pro. Full pages print free.",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
     secondaryKeywords: [
@@ -829,16 +831,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "caprese-card-board",
     initialImportMode: "url",
     importSubmitLabel: "Make recipe card",
-    title: "Recipe Card Printer | Make & Print 4×6 Recipe Cards",
+    title: "4×6 Recipe Card Printer | RecipePrinter",
     description:
-      "Turn recipes from websites, photos, screenshots, and text into printable 4×6 recipe cards. Preview your card free, choose a design, and print it at home with RecipePrinter Pro.",
+      "Turn recipes from websites, photos and screenshots into printable 4×6 recipe cards. Choose a design and create a matching collection for your recipe box.",
     h1: "Recipe Card Printer",
     anchor: "Recipe card printer",
     lede:
-      "Turn recipes from websites, photos, screenshots, or text into clean 4×6 recipe cards ready to print and keep.",
+      "Turn your favorite recipes into matching 4×6 printable recipe cards. Import recipes from websites, photos, screenshots or text and choose a design that feels like yours.",
+    ledeAfter: "Preview your recipe cards for free. Print them with RecipePrinter Pro.",
     cookbookPitchBody:
       "When your recipe card collection grows into something bigger, RecipePrinter can turn it into a cookbook. Organize recipes into chapters, create a cover and table of contents, rearrange pages, then download it to print at home or have it printed professionally.",
-    examplesSubtitle: "Real 4×6 recipe cards printed with RecipePrinter. No mockups.",
+    examplesSubtitle: "Real 4×6 recipe cards, each in a different design.",
     faqHeading: "Recipe card printing questions",
     howToHeading: "How to print recipe cards",
     howTo: [
@@ -848,7 +851,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Choose 4×6 recipe cards",
-        text: "Switch from a full page to the 4×6 card size. Preview the finished card for free, and print it with RecipePrinter Pro.",
+        text: `Switch from a full page to the 4×6 card size. Preview the finished card for free, and print it with RecipePrinter Pro (${PRO_PRICE_SENTENCE}).`,
       },
       {
         name: "Pick a design",
@@ -864,13 +867,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Perfectly sized for your recipe box",
         image: "card-in-box",
         body:
-          `A 4×6 card is the size a standard recipe box takes, so what comes off your printer drops straight into the box or an index-card binder. Cut lines give you a trim guide when you print on card stock, and the type stays large enough to read from across the counter. Card printing comes with RecipePrinter Pro (${PRO_PRICE_SENTENCE}); full-page printing stays free.`,
+          "A 4×6 card is the size a standard recipe box takes, so what comes off your printer drops straight into the box or an index-card binder. Cut lines give you a trim guide when you print on card stock, and the type stays large enough to read from across the counter.",
       },
       {
-        heading: "Change the look, keep the recipe",
+        heading: "Make your recipe cards your own",
         image: "multi-themes",
         body:
-          `A theme changes a card's type, its border, and how the photo sits, without touching the recipe underneath. Switch themes and every card you've added follows, so a stack printed at once still looks like a set. ${FREE_THEMES_PHRASE} are free; the rest come with Pro.`,
+          "Choose from a collection of recipe card designs and customize the fonts, colors and layout. Print your recipes individually or build a matching collection.",
+        links: [{ phrase: "build a matching collection", href: "/print-multiple-recipes" }],
       },
     ],
     // Three 4×6 cards in three different themes, all real prints.
@@ -911,7 +915,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-multiple-recipes",
-    captureReassurance: "Printing several recipes at once comes with Pro. Printing one at a time is free.",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
     secondaryKeywords: [
@@ -928,10 +931,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     cookbookPitch: true,
     title: "Print Multiple Recipes at Once | RecipePrinter",
     description:
-      "Print multiple recipes at once with RecipePrinter. Combine recipes from websites, screenshots, photos, text, and recipe apps into one matching set.",
+      "Print multiple recipes together as matching 4×6 recipe cards or full pages. Combine recipes from different sources and download them as one PDF.",
     h1: "Print multiple recipes at once",
     lede:
-      "Add recipes from websites, screenshots, photos, recipe apps, and text in one place. Choose a full-page or 4×6 card layout, then print several recipes at once with RecipePrinter Pro.",
+      "Add recipes from websites, screenshots, photos, recipe apps and text. Print them all together as matching recipe cards or full pages, or download them as one PDF.",
+    ledeAfter: "Print individual recipes for free or print them all together with Pro.",
     howToHeading: "How to print multiple recipes",
     howTo: [
       {
@@ -953,17 +957,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "One trip to the printer for the whole set",
+        heading: "Save trips to the printer",
         image: "multi-recipes",
         body:
-          "Collect a week of dinners, a stack of recipe cards, or the family favorites you've been meaning to put on paper. Add and check each recipe, then print them all at once instead of one by one.",
-        links: [{ phrase: "a week of dinners", href: "/print-meal-plan-recipes" }],
+          "Get all your recipes ready before you print. Whether you're filling a recipe box, organizing a binder or planning meals, you can print everything together instead of one recipe at a time.",
+        links: [{ phrase: "planning meals", href: "/print-meal-plan-recipes" }],
       },
       {
         heading: "Bring recipes from different places",
         image: "sources",
         body:
-          "Your recipes don't have to come from the same website. Mix recipe links, screenshots, photos of handwritten cards, pasted text, and recipes from Paprika or CookPilot in one set. Pick one size and one theme, and every recipe follows it, so what comes out of the printer still looks like a set.",
+          "Combine recipes from websites, social media, handwritten recipe cards and apps like Paprika. Choose a size and style once so all your printed recipes match.",
       },
     ],
     faqHeading: "Multiple recipe printing questions",
@@ -1130,14 +1134,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "Recipe screenshots",
     importUploadTitle: "Choose or drop screenshots",
     importPlaceholder: "Upload a screenshot that shows the recipe's ingredients and instructions. If it runs over a few, choose them all together.",
-    importSubmitLabel: "Read the screenshot",
+    importPhotoSubmitLabel: "Make it printable",
+    cookbookPitch: true,
+    cookbookPitchHeading: "Turn your saved recipes into a cookbook",
+    cookbookPitchBody:
+      "Give the recipes you've been saving in your camera roll a place of their own. Import your screenshots, organize your recipes and turn them into a cookbook you can preview for free.",
+    cookbookPitchLink: { phrase: "turn them into a cookbook", href: "/cookbook-maker" },
     heroImage: "screenshot-to-card",
-    title: "Print a Recipe From a Screenshot | RecipePrinter",
+    title: "Print a Recipe from a Screenshot for Free | RecipePrinter",
     description:
-      "Finally cook from that recipe you screenshotted. Upload it and print it as a clean full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Turn recipe screenshots from social media, messages and websites into clean, editable recipes. Print your recipes or save them as PDFs for free.",
     h1: "Print a recipe from a screenshot",
     lede:
-      "That recipe you screenshotted deserves better than your camera roll. Upload it from a post, message, app, or website and print it as a clean recipe you can cook from.",
+      "Turn recipe screenshots from social media, messages, apps or websites into clean, editable recipes. Print them or save them as a PDF for free.",
+    howToHeading: "How to print a recipe from a screenshot",
     howTo: [
       {
         name: "Screenshot the recipe",
@@ -1165,7 +1175,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Keep the recipes that never had a link",
-        image: "steps",
+        image: "text-message-recipe",
         body:
           "The recipe a friend texted you, the one posted in a private group, the one buried in an app: they are easy to lose and hard to find again. A screenshot is all it takes to give them a permanent place in your recipe box or binder.",
       },
@@ -1222,18 +1232,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "print Pinterest recipes without ads",
     ],
     cookbookPitch: true,
+    cookbookPitchHeading: "Turn your Pinterest recipes into a cookbook",
     shortLabel: "Pinterest",
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    importHint:
-      "If a pin won't import, paste the recipe text or upload a screenshot instead.",
-    title: "Free Pinterest Recipe Printer",
+    title: "Print Recipes from Pinterest for Free | RecipePrinter",
     description:
-      "Turn Pinterest recipe links, screenshots, or saved recipe text into clean printable recipe pages and PDFs.",
-    h1: "Print Pinterest recipes",
+      "Paste a Pinterest recipe link and automatically turn it into a printable recipe page or PDF. No account required.",
+    h1: "Print recipes from Pinterest",
+    // Links to this page keep the words they've always used.
+    anchor: "Print Pinterest recipes",
     lede:
-      "RecipePrinter moves the recipes you want to make off the board and onto a printable card you can cook from.",
+      "Paste a Pinterest recipe link and RecipePrinter automatically imports the ingredients and steps into a clean, printable page. Print recipes for free.",
+    howToHeading: "How to print recipes from Pinterest",
     howTo: [
       {
         name: "Copy the pin's link",
@@ -1254,22 +1266,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Skip the blog, print the recipe",
+        heading: "Print recipes without the ads",
         proof: "before-after",
         body:
-          "A recipe post is made to be scrolled: the photo, the story behind the dish, the notes, the comments, and the recipe itself somewhere down the page. None of that is a problem until you hit print. One of those pages, sent straight to the printer, ran to 26 sheets. RecipePrinter reads the page and keeps the part you cook from: the ingredients with their amounts, the numbered steps, the times, and the servings.",
+          "Most pins lead to a long recipe post, with ads, stories and comments around the part you need. RecipePrinter keeps just the recipe: the ingredients, steps, times and servings.",
       },
       {
-        heading: "Works even when the pin has no link",
-        image: "steps",
+        heading: "Import recipes directly from Pinterest pins",
+        image: "pinterest-import",
         body:
-          "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
+          "Paste the pin's link and RecipePrinter finds the recipe for you. It follows the pin to the recipe page when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
       },
       {
-        heading: "Bring your Pinterest recipes into the kitchen",
-        image: "counter-card",
+        heading: "Print your favorite recipes together",
+        image: "card",
         body:
-          "A board is a good place to collect recipes and an awkward place to cook from. The screen sleeps, your hands are wet, and you lose your place scrolling back up to the ingredients. A printed card sits on the counter and stays where you left it. Afterwards it goes in a recipe box, a binder, a folder by the stove, or later a bound cookbook.",
+          "Add the pins you keep coming back to and pick one theme for all of them. RecipePrinter Pro prints them together as matching full pages or 4×6 cards, ready for a recipe box, a binder or a folder by the stove.",
       },
     ],
     faqHeading: "Pinterest recipe printing questions",
@@ -1668,18 +1680,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     initialImportMode: "apps",
     importPrimarySource: "paprika",
     importSubmitLabel: "Open a Paprika file",
-    // Says only what the "Does my Paprika library get uploaded?" answer says.
-    importHint: "Your Paprika file is read in your browser on your device, so it doesn't need to be uploaded to a server.",
-    // A printed page, not the import screen: the live importer sits right
-    // beside it, and a picture of the same box said nothing new.
-    heroImage: "souvlaki",
-    title: "Print Recipes From Paprika | RecipePrinter",
+    // Both sizes in one matching theme: the page that's free and the card.
+    heroImage: "pizza-page-and-card",
+    title: "Print Recipes from Paprika | RecipePrinter",
     description:
-      "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or as 4×6 cards and several at once with Pro.",
+      "Open your Paprika export and print your favorite recipes as full pages or matching 4×6 recipe cards. Print individual recipes for free.",
     h1: "Print recipes from Paprika",
     anchor: "Print Paprika recipes",
     lede:
-      "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. Want your whole library in one book? Make a cookbook from your Paprika recipes.",
+      "Open your Paprika export and choose which recipes to print. Print individual recipes for free or print your entire collection as matching pages or recipe cards with RecipePrinter Pro.",
+    ledeAfter: "Want them all in one book? Make a cookbook from your Paprika recipes.",
     ledeLinks: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
     howToHeading: "How to print recipes from Paprika",
     howTo: [
@@ -1702,18 +1712,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Keep the recipe details from your Paprika export",
-        image: "paste-in-app",
+        heading: "Import your entire Paprika recipe library",
+        image: "paprika-import",
         body:
-          "Your Paprika export includes more than just the recipe name. RecipePrinter brings over the recipe details it can read from the export, including the photo, ingredients, instructions, times, servings, source, categories, and notes, so you don't have to rebuild each recipe by hand.",
+          "Open your export and your whole Paprika collection is there, ready to choose from. Each recipe keeps its photo, ingredients, instructions, times, servings, source, categories and notes, so you don't have to rebuild anything by hand.",
       },
       {
-        heading: "Print your whole Paprika library or just a few recipes",
-        image: "bound-cookbook",
+        heading: "Print your entire Paprika recipe collection",
+        image: "spiral-and-binder",
         body:
-          "You don't have to print your whole Paprika library. Open it in RecipePrinter, then pick the few recipes you come back to most, or use RecipePrinter Pro to print several at once for a recipe box or binder.",
-        afterBody: "Want them all in one cookbook? Make a cookbook from your Paprika recipes.",
-        links: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
+          "Choose a theme once and every recipe matches, from a few weeknight favorites to everything you've saved. With RecipePrinter Pro you can print them together, as full pages for a recipe binder or 4×6 cards for your recipe box.",
+        afterBody: "Prefer a bound book? Make a cookbook from your Paprika recipes.",
+        links: [
+          { phrase: "recipe binder", href: "/recipe-binder" },
+          { phrase: "4×6 cards", href: "/recipe-card-printer" },
+          { phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" },
+        ],
       },
     ],
     faqHeading: "Questions about printing recipes from Paprika",
@@ -1779,12 +1793,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "Print a Recipe From YouTube | RecipePrinter",
+    title: "Print Recipes from YouTube for Free | RecipePrinter",
     description:
-      "Paste a YouTube recipe link and turn the description, linked recipe, or available video captions into an editable recipe you can print or save.",
+      "Turn YouTube recipe links into printable recipe pages and PDFs. Save the ingredients and instructions so you can cook without replaying the video.",
     h1: "Print a recipe from YouTube",
     lede:
-      "Paste a YouTube recipe link and RecipePrinter looks for the recipe in the video description, a linked recipe page, or available captions. Review the ingredients and instructions, then print it as a full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Paste a YouTube recipe link and turn the ingredients and instructions into a printable recipe. Print it or save it as a PDF for free.",
     howToHeading: "How to print a recipe from YouTube",
     howTo: [
       {
@@ -1806,25 +1820,27 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Print the recipe from a YouTube video",
+        heading: "Turn cooking videos into written recipes",
         image: "youtube-import",
         body:
           "YouTube cooking videos are useful for seeing how a recipe is made, but the actual recipe may be spread across the description, a linked website, or only in what the creator says. RecipePrinter brings the ingredients and instructions into one editable recipe you can print.",
       },
       {
-        heading: "Cook from a printed recipe instead of replaying the video",
+        heading: "Cook without replaying the video",
         image: "counter-card",
         body:
           "Cooking videos are great for watching a technique, but less convenient when you need to check an ingredient amount or step while cooking. A printed recipe keeps the ingredients and instructions in front of you without replaying or scrubbing through the video.",
+        afterBody: "Saving more than one recipe? Print multiple recipes together as matching recipe cards or full pages.",
+        links: [{ phrase: "Print multiple recipes together", href: "/print-multiple-recipes" }],
       },
       {
-        heading: "Keep the YouTube video linked to the recipe",
+        heading: "Keep the original video linked",
         image: "pdf-search",
         body:
           "RecipePrinter keeps the original YouTube URL as the recipe source, so you can cook from the written recipe and return to the video whenever you want to watch a technique again.",
       },
       {
-        heading: "The recipe may be in the description, website, or captions",
+        heading: "Find recipes beyond the video description",
         image: "before-after",
         body:
           "Some creators write the full recipe in the YouTube description. Others link to a recipe on their website or explain the recipe in the video. RecipePrinter checks the description and the linked page first, then what's said in the video when needed.",
@@ -3620,7 +3636,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Bring your favorite recipes with you",
         image: "paprika-import",
         imageAlt:
-          "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to tick and add to a cookbook.",
+          "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to select and add to a cookbook.",
         body:
           "Bring over your Paprika recipes along with their photos, categories, notes and recipe details. Choose which recipes to include and edit them directly in your cookbook.",
       },
@@ -4850,13 +4866,15 @@ export function seoCaptureProps(page: SeoLandingPage) {
     // The capture shows every source, so its button label is on every tab.
     // A photo or Paprika page's label ("Read the photo", "Open a Paprika file")
     // names its own source and would be wrong under Link or Text; the Photo
-    // tab says "Scan my photo" (or "Scan my PDF") whatever it is given.
+    // tab says "Scan my photo" (or "Scan my PDF") unless the page names its
+    // own (`importPhotoSubmitLabel`).
     submitLabel:
       (initialMode === "url" || initialMode === "text" ? page.importSubmitLabel : undefined) ??
       "Make it printable",
     fieldLabel: page.importFieldLabel,
     placeholder: page.importPlaceholder,
     uploadTitle: page.importUploadTitle,
+    photoSubmitLabel: initialMode === "image" ? page.importPhotoSubmitLabel : undefined,
     primarySource: page.importPrimarySource,
   } as const;
 }

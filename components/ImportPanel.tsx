@@ -229,7 +229,7 @@ export function ImportPanel({
       source can say "Pinterest link" where the generic panel says "Recipe
       link", which tells someone holding a Pinterest URL that this box is for
       it. Applies only while that source is showing. */
-  fieldCopy?: { mode: ImportTab; label?: string; placeholder?: string; uploadTitle?: string };
+  fieldCopy?: { mode: ImportTab; label?: string; placeholder?: string; uploadTitle?: string; submitLabel?: string };
   /** The submit is busy taking you somewhere, so say so on the button.
       Owned by the surface, not by this panel: the panel's own work ends the
       moment it validates (see `handleSubmit`), and what takes the time happens
@@ -238,7 +238,7 @@ export function ImportPanel({
   /** Drop the panel's own submit button: the surface around it owns the action
       (the add dialog puts one Add at the bottom instead of two buttons). */
   hideSubmit?: boolean;
-  /** The recipe-app tab's refusal ("Tick the recipes you want to add."), for
+  /** The recipe-app tab's refusal ("Select the recipes you want to add."), for
       the surface that owns the button to show beside it. Given, the panel
       doesn't show it itself: under a library it sat at the foot of the whole
       list, out of sight of anyone scrolled up it (2026-12-06). */
@@ -435,9 +435,10 @@ export function ImportPanel({
    */
   // The Image tab's button always says what it does, on every surface (a
   // cookbook's "Start a cookbook" included), and does not change with the
-  // number of photos.
+  // number of photos. Only a page that names its own (fieldCopy) differs.
   const pdfAttached = imageFiles.some(isPdf);
-  const faceLabel = mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel;
+  const faceLabel =
+    copy?.submitLabel ?? (mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel);
   const submitFace = workspace ? (
     <>
       {faceLabel}
@@ -662,7 +663,7 @@ export function ImportPanel({
           if (!library) return fail("Choose a recipe app first.");
           setError(null);
           return library.commit().then((result) =>
-            result === "nothing" ? fail("Tick the recipes you want to add.") : result,
+            result === "nothing" ? fail("Select the recipes you want to add.") : result,
           );
         }
         return handleSubmit();
@@ -1020,7 +1021,8 @@ export function ImportPanel({
           only while another source is showing, as the way back to it. */}
       {primarySource && (
         <div className="mt-cp-4 flex flex-wrap items-center gap-x-cp-1 gap-y-cp-1">
-          <span className="mr-cp-1 text-cp-small text-ink-soft">Or add recipes another way:</span>
+          {/* On its own line on a phone, so the buttons share one below it. */}
+          <span className="w-full text-cp-small text-ink-soft sm:mr-cp-1 sm:w-auto">Or add recipes another way:</span>
           {/* Every way in but the one on screen: the export, the cook's own
               RecipePrinter recipes (Amelia, 2026-12-20: one of the row, not a
               link of its own under the drop zone), then the tabs. */}
