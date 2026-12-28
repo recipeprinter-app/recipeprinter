@@ -173,6 +173,12 @@ also remove the copy and the cookbook cap, set `IMPORT_ALLOWANCE_LIVE = false` a
   field `holdUntil` to its document in `recipePrinterImportMeter` (`b_…` for a browser, `u_<uid>`
   for an account). It ends at midnight starting that date. Remove the field to lift it. A hold on
   a signed-out browser is that browser only.
+- **Print in the Google app keeps one count** (2026-12-28). It opens the deck in Safari, which has
+  storage of its own and used to start a second 10 (one iPad had 18 on 2026-12-15). The hand-off link
+  now carries the browser id and its count; whichever browser has used more is kept
+  (`continueCarriedImportIdentity`). Someone who opens Safari themselves is still a new browser there.
+- **Reading `meter_used` in PostHog:** it's the count before that import, and a repeat of a counted
+  link leaves it where it was. A count stuck on one number is someone importing the same recipes again.
 - **Only the real site is counted.** localhost, LAN addresses and Vercel previews skip the meter.
   To test the limit locally, run the dev server with `NEXT_PUBLIC_FIREBASE_LOCAL_FUNCTIONS=1` and
   a local stand-in for the callables on port 3211.

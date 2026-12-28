@@ -58,9 +58,10 @@ test("a wrong password is refused with a message that doesn't blame anyone", asy
  * mounted when asked for. She chose the plan, typed her email and waited for
  * a code all over again.
  */
-test("a Pro sign-in comes back on its code step in a new tab", async ({ page, context }) => {
+// One page with an import box and one with only the header's Upgrade.
+for (const path of ["/print-recipe-from-website", "/faq"]) test(`a Pro sign-in from ${path} comes back on its code step in a new tab`, async ({ page, context }) => {
   const email = `new-${crypto.randomUUID()}@example.test`;
-  await page.goto("/print-recipe-from-website");
+  await page.goto(path);
   const upgrade = page.getByRole("button", { name: /^(Upgrade|Claim offer)$/ }).first();
   await untilHydrated(upgrade);
   await upgrade.click();
@@ -72,7 +73,7 @@ test("a Pro sign-in comes back on its code step in a new tab", async ({ page, co
 
   // Back from the mail app to a fresh tab.
   const back = await context.newPage();
-  await back.goto("/print-recipe-from-website");
+  await back.goto(path);
 
   await expect(back.locator(".code-field__input").first()).toBeVisible({ timeout: 15_000 });
   await expect(back.getByText(email)).toBeVisible();

@@ -996,7 +996,8 @@ export type EventProps = {
     price?: string;
     recipeCount: number;
   };
-  /** "Start adding recipes" on the one-screen welcome. What came of it is
+  /** "Start adding recipes" on the one-screen welcome. Someone on Studio skips
+      the welcome, so neither event is sent for their new books. What came of it is
       `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
   cookbook_welcome_add_pressed: Record<string, never>;
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
