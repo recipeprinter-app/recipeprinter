@@ -1000,7 +1000,7 @@ function PrintPage() {
   const printSpinner = proBusy || cookbookPurchaseBusy || printPending || printAwaitingBrowser;
 
   const moveProjectItem = projectMeta.moveItem;
-  const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, importArriving, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
+  const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, importArriving, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, cookbookAccessStatus, handleSaveProject, currentLayoutSettings });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
   const { switchToStudio, studioWelcome, studioAddonOffered } = studioGate.bind({ access, cookbookMode, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject });

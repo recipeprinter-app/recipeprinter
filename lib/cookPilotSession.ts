@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetStudio } from "@/lib/rememberedStudio";
 import { localStore } from "@/lib/storage";
 
 /**
@@ -53,6 +54,10 @@ export function rememberCookPilotSignedIn(signedIn: boolean) {
   // real change is announced.
   const changed = readCookPilotWasSignedIn() !== signedIn;
   if (signedIn) localStore.set(COOKPILOT_SIGNED_IN_STORAGE_KEY, "true");
-  else localStore.remove(COOKPILOT_SIGNED_IN_STORAGE_KEY);
+  else {
+    localStore.remove(COOKPILOT_SIGNED_IN_STORAGE_KEY);
+    // The remembered plan belongs to the account that just left.
+    forgetStudio();
+  }
   if (changed) signedInListeners.forEach((listener) => listener(signedIn));
 }

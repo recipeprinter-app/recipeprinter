@@ -114,8 +114,7 @@ export async function startCookbook(
   await expect(async () => {
     projectId = (await savedProjectIds(request, uid)).find((id) => !before.includes(id)) ?? "";
     expect(projectId).toBeTruthy();
-    // With its recipe: a cookbook is saved the moment it exists, still empty,
-    // and the recipe lands in a later save.
+    // With its recipe: that can land in a later save than the book.
     expect(await savedProjectText(request, uid, projectId)).toContain(RECIPE_TITLE);
   }).toPass();
   return { uid, email, projectId };

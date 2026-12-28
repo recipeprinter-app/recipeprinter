@@ -3,9 +3,11 @@ import { expect, test } from "./guarded";
 import {
   firestoreRunning,
   grantCookbookUnlock,
+  returningUser,
   savedProjectIds,
+  signIn,
 } from "./account";
-import { closeCookbookWalkthrough, startCookbook } from "./workspace";
+import { closeCookbookWalkthrough, pickTheme, saved, startCookbook } from "./workspace";
 
 /**
  * The paid cookbook, for a signed-in cook: it is kept without asking, it can't
@@ -28,6 +30,31 @@ const printDialog = (page: Page) => page.getByRole("heading", { name: "Print you
 test("a signed-in cook's new cookbook is saved to their account without pressing Save", async ({ page, request }) => {
   const { uid } = await startCookbook(page, request);
 
+  expect(await savedProjectIds(request, uid)).toHaveLength(1);
+});
+
+/* The rule is app/print/state/untouchedBook.test.tsx. This is here for what
+   only the real page can show: nothing it does by itself, while a new book
+   settles or reloads, counts as an edit. */
+test("a new cookbook left alone isn't saved until something in it is changed", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name === "iphone", "reads the desktop header's save cloud");
+  const { email, uid } = await returningUser(request);
+  await signIn(page, email);
+  await page.goto("/cookbook-maker");
+  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+  await expect(page).toHaveURL(/\/print$/);
+  await closeCookbookWalkthrough(page);
+  const notSaved = page.getByRole("banner").getByRole("button", { name: "Save to Projects" });
+  await expect(notSaved).toBeVisible();
+  // Longer than a new book's build and the autosave's wait together.
+  await page.waitForTimeout(4_000);
+  await page.reload();
+  await expect(notSaved).toBeVisible();
+  await page.waitForTimeout(4_000);
+  expect(await savedProjectIds(request, uid)).toEqual([]);
+
+  await pickTheme(page, "christmas");
+  await saved(page);
   expect(await savedProjectIds(request, uid)).toHaveLength(1);
 });
 

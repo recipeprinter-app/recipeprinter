@@ -233,3 +233,15 @@ describe("photos read back from storage", () => {
     }
   });
 });
+
+/* The cookbook picked on the homepage travels with the import, or /print
+   could put it in whichever book happens to be open. */
+it.each<PendingImport>([
+  { kind: "url", url: "https://example.test/soup", intoProject: "book" },
+  { kind: "text", text: "Soup", intoProject: "book" },
+  { kind: "ready", recipes: [readyItem("a", "Soup")], intoProject: "book" },
+  { kind: "imageFiles", files: [new File(["x"], "soup.jpg")], label: "soup.jpg", intoProject: "book" },
+])("carries the cookbook a $kind import was added to", async (payload) => {
+  await stashPendingImport(payload);
+  expect((await takePendingImport())?.intoProject).toBe("book");
+});
