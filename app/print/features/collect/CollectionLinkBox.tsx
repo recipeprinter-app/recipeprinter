@@ -44,8 +44,8 @@ export function CollectionLinkBox({ collection }: { collection: RecipeCollection
 export function CollectionLinkTitle({ collection }: { collection: RecipeCollection }) {
   const url = collectionUrl(collection.token);
   return (
-    <div className="flex min-w-0 items-center gap-cp-2 rounded bg-page py-cp-2 pl-cp-3 pr-cp-1">
-      <span className="min-w-0 truncate text-cp-body">{url.replace(/^https?:\/\//, "")}</span>
+    <div className="flex min-w-0 items-center gap-cp-1 rounded bg-page py-cp-1 pl-cp-3">
+      <span className="min-w-0 truncate text-cp-small">{url.replace(/^https?:\/\//, "")}</span>
       <CopyLinkIcon collection={collection} icon={CopyIcon} />
       <a
         className="icon-close-btn -my-cp-2 -ml-cp-3 shrink-0 !text-brand"

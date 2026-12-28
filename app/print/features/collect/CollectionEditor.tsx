@@ -131,7 +131,7 @@ export function CollectionEditor({
               </p>
             ) : null}
             {collection ? (
-              <label className="flex cursor-pointer items-center justify-between gap-cp-3">
+              <label className="flex cursor-pointer items-center justify-between gap-cp-3 border-b border-line pb-cp-4">
                 <span className="field-label mb-0 flex items-center gap-cp-2">
                   Accepting recipes
                   {canCollect ? null : (
