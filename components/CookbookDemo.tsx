@@ -18,8 +18,8 @@ import {
 
 /**
  * The cookbook designer at work, for anyone who wants to see it (Amelia,
- * 2026-12-11): a recipe imported from a link, a chapter, a theme and its
- * colour, and the finished spread. It rests on that spread and
+ * 2026-12-11): a recipe imported from a link, a chapter, a few
+ * themes, and the finished spread. It rests on that spread and
  * plays only when asked, from a quiet "See how it works" button: nothing on
  * the tab moves by itself, and the start button under it is the one thing
  * the tab asks for. It holds no button of its own to start a book.
@@ -170,7 +170,7 @@ export function CookbookDemo({ autoPlay = false }: {
           preload="none"
           disablePictureInPicture
           disableRemotePlayback
-          aria-label="The RecipePrinter cookbook designer: a recipe imported from a link becomes a cookbook page, a recipe is moved into a Holidays chapter, and the Classic theme and a green accent restyle the finished spread."
+          aria-label="The RecipePrinter cookbook designer: a recipe imported from a link becomes a cookbook page, a recipe is dragged into a Sweets chapter, and the page is tried in the Supper, Poster and Bistro themes before the finished spread fills the screen."
           onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
           onPlay={(event) => {
             follow(event.currentTarget);

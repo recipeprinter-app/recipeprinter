@@ -1,8 +1,10 @@
 /**
  * The homepage Cookbook tab's demo (Amelia, 2026-12-11): the real cookbook
  * designer, recorded as a Studio member on a sample book of our own photos,
- * with the camera easing in on each action. Between a raw screen recording (too plain) and the redrawn SEO
- * pictures (too staged): everything on screen is the app as it drew itself.
+ * at a cook's pace, with one camera move, in on the finished
+ * spread. Everything on screen is the app as it drew itself. Remade
+ * 2026-12-27: the first one stuttered, flashed between screens and zoomed on
+ * every click (Amelia: "very ai and glitchy").
  * tools/cookbook-demo/ records and composes it, so it can be made again when
  * the designer changes.
  *
@@ -29,10 +31,10 @@ export const COOKBOOK_DEMO_TITLES: Record<Exclude<CookbookDemoBeat, "done">, str
 /** When each beat starts, in seconds, as compose.mjs prints them. */
 const BEATS: readonly (readonly [CookbookDemoBeat, number])[] = [
   ["import", 0],
-  ["chapters", 4.9],
-  ["customize", 9.5],
-  // compose.mjs prints this one as "ready": the finished spread.
-  ["done", 16],
+  ["chapters", 4.8],
+  ["customize", 8.4],
+  // The finished spread.
+  ["done", 12.1],
 ];
 
 export const COOKBOOK_DEMO = {
@@ -57,7 +59,7 @@ let posterRequested = false;
 /**
  * Fetch the poster before the tab is opened, the way the photo it replaced
  * was: the tab is client state, so nothing on it exists until it is tapped.
- * Only the poster (under 100 KB). The video itself is fetched only when
+ * Only the poster (about 100 KB). The video itself is fetched only when
  * someone presses play.
  */
 export function preloadCookbookDemo() {
