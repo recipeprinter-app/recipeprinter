@@ -86,13 +86,13 @@ function Tickbox({ ticked }: { ticked: boolean }) {
   return (
     <span
       aria-hidden
-      className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md border transition-colors ${
+      className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-md border transition-colors ${
         ticked
           ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
           : "border-line-strong bg-card group-hover:bg-page"
       }`}
     >
-      {ticked && <CheckIcon size={ICON_SIZE.sm} />}
+      {ticked && <CheckIcon size={ICON_SIZE.xs} />}
     </span>
   );
 }
@@ -264,6 +264,7 @@ function RecipeRow({
 
 export function RecipeSourceList({
   heading,
+  headingAction,
   countLabel,
   summaries,
   addedIds,
@@ -301,6 +302,8 @@ export function RecipeSourceList({
   groups,
 }: {
   heading: string;
+  /** A control of the source's own at the end of the heading row. */
+  headingAction?: ReactNode;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
   countLabel?: string;
   /** Already filtered by `queryText`; this list renders what it is given. */
@@ -372,7 +375,7 @@ export function RecipeSourceList({
   commitNote?: string | null;
   /** Opens one recipe to read before choosing it. Given, a row opens when
       pressed and is ticked by the box at its start (see `OpenableRow`), and
-      the Add button carries the count instead of the heading. */
+      no "2 selected" is said beside the heading. */
   onOpen?: (summary: ImportSummary) => void;
   /** The search box. Off for a list short enough to read at a glance. */
   searchable?: boolean;
@@ -425,6 +428,18 @@ export function RecipeSourceList({
     </li>
   );
 
+  const selectAllButton = !loading && !error && summaries.length > 0 && canSelectAll && (
+    <button
+      type="button"
+      className="btn-ghost btn-compact"
+      onClick={onToggleAll}
+      disabled={selectAllBusy || committing}
+    >
+      {selectAllBusy ? <SpinnerIcon size={ICON_SIZE.sm} /> : null}
+      {allSelectableSelected ? "Clear selection" : "Select all"}
+    </button>
+  );
+
   return (
     <div className="flex flex-col gap-cp-4">
       <div className="flex items-center justify-between gap-cp-3">
@@ -456,19 +471,14 @@ export function RecipeSourceList({
               )}
             </span>
           )}
-          {!loading && !error && summaries.length > 0 && canSelectAll && (
-            <button
-              type="button"
-              className="btn-ghost btn-compact"
-              onClick={onToggleAll}
-              disabled={selectAllBusy || committing}
-            >
-              {selectAllBusy ? <SpinnerIcon size={ICON_SIZE.sm} /> : null}
-              {allSelectableSelected ? "Clear selection" : "Select all"}
-            </button>
-          )}
+          {headingAction ?? selectAllButton}
         </div>
       </div>
+      {/* Its place taken, Select all goes over the rows it ticks, once there
+          are several. */}
+      {headingAction && summaries.length > 1 && selectAllButton ? (
+        <div className="-mb-cp-3 -ml-cp-3">{selectAllButton}</div>
+      ) : null}
 
       {singleSelect && !locked && onUpgrade && (
         <p className="text-cp-caption text-ink-soft">
@@ -600,7 +610,7 @@ export function RecipeSourceList({
               <>
                 {committing ? (
                   <SpinnerIcon size={ICON_SIZE.md} />
-                ) : (
+                ) : onOpen ? null : (
                   <PlusIcon size={ICON_SIZE.md} />
                 )}
                 {commitLabel}

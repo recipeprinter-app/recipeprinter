@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
-import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
+import { CollectionLinkTitle } from "@/app/print/features/collect/CollectionLinkBox";
 import { SegmentedControl, Switch } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
 import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
@@ -29,7 +29,7 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
-  /** The one being changed; absent while it is being made. */
+  /** The one being changed, its link the title; absent while it is being made. */
   collection?: RecipeCollection;
   canCollect?: boolean;
   initial: CollectionDetails;
@@ -85,13 +85,22 @@ export function CollectionEditor({
 
   return (
     <>
-      <header className="grid flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-cp-3 px-cp-4 py-cp-2">
+      <header className="grid flex-shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-cp-3 border-b border-line px-cp-4 py-cp-2">
         <button type="button" className="icon-close-btn -ml-cp-2" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
         </button>
-        <h2 id="collection-editor-title" className="min-w-0 truncate text-center text-cp-body font-bold">
-          {heading}
-        </h2>
+        {collection ? (
+          <>
+            <h2 id="collection-editor-title" className="sr-only">
+              {heading}
+            </h2>
+            <CollectionLinkTitle collection={collection} />
+          </>
+        ) : (
+          <h2 id="collection-editor-title" className="min-w-0 truncate text-center text-cp-body font-bold">
+            {heading}
+          </h2>
+        )}
         <button
           type="button"
           className="btn btn-primary btn-compact justify-self-end"
@@ -131,12 +140,6 @@ export function CollectionEditor({
                 </span>
                 <Switch label="Accepting recipes" checked={accepting} disabled={busy} onChange={setAccepting} />
               </label>
-            ) : null}
-            {collection ? (
-              <div>
-                <h3 className="field-label">Your link</h3>
-                <CollectionLinkBox collection={collection} />
-              </div>
             ) : null}
             <CoverPhotoField value={cover} images={bookPhotos} onChange={setCover} />
             <div>

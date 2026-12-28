@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
 import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
-import type { ApproveOutcome, CollectionSubmission, Inbox } from "@/lib/book/collection";
+import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
 import { allSelectableSelected, toggleSelection } from "@/lib/importSelection";
 import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
 
@@ -20,14 +21,19 @@ const NONE: ReadonlySet<string> = new Set();
  * it still works when collecting is paused.
  */
 export function CollectionInbox({
+  collection,
   inbox,
+  headingAction,
   selected,
   onSelect,
   onOpen,
   onApprove,
   onRestore,
 }: {
+  collection: RecipeCollection;
   inbox: Inbox;
+  /** Beside the count: the way into the collection's settings. */
+  headingAction: ReactNode;
   /** Ids ticked; the dialog keeps them while a recipe is open to read. */
   selected: ReadonlySet<string>;
   onSelect: (next: Set<string>) => void;
@@ -76,8 +82,12 @@ export function CollectionInbox({
 
   return (
     <RecipeSourceList
-      heading="Recipes to review"
-      countLabel={waiting.length > 0 ? `(${waiting.length})` : undefined}
+      heading={
+        waiting.length === 0
+          ? "Recipes to review"
+          : `${waiting.length} ${waiting.length === 1 ? "recipe" : "recipes"} to review`
+      }
+      headingAction={headingAction}
       summaries={rows}
       addedIds={NONE as Set<string>}
       selectedIds={pickedIds}
@@ -88,7 +98,7 @@ export function CollectionInbox({
       onToggleAll={toggleAll}
       onOpen={(row) => onOpen(waiting.find((s) => s.id === row.id)!)}
       onCommit={() => void addPicked()}
-      commitLabel={picked.length === 0 ? "Add recipes" : picked.length === 1 ? "Add 1 recipe" : `Add ${picked.length} recipes`}
+      commitLabel="Add to cookbook"
       commitNote={error}
       committing={busy}
       queryText={query}
@@ -98,22 +108,26 @@ export function CollectionInbox({
       searchLabel="Search recipes to review"
       fallbackIcon={BookIcon}
       emptyState={
-        <p className="text-ink-soft">
-          {decided.length > 0
-            ? "Nothing new. Recipes people send show up here."
-            : "No recipes yet. Share your link, and they'll show up here."}
-        </p>
+        decided.length > 0 ? (
+          <p className="text-ink-soft">Nothing new. Recipes people send show up here.</p>
+        ) : (
+          // Nobody has sent one yet, as when it was only just made: the link is the next step.
+          <div className="flex flex-col gap-cp-3">
+            <p className="text-ink-soft">No recipes yet. Share your link, and they&apos;ll show up here.</p>
+            <CollectionLinkBox collection={collection} />
+          </div>
+        )
       }
       footer={
         decided.length > 0 ? (
-          <div className="border-t border-line pt-cp-1">
+          <div>
             <button
               type="button"
               className="flex min-h-[44px] w-full items-center justify-between gap-cp-3 text-left text-cp-caption text-ink-soft"
               aria-expanded={showDecided}
               onClick={() => setShowDecided((open) => !open)}
             >
-              Added and declined ({decided.length})
+              Previously reviewed ({decided.length})
               <ChevronDownIcon size={ICON_SIZE.md} className={showDecided ? "rotate-180" : ""} />
             </button>
             {showDecided ? (

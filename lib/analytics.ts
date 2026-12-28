@@ -1089,7 +1089,7 @@ export type EventProps = {
     hasCover: boolean;
     referredByCollectionId?: string;
   };
-  collection_shared: { collectionId: string; method: "copy" | "native_share" | "qr" };
+  collection_shared: { collectionId: string; method: "copy" | "native_share" };
   /** Someone opened a collection's link. */
   collection_viewed: { collectionId: string; status: "open" | "closed" };
   /** Collecting asked for a plan the organizer doesn't have (create, reopen). */

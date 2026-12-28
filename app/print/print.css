@@ -12521,6 +12521,11 @@ img[data-photo-zoom] {
   padding-bottom: 0;
 }
 
+/* The last thing in the window, so it keeps the footer's own room under it. */
+.recipe-add-dialog__body .import-source-commit {
+  padding-bottom: var(--cp-space-5);
+}
+
 /* The dialog panel above already provides the card surface (background,
    border, radius) and padding, so the nested `ImportPanel` — normally a
    standalone `.panel` card with its own `lg:p-cp-6` padding for the

@@ -138,7 +138,7 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
       />,
     );
     const name = `${status}, ${canCollect ? "" : "no "}plan, ${press}`;
-    fireEvent.click(screen.getByRole("button", { name: "Edit collection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
     fireEvent.click(screen.getByText(press));
     await waitFor(() => (studio ? expect(getStudio, name).toHaveBeenCalled() : expect(screen.queryByText(press), name).toBeNull()));
     expect(calls.update, name).toHaveBeenCalledTimes(1);

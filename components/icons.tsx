@@ -383,18 +383,6 @@ export const CopyIcon = (p: IconProps) => (
   </Base>
 );
 
-export const QrCodeIcon = (p: IconProps) => (
-  <Base {...p}>
-    <rect x="4" y="4" width="6" height="6" rx="1" />
-    <rect x="14" y="4" width="6" height="6" rx="1" />
-    <rect x="4" y="14" width="6" height="6" rx="1" />
-    <path d="M14 14v2" />
-    <path d="M18 14h2v2" />
-    <path d="M14 20h2v-2" />
-    <path d="M20 20h-.01" />
-  </Base>
-);
-
 export const CheckIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 13l4 4L19 7" />

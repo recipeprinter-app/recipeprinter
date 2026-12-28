@@ -35,7 +35,7 @@ export function CollectRecipesCard() {
         <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-cp-2 gap-y-cp-1 text-cp-body font-bold leading-snug">
-            {started ? "Your recipe collection" : "Collect recipes from others"}
+            {started ? "Collected recipes" : "Collect recipes from others"}
             {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
             {started && waitingCount > 0 && <span className="collect-count">{readyLabel(waitingCount)}</span>}
           </span>

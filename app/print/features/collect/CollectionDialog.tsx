@@ -5,20 +5,17 @@ import { Dialog } from "@/components/Dialog";
 import {
   ArrowLeftIcon,
   ICON_SIZE,
-  LinkIcon,
   PencilIcon,
-  QrCodeIcon,
   SpinnerIcon,
   XIcon,
 } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
-import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
+import { CopyLinkIcon } from "@/app/print/features/collect/CollectionLinkBox";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
 import {
-  collectionUrl,
   createCollection,
   setCollectionStatus,
   updateCollection,
@@ -48,8 +45,8 @@ function isStoredPhoto(url: string | null | undefined): url is string {
   }
 }
 
-/** The list, the link, or one sent recipe opened to read. */
-export type CollectionView = "list" | "share" | { read: string };
+/** The list, or one sent recipe opened to read. */
+export type CollectionView = "list" | { read: string };
 
 export function CollectionDialog({
   projectId,
@@ -120,7 +117,7 @@ export function CollectionDialog({
       ...(referredBy ? { referredByCollectionId: referredBy } : {}),
     });
     onSaved(answer.collection);
-    setView("share");
+    setView("list");
     return null;
   }
 
@@ -182,8 +179,7 @@ export function CollectionDialog({
   }
 
   const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
-  const atList = view === "list" || (view !== "share" && !reading);
-  const heading = atList ? "Your recipe collection" : reading ? reading.recipe.title : "Share your collection";
+  const atList = !reading;
   const approve = (submission: CollectionSubmission) =>
     onApprove(submission, { includeNote: withNote.has(submission.id) });
 
@@ -198,10 +194,11 @@ export function CollectionDialog({
           )}
           <div className="min-w-0">
             <h2 id="collection-dialog-title" className={reading ? undefined : "truncate"}>
-              {heading}
+              {reading ? reading.recipe.title : "Collected recipes"}
             </h2>
             {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{submissionFacts(reading)}</p> : null}
           </div>
+          {atList && current ? <CopyLinkIcon collection={current} /> : null}
         </div>
         <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
           <XIcon size={ICON_SIZE.md} />
@@ -227,23 +224,22 @@ export function CollectionDialog({
             <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
               <SpinnerIcon size={ICON_SIZE.lg} />
             </div>
-          ) : view === "share" ? (
-            <ShareView collection={current} accepting={canCollect && current.status === "open"} />
           ) : (
             <div className="flex flex-col gap-cp-5">
-              <div className="grid grid-cols-2 gap-cp-2 border-b border-line pb-cp-5">
-                <button type="button" className="btn btn-secondary" onClick={() => setView("share")}>
-                  <LinkIcon size={ICON_SIZE.md} />
-                  Share link
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-                  <PencilIcon size={ICON_SIZE.md} />
-                  Edit collection
-                </button>
-              </div>
               {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
               <CollectionInbox
+                collection={current}
                 inbox={inbox}
+                headingAction={
+                  <button
+                    type="button"
+                    className="text-action inline-flex items-center gap-cp-1 touch:-my-3 touch:py-3"
+                    onClick={() => setEditing(true)}
+                  >
+                    <PencilIcon size={ICON_SIZE.sm} />
+                    Edit page
+                  </button>
+                }
                 selected={selected}
                 onSelect={setSelected}
                 onOpen={(s) => setView({ read: s.id })}
@@ -285,7 +281,7 @@ export function CollectionDialog({
       {current && editing ? (
         <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
           <CollectionEditor
-            heading="Edit collection"
+            heading="Edit page"
             collection={current}
             canCollect={canCollect}
             initial={{
@@ -305,46 +301,6 @@ export function CollectionDialog({
   );
 }
 
-/** Only the link: copying it, and its QR code. */
-function ShareView({ collection, accepting }: { collection: RecipeCollection; accepting: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function downloadQr() {
-    setBusy(true);
-    setError(null);
-    try {
-      const dataUrl = await collectionQrPng(collectionUrl(collection.token));
-      const anchor = document.createElement("a");
-      anchor.href = dataUrl;
-      anchor.download = `${collection.title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "recipes"}-qr.png`;
-      anchor.click();
-      track("collection_shared", { collectionId: collection.id, method: "qr" });
-    } catch {
-      setError("The QR code didn't download. Try again.");
-    }
-    setBusy(false);
-  }
-
-  return (
-    <div className="flex flex-col gap-cp-3">
-      <p className="text-cp-caption text-ink-soft">
-        {accepting ? "Anyone with your link can send you recipes." : "Your link isn't taking recipes right now."}
-      </p>
-      <CollectionLinkBox collection={collection} />
-      <button type="button" className="btn btn-secondary self-start" disabled={busy} onClick={() => void downloadQr()}>
-        {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : <QrCodeIcon size={ICON_SIZE.md} />}
-        Download QR code
-      </button>
-      {error ? (
-        <p role="alert" className="field-error mt-0">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * Collecting needs Studio, or a bought book, and this organizer has neither
  * now: the link takes nothing new until they do. What was sent stays, and can
@@ -359,34 +315,4 @@ function PausedNote({ onGetStudio }: { onGetStudio: () => void }) {
       </button>
     </div>
   );
-}
-
-/**
- * The link as a QR code image to print: a PNG, so any phone or printer opens
- * it, drawn from the same QR library the gift card uses (qrcode-generator),
- * with the white margin a scanner needs.
- */
-async function collectionQrPng(url: string): Promise<string> {
-  const { default: qrcode } = await import("qrcode-generator");
-  const qr = qrcode(0, "M");
-  qr.addData(url);
-  qr.make();
-  const modules = qr.getModuleCount();
-  const margin = 4;
-  const cell = Math.max(1, Math.floor(1024 / (modules + margin * 2)));
-  const size = cell * (modules + margin * 2);
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("no canvas");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, size, size);
-  context.fillStyle = "#000000";
-  for (let row = 0; row < modules; row += 1) {
-    for (let col = 0; col < modules; col += 1) {
-      if (qr.isDark(row, col)) context.fillRect((col + margin) * cell, (row + margin) * cell, cell, cell);
-    }
-  }
-  return canvas.toDataURL("image/png");
 }
