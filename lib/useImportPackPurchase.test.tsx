@@ -3,12 +3,11 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { User } from "firebase/auth";
 import {
-  forgetImportPackIntent,
   importPackPending,
   PENDING_PACK_MS,
-  takeImportPackIntent,
   useImportPackPurchase,
 } from "@/lib/useImportPackPurchase";
+import { forgetImportPackIntent, takeImportPackIntent } from "@/lib/importPackIntent";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 

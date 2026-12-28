@@ -25,10 +25,11 @@ export function FrontDoorUpgradeDialog({
   signInFor,
   signInPlan,
 }: {
+  /** 0 opens nothing: it only carries on an upgrade already chosen (`ResumeUpgradeHost`). */
   openSignal: number;
   trigger: string;
   spent?: boolean;
-  /** Reopened to finish a sign-in for this plan (`FrontDoorUpgradeHost`). */
+  /** Reopened to finish a sign-in for this plan (`ResumeUpgradeHost`). */
   signInFor?: ProBillingCycle;
   /** The plan that sign-in was for. */
   signInPlan?: PaidPlan;
@@ -55,7 +56,7 @@ export function FrontDoorUpgradeDialog({
   const open = useRef(openProUpgrade);
   open.current = openProUpgrade;
   useEffect(() => {
-    open.current();
+    if (openSignal > 0) open.current();
   }, [openSignal]);
 
   // Paid: the free count no longer applies, from this moment.
