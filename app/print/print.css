@@ -1624,8 +1624,9 @@
 }
 
 /* Recipes sent through Collect recipes and not yet decided on
-   (components/import/CollectRecipes.tsx): one red on the button and inside Add
-   recipes, so the count is seen to be the same one. White is 4.8:1 on it. */
+   (components/import/CollectRecipes.tsx). Solid red on the button, to be
+   noticed; its tint inside Add recipes, beside the words it belongs to
+   (Amelia, 2026-12-28). */
 .collect-count {
   display: inline-grid;
   flex: 0 0 auto;
@@ -1634,8 +1635,8 @@
   height: 20px;
   padding: 0 var(--cp-space-2);
   border-radius: 999px;
-  background: var(--cp-count);
-  color: var(--cp-card);
+  background: var(--cp-count-soft);
+  color: var(--cp-count-ink);
   font-size: var(--cp-fs-label);
   font-weight: 800;
   line-height: 1;
@@ -1651,6 +1652,8 @@
   right: -7px;
   z-index: 1;
   pointer-events: none;
+  background: var(--cp-count);
+  color: var(--cp-card);
   /* Cut out from the dark button by a ring of the card. */
   box-shadow: 0 0 0 1px var(--cp-card);
 }
