@@ -186,7 +186,7 @@ export function CollectionEditor({
           aria-label="Preview"
         >
           {/* Above what scrolls, so the size can be switched from anywhere on the page. */}
-          <div className="hidden flex-shrink-0 justify-center py-cp-3 md:flex">
+          <div className="hidden flex-shrink-0 justify-center pb-cp-2 pt-cp-3 md:flex">
             <SegmentedControl
               label="Preview size"
               value={device}

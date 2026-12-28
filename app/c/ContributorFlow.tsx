@@ -245,7 +245,7 @@ export function ContributorFlow({
   const Card = previewing ? "div" : "main";
 
   return (
-    <div className={`${previewing ? "" : "min-h-dvh bg-page sm:py-cp-7"} px-cp-4 py-cp-6 text-ink`}>
+    <div className={`${previewing ? "pb-cp-6 pt-cp-2" : "min-h-dvh bg-page py-cp-6 sm:py-cp-7"} px-cp-4 text-ink`}>
       <Card
         ref={cardRef}
         className="mx-auto w-full max-w-xl scroll-mt-cp-4 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6"
