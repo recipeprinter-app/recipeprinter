@@ -187,7 +187,7 @@ export function CollectionEditor({
           role="group"
           aria-label="Preview"
         >
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto bg-card sm:bg-transparent">
             <div ref={previewRef}>
               <ContributorFlow
                 token=""

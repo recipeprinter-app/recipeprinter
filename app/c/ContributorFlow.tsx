@@ -227,10 +227,11 @@ export function ContributorFlow({
   const Page = previewing ? "div" : "main";
 
   return (
-    <Page className={`${previewing ? "py-cp-5" : "min-h-dvh bg-page py-cp-6 sm:py-cp-7"} px-cp-4 text-ink`}>
+    <Page className={`bg-card px-cp-4 text-ink ${previewing ? "py-cp-5 sm:bg-transparent" : "min-h-dvh py-cp-5 sm:bg-page sm:py-cp-7"}`}>
       <div
         ref={cardRef}
-        className="mx-auto w-full max-w-xl scroll-mt-cp-4 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6"
+        // The whole screen on a phone, a card on anything bigger (Amelia, 2026-12-28).
+        className="mx-auto w-full max-w-xl scroll-mt-cp-4 sm:rounded-2xl sm:border sm:border-line sm:bg-card sm:p-cp-6"
       >
         {phase === "done" && sent.length > 0 ? (
           <ThankYou
@@ -253,7 +254,7 @@ export function ContributorFlow({
                   </div>
                 ) : null}
                 <div className="min-w-0">
-                  <p className="text-cp-body text-ink-soft">
+                  <p className="text-balance text-cp-body text-ink-soft">
                     {!open
                       ? "Recipes for"
                       : link.ownerName.trim()
@@ -372,7 +373,7 @@ export function ContributorFlow({
       </div>
       {phase !== "done" ? (
         // Under the card, not in it (Amelia, 2026-12-28).
-        <div className="mx-auto mt-cp-4 w-full max-w-xl">
+        <div className="mx-auto mt-cp-5 w-full max-w-xl sm:mt-cp-4">
           {error ? (
             <p role="alert" className="field-error mb-cp-2 mt-0">
               {error}
