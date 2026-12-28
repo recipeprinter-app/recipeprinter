@@ -1095,12 +1095,12 @@ export type EventProps = {
     hasCover: boolean;
     referredByCollectionId?: string;
   };
-  collection_shared: { collectionId: string; method: "copy" | "native_share" | "qr" };
+  collection_shared: { collectionId: string; method: "copy" | "native_share" };
   /** Someone opened a collection's link. */
   collection_viewed: { collectionId: string; status: "open" | "closed" };
-  /** Collecting asked for a plan the organizer doesn't have (create, reopen, new link). */
-  collection_needs_plan: { collectionId: string; action: "create" | "reopen" | "regenerate" };
-  collection_submitted: { collectionId: string; method: "photo" | "url" | "text"; photoCount: number; edited: boolean };
+  /** Collecting asked for a plan the organizer doesn't have (create, reopen). */
+  collection_needs_plan: { collectionId: string; action: "create" | "reopen" };
+  collection_submitted: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; photoCount: number; edited: boolean };
   collection_approved: { collectionId: string; edited: boolean };
   /** A contributor's way out: start their own collection, or print recipe cards. */
   collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };

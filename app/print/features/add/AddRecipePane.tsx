@@ -8,7 +8,6 @@ import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
-import { CollectRecipesContext, type CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { QueueItem, Section } from "@/types/recipe";
 import { useAddDialogStore, useAddTargetStore, usePageDialogsStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
@@ -23,11 +22,9 @@ export interface AddRecipePaneProps {
   /** Recipes an unbought cookbook's free preview still has room for; null
       when there's no cap (lib/cookbookFreeSize.ts). */
   bookRoom: number | null;
-  /** A cookbook's Collect recipes, a source beside the recipe apps. */
-  collectRecipes: CollectRecipesEntry | null;
 }
 
-export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom, collectRecipes }: AddRecipePaneProps) {
+export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom }: AddRecipePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -40,7 +37,6 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
     <>
       {/* "Your recipes" in the Add dialog: signed in only (it reads the
           account's projects), and not for "Change recipe", which takes one. */}
-      <CollectRecipesContext.Provider value={collectRecipes}>
       <SavedRecipesContext.Provider value={savedRecipesSource}>
       <AddRecipeDialog
         open={showAddRecipeDialog}
@@ -112,7 +108,6 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
         }
       />
       </SavedRecipesContext.Provider>
-      </CollectRecipesContext.Provider>
     </>
   );
 }

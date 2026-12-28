@@ -5,8 +5,7 @@
  */
 export async function shareLink(url: string, text: string): Promise<"native_share" | "copy" | null> {
   if (typeof navigator === "undefined") return null;
-  const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-  if (coarse && typeof navigator.share === "function") {
+  if (opensShareSheet()) {
     try {
       await navigator.share({ url, text });
       return "native_share";
@@ -15,6 +14,12 @@ export async function shareLink(url: string, text: string): Promise<"native_shar
     }
   }
   return (await copyLink(url)) ? "copy" : null;
+}
+
+/** Whether `shareLink` opens the phone's share sheet here, for the button's words. */
+export function opensShareSheet(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(window.matchMedia?.("(pointer: coarse)").matches) && typeof navigator.share === "function";
 }
 
 export async function copyLink(url: string): Promise<boolean> {

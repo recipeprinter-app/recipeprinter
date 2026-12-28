@@ -14,7 +14,6 @@ import {
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
-import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import {
   PaprikaImportSource,
   readPaprikaExport,
@@ -35,7 +34,6 @@ import {
   InfoIcon,
   PaprikaLogoIcon,
   UploadIcon,
-  UsersIcon,
 } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
@@ -183,13 +181,10 @@ function ErrorWithAction({ error, action }: { error: string; action?: { label: s
  */
 function AppRow({
   name,
-  status,
   icon,
   onOpen,
 }: {
   name: string;
-  /** Something waiting there, such as recipes people have sent. */
-  status?: string;
   /** The product's own mark, at whatever size suits it: CookPilot's is an
       open glyph that wants room around it, Paprika's a solid app icon. */
   icon: ReactNode;
@@ -206,7 +201,6 @@ function AppRow({
           {icon}
         </span>
         <span className="min-w-0 flex-1 text-cp-body font-bold leading-snug">{name}</span>
-        {status && <span className="flex-shrink-0 text-cp-caption text-ink-soft">{status}</span>}
         <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-ink-soft" />
       </button>
     </li>
@@ -332,6 +326,7 @@ export function RecipeAppsPanel({
   locked = false,
   singleSelect,
   bookRoom = null,
+  pickLimit = null,
   onLockedTap,
   primarySource,
   openSaved = false,
@@ -368,6 +363,8 @@ export function RecipeAppsPanel({
   singleSelect?: boolean;
   /** See `ImportPanel`'s own `bookRoom` doc. */
   bookRoom?: number | null;
+  /** See `PaprikaImportSource`'s own `pickLimit` doc. */
+  pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
   /** Only this app, as a drop zone instead of the list of apps: for a page
@@ -386,8 +383,6 @@ export function RecipeAppsPanel({
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
   const savedRecipes = useSavedRecipesSource();
-  // A cookbook's "Collect recipes", where the page can open it.
-  const collectRecipes = useCollectRecipesEntry();
   // What an unbought book's free size held back is waiting for its purchase
   // (BookCapDialog), not turned away, so the pickers count it as added.
   const holdingTheRest =
@@ -674,6 +669,7 @@ export function RecipeAppsPanel({
             locked={locked}
             singleSelect={effectiveSingleSelect}
             bookRoom={bookRoom}
+            pickLimit={pickLimit}
             onLockedTap={onUpgradeTap}
           />
         )}
@@ -746,16 +742,6 @@ export function RecipeAppsPanel({
             every page (Amelia, 2026-11-22). */}
         {yourRecipes && (
           <AppRow name="RecipePrinter" icon={<LogoMark size={24} rounded={6} />} onOpen={() => open("saved")} />
-        )}
-        {/* Not an app: other people. A cookbook only, signed in or not (the
-            Studio upgrade asks for an account when it's needed). */}
-        {collectRecipes && (
-          <AppRow
-            name="Collect recipes"
-            status={collectRecipes.waitingCount > 0 ? `${collectRecipes.waitingCount} new` : undefined}
-            icon={<UsersIcon size={22} />}
-            onOpen={collectRecipes.open}
-          />
         )}
         <AppRow
           name="CookPilot"

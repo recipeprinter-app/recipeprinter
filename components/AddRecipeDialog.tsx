@@ -6,7 +6,10 @@ import { IMAGE_SUBMIT_LABEL, ImportPanel, type ImportCommitRef } from "@/compone
 import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { CollectRecipesCard } from "@/components/import/CollectRecipes";
+import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
+import type { RecipeAppsSourceId } from "@/lib/recipeAppsSource";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
@@ -112,6 +115,14 @@ export function AddRecipeDialog({
   // recipe" / "Existing recipe"), never as a switch inside it (Amelia,
   // 2026-12-03).
   const fromBook = offersBook && from === "book";
+  const collect = useCollectRecipesEntry();
+  /** The book's collection, shown in this window in place of the form. With no
+      collection yet its page is the full-screen setup, over the form. */
+  const onCollectPage = Boolean(collect?.page && collect.started);
+  const leaveCollect = collect?.close;
+  useEffect(() => {
+    if (!open) leaveCollect?.();
+  }, [open, leaveCollect]);
   useEffect(() => {
     if (!open) setBookSelection(new Set());
     setBookError(null);
@@ -128,6 +139,12 @@ export function AddRecipeDialog({
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(openingSource);
+  /** The app open on the Apps tab, its file or its recipes; `null` on the list. */
+  const [openApp, setOpenApp] = useState<RecipeAppsSourceId | null>(null);
+  /** Collect recipes is one of the ways in, so it is offered only where one is
+      being chosen: inside an app the import has the window to itself (Amelia,
+      2026-12-28). Never for the book's own recipes or changing one. */
+  const offersCollect = !fromBook && !replacing && !(mode === "apps" && (openApp || primarySource));
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /** The recipe-app tab's refusal, shown above Add rather than under a long
@@ -227,19 +244,30 @@ export function AddRecipeDialog({
   return (
     <Dialog
       open={open}
-      onClose={requestClose}
+      onClose={() => {
+        if (!onCollectPage) return requestClose();
+        collect?.back();
+        return false;
+      }}
       // A press outside never closes this dialog (it would lose a pasted
       // recipe), but with recipes ticked it is someone who thinks they're done.
       onBackdropPress={() => {
-        if (tickedCount() > 0) requestClose();
+        if (!onCollectPage && tickedCount() > 0) requestClose();
       }}
-      labelledBy="recipe-add-dialog-title"
+      labelledBy={onCollectPage ? "collection-dialog-title" : "recipe-add-dialog-title"}
       className="recipe-add-dialog no-print"
       backdropClassName="recipe-add-dialog__backdrop"
       panelClassName={`recipe-add-dialog__panel ${
-        mode === "text" ? "recipe-add-dialog__panel--paste" : ""
+        mode === "text" && !onCollectPage ? "recipe-add-dialog__panel--paste" : ""
       }`}
     >
+      {collect?.page?.(() => {
+        collect.close();
+        // Recipes ticked in the form still ask first.
+        requestClose();
+      })}
+      {/* Hidden, not unmounted: what was typed or ticked is there on the way back. */}
+      <div className={onCollectPage ? "hidden" : "contents"}>
       <div className="recipe-add-dialog__header">
         {/* With a chapter to aim at, the title says where: "Add recipes to
             [Desserts ▾]", the chapter picked right in it rather than on a
@@ -296,6 +324,7 @@ export function AddRecipeDialog({
           initialMode={openingSource}
           primarySource={primarySource}
           onModeChange={setMode}
+          onAppChange={setOpenApp}
           onLibraryError={setLibraryError}
           items={items}
           onAddUrl={handleAddUrl}
@@ -356,6 +385,10 @@ export function AddRecipeDialog({
                 ? "Replace"
                 : "Add"}
         </button>
+        {/* Other people's recipes, not one of the cook's own sources, so it
+            sits under the tabs rather than among the apps (Amelia, 2026-12-28). */}
+        {offersCollect && <CollectRecipesCard />}
+      </div>
       </div>
       {/* Inside the dialog, so closing both at once closes this one first
           (lib/useBackDismiss). Its X and Escape go back to the ticks. */}

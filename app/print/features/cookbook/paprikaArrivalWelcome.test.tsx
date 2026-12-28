@@ -62,7 +62,6 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
         addChapterTarget={undefined}
         sections={[]}
         bookRoom={null}
-        collectRecipes={null}
       />
     </>
   );

@@ -153,8 +153,16 @@ describe("the contributor's form", () => {
     expect(sent.cookTime).toBeUndefined();
   });
 
+  it("sends a recipe's own notes as the contributor left them, or not at all", () => {
+    const fields = submittedFieldsOf({ ...read, note: "Don't tell Jo" });
+    const form = submissionFormFrom(fields);
+    expect(recipeFromSubmissionForm(form, fields).note).toBe("Don't tell Jo");
+    expect(recipeFromSubmissionForm({ ...form, notes: "Best warm" }, fields).note).toBe("Best warm");
+    expect(recipeFromSubmissionForm({ ...form, notes: "" }, fields)).not.toHaveProperty("note");
+  });
+
   it("builds a typed recipe from the form alone", () => {
-    const sent = recipeFromSubmissionForm({ title: " Soup ", ingredients: "water\n\nsalt", steps: "Boil", servings: "", time: "" });
+    const sent = recipeFromSubmissionForm({ title: " Soup ", ingredients: "water\n\nsalt", steps: "Boil", servings: "", time: "", notes: "" });
     expect(sent).toEqual({
       title: "Soup",
       ingredients: [{ raw: "water" }, { raw: "salt" }],
@@ -163,7 +171,7 @@ describe("the contributor's form", () => {
   });
 
   it("is complete with a title and either half", () => {
-    const empty = { title: "", ingredients: "", steps: "", servings: "", time: "" };
+    const empty = { title: "", ingredients: "", steps: "", servings: "", time: "", notes: "" };
     expect(submissionFormComplete({ ...empty, title: "A", ingredients: "x" })).toBe(true);
     expect(submissionFormComplete({ ...empty, title: "A", steps: "x" })).toBe(true);
     expect(submissionFormComplete({ ...empty, title: "A" })).toBe(false);

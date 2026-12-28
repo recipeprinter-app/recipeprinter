@@ -2,22 +2,26 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { SegmentedControl } from "@/components/Controls";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon, XIcon } from "@/components/icons";
+import {
+  ArrowLeftIcon,
+  ICON_SIZE,
+  PencilIcon,
+  SpinnerIcon,
+  XIcon,
+} from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
+import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
+import { CopyLinkIcon } from "@/app/print/features/collect/CollectionLinkBox";
+import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
 import {
-  collectionUrl,
   createCollection,
-  regenerateCollectionLink,
   setCollectionStatus,
   updateCollection,
   type CollectionDetails,
   type OrganizerAnswer,
 } from "@/lib/collections";
-import { shareLink } from "@/lib/shareLink";
 import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
 
 /**
@@ -29,7 +33,7 @@ import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } fr
  */
 
 const DEFAULT_MESSAGE =
-  "I'm putting together a cookbook and I'd love to include your recipe. A photo of the card, a link or typed out, any way works.";
+  "I'm putting together a cookbook and I'd love to include one of your favorite recipes!";
 
 const STORAGE_HOSTS = ["firebasestorage.googleapis.com", "storage.googleapis.com"];
 function isStoredPhoto(url: string | null | undefined): url is string {
@@ -41,425 +45,272 @@ function isStoredPhoto(url: string | null | undefined): url is string {
   }
 }
 
-type View = "inbox" | "share";
+/** The list, or one sent recipe opened to read. */
+export type CollectionView = "list" | { read: string };
 
 export function CollectionDialog({
   projectId,
   bookTitle,
   bookCoverUrl,
+  bookPhotos,
   ownerFirstName,
-  collection,
+  collection: current,
+  onSaved,
   loaded,
+  inside,
+  view,
+  setView,
   inbox,
   canCollect,
   getStudio,
   onApprove,
-  onSetStatus,
+  onDecline,
+  onRestore,
+  onBack,
   onClose,
 }: {
   projectId: string;
   bookTitle: string;
   bookCoverUrl: string | null;
+  /** The book's recipe photos, offered for the cover. */
+  bookPhotos: string[];
   ownerFirstName: string;
   collection: RecipeCollection | null;
+  /** Made or edited: shown until the live listener catches up with it. */
+  onSaved: (collection: RecipeCollection) => void;
   loaded: boolean;
+  /** Drawn as a page of the Add recipes window, not a window of its own. */
+  inside: boolean;
+  view: CollectionView;
+  setView: (view: CollectionView) => void;
   inbox: Inbox;
   /** The organizer holds `collect_recipes` here. */
   canCollect: boolean;
   /** Opens the Studio upgrade, for collecting again. */
-  getStudio: (action: "create" | "reopen" | "regenerate") => void;
+  getStudio: (action: "create" | "reopen") => void;
   onApprove: (submission: CollectionSubmission, options: { includeNote: boolean }) => Promise<ApproveOutcome>;
-  onSetStatus: (submissionId: string, status: "pending" | "declined") => Promise<void>;
+  onDecline: (submission: CollectionSubmission) => Promise<void>;
+  /** A declined one, back to waiting. */
+  onRestore: (submission: CollectionSubmission) => Promise<void>;
+  /** One step back: to the list, then out of the collection. */
+  onBack: () => void;
+  /** The X: closes everything. */
   onClose: () => void;
 }) {
-  const pendingCount = inbox.waiting.length;
-  const [view, setView] = useState<View>(pendingCount > 0 ? "inbox" : "share");
-  // The just-made collection, until the live listener catches up with it.
-  const [created, setCreated] = useState<RecipeCollection | null>(null);
-  const current = collection ?? created;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  /** Sent recipes whose note the organizer wants with them. */
+  const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
+  const [editing, setEditing] = useState(false);
 
-  return (
-    <Dialog onClose={onClose} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--sm" portal>
-      <button type="button" className="absolute right-3 top-3 icon-close-btn" onClick={onClose} aria-label="Close">
-        <XIcon size={ICON_SIZE.md} />
-      </button>
-      <div className="pr-cp-6">
-        <h2 id="collection-dialog-title" className="text-cp-dialog-title font-bold tracking-tight">
-          Collect recipes
-        </h2>
-        <p className="mt-cp-1 text-cp-body text-ink-soft">Send one link. Anyone can add a recipe, no account needed.</p>
-      </div>
-      <div>
-        {!loaded && !current ? (
-          <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
-            <SpinnerIcon size={ICON_SIZE.lg} />
-          </div>
-        ) : !current ? (
-          <SetupView
-            projectId={projectId}
-            bookTitle={bookTitle}
-            bookCoverUrl={isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null}
-            ownerFirstName={ownerFirstName}
-            getStudio={() => getStudio("create")}
-            onCreated={(next) => {
-              setCreated(next);
-              setView("share");
-            }}
-          />
-        ) : (
-          <div className="flex flex-col gap-cp-5">
-            <SegmentedControl
-              label="Collection"
-              value={view}
-              onChange={setView}
-              options={[
-                { id: "inbox", label: pendingCount > 0 ? `Recipes (${pendingCount})` : "Recipes" },
-                { id: "share", label: "Link" },
-              ]}
-            />
-            {view === "share" ? (
-              <ShareView collection={current} canCollect={canCollect} getStudio={getStudio} />
-            ) : (
-              <>
-                {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
-                <CollectionInbox
-                  inbox={inbox}
-                  onApprove={onApprove}
-                  onDecline={(s) => onSetStatus(s.id, "declined")}
-                  onRestore={(s) => onSetStatus(s.id, "pending")}
-                />
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </Dialog>
-  );
-}
-
-function SetupView({
-  projectId,
-  bookTitle,
-  bookCoverUrl,
-  ownerFirstName,
-  getStudio,
-  onCreated,
-}: {
-  projectId: string;
-  bookTitle: string;
-  bookCoverUrl: string | null;
-  ownerFirstName: string;
-  getStudio: () => void;
-  onCreated: (collection: RecipeCollection) => void;
-}) {
-  const [details, setDetails] = useState<CollectionDetails>({
-    title: bookTitle,
-    message: DEFAULT_MESSAGE,
-    ownerName: ownerFirstName,
-    coverUrl: bookCoverUrl,
-  });
-  const [uploading, setUploading] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function uploadCover(file: File | undefined) {
-    if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const { uploadPhotoFile } = await import("@/lib/photoStorage");
-      const url = await uploadPhotoFile(file);
-      setDetails((d) => ({ ...d, coverUrl: url }));
-    } catch {
-      setError("That photo didn't upload. Try another one.");
-    }
-    setUploading(false);
-  }
-
-  async function create() {
-    setBusy(true);
-    setError(null);
+  async function create(details: CollectionDetails): Promise<string | null> {
     const referredBy = referringCollectionId();
     const answer: OrganizerAnswer | null = await createCollection(projectId, details, referredBy).catch(() => null);
-    setBusy(false);
     if (answer?.status === "needs_plan") {
-      getStudio();
-      return;
+      getStudio("create");
+      return null;
     }
     if (answer?.status !== "ok") {
-      setError(
-        answer?.status === "rate_limited"
-          ? "You've started a lot of collections today. Try again tomorrow."
-          : "We couldn't start your collection. Check your connection and try again.",
-      );
-      return;
+      return answer?.status === "rate_limited"
+        ? "You've started a lot of collections today. Try again tomorrow."
+        : "We couldn't start your collection. Check your connection and try again.";
     }
     track("collection_created", {
       collectionId: answer.collection.id,
       hasCover: Boolean(answer.collection.coverUrl),
       ...(referredBy ? { referredByCollectionId: referredBy } : {}),
     });
-    onCreated(answer.collection);
+    onSaved(answer.collection);
+    setView("list");
+    return null;
   }
 
-  return (
-    <div className="flex flex-col gap-cp-4">
-      <div>
-        <label className="field-label" htmlFor="collection-title">
-          Title
-        </label>
-        <input
-          id="collection-title"
-          className="field"
-          value={details.title}
-          maxLength={200}
-          onChange={(event) => setDetails((d) => ({ ...d, title: event.target.value }))}
-        />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="collection-owner">
-          Your name, as people will see it
-        </label>
-        <input
-          id="collection-owner"
-          className="field"
-          value={details.ownerName}
-          maxLength={60}
-          onChange={(event) => setDetails((d) => ({ ...d, ownerName: event.target.value }))}
-        />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="collection-message">
-          Message
-        </label>
-        <textarea
-          id="collection-message"
-          className="field"
-          rows={4}
-          maxLength={1000}
-          value={details.message}
-          onChange={(event) => setDetails((d) => ({ ...d, message: event.target.value }))}
-        />
-      </div>
-      <div>
-        <span className="field-label">Cover photo (optional)</span>
-        <div className="flex items-center gap-cp-3">
-          {details.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={details.coverUrl} alt="" className="h-16 w-24 rounded-md border border-line object-cover" />
-          ) : null}
-          <label className="btn btn-secondary cursor-pointer">
-            {uploading ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-            {details.coverUrl ? "Change photo" : "Add a photo"}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              disabled={uploading}
-              onChange={(event) => {
-                void uploadCover(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          {details.coverUrl ? (
-            <button type="button" className="btn btn-ghost" onClick={() => setDetails((d) => ({ ...d, coverUrl: null }))}>
-              Remove
+  /** The page's words, then whether it takes recipes, which is its own call:
+      reopening is checked against their plan. Closing keeps the link and
+      everything sent, so opening it again is the same link. */
+  async function saveChanges(details: CollectionDetails, accepting: boolean): Promise<string | null> {
+    const answer = await updateCollection(projectId, details).catch(() => null);
+    if (answer?.status !== "ok") return "That didn't save. Try again.";
+    onSaved(answer.collection);
+    // Paused reads as off. Left off, it stays as it is and collects again with Studio.
+    const open = answer.collection.status === "open";
+    if (accepting && !canCollect) {
+      getStudio("reopen");
+      return null;
+    }
+    if (canCollect && accepting !== open) {
+      const status = await setCollectionStatus(projectId, accepting ? "open" : "closed").catch(() => null);
+      if (status?.status === "needs_plan") {
+        getStudio("reopen");
+        return null;
+      }
+      if (status?.status !== "ok") {
+        return accepting
+          ? "Your changes saved, but your collection didn't open. Try again."
+          : "Your changes saved, but your collection didn't close. Try again.";
+      }
+      onSaved(status.collection);
+    }
+    setEditing(false);
+    return null;
+  }
+
+  // CookPilot keeps only our own stored photos, never a website's.
+  const photos = bookPhotos.filter(isStoredPhoto);
+
+  if (!current) {
+    if (loaded) {
+      return (
+        <Dialog onClose={onBack} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+          <CollectionEditor
+            heading="Collect recipes"
+            initial={{
+              title: bookTitle,
+              message: DEFAULT_MESSAGE,
+              ownerName: ownerFirstName,
+              coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
+            }}
+            bookPhotos={photos}
+            submitLabel="Make the link"
+            onSubmit={create}
+            onClose={onBack}
+          />
+        </Dialog>
+      );
+    }
+    // A moment, over Add recipes: it stays as it is until the answer comes.
+    if (inside) return null;
+  }
+
+  const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
+  const atList = !reading;
+  const approve = (submission: CollectionSubmission) =>
+    onApprove(submission, { includeNote: withNote.has(submission.id) });
+
+  // Added recipes are in the book behind this, so it closes on them, as every
+  // other way of adding does (Amelia, 2026-12-28). Next time starts at the list.
+  const added = () => {
+    setView("list");
+    onClose();
+  };
+
+  const page = (
+    <>
+      <header className="recipe-add-dialog__header">
+        <div className="flex min-w-0 items-start gap-cp-2">
+          {atList && !inside ? null : (
+            <button type="button" className="icon-close-btn -my-cp-2 -ml-cp-2 shrink-0" onClick={onBack} aria-label="Back" autoFocus>
+              <ArrowLeftIcon size={ICON_SIZE.md} />
             </button>
-          ) : null}
+          )}
+          <div className="min-w-0">
+            <h2 id="collection-dialog-title" className={reading ? undefined : "truncate"}>
+              {reading ? reading.recipe.title : "Collected recipes"}
+            </h2>
+            {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{submissionFacts(reading)}</p> : null}
+          </div>
+          {atList && current ? <CopyLinkIcon collection={current} /> : null}
         </div>
-      </div>
-      {error ? (
-        <p role="alert" className="text-cp-body">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={busy || uploading || !details.title.trim()}
-          onClick={() => void create()}
-        >
-          {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          Make the link
+        <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
+          <XIcon size={ICON_SIZE.md} />
         </button>
-      </div>
-    </div>
-  );
-}
-
-function ShareView({
-  collection,
-  canCollect,
-  getStudio,
-}: {
-  collection: RecipeCollection;
-  canCollect: boolean;
-  getStudio: (action: "reopen" | "regenerate") => void;
-}) {
-  const url = collectionUrl(collection.token);
-  const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState<"status" | "regenerate" | "qr" | null>(null);
-  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const open = collection.status === "open";
-  const paused = open && !canCollect;
-
-  async function share() {
-    const method = await shareLink(url, `Add a recipe to ${collection.title}`);
-    if (!method) return;
-    track("collection_shared", { collectionId: collection.id, method });
-    if (method === "copy") {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
-  }
-
-  async function downloadQr() {
-    setBusy("qr");
-    try {
-      const dataUrl = await collectionQrPng(url);
-      const anchor = document.createElement("a");
-      anchor.href = dataUrl;
-      anchor.download = `${collection.title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "recipes"}-qr.png`;
-      anchor.click();
-      track("collection_shared", { collectionId: collection.id, method: "qr" });
-    } catch {
-      setError("The QR code didn't download. Try again.");
-    }
-    setBusy(null);
-  }
-
-  async function toggleOpen() {
-    setBusy("status");
-    setError(null);
-    const answer = await setCollectionStatus(collection.projectId, open ? "closed" : "open").catch(() => null);
-    if (answer?.status === "needs_plan") getStudio("reopen");
-    else if (answer?.status !== "ok") setError("That didn't save. Try again.");
-    setBusy(null);
-  }
-
-  async function regenerate() {
-    setBusy("regenerate");
-    setError(null);
-    const answer = await regenerateCollectionLink(collection.projectId).catch(() => null);
-    if (answer?.status === "needs_plan") getStudio("regenerate");
-    else if (answer?.status !== "ok") setError("We couldn't make a new link. Try again.");
-    setBusy(null);
-    setConfirmRegenerate(false);
-  }
-
-  return (
-    <div className="flex flex-col gap-cp-4">
-      <div>
-        <span className="field-label">
-          {paused ? "Paused: the link isn't taking recipes" : open ? "Your link" : "Closed: the link isn't taking recipes"}
-        </span>
-        <div className="flex items-center gap-cp-2">
-          <input className="field" readOnly value={url} onFocus={(event) => event.target.select()} aria-label="Link" />
-          <button type="button" className="btn btn-primary shrink-0" onClick={() => void share()}>
-            <LinkIcon size={ICON_SIZE.md} />
-            {copied ? "Copied" : "Share"}
-          </button>
-        </div>
-      </div>
-      <button
-        type="button"
-        className="btn btn-secondary self-start"
-        disabled={busy === "qr"}
-        onClick={() => void downloadQr()}
-      >
-        {busy === "qr" ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}
-        Download QR code
-      </button>
-      <p className="text-cp-caption text-ink-soft">Print the QR code for a shower, a church table or a reunion.</p>
-      {paused ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
-      <EditDetails collection={collection} />
-      {error ? (
-        <p role="alert" className="text-cp-body">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-cp-2 border-t border-line pt-cp-4">
-        <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => void toggleOpen()}>
-          {busy === "status" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          {open ? "Stop collecting" : "Start collecting again"}
-        </button>
-        <button type="button" className="btn btn-ghost" disabled={Boolean(busy)} onClick={() => setConfirmRegenerate(true)}>
-          Make a new link
-        </button>
-      </div>
-      <ConfirmDialog
-        open={confirmRegenerate}
-        title="Make a new link?"
-        description="The link you've shared will stop working. Recipes already sent stay in your inbox."
-        confirmLabel="Make a new link"
-        tone="primary"
-        busy={busy === "regenerate"}
-        onCancel={() => setConfirmRegenerate(false)}
-        onConfirm={() => void regenerate()}
-      />
-    </div>
-  );
-}
-
-function EditDetails({ collection }: { collection: RecipeCollection }) {
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(collection.title);
-  const [message, setMessage] = useState(collection.message);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (!editing) {
-    return (
-      <button type="button" className="btn btn-ghost self-start" onClick={() => setEditing(true)}>
-        Edit title and message
-      </button>
-    );
-  }
-
-  async function save() {
-    setBusy(true);
-    setError(null);
-    const answer = await updateCollection(collection.projectId, { title, message }).catch(() => null);
-    setBusy(false);
-    if (answer?.status === "ok") setEditing(false);
-    else setError("That didn't save. Try again.");
-  }
-
-  return (
-    <div className="flex flex-col gap-cp-3 rounded-xl border border-line p-cp-4">
-      <div>
-        <label className="field-label" htmlFor="collection-edit-title">
-          Title
-        </label>
-        <input id="collection-edit-title" className="field" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="collection-edit-message">
-          Message
-        </label>
-        <textarea
-          id="collection-edit-message"
-          className="field"
-          rows={3}
-          maxLength={1000}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
+      </header>
+      {current && reading ? (
+        <CollectionRecipeView
+          submission={reading}
+          includeNote={withNote.has(reading.id)}
+          onIncludeNote={(include) => {
+            const next = new Set(withNote);
+            if (include) next.add(reading.id);
+            else next.delete(reading.id);
+            setWithNote(next);
+          }}
+          onApprove={approve}
+          onDecline={onDecline}
+          onAdded={added}
+          onDeclined={onBack}
         />
-      </div>
-      {error ? <p role="alert">{error}</p> : null}
-      <div className="flex justify-end gap-cp-2">
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setEditing(false)}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn-primary" disabled={busy || !title.trim()} onClick={() => void save()}>
-          {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          Save
-        </button>
-      </div>
-    </div>
+      ) : (
+        <div className="recipe-add-dialog__body">
+          {!current ? (
+            <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
+              <SpinnerIcon size={ICON_SIZE.lg} />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-cp-5">
+              {!canCollect && current.status === "open" ? <PausedNote onGetStudio={() => getStudio("reopen")} /> : null}
+              <CollectionInbox
+                collection={current}
+                inbox={inbox}
+                headingAction={
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => setEditing(true)}
+                  >
+                    <PencilIcon size={ICON_SIZE.sm} />
+                    Edit page
+                  </button>
+                }
+                selected={selected}
+                onSelect={setSelected}
+                onOpen={(s) => setView({ read: s.id })}
+                onApprove={approve}
+                onAdded={added}
+                onRestore={onRestore}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  // Leaving the editor goes back to the book, with nothing left open over it.
+  // Saving shows the list again.
+  const closeEditor = () => {
+    setEditing(false);
+    onClose();
+  };
+
+  return (
+    <>
+      {inside ? (
+        page
+      ) : (
+        <Dialog
+          onClose={() => {
+            onBack();
+            if (!atList) return false;
+          }}
+          labelledBy="collection-dialog-title"
+          className="recipe-add-dialog no-print"
+          backdropClassName="recipe-add-dialog__backdrop"
+          panelClassName="recipe-add-dialog__panel"
+          portal
+        >
+          {page}
+        </Dialog>
+      )}
+      {current && editing ? (
+        <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+          <CollectionEditor
+            heading="Edit page"
+            collection={current}
+            canCollect={canCollect}
+            initial={{
+              title: current.title,
+              message: current.message,
+              ownerName: current.ownerName,
+              coverUrl: current.coverUrl,
+            }}
+            bookPhotos={photos}
+            submitLabel="Save"
+            onSubmit={saveChanges}
+            onClose={closeEditor}
+          />
+        </Dialog>
+      ) : null}
+    </>
   );
 }
 
@@ -477,34 +328,4 @@ function PausedNote({ onGetStudio }: { onGetStudio: () => void }) {
       </button>
     </div>
   );
-}
-
-/**
- * The link as a QR code image to print: a PNG, so any phone or printer opens
- * it, drawn from the same QR library the gift card uses (qrcode-generator),
- * with the white margin a scanner needs.
- */
-async function collectionQrPng(url: string): Promise<string> {
-  const { default: qrcode } = await import("qrcode-generator");
-  const qr = qrcode(0, "M");
-  qr.addData(url);
-  qr.make();
-  const modules = qr.getModuleCount();
-  const margin = 4;
-  const cell = Math.max(1, Math.floor(1024 / (modules + margin * 2)));
-  const size = cell * (modules + margin * 2);
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("no canvas");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, size, size);
-  context.fillStyle = "#000000";
-  for (let row = 0; row < modules; row += 1) {
-    for (let col = 0; col < modules; col += 1) {
-      if (qr.isDark(row, col)) context.fillRect((col + margin) * cell, (row + margin) * cell, cell, cell);
-    }
-  }
-  return canvas.toDataURL("image/png");
 }

@@ -1623,6 +1623,53 @@
   }
 }
 
+/* Recipes sent through Collect recipes and not yet decided on
+   (components/import/CollectRecipes.tsx). Solid red on the button, to be
+   noticed; its tint inside Add recipes, beside the words it belongs to
+   (Amelia, 2026-12-28). */
+.collect-count {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--cp-space-2);
+  border-radius: 999px;
+  background: var(--cp-count-soft);
+  color: var(--cp-count-ink);
+  font-size: var(--cp-fs-label);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* On an Add recipes button's corner, over both halves of the rail's. */
+.collect-count--corner {
+  position: absolute;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--cp-space-1);
+  top: -7px;
+  right: -7px;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--cp-count);
+  color: var(--cp-card);
+  /* Cut out from the dark button by a ring of the card. */
+  box-shadow: 0 0 0 1px var(--cp-card);
+}
+
+/* The same corner on the phone's tile. Its row scrolls, which cuts off
+   anything above the tiles, so the row reaches up into the bar's own padding
+   to make room, and nothing moves. */
+.recipe-mobile-toolbar:has(.collect-count--corner) {
+  margin-top: calc(-1 * var(--cp-space-2));
+  padding-top: var(--cp-space-2);
+}
+
+.recipe-mobile-toolbar__btn:has(.collect-count--corner) {
+  position: relative;
+}
+
 /* The organizer's own toolbar — Sort, Add chapter, the collapse
    control — settled on a shape that works: a pill, a hairline in `--cp-line`
    rather than the heavier `--cp-line-strong`, a card fill, and caption-sized
@@ -4820,6 +4867,11 @@ textarea.recipe-page-fields__input {
   background: var(--cp-card);
   color: var(--cp-ink);
   box-shadow: var(--cp-shadow-lg);
+}
+
+/* Undo for something done inside a dialog that is still open. */
+.recipe-toast--over-dialog {
+  z-index: var(--z-toast);
 }
 
 /* The message takes the row, so the X stays at the right edge when the toast
@@ -8525,10 +8577,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-dialog);
   display: grid;
   place-items: center;
   padding: var(--cp-space-6);
+}
+/* A photo sheet can open from inside a dialog, so it sits with the dialogs,
+   not down with the toolbar's sheets. */
+.image-picker-sheet.recipe-mobile-sheet,
+.recipe-mobile-sheet__backdrop:has(+ .image-picker-sheet) {
+  z-index: var(--z-dialog);
 }
 .image-picker__backdrop {
   position: absolute;
@@ -12468,6 +12526,11 @@ img[data-photo-zoom] {
   padding-bottom: 0;
 }
 
+/* The last thing in the window, so it keeps the footer's own room under it. */
+.recipe-add-dialog__body .import-source-commit {
+  padding-bottom: var(--cp-space-5);
+}
+
 /* The dialog panel above already provides the card surface (background,
    border, radius) and padding, so the nested `ImportPanel` — normally a
    standalone `.panel` card with its own `lg:p-cp-6` padding for the
@@ -12514,6 +12577,19 @@ img[data-photo-zoom] {
   background: var(--cp-card);
 }
 
+/* With Collect recipes under it, Add belongs to the form above and the line
+   goes between the two (Amelia, 2026-12-28), edge to edge like the footer's. */
+.recipe-add-dialog__footer:has(.collect-card-row) {
+  padding-top: var(--cp-space-2);
+  border-top: 0;
+}
+
+.collect-card-row {
+  margin: var(--cp-space-4) calc(-1 * var(--cp-space-5)) 0;
+  padding: var(--cp-space-4) var(--cp-space-5) 0;
+  border-top: 1px solid var(--cp-line);
+}
+
 /* A bottom sheet on a phone, not a full screen — the same shape as every other
    tool opened from the bottom bar (Size, print settings, the structure sheet).
    Full-screen made it the only overlay in the app that read as a PAGE you had
@@ -12554,6 +12630,11 @@ img[data-photo-zoom] {
     /* The one edge with nothing below it, so it takes the extra: on a phone
        with a home indicator this is also the hand's own resting place. */
     padding: 16px 24px var(--cp-sheet-end);
+  }
+
+  .collect-card-row {
+    margin-inline: calc(-1 * var(--cp-space-6));
+    padding-inline: var(--cp-space-6);
   }
 }
 

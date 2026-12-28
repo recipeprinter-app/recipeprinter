@@ -99,6 +99,11 @@ export const STUDIO_BOOKS_BENEFIT = "Create unlimited cookbooks";
 export const STUDIO_DESIGN_BENEFIT = "Customize covers, chapters and page layouts";
 export const STUDIO_DOWNLOAD_BENEFIT = "Download print-ready cookbook PDFs";
 
+/** Collect recipes (lib/book/collection.ts), first in the dialog it opens.
+    It joins STUDIO_BENEFITS, and every page that lists them, when the feature
+    launches (lib/collectRecipesLive.ts). */
+export const STUDIO_COLLECT_BENEFIT = "Collect recipes from everyone with one link";
+
 /** Studio's one list (Amelia, 2026-12-24): every upgrade dialog, plan card
     and account page that lists what Studio includes shows these lines. */
 export const STUDIO_BENEFITS: readonly string[] = [

@@ -475,6 +475,9 @@ for (const [file, limit] of spacingLiteralLimits) {
   // dialog is a sheet. Moving these onto it changes how they open on a phone,
   // so each is a design call, not a cleanup (docs/design-system.md).
   const preSheetPanels = new Map([
+    // The Add recipes sheet itself, reused at Amelia's request (2026-12-28), so
+    // received recipes are picked where every other recipe is.
+    ["app/print/features/collect/CollectionDialog.tsx", 1],
     ["components/AccountGiftPurchases.tsx", 1],
     ["components/AddRecipeDialog.tsx", 1],
     ["components/ConfirmDialog.tsx", 1],
@@ -500,8 +503,8 @@ for (const [file, limit] of spacingLiteralLimits) {
         if (classes && /(^|\s)sheet(\s|$)/.test(classes)) {
           if (/(^|\s)sm:max-w-/.test(classes)) {
             report(file, index + 1, "a sheet takes sheet--sm or sheet--lg, not its own sm:max-w-*");
-          } else if (!/sheet--(sm|lg)/.test(classes)) {
-            report(file, index + 1, "pick a sheet size: sheet--sm (420px) or sheet--lg (800px)");
+          } else if (!/sheet--(sm|lg|full)/.test(classes)) {
+            report(file, index + 1, "pick a sheet size: sheet--sm (420px), sheet--lg (800px) or sheet--full (making something beside its preview)");
           }
         }
         if (/panelClassName=/.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { STUDIO_BENEFITS } from "@/lib/planBenefits";
+import { STUDIO_BENEFITS, STUDIO_COLLECT_BENEFIT } from "@/lib/planBenefits";
 import { isStudioTrigger, planForTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "./studioUpgradeCopy";
 
 describe("planForTrigger", () => {
@@ -13,11 +13,12 @@ describe("planForTrigger", () => {
   test("each Studio dialog lists all of the shared list, with what opened it first", () => {
     for (const trigger of Object.values(STUDIO_TRIGGERS)) {
       expect(isStudioTrigger(trigger)).toBe(true);
-      expect([...studioUpgradeCopy(trigger).studioLed!].sort(), trigger).toEqual([...STUDIO_BENEFITS].sort());
+      expect(studioUpgradeCopy(trigger).studioLed!, trigger).toEqual(expect.arrayContaining([...STUDIO_BENEFITS]));
     }
     const first = (trigger: keyof typeof STUDIO_TRIGGERS) => studioUpgradeCopy(STUDIO_TRIGGERS[trigger]).studioLed![0];
     expect(first("cover")).toMatch(/cover/i);
     expect(first("chapters")).toBe(first("cover"));
+    expect(first("collect")).toBe(STUDIO_COLLECT_BENEFIT);
     expect(first("download")).toMatch(/download/i);
   });
 });
