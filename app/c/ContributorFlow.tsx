@@ -6,7 +6,7 @@ import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
 import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
-import { GuestRecipeRow } from "@/app/c/GuestRecipeRow";
+import { GuestRecipeForm, GuestRecipeRow } from "@/app/c/GuestRecipeRow";
 import { useGuestRecipes } from "@/app/c/useGuestRecipes";
 import { track } from "@/lib/analytics";
 import { rememberReferringCollection } from "@/lib/collectionReferral";
@@ -223,6 +223,19 @@ export function ContributorFlow({
     setPhase("form");
   }
 
+  // One recipe is simply the rest of the form; several are a list.
+  const only = recipes.length === 1 ? recipes[0]! : null;
+  const recipeProps = (recipe: GuestRecipe) => ({
+    recipe,
+    onChange: (changes: Partial<GuestRecipe>) => {
+      guest.patch(recipe.id, changes);
+      if (rowError?.id === recipe.id) setRowError(null);
+    },
+    onAddPhoto: (file: File) => guest.addDishPhoto(recipe.id, file),
+    error: rowError?.id === recipe.id ? rowError.text : null,
+    disabled: sending,
+  });
+
   // The print page around a preview has a main of its own.
   const Page = previewing ? "div" : "main";
 
@@ -309,24 +322,34 @@ export function ContributorFlow({
                 </div>
 
                 <div className="flex flex-col gap-cp-3">
-                  <h2 className="field-label mb-0">{recipes.length > 1 ? "Your recipes" : "Your recipe"}</h2>
-                  {recipes.length > 0 ? (
-                    <ul className="flex flex-col gap-cp-2">
+                  <div className="flex items-center justify-between gap-cp-3">
+                    <h2 className="field-label mb-0">{recipes.length > 1 ? "Your recipes" : "Your recipe"}</h2>
+                    {only ? (
+                      <button
+                        type="button"
+                        className="btn-ghost btn-compact -my-cp-1 -mr-cp-2"
+                        disabled={sending}
+                        onClick={() => {
+                          setError(null);
+                          setRowError(null);
+                          guest.remove(only.id);
+                        }}
+                      >
+                        Start over
+                      </button>
+                    ) : null}
+                  </div>
+                  {only ? (
+                    <GuestRecipeForm key={only.id} {...recipeProps(only)} />
+                  ) : recipes.length > 0 ? (
+                    <ul className="divide-y divide-line">
                       {recipes.map((recipe) => (
                         <GuestRecipeRow
                           key={recipe.id}
-                          recipe={recipe}
+                          {...recipeProps(recipe)}
                           open={guest.openId === recipe.id}
                           onToggle={() => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)}
-                          onChange={(changes) => {
-                            guest.patch(recipe.id, changes);
-                            if (rowError?.id === recipe.id) setRowError(null);
-                          }}
-                          onAddPhoto={(file) => guest.addDishPhoto(recipe.id, file)}
                           onRemove={() => guest.remove(recipe.id)}
-                          only={recipes.length === 1}
-                          error={rowError?.id === recipe.id ? rowError.text : null}
-                          disabled={sending}
                         />
                       ))}
                     </ul>

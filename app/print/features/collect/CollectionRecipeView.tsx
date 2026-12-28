@@ -135,11 +135,11 @@ export function CollectionRecipeView({
         {photoUrls.length > 0 ? (
           <section>
             <h3 className="field-label">{photoUrls.length === 1 ? "Submitted photo" : "Submitted photos"}</h3>
-            <div className="flex flex-col items-start gap-cp-2">
+            <div className="flex flex-wrap items-start gap-cp-2">
               {photoUrls.map((url, index) => (
                 <a key={index} href={url} target="_blank" rel="noreferrer noopener" aria-label={`Open photo ${index + 1}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="max-h-[220px] max-w-full rounded-lg border border-line" />
+                  <img src={url} alt="" className="max-h-[140px] max-w-full rounded-lg border border-line" />
                 </a>
               ))}
             </div>

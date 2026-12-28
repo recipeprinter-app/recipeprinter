@@ -34,7 +34,7 @@ export function RecipeForm({
         </label>
         <input
           id={`${id}-title`}
-          className="field"
+          className="field bg-card"
           value={values.title}
           onChange={set("title")}
           disabled={disabled}
@@ -48,7 +48,7 @@ export function RecipeForm({
         </label>
         <textarea
           id={`${id}-ingredients`}
-          className="field"
+          className="field bg-card"
           rows={6}
           value={values.ingredients}
           onChange={set("ingredients")}
@@ -62,7 +62,7 @@ export function RecipeForm({
         </label>
         <textarea
           id={`${id}-steps`}
-          className="field"
+          className="field bg-card"
           rows={6}
           value={values.steps}
           onChange={set("steps")}
@@ -77,7 +77,7 @@ export function RecipeForm({
           </label>
           <input
             id={`${id}-servings`}
-            className="field"
+            className="field bg-card"
             value={values.servings}
             onChange={set("servings")}
             disabled={disabled}
@@ -91,7 +91,7 @@ export function RecipeForm({
           </label>
           <input
             id={`${id}-time`}
-            className="field"
+            className="field bg-card"
             value={values.time}
             onChange={set("time")}
             disabled={disabled}
@@ -107,7 +107,7 @@ export function RecipeForm({
           </label>
           <textarea
             id={`${id}-notes`}
-            className="field"
+            className="field bg-card"
             rows={3}
             value={values.notes}
             onChange={set("notes")}

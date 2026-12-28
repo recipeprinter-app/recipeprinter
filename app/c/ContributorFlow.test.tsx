@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { setPaprikaLibrary } from "@/lib/paprikaLibrary";
@@ -75,15 +75,16 @@ it("adds a recipe typed but not added when Send is pressed, to check before it g
   expect(screen.getByRole("link", { name: /RecipePrinter/ }).getAttribute("target")).toBe("_blank");
   fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Gran's soup\nsalt and plenty of water" } });
   send();
-  await screen.findByRole("button", { name: "Remove Gran's soup" });
+  await screen.findByDisplayValue("Gran's soup");
   expect(calls.submit).not.toHaveBeenCalled();
-  // Its memory is the recipe's own: on its card, open or closed, and sent with it.
-  const card = within(screen.getByRole("listitem"));
-  fireEvent.click(card.getByRole("button", { expanded: true }));
-  fireEvent.change(card.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
+  // One recipe is part of the form: nothing to open or close.
+  expect(screen.queryByRole("listitem")).toBeNull();
+  expect(document.querySelector("[aria-expanded]")).toBeNull();
+  // Its memory is the recipe's own, and sent with it.
+  fireEvent.change(screen.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
   // So is a picture of the dish.
-  fireEvent.change(card.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
-  await card.findByRole("button", { name: "Remove photo" });
+  fireEvent.change(screen.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
+  await screen.findByRole("button", { name: "Remove photo" });
   send();
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
   expect(calls.submit.mock.calls[0]![0].photos).toEqual(["data:image/jpeg;base64,eA=="]);
@@ -91,7 +92,7 @@ it("adds a recipe typed but not added when Send is pressed, to check before it g
   // The next one starts from an empty form that still knows their name.
   fireEvent.click(await screen.findByRole("button", { name: /^Send another/ }));
   expect(document.querySelector<HTMLInputElement>("#collection-name")!.value).toBe("Jo");
-  expect(screen.queryByRole("listitem")).toBeNull();
+  expect(screen.queryByLabelText("Ingredients")).toBeNull();
 });
 
 it("sends up to 10 Paprika recipes with no account, and resends only what didn't arrive", { timeout: 30_000 }, async () => {
