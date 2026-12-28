@@ -7,20 +7,6 @@
  * `studio` entitlement grants everything Studio includes
  * (lib/access/plans.ts).
  */
-/**
- * When Studio went on sale, in epoch ms. A cookbook created before it (or with
- * no stored creation date) keeps today's free design tools: it's
- * grandfathered (decision D2). Set once at launch and never moved.
- */
-export const STUDIO_LAUNCHED_AT_MS: number = Date.parse("2026-12-12T05:00:00Z");
-
-/**
- * Until when a cook who started a cookbook before Studio can still buy any of
- * their books once at the original price (Amelia, 2026-12-18): the end of
- * January 31, 2027, Pacific time. After it, a new book is Studio's.
- */
-export const BOOK_ONCE_WINDOW_ENDS_AT_MS: number = Date.parse("2027-02-01T08:00:00Z");
-
 /** The RevenueCat entitlement, mirrored by CookPilot's webhook into
     `recipePrinterEntitlements` like `pro`. Studio products are attached to
     both `studio` and `pro` in RevenueCat. */

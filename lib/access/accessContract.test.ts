@@ -57,8 +57,7 @@ const PLAN_GIVES: Record<PlanId, readonly Capability[]> = { free: [], pro: PRO, 
 const PLACES = {
   cards: { kind: "cards" },
   bought: { kind: "book", bought: true },
-  preview: { kind: "book", bought: false, grandfathered: false },
-  grandfathered: { kind: "book", bought: false, grandfathered: true },
+  preview: { kind: "book", bought: false },
 } satisfies Record<string, Place>;
 type PlaceName = keyof typeof PLACES;
 
@@ -66,7 +65,6 @@ const PLACE_GIVES: Record<PlaceName, readonly Capability[]> = {
   cards: ["large_books"],
   bought: EVERYTHING,
   preview: ["several_recipes", "large_books"],
-  grandfathered: EVERYTHING.filter((capability) => capability !== "book_download" && capability !== "unlimited_imports"),
 };
 
 const OWNED_THEME: RecipePrintTemplate = "heirloom";

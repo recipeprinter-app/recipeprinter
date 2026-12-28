@@ -42,9 +42,6 @@ export interface HeaderPaneProps {
   /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
       button says Download with a Studio tag, not "Buy & download". */
   downloadSellsStudio?: boolean;
-  /** A book started before Studio: Download offers it once or Studio,
-      so the button just says Download (lib/access/plans downloadOffer). */
-  bookOrStudio?: boolean;
   hasGiftCredit: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   handleNavigateHome: () => void;
@@ -52,7 +49,7 @@ export interface HeaderPaneProps {
   openRecipe?: Recipe;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
   const { primary, copy: copyRecipeText } = useCopyPrimary(printPrimary, openRecipe, choosePrintPrimary);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
@@ -152,7 +149,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
           <>
             Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
           </>
-        ) : cookbookLocked && !bookOrStudio ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
+        ) : cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
                 </button>
                 )}
                 {/* The other ways out, whichever one the main half is not.

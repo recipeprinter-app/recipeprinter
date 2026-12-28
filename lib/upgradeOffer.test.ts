@@ -11,7 +11,6 @@ describe("headerUpgradeShown", () => {
   it("never shows inside a book the customer has bought, whatever their plan", () => {
     for (const plan of PLANS) {
       expect(headerUpgradeShown(plan, BOUGHT), plan).toBe(false);
-      expect(headerUpgradeShown(plan, { ...BOUGHT, grandfathered: true }), plan).toBe(false);
     }
   });
 

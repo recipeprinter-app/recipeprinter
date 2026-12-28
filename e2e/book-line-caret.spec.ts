@@ -1,8 +1,8 @@
 import { expect, test } from "./guarded";
-import { bookStartedBeforeStudio } from "./workspace";
+import { openBooksAreBought } from "./workspace";
 
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+// About the design tools themselves, in a book that was bought.
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 /**
  * "Family Edition" on a new cover looked and behaved like placeholder text

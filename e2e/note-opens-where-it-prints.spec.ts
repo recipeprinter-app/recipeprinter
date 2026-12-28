@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { bookStartedBeforeStudio, deckSettled } from "./workspace";
+import { openBooksAreBought, deckSettled } from "./workspace";
 
 /**
  * "+ Notes" on a card whose front was already full opened the new note at
@@ -212,7 +212,7 @@ for (const { width, height, screen } of [
   test(`picking Notes keeps the note open and on screen, on any page (${screen})`, async ({ page }) => {
     test.setTimeout(400_000);
     page.setDefaultTimeout(15_000);
-    await bookStartedBeforeStudio(page);
+    await openBooksAreBought(page);
     const failures: string[] = [];
 
     for (const { name, book, steps, note, oneSided } of DECKS) {

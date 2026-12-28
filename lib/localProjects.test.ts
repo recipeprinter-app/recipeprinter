@@ -336,10 +336,8 @@ describe("filing a book a purchase is riding on", () => {
 });
 
 /* Refiling a book on this device stamped it with a new creation date every
-   time, and the date is what decides whether a book was started before
-   Studio (lib/access/plans isGrandfatheredBook). A book started before launch,
-   filed again after it, and adopted into an account later would have lost
-   what it was promised. Every way a book is filed keeps its first date. */
+   time, so its age was lost by the time it was adopted into an account.
+   Every way a book is filed keeps its first date. */
 describe("a filed book keeps the date it was first filed", () => {
   afterEach(() => {
     vi.useRealTimers();

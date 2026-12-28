@@ -53,15 +53,12 @@ export interface MobileToolbarProps {
   /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
       button says Download with a Studio tag, not "Buy & download". */
   downloadSellsStudio?: boolean;
-  /** A book started before Studio: Download offers it once or Studio,
-      so the button just says Download (lib/access/plans downloadOffer). */
-  bookOrStudio?: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   /** The recipe that's open, for "Copy recipe text"; absent on a page that isn't one. */
   openRecipe?: Recipe;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy, printSpinner, cookbookLocked, downloadSellsStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
   const { primary, copy: copyRecipeText } = useCopyPrimary(printPrimary, openRecipe, choosePrintPrimary);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy } = usePrintOutputStore();
@@ -205,7 +202,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
           <>
             Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
           </>
-        ) : cookbookLocked && !bookOrStudio ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
+        ) : cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
       </button>
       )}
       {!cookbookMode && (

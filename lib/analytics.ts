@@ -467,7 +467,7 @@ export type EventProps = {
    * downloading: the rail's Buy now beside "3 of 10 free", or the sale
    * banner's Claim cookbook while that book is open.
    */
-  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner" | "studio_tool"; recipeCount: number; price?: string };
+  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner"; recipeCount: number; price?: string };
   /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
@@ -622,7 +622,7 @@ export type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
-  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell

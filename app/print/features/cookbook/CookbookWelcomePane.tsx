@@ -39,7 +39,6 @@ export function CookbookWelcomePane({ cookbookPrice, partner, studio, cookbookMo
   return (
     <CookbookWelcomeDialog
       open={showCookbookOfferDialog}
-      price={cookbookPrice}
       partner={partner}
       studio={studio}
       onAddRecipes={(via) => {

@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { deckSettled, addFirstRecipe, bookStartedBeforeStudio, pasteOnFrontDoor } from "./workspace";
+import { deckSettled, addFirstRecipe, openBooksAreBought, pasteOnFrontDoor } from "./workspace";
 
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+// About the design tools themselves, in a book that was bought.
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 /**
  * The bar over a deck page is one row at every width. Where its controls do

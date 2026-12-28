@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { User } from "firebase/auth";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
-import { bookOrStudioCopy, STUDIO_ADDON_CARDS, studioUpgradeCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_ADDON_CARDS, studioUpgradeCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 
 vi.mock("@/lib/analytics", () => ({ track: () => {} }));
 
@@ -68,45 +68,4 @@ describe("Studio dialog for a Pro Annual member", () => {
     open({ addStudio: false });
     expect(document.querySelector("[data-studio-addon]")).toBeNull();
   });
-});
-
-/**
- * A Pro Annual member who can still buy this book once (lib/access/plans
- * "book_or_studio") lost that option when the add-on dialog took over every
- * Studio door for them (Cindy, 2026-12-19). Both offers apply to them, so
- * both are in the one dialog, whichever way the book qualifies.
- */
-describe("Pro Annual member whose book can still be bought once", () => {
-  for (const startedThisBook of [true, false]) {
-    test(`offers the book beside the add-on, and buying it takes the book (${startedThisBook ? "book started before Studio" : "window to January 31"})`, () => {
-      const onFreeWay = vi.fn();
-      const onAddStudio = vi.fn();
-      const onChoose = vi.fn();
-      render(
-        <ProUpgradeDialog
-          {...bookOrStudioCopy("$19.99", { trigger: STUDIO_TRIGGERS.cover, startedThisBook })}
-          onClose={() => {}}
-          onChoose={onChoose}
-          onFreeWay={onFreeWay}
-          busy={false}
-          cookPilotUser={user}
-          plan="studio"
-          onSwitchPlan={() => {}}
-          onAddStudio={onAddStudio}
-        />,
-      );
-      const book = document.querySelector('[data-studio-addon="book"]');
-      expect(book).not.toBeNull();
-      expect(screen.getByText("$19.99")).toBeTruthy();
-      // Only a book bought through the window says when the offer ends.
-      expect(Boolean(document.querySelector("[data-book-offer-ends]"))).toBe(!startedThisBook);
-
-      fireEvent.click(book!);
-      fireEvent.click(document.querySelector("[data-studio-addon-continue]")!);
-      expect(onFreeWay).toHaveBeenCalledWith(expect.objectContaining({ kind: "buy_book" }));
-      expect(onAddStudio).not.toHaveBeenCalled();
-      expect(onChoose).not.toHaveBeenCalled();
-      cleanup();
-    });
-  }
 });
