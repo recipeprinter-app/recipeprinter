@@ -37,13 +37,14 @@ export function CollectRecipesCard() {
   );
 }
 
-/** How many wait, on the corner of an Add recipes button, while any wait. */
-export function CollectWaitingBadge() {
+/** How many wait, beside an Add recipes button's words (or in the corner of
+    the phone's tile, whose words sit under its icon), while any wait. */
+export function CollectWaitingBadge({ corner = false }: { corner?: boolean }) {
   const waitingCount = useCollectRecipesEntry()?.waitingCount ?? 0;
   if (waitingCount === 0) return null;
   return (
     <>
-      <span className="collect-count collect-count--corner" aria-hidden>
+      <span className={`collect-count ${corner ? "collect-count--corner" : "collect-count--inline"}`} aria-hidden>
         {waitingCount > 99 ? "99+" : waitingCount}
       </span>
       <span className="sr-only">{readyLabel(waitingCount)}</span>

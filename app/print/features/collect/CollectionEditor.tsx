@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
-import { IconButton, SegmentedControl } from "@/components/Controls";
+import { SegmentedControl } from "@/components/Controls";
 import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
@@ -17,7 +17,6 @@ import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
  */
 export function CollectionEditor({
   heading,
-  bookTitle,
   initial,
   bookPhotos,
   submitLabel,
@@ -25,7 +24,6 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
-  bookTitle: string;
   initial: CollectionDetails;
   bookPhotos: string[];
   submitLabel: string;
@@ -38,7 +36,7 @@ export function CollectionEditor({
   const [message, setMessage] = useState(initial.message);
   const [cover, setCover] = useState<CoverPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
   const [side, setSide] = useState<"edit" | "preview">("edit");
-  const [device, setDevice] = useState<"phone" | "computer">("phone");
+  const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,19 +74,16 @@ export function CollectionEditor({
 
   return (
     <>
-      <header className="grid flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-cp-3 px-cp-4 py-cp-3 md:px-cp-5">
-        <IconButton className="icon-button--filled" onClick={onClose} aria-label="Back">
+      <header className="grid flex-shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-cp-3 px-cp-4 py-cp-2">
+        <button type="button" className="icon-close-btn -ml-cp-2" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
-        </IconButton>
-        <div className="min-w-0 text-center">
-          <p className="hidden max-w-[40vw] truncate text-cp-caption text-ink-soft md:block">{bookTitle}</p>
-          <h2 id="collection-dialog-title" className="text-cp-h2 font-bold">
-            {heading}
-          </h2>
-        </div>
+        </button>
+        <h2 id="collection-dialog-title" className="min-w-0 truncate text-center text-cp-body font-bold">
+          {heading}
+        </h2>
         <button
           type="button"
-          className="btn btn-primary justify-self-end"
+          className="btn btn-primary btn-compact justify-self-end"
           disabled={busy || !title.trim()}
           onClick={() => void submit()}
         >
@@ -168,12 +163,12 @@ export function CollectionEditor({
               value={device}
               onChange={setDevice}
               options={[
-                { id: "phone", label: "Phone" },
-                { id: "computer", label: "Computer" },
+                { id: "mobile", label: "Mobile" },
+                { id: "desktop", label: "Desktop" },
               ]}
             />
           </div>
-          <div ref={previewRef} className={`mx-auto ${device === "phone" ? "max-w-[390px]" : ""}`}>
+          <div ref={previewRef} className={`mx-auto ${device === "mobile" ? "max-w-[390px]" : ""}`}>
             <ContributorFlow
               token=""
               link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}

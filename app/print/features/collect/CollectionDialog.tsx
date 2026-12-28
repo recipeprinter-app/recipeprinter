@@ -121,7 +121,6 @@ export function CollectionDialog({
       <Dialog onClose={onClose} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
         <CollectionEditor
           heading="Collect recipes"
-          bookTitle={bookTitle}
           initial={{
             title: bookTitle,
             message: DEFAULT_MESSAGE,
@@ -147,7 +146,6 @@ export function CollectionDialog({
       <Dialog onClose={back} labelledBy="collection-dialog-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
         <CollectionEditor
           heading="Edit your page"
-          bookTitle={bookTitle}
           initial={{
             title: current.title,
             message: current.message,

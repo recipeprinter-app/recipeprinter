@@ -817,7 +817,6 @@ export function PageRail(props: PageRailProps) {
                   panel's primary action. */}
               <div className="recipe-page-rail__head-actions">
             <div className="recipe-page-rail__add-row" ref={addMenuRef}>
-              <CollectWaitingBadge />
               <button
                 type="button"
                 /* `btn-compact` like every other button in the chrome; it was
@@ -851,6 +850,7 @@ export function PageRail(props: PageRailProps) {
                         </span>
                       )
                       : "Add recipe"}
+                <CollectWaitingBadge />
                 {multiRecipeAddLocked && (
                   <ProBadge variant="inline" label={false} tooltip="Add more recipes with Pro" />
                 )}
