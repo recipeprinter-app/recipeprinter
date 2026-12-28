@@ -59,6 +59,8 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 | 9 | /print-pinterest-recipes | Ship | Free, nothing to install | | | | | | | | | |
 | 10 | /print-paprika-recipes | Ship | Built for paper | | | | | | | | | |
 | 11 | /print-multiple-recipes (description only) | Ship | Built for paper | | | | | | | | | |
+| 12 | /print-youtube-recipes | Ship | Free, nothing to install | | | | | | | | | |
+| 13 | /recipe-card-printer | Ship | Built for paper | | | | | | | | | |
 
 ## Changes
 
@@ -97,6 +99,12 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 11. /print-multiple-recipes (description only; the page's intro and two sections changed in the same release)
    - Was: "Print multiple recipes at once with RecipePrinter. Combine recipes from websites, screenshots, photos, text, and recipe apps into one matching set."
    - Now: "Print multiple recipes together as matching 4×6 recipe cards or full pages. Combine recipes from different sources and download them as one PDF."
+12. /print-youtube-recipes (the page's intro and section headings changed in the same release)
+   - Was: "Print a Recipe From YouTube | RecipePrinter" / "Paste a YouTube recipe link and turn the description, linked recipe, or available video captions into an editable recipe you can print or save."
+   - Now: "Print Recipes from YouTube for Free | RecipePrinter" / "Turn YouTube recipe links into printable recipe pages and PDFs. Save the ingredients and instructions so you can cook without replaying the video."
+13. /recipe-card-printer (the page's intro, a feature section and the gallery's place changed in the same release)
+   - Was: "Recipe Card Printer | Make & Print 4×6 Recipe Cards" / "Turn recipes from websites, photos, screenshots, and text into printable 4×6 recipe cards. Preview your card free, choose a design, and print it at home with RecipePrinter Pro."
+   - Now: "4×6 Recipe Card Printer | RecipePrinter" / "Turn recipes from websites, photos and screenshots into printable 4×6 recipe cards. Choose a design and create a matching collection for your recipe box."
 
 ## Queued
 
