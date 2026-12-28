@@ -6,9 +6,9 @@
  * loading card, and the deck following an import to the page it lands on.
  * Moved out of the page unchanged; its effects keep their order.
  */
-import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MutableRefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { pendingSlotIndexIn } from "@/components/print/PrintDeck";
-import { deckIndexForPendingSlot, deckPageAt, landingForDeckPage, landingForRecipe, pendingBookPage, type DeckPage } from "@/lib/pendingDeckSlot";
+import { deckIndexForPendingSlot, deckPageAt, earlierRecipesUndrawn, landingForDeckPage, landingForRecipe, pendingBookPage, type DeckPage } from "@/lib/pendingDeckSlot";
 import { DeckSpread, PageSheet, type NavItem } from "@/lib/usePrintSheets";
 import { PAGE_DIMS } from "@/lib/printGeometry";
 import { useDeckScroller } from "@/lib/useDeckScroller";
@@ -39,9 +39,10 @@ export interface DeckNavigationDeps {
   parsingImports: QueueItem[];
   photoStyle: PhotoStyle;
   layoutCurrent: boolean;
+  importArriving: boolean;
 }
 
-export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookView, spreads, previewCardSize, sheets, continueOnBack, singleRecipePrintView, spreadWidth, previewDims, sidePanelsHidden, parsingImportCount, isOursToAwait, parsingImports, photoStyle, layoutCurrent }: DeckNavigationDeps) {
+export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookView, spreads, previewCardSize, sheets, continueOnBack, singleRecipePrintView, spreadWidth, previewDims, sidePanelsHidden, parsingImportCount, isOursToAwait, parsingImports, photoStyle, layoutCurrent, importArriving }: DeckNavigationDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { addTarget } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -49,6 +50,14 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const [activeNavIndex, setActiveNavIndex] = useState(0);
+  /**
+   * The deck is still being filled with what it opens on: an import on its way
+   * into the queue, or recipes this page arrived with that aren't drawn yet.
+   * The loading page waits for them. Drawn before them, it moved as they
+   * loaded in above it, and the slot it claimed was the first page's, so the
+   * recipe landed there and the deck scrolled away to find it (2026-12-27).
+   */
+  const deckFilling = importArriving || earlierRecipesUndrawn({ items, navItems, isOursToAwait });
   /**
    * The still-importing or failed card the deck is showing, if any.
    *
@@ -235,7 +244,18 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
    * Where the placeholder goes is the add target's `afterRecipeId`'s business
    * (PrintDeck); this only follows it there.
    */
+  // The deck opens on the loading page, before anything is painted: there is
+  // no earlier view to glide from. Imports added later glide, below.
+  const deckOpenedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (deckFilling || deckOpenedRef.current) return;
+    deckOpenedRef.current = true;
+    if (goToDeckElement("[data-pending-page]", "auto")) setActiveImportId(parsingImports[0]?.id ?? null);
+    // Once, as the deck opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deckFilling, goToDeckElement]);
   useEffect(() => {
+    if (deckFilling) return;
     const afterScaffold = followImportAfterScaffoldRef.current;
     followImportAfterScaffoldRef.current = false;
     if (parsingImportCount === 0) {
@@ -303,7 +323,7 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
     // navItems/anchor are read at park time only; re-running on every layout
     // change would re-park a deck the cook has since scrolled away from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parsingImportCount, followImportTick, goToDeckElement]);
+  }, [parsingImportCount, followImportTick, goToDeckElement, deckFilling]);
   // Jump to a just-added recipe once its page actually exists in the deck
   // (mirrors PowerPoint landing on a freshly inserted slide).
   useEffect(() => {
@@ -372,5 +392,5 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navItems, activeItemIndex, focusedSheet, activeNavIndex]);
 
-  return { activeNavItem, activeRecipeId, activeSelectableRecipeId, activeRecipeItem, activeNavIndex, keepEditingRef, navIndexForSheet, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, canvasSide, setCanvasSide, deckScale, deckZoom, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide };
+  return { activeNavItem, activeRecipeId, activeSelectableRecipeId, activeRecipeItem, activeNavIndex, keepEditingRef, navIndexForSheet, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, canvasSide, setCanvasSide, deckScale, deckZoom, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, deckFilling };
 }

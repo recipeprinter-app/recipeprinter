@@ -1890,21 +1890,17 @@
 /* ── A parsed recipe settling into the slot its spinner held ───────────────
    The placeholder and the page it becomes are separate elements in separate
    trees, so one cannot literally morph into the other. What they share is the
-   SLOT: the page arrives exactly where the spinner was. Coming up from
-   slightly under size, rather than appearing already finished, is what makes
-   that read as the tile resolving instead of one thing being swapped for
-   another behind your back.
+   SLOT: the page arrives exactly where the spinner was, at its size, and only
+   fades in. It used to grow into place, so the edges moved on every recipe.
    Short and small on purpose. This fires on every recipe that lands, and a
    deck taking on eight at once should look like it is settling, not
    applauding. */
 @keyframes rp-settle-in {
   from {
     opacity: 0;
-    transform: scale(0.965);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -2135,6 +2131,10 @@
   }
   .recipe-page-deck > .recipe-page-slide:not(.recipe-page-slide--spread) {
     min-height: 0;
+  }
+  /* The empty page stands where its recipe will: under the same band. */
+  .recipe-page-deck > .recipe-page-empty__sheet {
+    margin-top: var(--deck-page-top, 56px);
   }
   /* The spread holds the toolbar and its cells; the cells are what snap. */
   .recipe-page-deck > .recipe-page-slide.recipe-page-slide--spread {
