@@ -45,10 +45,10 @@ export function CollectionLinkTitle({ collection }: { collection: RecipeCollecti
   const url = collectionUrl(collection.token);
   return (
     <div className="flex min-w-0 items-center gap-cp-1 rounded bg-page py-cp-1 pl-cp-3">
-      <span className="min-w-0 truncate text-cp-small">{url.replace(/^https?:\/\//, "")}</span>
+      <span className="min-w-0 truncate text-cp-small font-medium">{url.replace(/^https?:\/\//, "")}</span>
       <CopyLinkIcon collection={collection} icon={CopyIcon} />
       <a
-        className="icon-close-btn -my-cp-2 -ml-cp-3 shrink-0 !text-brand"
+        className="icon-close-btn -my-cp-2 -ml-cp-3 shrink-0"
         href={url}
         target="_blank"
         rel="noopener"
@@ -82,7 +82,7 @@ export function CopyLinkIcon({
     <>
       <button
         type="button"
-        className={`icon-close-btn -my-cp-2 -ml-cp-2 shrink-0 !text-brand ${copied ? "!flex !w-auto items-center gap-cp-1 px-cp-3" : ""}`}
+        className={`icon-close-btn -my-cp-2 -ml-cp-2 shrink-0 ${copied ? "!flex !w-auto items-center gap-cp-1 px-cp-3" : ""}`}
         aria-label="Copy link"
         title="Copy link"
         onClick={() => void copy()}
