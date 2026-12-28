@@ -82,14 +82,12 @@ test("on a phone, choosing a free theme shows the themes, and the next press pri
   const themes = page.locator(".recipe-design-panel.is-mobile-open");
   await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: "Theme" }).click();
   await themes.locator(".recipe-template-option--bistro").click();
-  await themes.getByRole("button", { name: "Close recipe design" }).click();
   await expect(themes).toHaveCount(0);
   await printButton(page).click();
   await proDialog(page).locator('[data-free-way="revert"]').click();
   await expect(themes.locator(".recipe-template-option--document")).toHaveAttribute("aria-pressed", "true");
-  // The sheet stays open to try themes; closed, the next press prints.
+  // Picking a theme closes the sheet, so the next press prints.
   await themes.locator(".recipe-template-option--document").click();
-  await themes.getByRole("button", { name: "Close recipe design" }).click();
   await expect(themes).toHaveCount(0);
   await expect(page.locator(".recipe-print-shell--measuring")).toHaveCount(0);
   await printButton(page).click();

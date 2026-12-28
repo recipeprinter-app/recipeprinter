@@ -24,9 +24,6 @@ interface ThemePickerProps {
   /** The chosen theme's Customize button. Absent in Recipe design, where
       the library is a step away from the theme's settings. */
   onCustomize?: () => void;
-  /** After a pick: Recipe design goes back to the theme's settings, in the
-      phone's sheet too. Absent: a pick closes the phone's sheet. */
-  onPicked?: () => void;
   /** The crown on the Customize button, once what's behind it needs a plan
       this customer hasn't got. */
   customizeCrown?: ReactNode;
@@ -61,7 +58,6 @@ export function ThemePicker({
   setToastMessage,
   setMobileDrawer,
   onCustomize,
-  onPicked,
   customizeCrown,
   backgroundShown,
 }: ThemePickerProps) {
@@ -108,8 +104,10 @@ export function ThemePicker({
         premium: premiumTemplate !== null,
       });
       setToastMessage(null);
-      if (onPicked) onPicked();
-      else setMobileDrawer(null);
+      // On a phone the sheet covers the page, so a pick closes it to show the
+      // theme (Amelia, 2026-12-28). A desktop's themes sit beside the page and
+      // stay for the next pick: there's no sheet, so this does nothing there.
+      setMobileDrawer(null);
     };
 
     const active = template === option.id;
@@ -157,7 +155,6 @@ export function ThemePicker({
 
   return (
     <div className="recipe-config-section recipe-config-section--template">
-      {!onPicked && <h3 className="recipe-config-label">Themes</h3>}
       <div className="recipe-template-list">{main.map(renderOption)}</div>
       {seasonal.length > 0 && (
         <>
