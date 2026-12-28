@@ -419,8 +419,7 @@ export type SeoLandingPage = {
   };
   /** Real printed-card photo keys (PRINTED_CARDS) for the examples gallery. */
   examples?: string[];
-  /** Subtitle under the examples gallery's heading. Defaults to "Actual
-      recipe cards printed with RecipePrinter, no mockups." */
+  /** Subtitle under the examples gallery's heading. */
   examplesSubtitle?: string;
   /**
    * Heading over the FAQ section. Required, and named for the page's topic in
@@ -808,7 +807,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-card-printer",
-    captureReassurance: "4×6 cards come with Pro. Full pages print free.",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
     secondaryKeywords: [
@@ -830,16 +828,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "caprese-card-board",
     initialImportMode: "url",
     importSubmitLabel: "Make recipe card",
-    title: "Recipe Card Printer | Make & Print 4×6 Recipe Cards",
+    title: "4×6 Recipe Card Printer | RecipePrinter",
     description:
-      "Turn recipes from websites, photos, screenshots, and text into printable 4×6 recipe cards. Preview your card free, choose a design, and print it at home with RecipePrinter Pro.",
+      "Turn recipes from websites, photos and screenshots into printable 4×6 recipe cards. Choose a design and create a matching collection for your recipe box.",
     h1: "Recipe Card Printer",
     anchor: "Recipe card printer",
     lede:
-      "Turn recipes from websites, photos, screenshots, or text into clean 4×6 recipe cards ready to print and keep.",
+      "Turn your favorite recipes into matching 4×6 printable recipe cards. Import recipes from websites, photos, screenshots or text and choose a design that feels like yours.",
+    ledeAfter: "Preview your recipe cards for free. Print them with RecipePrinter Pro.",
     cookbookPitchBody:
       "When your recipe card collection grows into something bigger, RecipePrinter can turn it into a cookbook. Organize recipes into chapters, create a cover and table of contents, rearrange pages, then download it to print at home or have it printed professionally.",
-    examplesSubtitle: "Real 4×6 recipe cards printed with RecipePrinter. No mockups.",
+    examplesSubtitle: "Real 4×6 recipe cards, each in a different design.",
     faqHeading: "Recipe card printing questions",
     howToHeading: "How to print recipe cards",
     howTo: [
@@ -849,7 +848,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Choose 4×6 recipe cards",
-        text: "Switch from a full page to the 4×6 card size. Preview the finished card for free, and print it with RecipePrinter Pro.",
+        text: `Switch from a full page to the 4×6 card size. Preview the finished card for free, and print it with RecipePrinter Pro (${PRO_PRICE_SENTENCE}).`,
       },
       {
         name: "Pick a design",
@@ -865,13 +864,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Perfectly sized for your recipe box",
         image: "card-in-box",
         body:
-          `A 4×6 card is the size a standard recipe box takes, so what comes off your printer drops straight into the box or an index-card binder. Cut lines give you a trim guide when you print on card stock, and the type stays large enough to read from across the counter. Card printing comes with RecipePrinter Pro (${PRO_PRICE_SENTENCE}); full-page printing stays free.`,
+          "A 4×6 card is the size a standard recipe box takes, so what comes off your printer drops straight into the box or an index-card binder. Cut lines give you a trim guide when you print on card stock, and the type stays large enough to read from across the counter.",
       },
       {
-        heading: "Change the look, keep the recipe",
+        heading: "Make your recipe cards your own",
         image: "multi-themes",
         body:
-          `A theme changes a card's type, its border, and how the photo sits, without touching the recipe underneath. Switch themes and every card you've added follows, so a stack printed at once still looks like a set. ${FREE_THEMES_PHRASE} are free; the rest come with Pro.`,
+          "Choose from a collection of recipe card designs and customize the fonts, colors and layout. Print your recipes individually or build a matching collection.",
+        links: [{ phrase: "build a matching collection", href: "/print-multiple-recipes" }],
       },
     ],
     // Three 4×6 cards in three different themes, all real prints.
@@ -1784,12 +1784,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "Print a Recipe From YouTube | RecipePrinter",
+    title: "Print Recipes from YouTube for Free | RecipePrinter",
     description:
-      "Paste a YouTube recipe link and turn the description, linked recipe, or available video captions into an editable recipe you can print or save.",
+      "Turn YouTube recipe links into printable recipe pages and PDFs. Save the ingredients and instructions so you can cook without replaying the video.",
     h1: "Print a recipe from YouTube",
     lede:
-      "Paste a YouTube recipe link and RecipePrinter looks for the recipe in the video description, a linked recipe page, or available captions. Review the ingredients and instructions, then print it as a full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Paste a YouTube recipe link and turn the ingredients and instructions into a printable recipe. Print it or save it as a PDF for free.",
     howToHeading: "How to print a recipe from YouTube",
     howTo: [
       {
@@ -1811,25 +1811,27 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Print the recipe from a YouTube video",
+        heading: "Turn cooking videos into written recipes",
         image: "youtube-import",
         body:
           "YouTube cooking videos are useful for seeing how a recipe is made, but the actual recipe may be spread across the description, a linked website, or only in what the creator says. RecipePrinter brings the ingredients and instructions into one editable recipe you can print.",
       },
       {
-        heading: "Cook from a printed recipe instead of replaying the video",
+        heading: "Cook without replaying the video",
         image: "counter-card",
         body:
           "Cooking videos are great for watching a technique, but less convenient when you need to check an ingredient amount or step while cooking. A printed recipe keeps the ingredients and instructions in front of you without replaying or scrubbing through the video.",
+        afterBody: "Saving more than one recipe? Print multiple recipes together as matching recipe cards or full pages.",
+        links: [{ phrase: "Print multiple recipes together", href: "/print-multiple-recipes" }],
       },
       {
-        heading: "Keep the YouTube video linked to the recipe",
+        heading: "Keep the original video linked",
         image: "pdf-search",
         body:
           "RecipePrinter keeps the original YouTube URL as the recipe source, so you can cook from the written recipe and return to the video whenever you want to watch a technique again.",
       },
       {
-        heading: "The recipe may be in the description, website, or captions",
+        heading: "Find recipes beyond the video description",
         image: "before-after",
         body:
           "Some creators write the full recipe in the YouTube description. Others link to a recipe on their website or explain the recipe in the video. RecipePrinter checks the description and the linked page first, then what's said in the video when needed.",

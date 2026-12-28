@@ -227,23 +227,36 @@ export default async function SeoLandingPage({ params }: PageProps) {
   // height does not move it.
   // The cookbook pitch is the last feature row, so it keeps the left/right
   // alternation going (see CookbookPitch).
-  const features = [
-    ...(page.featureSections ?? []).map((feature) => ({
-      ...feature,
-      body: withLinks(feature.body, [...(feature.links ?? []), PRO_LINK]),
-      afterBody: [feature.afterBody ?? []].flat().map((p) => withLinks(p, [...(feature.links ?? []), PRO_LINK])),
-      action: feature.cta ? startButton : undefined,
-    })),
-    ...(page.cookbookPitch
-      ? [
-          cookbookPitchFeature({
-            heading: page.cookbookPitchHeading,
-            body: page.cookbookPitchBody,
-            link: page.cookbookPitchLink,
-          }),
-        ]
-      : []),
-  ];
+  const features = (page.featureSections ?? []).map((feature) => ({
+    ...feature,
+    body: withLinks(feature.body, [...(feature.links ?? []), PRO_LINK]),
+    afterBody: [feature.afterBody ?? []].flat().map((p) => withLinks(p, [...(feature.links ?? []), PRO_LINK])),
+    action: feature.cta ? startButton : undefined,
+  }));
+  const pitch = page.cookbookPitch
+    ? [
+        cookbookPitchFeature({
+          heading: page.cookbookPitchHeading,
+          body: page.cookbookPitchBody,
+          link: page.cookbookPitchLink,
+        }),
+      ]
+    : [];
+  // Real printed cards sell the cards, so they come before the cookbook.
+  const examples = page.examples && page.examples.length > 0 && (
+    <section aria-labelledby="examples-heading">
+      <div id="examples-heading">
+        <SectionHeading>Printed with RecipePrinter</SectionHeading>
+      </div>
+      {page.examplesSubtitle && (
+        <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">{page.examplesSubtitle}</p>
+      )}
+      <div className="mt-cp-6">
+        <PhotoGallery cardKeys={page.examples} />
+      </div>
+    </section>
+  );
+  const featureRows = examples ? features : [...features, ...pitch];
 
   // The sell, before any explaining: finished books, why this and not
   // another cookbook maker, and a customer's words. After the table on a
@@ -528,9 +541,17 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
-      {features.length > 0 && (
+      {featureRows.length > 0 && (
         <section aria-label="Features">
-          <FeatureRows features={features} />
+          <FeatureRows features={featureRows} />
+        </section>
+      )}
+
+      {examples}
+
+      {examples && pitch.length > 0 && (
+        <section aria-label="Make a cookbook">
+          <FeatureRows features={pitch} />
         </section>
       )}
 
@@ -555,20 +576,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
       )}
 
       {page.slug === "recipe-binder" && <RecipeBinderSections />}
-
-      {page.examples && page.examples.length > 0 && (
-        <section aria-labelledby="examples-heading">
-          <div id="examples-heading">
-            <SectionHeading>Real cards, really printed</SectionHeading>
-          </div>
-          <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">
-            {page.examplesSubtitle ?? "Actual recipe cards printed with RecipePrinter, no mockups."}
-          </p>
-          <div className="mt-cp-6">
-            <PhotoGallery cardKeys={page.examples} />
-          </div>
-        </section>
-      )}
 
       {page.slug === "digitize-recipe-cards" && (
         <section aria-label="Digitize a family recipe collection">
