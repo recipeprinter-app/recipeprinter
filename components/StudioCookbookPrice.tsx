@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
+import { onCookPilotSignedInChange, readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
+import { onRememberedStudioChange, readRememberedStudio } from "@/lib/rememberedStudio";
 import { STUDIO_MONTHLY_NOTE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 /**
@@ -17,14 +18,26 @@ import { STUDIO_MONTHLY_NOTE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct
  * (`short`) is just the price, under its own description of Studio.
  *
  * Someone who already has Studio sees what's included instead, never a price
- * or a pitch. While a signed-in cook's plan is still being read, the box
- * waits rather than flash a price at a member.
+ * or a pitch. The last answer is remembered (lib/rememberedStudio.ts) and
+ * shown at once while the plan is read again. Only the first time, with
+ * nothing remembered, does it wait rather than flash a price at a member, and
+ * then it holds its space so nothing below it moves.
  */
 export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "short" | "line" }) {
-  const { label: local } = useVisitorPrices();
   const owns = useOwnsStudio();
+  if (owns !== null) return <PriceWords variant={variant} owns={owns} />;
+  // The line sits in a paragraph, the other two in a box of their own.
+  const Hold = variant === "line" ? "span" : "div";
+  return (
+    <Hold className="invisible" aria-hidden="true">
+      <PriceWords variant={variant} owns={false} />
+    </Hold>
+  );
+}
+
+function PriceWords({ variant, owns }: { variant: "box" | "short" | "line"; owns: boolean }) {
+  const { label: local } = useVisitorPrices();
   const monthly = local(STUDIO_PRICE_FALLBACKS.monthly);
-  if (owns === null) return null;
   if (variant === "line") {
     return owns ? (
       <>
@@ -57,25 +70,35 @@ export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "sh
   );
 }
 
-/** true / false once known; null while a signed-in cook's plan is read. */
+function subscribeOwnsStudio(listener: () => void) {
+  const stops = [onCookPilotSignedInChange(listener), onRememberedStudioChange(listener)];
+  return () => stops.forEach((stop) => stop());
+}
+
+/** true / false once known; null while a signed-in cook's plan is read for
+    the first time in this browser. */
 function useOwnsStudio(): boolean | null {
-  // Null on the server and the first paint too, so hydration matches.
-  const [owns, setOwns] = useState<boolean | null>(null);
+  // Null on the server and while hydrating, so the two match.
+  const known = useSyncExternalStore(
+    subscribeOwnsStudio,
+    () => (readCookPilotWasSignedIn() ? readRememberedStudio() : false),
+    () => null,
+  );
+  // The plan couldn't be read, or couldn't be remembered: this answer stands
+  // in for a missing one, never for a remembered one.
+  const [checked, setChecked] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!readCookPilotWasSignedIn()) {
-      setOwns(false);
-      return;
-    }
+    if (!readCookPilotWasSignedIn()) return;
     let alive = true;
     import("@/lib/cookbookDiscountCheck")
       .then(({ checkOwnsStudio }) => checkOwnsStudio())
       .catch(() => false)
       .then((result) => {
-        if (alive) setOwns(result);
+        if (alive) setChecked(result);
       });
     return () => {
       alive = false;
     };
   }, []);
-  return owns;
+  return known ?? checked;
 }
