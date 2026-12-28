@@ -10,6 +10,7 @@ import {
   loadRecipePrinterCustomerInfo,
 } from "@/lib/recipePrinterPurchases";
 import { loadRecipePrinterUserProfile } from "@/lib/recipePrinterUserProfile";
+import { rememberStudio } from "@/lib/rememberedStudio";
 
 /**
  * The cookbook price this browser's signed-in account would be offered: the
@@ -48,12 +49,19 @@ export async function checkSaleStanding(): Promise<SaleStanding> {
 
 /** Whether the signed-in cook has Studio, for the cookbook price boxes
     (components/StudioCookbookPrice.tsx): a member sees what's included, not a
-    price. False when signed out or unknown. */
+    price. False when signed out or unknown. A real answer is remembered
+    (lib/rememberedStudio.ts) for next time; an unknown one never replaces it. */
 export async function checkOwnsStudio(): Promise<boolean> {
-  return (await readStanding())?.hasStudio ?? false;
+  const standing = await readStanding();
+  if (!standing) return false;
+  // Signed out, or into another account, while this was being read: the
+  // answer isn't about whoever is here now.
+  if (getFirebaseAuth().currentUser?.uid === standing.uid) rememberStudio(standing.hasStudio);
+  return standing.hasStudio;
 }
 
 async function readStanding(): Promise<{
+  uid: string;
   hasPro: boolean;
   hasStudio: boolean;
   proBeforeSale: boolean;
@@ -82,6 +90,7 @@ async function readStanding(): Promise<{
     nowMs: now,
   });
   return {
+    uid: user.uid,
     hasPro: hasProEntitlement(effective.customerInfo),
     hasStudio: hasStudioEntitlement(effective.customerInfo),
     proBeforeSale: wasProBeforeBlackFriday(effective.customerInfo),
