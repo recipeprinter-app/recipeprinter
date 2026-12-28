@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Checkbox } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import type { ApproveOutcome, CollectionSubmission } from "@/lib/book/collection";
+import { ingredientText } from "@/lib/recipeCardLayout";
 import { formatRecipeTime } from "@/lib/time";
 
 /** "From Carol · 45 min · Serves 6", under the recipe's name. */
@@ -82,13 +83,13 @@ export function CollectionRecipeView({
       <div className="recipe-add-dialog__body flex flex-col gap-cp-5 text-cp-body">
         {ingredients.length > 0 ? (
           <section>
-            <h3 className="font-bold">Ingredients</h3>
+            <h3 className="field-label">Ingredients</h3>
             {ingredients.map((run, index) => (
               <div key={index}>
-                {run.section ? <h4 className="mt-cp-3 font-bold text-ink-soft">{run.section}</h4> : null}
-                <ul className="mt-cp-2 list-disc space-y-cp-1 pl-cp-5">
+                {run.section ? <h4 className="mb-cp-1 mt-cp-3 text-cp-caption font-bold text-ink-soft">{run.section}</h4> : null}
+                <ul className="list-disc space-y-cp-1 pl-cp-5">
                   {run.lines.map((line, at) => (
-                    <li key={at}>{line.raw}</li>
+                    <li key={at}>{ingredientText(line)}</li>
                   ))}
                 </ul>
               </div>
@@ -97,11 +98,11 @@ export function CollectionRecipeView({
         ) : null}
         {steps.length > 0 ? (
           <section>
-            <h3 className="font-bold">Steps</h3>
+            <h3 className="field-label">Steps</h3>
             {steps.map((run, index) => (
               <div key={index}>
-                {run.section ? <h4 className="mt-cp-3 font-bold text-ink-soft">{run.section}</h4> : null}
-                <ol className="mt-cp-2 list-decimal space-y-cp-2 pl-cp-5">
+                {run.section ? <h4 className="mb-cp-1 mt-cp-3 text-cp-caption font-bold text-ink-soft">{run.section}</h4> : null}
+                <ol className="list-decimal space-y-cp-1 pl-cp-5">
                   {run.lines.map((line, at) => (
                     <li key={at}>{line.text}</li>
                   ))}
@@ -112,14 +113,14 @@ export function CollectionRecipeView({
         ) : null}
         {notes.length > 0 ? (
           <section>
-            <h3 className="font-bold">Notes</h3>
-            <p className="mt-cp-2 whitespace-pre-line">{notes.join("\n\n")}</p>
+            <h3 className="field-label">Notes</h3>
+            <p className="whitespace-pre-line">{notes.join("\n\n")}</p>
           </section>
         ) : null}
         {note ? (
           <section>
-            <h3 className="font-bold">Message from {contributorName}</h3>
-            <p className="mt-cp-2 whitespace-pre-line">{note}</p>
+            <h3 className="field-label">Message from {contributorName}</h3>
+            <p className="whitespace-pre-line">{note}</p>
             <Checkbox
               className="mt-cp-2"
               label="Add this to the recipe's notes"
@@ -130,12 +131,12 @@ export function CollectionRecipeView({
         ) : null}
         {photoUrls.length > 0 ? (
           <section>
-            <h3 className="font-bold">{photoUrls.length === 1 ? "Submitted photo" : "Submitted photos"}</h3>
-            <div className="mt-cp-2 flex flex-col items-start gap-cp-2">
+            <h3 className="field-label">{photoUrls.length === 1 ? "Submitted photo" : "Submitted photos"}</h3>
+            <div className="flex flex-col items-start gap-cp-2">
               {photoUrls.map((url, index) => (
                 <a key={index} href={url} target="_blank" rel="noreferrer noopener" aria-label={`Open photo ${index + 1}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="max-h-[320px] max-w-full rounded-lg border border-line" />
+                  <img src={url} alt="" className="max-h-[220px] max-w-full rounded-lg border border-line" />
                 </a>
               ))}
             </div>

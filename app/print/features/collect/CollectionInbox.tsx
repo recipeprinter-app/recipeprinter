@@ -109,7 +109,7 @@ export function CollectionInbox({
           <div className="border-t border-line pt-cp-1">
             <button
               type="button"
-              className="flex min-h-[44px] w-full items-center justify-between gap-cp-3 text-left text-cp-body text-ink-soft"
+              className="flex min-h-[44px] w-full items-center justify-between gap-cp-3 text-left text-cp-caption text-ink-soft"
               aria-expanded={showDecided}
               onClick={() => setShowDecided((open) => !open)}
             >

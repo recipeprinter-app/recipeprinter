@@ -162,7 +162,7 @@ export function CollectionDialog({
   const page = (
     <>
       <header className="recipe-add-dialog__header">
-        <div className="flex min-w-0 items-center gap-cp-2">
+        <div className="flex min-w-0 items-start gap-cp-2">
           {atList && !inside ? null : (
             <button type="button" className="icon-close-btn -my-cp-2 -ml-cp-2 shrink-0" onClick={onBack} aria-label="Back" autoFocus>
               <ArrowLeftIcon size={ICON_SIZE.md} />
@@ -172,7 +172,7 @@ export function CollectionDialog({
             <h2 id="collection-dialog-title" className={reading ? undefined : "truncate"}>
               {heading}
             </h2>
-            {reading ? <p className="mt-cp-1 text-cp-body text-ink-soft">{submissionFacts(reading)}</p> : null}
+            {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{submissionFacts(reading)}</p> : null}
           </div>
         </div>
         <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
@@ -339,7 +339,7 @@ function ShareView({
   return (
     <div className="flex flex-col gap-cp-5">
       <div className="flex flex-col gap-cp-3">
-        <p className="text-cp-body text-ink-soft">Anyone with your link can send you recipes.</p>
+        <p className="text-cp-caption text-ink-soft">Anyone with your link can send you recipes.</p>
         <input
           className="field"
           readOnly
@@ -364,8 +364,8 @@ function ShareView({
         </p>
       ) : null}
       <div className="border-t border-line pt-cp-4">
-        <h3 className="text-cp-body font-bold">{paused ? "Paused" : open ? "Accepting recipes" : "Not accepting recipes"}</h3>
-        <p className="mt-cp-1 text-cp-body text-ink-soft">
+        <h3 className="field-label mb-0">{paused ? "Paused" : open ? "Accepting recipes" : "Not accepting recipes"}</h3>
+        <p className="mt-cp-1 text-cp-caption text-ink-soft">
           {paused
             ? "Your link isn't taking new recipes. The ones you have are still here to add."
             : open
