@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
 import { GiftBanner } from "@/components/GiftBanner";
+import { ConnectionBlockedNotice } from "@/components/ConnectionBlockedNotice";
 import { giftBannerInlineScript } from "@/lib/giftBanner";
 import { holidayGiftPanelInlineScript } from "@/lib/holidayGiftPanel";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./fonts/more-letters.css";
 import "@/components/gift/gift-card.css";
 import { NoFocusZoom } from "@/components/NoFocusZoom";
 import { TranslatedPageGuard } from "@/components/TranslatedPageGuard";
@@ -21,7 +23,12 @@ import {
   SITE_DESCRIPTION,
 } from "@/lib/seo";
 
-// Every face is served from app/fonts (Latin only, each with its OFL licence),
+// Each face below holds the basic Latin letters. The rest (ł, ř, ğ, Cyrillic,
+// Greek, ⅓) are in app/fonts/more-letters.css, fetched only when a page uses
+// one: it defines `--font-<name>` as those letters over the `--font-<name>-base`
+// declared here. See app/fonts/README.md before adding or changing a face.
+//
+// Every face is served from app/fonts (each with its OFL licence),
 // not fetched from Google Fonts at build time. That fetch was 14 families of
 // network on every build, and one hiccup failed a Vercel deploy outright
 // (2026-10-01) or quietly built with fallback faces, which the layout sweep
@@ -36,7 +43,7 @@ import {
 const manrope = localFont({
   src: "./fonts/manrope/manrope-latin-wght-normal.woff2",
   weight: "200 800",
-  variable: "--font-manrope",
+  variable: "--font-manrope-base",
   display: "swap",
 });
 
@@ -57,7 +64,7 @@ const manrope = localFont({
 const playfair = localFont({
   src: "./fonts/playfair-display/playfair-display-latin-wght-normal.woff2",
   weight: "400 900",
-  variable: "--font-playfair",
+  variable: "--font-playfair-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -74,7 +81,7 @@ const birthstone = localFont({
 const gochiHand = localFont({
   src: "./fonts/gochi-hand/gochi-hand-latin-400-normal.woff2",
   weight: "400",
-  variable: "--font-gochi-hand",
+  variable: "--font-gochi-hand-base",
   display: "swap",
   preload: false,
 });
@@ -86,7 +93,7 @@ const courierPrime = localFont({
     { path: "./fonts/courier-prime/courier-prime-latin-400-normal.woff2", weight: "400", style: "normal" },
     { path: "./fonts/courier-prime/courier-prime-latin-700-normal.woff2", weight: "700", style: "normal" },
   ],
-  variable: "--font-courier-prime",
+  variable: "--font-courier-prime-base",
   display: "swap",
   preload: false,
 });
@@ -101,7 +108,7 @@ const termes = localFont({
     { path: "./fonts/tex-gyre-termes/tex-gyre-termes-latin-400-normal.woff2", weight: "400", style: "normal" },
     { path: "./fonts/tex-gyre-termes/tex-gyre-termes-latin-700-normal.woff2", weight: "700", style: "normal" },
   ],
-  variable: "--font-termes",
+  variable: "--font-termes-base",
   display: "swap",
   preload: false,
 });
@@ -110,7 +117,7 @@ const termes = localFont({
 const cormorant = localFont({
   src: "./fonts/cormorant-garamond/cormorant-garamond-latin-700-normal.woff2",
   weight: "700",
-  variable: "--font-cormorant",
+  variable: "--font-cormorant-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -119,7 +126,7 @@ const cormorant = localFont({
 const nunitoSans = localFont({
   src: "./fonts/nunito-sans/nunito-sans-latin-wght-normal.woff2",
   weight: "200 1000",
-  variable: "--font-nunito-sans",
+  variable: "--font-nunito-sans-base",
   display: "swap",
   preload: false,
 });
@@ -128,7 +135,7 @@ const nunitoSans = localFont({
 const berkshireSwash = localFont({
   src: "./fonts/berkshire-swash/berkshire-swash-latin-400-normal.woff2",
   weight: "400",
-  variable: "--font-berkshire-swash",
+  variable: "--font-berkshire-swash-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -140,7 +147,7 @@ const berkshireSwash = localFont({
 const grandHotel = localFont({
   src: "./fonts/grand-hotel/grand-hotel-regular.ttf",
   weight: "400",
-  variable: "--font-grand-hotel",
+  variable: "--font-grand-hotel-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -150,7 +157,7 @@ const grandHotel = localFont({
 const anton = localFont({
   src: "./fonts/anton/anton-latin-400-normal.woff2",
   weight: "400",
-  variable: "--font-anton",
+  variable: "--font-anton-base",
   display: "swap",
   preload: false,
 });
@@ -159,7 +166,7 @@ const anton = localFont({
 const caprasimo = localFont({
   src: "./fonts/caprasimo/caprasimo-latin-400-normal.woff2",
   weight: "400",
-  variable: "--font-caprasimo",
+  variable: "--font-caprasimo-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -169,7 +176,7 @@ const caprasimo = localFont({
 const dmSerifDisplay = localFont({
   src: "./fonts/dm-serif-display/dm-serif-display-latin-400-normal.woff2",
   weight: "400",
-  variable: "--font-dm-serif-display",
+  variable: "--font-dm-serif-display-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -178,7 +185,7 @@ const dmSerifDisplay = localFont({
 const dmSans = localFont({
   src: "./fonts/dm-sans/dm-sans-latin-wght-normal.woff2",
   weight: "100 1000",
-  variable: "--font-dm-sans",
+  variable: "--font-dm-sans-base",
   display: "swap",
   preload: false,
 });
@@ -189,7 +196,7 @@ const dmSans = localFont({
 const fraunces = localFont({
   src: "./fonts/fraunces/fraunces-latin-soft-normal.woff2",
   weight: "100 900",
-  variable: "--font-fraunces",
+  variable: "--font-fraunces-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -198,7 +205,7 @@ const fraunces = localFont({
 const figtree = localFont({
   src: "./fonts/figtree/figtree-latin-wght-normal.woff2",
   weight: "300 900",
-  variable: "--font-figtree",
+  variable: "--font-figtree-base",
   display: "swap",
   preload: false,
 });
@@ -208,7 +215,7 @@ const figtree = localFont({
 const creepster = localFont({
   src: "./fonts/creepster/creepster-latin-400-normal.woff2",
   weight: "400",
-  variable: "--font-creepster",
+  variable: "--font-creepster-base",
   display: "swap",
   preload: false,
 });
@@ -216,7 +223,7 @@ const creepster = localFont({
 const lora = localFont({
   src: "./fonts/lora/lora-latin-wght-normal.woff2",
   weight: "400 700",
-  variable: "--font-lora",
+  variable: "--font-lora-base",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -228,7 +235,7 @@ const lora = localFont({
 const shantellSans = localFont({
   src: "./fonts/shantell-sans/shantell-sans-latin-wght-normal.woff2",
   weight: "300 800",
-  variable: "--font-shantell-sans",
+  variable: "--font-shantell-sans-base",
   display: "swap",
   preload: false,
 });
@@ -236,7 +243,7 @@ const shantellSans = localFont({
 const nunito = localFont({
   src: "./fonts/nunito/nunito-latin-wght-normal.woff2",
   weight: "200 900",
-  variable: "--font-nunito",
+  variable: "--font-nunito-base",
   display: "swap",
   preload: false,
 });
@@ -246,7 +253,7 @@ const nunito = localFont({
 const jost = localFont({
   src: "./fonts/jost/jost-latin-wght-normal.woff2",
   weight: "100 900",
-  variable: "--font-jost",
+  variable: "--font-jost-base",
   display: "swap",
   preload: false,
 });
@@ -257,7 +264,7 @@ const jost = localFont({
 const karla = localFont({
   src: "./fonts/karla/karla-latin-wght-normal.woff2",
   weight: "200 800",
-  variable: "--font-karla",
+  variable: "--font-karla-base",
   display: "swap",
 });
 
@@ -369,7 +376,7 @@ export default function RootLayout({
         {saleScript && <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleScript }} />}
         {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
         <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
-        {/* The homepage cookbook panel's holiday look (lib/holidayGiftPanel.ts), the same way. */}
+        {/* The homepage's Christmas cookbook panel (lib/holidayGiftPanel.ts), the same way. */}
         {holidayGiftScript && <script id="rp-holiday-gift" dangerouslySetInnerHTML={{ __html: holidayGiftScript }} />}
       </head>
       <body>
@@ -385,6 +392,7 @@ export default function RootLayout({
         <ProCancelReasonHost />
         <ActionTitles />
         {children}
+        <ConnectionBlockedNotice />
       </body>
     </html>
   );

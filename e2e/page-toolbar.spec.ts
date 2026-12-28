@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { deckSettled, addFirstRecipe, bookStartedBeforeStudio } from "./workspace";
+import { deckSettled, addFirstRecipe, openBooksAreBought, pasteOnFrontDoor } from "./workspace";
 
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+// About the design tools themselves, in a book that was bought.
+test.beforeEach(({ page }) => openBooksAreBought(page));
 
 /**
  * The bar over a deck page is one row at every width. Where its controls do
@@ -33,12 +33,7 @@ async function importLink(page: Page) {
     await route.fulfill({ response, json: body });
   });
   await page.goto("/");
-  const field = page.getByPlaceholder("Paste a recipe link");
-  await expect(async () => {
-    await field.fill(LINK);
-    await field.press("Enter");
-    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
+  await pasteOnFrontDoor(page, LINK);
 }
 
 const bar = (page: Page) => page.locator(".recipe-page-toolbar").filter({ visible: true }).first();

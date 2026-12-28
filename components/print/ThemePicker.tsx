@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import type { DesignSheet } from "@/components/print/designSheet";
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
   RECIPE_PRINT_TEMPLATE_OPTIONS,
   type RecipePrintTemplate,
@@ -19,11 +20,13 @@ interface ThemePickerProps {
   /** What the cook may use where they are (lib/access/plans.ts). */
   access: Access;
   setToastMessage: (message: string | null) => void;
-  setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
-  onCustomize: () => void;
-  /** Customizing needs a plan this customer hasn't got: the Customize button
-      carries the crown, as Download does. */
-  customizeLocked?: boolean;
+  setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
+  /** The chosen theme's Customize button. Absent in Recipe design, where
+      the library is a step away from the theme's settings. */
+  onCustomize?: () => void;
+  /** The crown on the Customize button, once what's behind it needs a plan
+      this customer hasn't got. */
+  customizeCrown?: ReactNode;
   /** Whether a theme's thumbnail shows its paper color: as each theme would
       print in this project (lib/themeLooks `showsBackground`). */
   backgroundShown: (template: RecipePrintTemplate) => boolean;
@@ -55,7 +58,7 @@ export function ThemePicker({
   setToastMessage,
   setMobileDrawer,
   onCustomize,
-  customizeLocked = false,
+  customizeCrown,
   backgroundShown,
 }: ThemePickerProps) {
   const today = new Date();
@@ -101,6 +104,9 @@ export function ThemePicker({
         premium: premiumTemplate !== null,
       });
       setToastMessage(null);
+      // On a phone the sheet covers the page, so a pick closes it to show the
+      // theme (Amelia, 2026-12-28). A desktop's themes sit beside the page and
+      // stay for the next pick: there's no sheet, so this does nothing there.
       setMobileDrawer(null);
     };
 
@@ -136,9 +142,10 @@ export function ThemePicker({
       </div>
       {/* On the theme it changes, so it can't read as making a theme of
           your own. */}
-      {active && (
-        <button type="button" className="recipe-template-customize" onClick={onCustomize}>
+      {active && onCustomize && (
+        <button type="button" className="recipe-template-customize" aria-label={`Customize ${option.label}`} onClick={onCustomize}>
           Customize
+          {customizeCrown}
           <ChevronRightIcon size={ICON_SIZE.sm} />
         </button>
       )}
@@ -148,7 +155,6 @@ export function ThemePicker({
 
   return (
     <div className="recipe-config-section recipe-config-section--template">
-      <h3 className="recipe-config-label">Themes</h3>
       <div className="recipe-template-list">{main.map(renderOption)}</div>
       {seasonal.length > 0 && (
         <>

@@ -32,13 +32,14 @@ export const IMPORT_PACK_PRICE_FALLBACK = "$2.99";
 /**
  * Whether a dialog opened from `trigger`, selling `plans`, offers a pack: only
  * the import limit dialog, and only to someone it sells Pro to (a Free cook;
- * Pro and Studio are never out of imports).
+ * Pro and Studio are never out of imports). Never in a cookbook (Amelia,
+ * 2026-12-27).
  */
 /** The import limit dialog's door: lib/proUpgradeCopy `IMPORT_LIMIT_TRIGGER`,
     kept as a literal so the price constants above don't pull the dialog copy
     into every page (the test holds the two together). */
 const IMPORT_LIMIT_TRIGGER = "import_limit";
 
-export function offersImportPack(trigger: string, plans: readonly string[] | null | undefined): boolean {
-  return trigger === IMPORT_LIMIT_TRIGGER && Boolean(plans?.includes("pro"));
+export function offersImportPack(trigger: string, plans: readonly string[] | null | undefined, inCookbook = false): boolean {
+  return !inCookbook && trigger === IMPORT_LIMIT_TRIGGER && Boolean(plans?.includes("pro"));
 }

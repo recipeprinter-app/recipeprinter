@@ -14,7 +14,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, PrintLayoutSettings, projectContentFromMeta } from "@/lib/printProjects";
 import { CardExportError, cardDownloadProject, downloadCards } from "@/lib/cardExport";
-import { cookbookSkippedPhotosMessage, skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
+import { cookbookSkippedPhotosMessage, cookbookSkippedPhotosOnPages, skippedPhotosMessage, skippedPhotosOnPages } from "@/lib/exportSkippedPhotos";
 import type { ExportOutput } from "@/types/export";
 import { PRINT_ACTION_LABEL, PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { getCookbookPreset } from "@/lib/cookbookPresets";
@@ -25,6 +25,7 @@ import type { CookbookPresetId, PrintProject, Section } from "@/types/recipe";
 import { withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
+import { useEffect, useRef } from "react";
 import { useCookbookExportStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
@@ -38,7 +39,6 @@ export interface ExportActionsDeps {
   /** The browser's read of the account has Pro (live RevenueCat, so true the
       moment a purchase clears, before the server's mirror catches up). */
   browserHasPro: boolean;
-  offerNextRecipe: (delayMs: number) => void;
   /** A purchase is in flight: the only time the download half is disabled. */
   printBusy: boolean;
   /** Pressed with nothing on the deck: open Add recipe instead. */
@@ -52,9 +52,11 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerNextRecipe, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
+export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
+  const { cardDownloadBusy, setCardDownloadBusy, downloadPending, setDownloadPending } = usePrintOutputStore();
+  /** The file Download stopped on, for a purchase from its dialog to make. */
+  const stoppedOutputRef = useRef<ExportOutput | null>(null);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { dispatchExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -66,8 +68,9 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    *
    * A download is a print that lands in a folder, so it meets the same Pro
    * gate first (`/api/card-export` applies it again where the browser cannot
-   * change it). Unlike Print it does not resume after an upgrade: the dialog
-   * closes on the deck, and the menu is one press away.
+   * change it). Upgrading from there makes the file, as Print prints (the
+   * effect below). A sign-in that reloads the page forgets which file it was,
+   * and leaves Download one press away.
    */
   async function handleDownloadCards(output: ExportOutput) {
     if (cardDownloadBusy) return;
@@ -77,6 +80,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
     }
     if (proLocked) {
       track("pro_feature_encountered", { feature: proLockFeature(), source: "download_button" });
+      stoppedOutputRef.current = output;
       openProUpgradeDialog("download_button");
       return;
     }
@@ -93,14 +97,14 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       track("card_download_started", { output, recipeCount });
       // Counts toward Add more's "Print the rest all at once" (lib/soloPrintCount).
       recordFinishedPrint(items);
-      const skippedMessage = skippedPhotosMessage(skippedPhotos);
-      if (skippedMessage) {
+      if (skippedPhotos.length > 0) {
         track("card_download_photos_skipped", { output, count: skippedPhotos.length });
+      }
+      const skippedMessage = skippedPhotosMessage(skippedPhotosOnPages(skippedPhotos, sheets));
+      if (skippedMessage) {
         setToastTone("info");
         setToastMessage(skippedMessage);
       }
-      // A download is an export like Print: the same next-recipe toast.
-      offerNextRecipe(600);
     } catch (error) {
       const failure = error instanceof CardExportError ? error : null;
       track("card_download_failed", {
@@ -114,6 +118,16 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       setCardDownloadBusy(false);
     }
   }
+  useEffect(() => {
+    if (!downloadPending || proLocked || printBusy) return;
+    setDownloadPending(false);
+    const output = stoppedOutputRef.current;
+    stoppedOutputRef.current = null;
+    if (output) void handleDownloadCards(output);
+    // Fires once, when the purchase reaches the page; `handleDownloadCards`
+    // is this render's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downloadPending, proLocked, printBusy]);
   /** The split button's main half when the last thing used was a download. */
   function renderDownloadPrimary(output: ExportOutput, className: string) {
     return (
@@ -192,14 +206,18 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       track("cookbook_export_download_started", { preset: presetId, role: "pages" });
       // Photos that could not leave this browser are left out rather than
       // stopping the book (lib/cookbookPdfExport `materializeBookPhotos`).
-      const skippedMessage = cookbookSkippedPhotosMessage(pages.skippedPhotos);
-      if (skippedMessage && pages.skippedPhotos) {
+      if (pages.skippedPhotos) {
         track("cookbook_export_photos_skipped", {
           preset: presetId,
           count: pages.skippedPhotos.count,
           recipeCount: pages.skippedPhotos.recipeTitles.length,
           reasons: pages.skippedPhotos.reasons.join(","),
         });
+      }
+      const skippedMessage = cookbookSkippedPhotosMessage(
+        cookbookSkippedPhotosOnPages(pages.skippedPhotos?.urls ?? [], sheets),
+      );
+      if (skippedMessage) {
         setToastTone("info");
         setToastMessage(skippedMessage);
       }

@@ -1,5 +1,6 @@
 import { expect, test } from "./guarded";
 import reply from "./fixtures/cookpilot-reply.json";
+import { pasteOnFrontDoor } from "./workspace";
 
 /**
  * Change recipe swaps the recipe on screen for the one the cook brings in. When
@@ -16,19 +17,13 @@ const BAD = "https://example.com/recipes/anything";
 
 test("a Change recipe that fails replaces the recipe with the failure", async ({ page }) => {
   await page.goto("/");
-  const field = page.getByPlaceholder("Paste a recipe link").first();
   const oldCard = page.locator(".recipe-card").filter({ hasText: reply.recipe.title });
-  // Typed before hydration the link is wiped, so retry until the recipe lands.
-  await expect(async () => {
-    await field.fill(GOOD);
-    await field.press("Enter");
-    await expect(oldCard.first()).toBeVisible({ timeout: 10_000 });
-  }).toPass({ timeout: 40_000 });
+  await pasteOnFrontDoor(page, GOOD);
+  await expect(oldCard.first()).toBeVisible();
 
   await page.getByRole("button", { name: /Change recipe/ }).filter({ visible: true }).first().click();
   const link = page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
   await link.fill(BAD);
-  await link.press("Enter");
 
   await expect(page.locator("[data-failed-import-id]")).toHaveCount(1);
   await expect(oldCard).toHaveCount(0);

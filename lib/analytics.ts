@@ -125,7 +125,7 @@ type ProFeature =
  * `dialog` its Add-recipe dialog. The pair that matters is rail against home:
  * one is adding in place, the other is the round trip this work exists to end.
  */
-/** `welcome`: the new cookbook welcome's last step (CookbookWelcomeRecipes). */
+/** `welcome`: the new cookbook welcome's old recipe step, until 2026-12-22; its last step is the Add dialog now, so `dialog`. */
 export type ImportSurface = "home" | "capture" | "rail" | "dialog" | "welcome";
 
 /**
@@ -164,7 +164,7 @@ export type { ImportFailureCode } from "@/types/recipe";
  */
 export type ChangeRecipeSource = "toolbar" | "tip" | "after_print_toast" | "add_more_choice";
 
-type EventProps = {
+export type EventProps = {
   // ---- Device actions --------------------------------------------------
   /**
    * Best-effort only: browsers do not expose completed OS screenshots. This
@@ -428,6 +428,12 @@ type EventProps = {
     meterMs?: number;
   } & ImportTimingProps;
   /**
+   * This browser reaches our site but not Google, so sign-in, imports and
+   * saving can't work on its connection (a VPN, firewall or network filter).
+   * Once per page, when the notice appears (lib/googleReachability).
+   */
+  connection_blocks_google: Record<string, never>;
+  /**
    * The import meter didn't answer in time or answered with an error, so the
    * import went ahead without it (it always fails open).
    */
@@ -461,7 +467,7 @@ type EventProps = {
    * downloading: the rail's Buy now beside "3 of 10 free", or the sale
    * banner's Claim cookbook while that book is open.
    */
-  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner" | "studio_tool"; recipeCount: number; price?: string };
+  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner"; recipeCount: number; price?: string };
   /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
@@ -586,7 +592,16 @@ type EventProps = {
      *  today when the dialog said so ("Print the rest all at once"). Absent
      *  when it showed the general Add more (fewer than 2). */
     printed_one_at_a_time?: number;
+    /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
+    design: string;
+    /** Dialogs that stop a print only: how the plans were shown
+     *  (lib/cardPlansTest). Not sent before 2026-12-24. */
+    presentation?: "pro_first" | "side_by_side";
   };
+  /** The upgrade dialog was closed from its plan step without Continue: which
+   *  plan and period were showing and how long it was open. Not sent when a
+   *  free way was taken (`paywall_free_way_taken`). */
+  paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string; presentation?: "pro_first" | "side_by_side" };
   /** The upgrade dialog was dismissed from its plan step without Continue
    *  ever being pressed, and it asked why instead of closing (once per person
    *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
@@ -607,7 +622,7 @@ type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
-  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example"; trigger: string };
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
@@ -636,6 +651,10 @@ type EventProps = {
     switchPlan?: boolean;
     led?: "pro" | "studio";
     surface?: "pricing_page";
+    /** The dialog's door and design, as in `paywall_viewed`. */
+    trigger?: string;
+    design?: string;
+    presentation?: "pro_first" | "side_by_side";
   };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing
@@ -712,10 +731,6 @@ type EventProps = {
    *  menu to manage or cancel. Confirms cancellation is actually
    *  discoverable, not just theoretically available. */
   manage_subscription_clicked: { intent?: "change_plan" | "cancel" };
-  /** Monthly Studio's reminder after a cookbook's first download
-      (lib/studioDoneReminder.ts), and what they chose on it. */
-  studio_done_prompt_shown: {};
-  studio_done_prompt_choice: { choice: "keep" | "switch" | "cancel" };
   /** A canceled Pro subscriber, still inside their paid period, pressed
    *  Resubscribe — which opens the billing portal to turn renewal back on. */
   resubscribe_clicked: {};
@@ -883,13 +898,19 @@ type EventProps = {
   };
   /** How a "Newer version found" ended (app/print/state/saveActions.ts). `combined`:
       both versions' changes kept (lib/book/conflictMerge), `fromHere`/`fromThere`
-      changes from each. `load_newer` or `overwrite`: the cook chose, after a real
+      changes from each; `auto` when it ran on its own, not from a press,
+      `afterReload` when the page had reloaded since the edits (lib/agreedVersion). `load_newer` or `overwrite`: the cook chose, after a real
       clash, and `discarded` changes went with that answer (null: the versions
       couldn't be compared). A conflict with no answer is a `project_save_failed`
       `conflict` with none of these. */
   project_conflict_resolved:
-    | { answer: "combined"; fromHere: number; fromThere: number; recipeCount: number }
+    | { answer: "combined"; auto: boolean; afterReload: boolean; fromHere: number; fromThere: number; recipeCount: number }
     | { answer: "load_newer" | "overwrite"; discarded: number | null; clashes: number | null; recipeCount: number };
+  /** An open book was brought up to a newer save from another tab or device
+      when the cook came back to it, before any save was refused
+      (app/print/state/catchUp.ts). `fromHere`: this device's unsaved changes
+      combined in, 0 when it only had to be shown. */
+  book_caught_up: { fromHere: number; fromThere: number; recipeCount: number };
   /** Once per page load, the first time a book's recipes document passes 60%
       of Firestore's limit: the trigger to split books across documents
       (docs/engineering-roadmap.md, "Large cookbooks"). */
@@ -963,7 +984,16 @@ type EventProps = {
       is the displayed per-cookbook price so the offer→dismiss funnel is
       segmentable by price; `recipeCount` = how many recipes they had at the
       time (does library size predict cookbook interest?). */
-  cookbook_welcome_shown: { price?: string; recipeCount: number };
+  cookbook_welcome_shown: {
+    /** `one_screen` since the tour was replaced (2026-12-28); not sent before.
+        scripts/cookbook-welcome-report.mjs compares the two. */
+    version?: "one_screen";
+    price?: string;
+    recipeCount: number;
+  };
+  /** "Start adding recipes" on the one-screen welcome. What came of it is
+      `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
+  cookbook_welcome_add_pressed: Record<string, never>;
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
       size at build time, for segmenting who actually builds cookbooks;
       `template` = the theme the book opened on (rotated premium default or a
@@ -974,27 +1004,31 @@ type EventProps = {
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
     price?: string;
-    /** `skip`: Create cookbook with no recipe ticked (an empty book). */
+    /** `look_around`: "Look around first". `skip`: older welcomes. */
     via?: "close" | "look_around" | "skip";
-    /** Which last step they had reached, if they had (lib/welcomeRecipes). */
+    /** The last step they had reached, if they had: since 2026-12-22 always
+        `import`, the Add dialog closed without adding. `pick` is older. */
     recipeStep?: "pick" | "import";
     /** Recipes in the book as the welcome closed: imports made on the last
         step stay in the book whichever way it closes. */
     recipeCount?: number;
   };
-  /** The cookbook walkthrough moved to `step` (1-based). `via` says how:
+  /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
+      old tour. The walkthrough moved to `step` (1-based). `via` says how:
       the buttons, a swipe, the arrow keys, a progress bar, or Skip (which
       jumps to the last step, where the price is). */
   cookbook_tour_step: {
     step: number;
     via: "next" | "back" | "skip" | "swipe" | "key" | "dot";
-    /** On the last step, which version it showed: choosing saved recipes or
-        importing (lib/welcomeRecipes). Sent once that is known. */
+    /** On the last step, which version it showed: since 2026-12-22 always
+        `import`, the Add dialog. `pick` (choosing saved recipes) is older. */
     recipeStep?: "pick" | "import";
     /** With `pick`: how many saved recipes were offered. */
     savedCount?: number;
   };
-  /** The walkthrough's last step put recipes in the book: saved ones added, or imports made there. */
+  /** The walkthrough's last step put recipes in the book. Since 2026-12-22
+      that step is the Add dialog, so this is its Add (`choice: "imported"`,
+      with no price); the other fields are from the older recipe step. */
   cookbook_onboarding_started: {
     price?: string;
     hasRecipes: boolean;

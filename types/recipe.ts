@@ -474,8 +474,8 @@ export interface QueueItem {
    * that URL after a reload — and what the save-time sweep uploads from.
    */
   localPhotoId?: string;
-  /** This recipe is shared with other projects and kept in step with them.
-      See lib/linkedRecipes.ts. */
+  /** This recipe is shared with other projects: an edit in one is offered to
+      the others. See lib/linkedRecipes.ts. */
   link?: RecipeLink;
   addedAt: number;
 }
@@ -491,6 +491,10 @@ export interface RecipeLink {
   id: string;
   rev: number;
   base: Record<string, string>;
+  /** Changes made elsewhere that the cook was offered here and turned down,
+      as the fingerprint of each field's version ("" = the field removed), so
+      the same change isn't offered twice. */
+  declined?: Record<string, string>;
 }
 
 /* ── Print project ────────────────────────────────────────────────────────
@@ -763,6 +767,15 @@ export interface PrintProjectSettings {
       theme (lib/recipeFields.ts, Recipe details' "Show on recipes"). Absent =
       the book as it always printed. */
   fieldSwitches?: Partial<Record<string, boolean>>;
+  /** The book's own section headings, for every recipe that hasn't renamed
+      its own (lib/recipeHeadings.ts `recipeHeading`): "Method" in place of
+      "Steps". Absent = each recipe prints the default in its own language.
+      Added 2026-12-21 (Recipe design); a release from before ignores it. */
+  recipeHeadings?: Partial<Record<"ingredientsHeading" | "stepsHeading" | "notesHeading", string>>;
+  /** The book's own printed words, "on back", "continued", "Serves"...
+      (lib/recipeHeadings.ts `BookWords`): absent is the default, `""`
+      removed. Added 2026-12-21; a release from before ignores it. */
+  printedWords?: Partial<Record<"onBack" | "nextPage" | "continued" | "time" | "servings" | "oven" | "contributedBy" | "contributor" | "category", string>>;
   /** See `ProjectMeta.sampleLines`: optional lines never written show sample
       text (lib/bookPageSamples.ts). Absent on books made before. */
   sampleLines?: boolean;

@@ -253,3 +253,79 @@ describe("pressing the tab you are on", () => {
     }
   });
 });
+
+describe("an import starts on its own", () => {
+  const LINK = "https://www.plainchicken.com/million-dollar-chicken-casserole/";
+  const photo = (name: string) => new File(["photo"], name, { type: "image/jpeg" });
+
+  function panel() {
+    URL.createObjectURL = vi.fn(() => "blob:photo");
+    URL.revokeObjectURL = vi.fn();
+    const started = { url: vi.fn(), text: vi.fn(), photos: vi.fn() };
+    const { container } = render(
+      <ImportPanel
+        items={[]}
+        workspace
+        onAddUrl={started.url}
+        onAddText={started.text}
+        onAddImageFiles={started.photos}
+        onAddReadyRecipes={vi.fn(() => 0)}
+      />,
+    );
+    return { ...started, container };
+  }
+  const enter = (value: string, inputType?: string) =>
+    fireEvent.input(screen.getByRole("textbox"), { target: { value }, ...(inputType ? { inputType } : {}) });
+
+  it("starts a whole link that arrives at once, however the phone pastes it", () => {
+    // Android's clipboard suggestion is typed in by the keyboard, not pasted.
+    for (const inputType of ["insertFromPaste", "insertText", "insertCompositionText", "insertFromDrop"]) {
+      for (const [pasted, link] of [
+        [LINK, LINK],
+        ["allrecipes.com/recipe/123/soup", "allrecipes.com/recipe/123/soup"],
+        [`Check this out! ${LINK}`, LINK],
+      ]) {
+        const { url } = panel();
+        enter(pasted, inputType);
+        expect(url.mock.calls, `${inputType}: ${pasted}`).toEqual([[link]]);
+        // Still on show while the next page opens.
+        expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(pasted);
+        cleanup();
+      }
+    }
+  });
+
+  it("leaves everything else to the button, because an import is spent on it", () => {
+    const cases: [string, string | undefined, string][] = [
+      ["put back by the browser on Back or reload", undefined, LINK],
+      ["undone", "historyUndo", LINK],
+      ["cut down to a link", "deleteContentBackward", LINK],
+      ["a site with no page", "insertFromPaste", "https://www.allrecipes.com/"],
+      ["words", "insertFromPaste", "million dollar chicken casserole"],
+      ["a recipe", "insertFromPaste", "Mexican Picadillo Ingredients 1 lb ground beef 1 onion"],
+      ["two links", "insertFromPaste", `${LINK} https://example.com/soup`],
+      ["two links run together", "insertFromPaste", "https://www.phttps://www.example.com/soup"],
+    ];
+    for (const [label, inputType, value] of cases) {
+      const { url, text } = panel();
+      enter(value, inputType);
+      expect(url, label).not.toHaveBeenCalled();
+      expect(text, label).not.toHaveBeenCalled();
+      cleanup();
+    }
+    const { url } = panel();
+    for (let end = 1; end <= LINK.length; end += 1) enter(LINK.slice(0, end), "insertText");
+    expect(url, "typed").not.toHaveBeenCalled();
+  });
+
+  it("scans photos as soon as they are chosen, all of them together", () => {
+    const { photos, container } = panel();
+    fireEvent.click(screen.getByRole("button", { name: "Photo" }));
+    const picker = container.querySelector('input[type="file"]')!;
+    fireEvent.change(picker, { target: { files: [new File(["x"], "notes.zip", { type: "application/zip" })] } });
+    expect(photos).not.toHaveBeenCalled();
+    fireEvent.change(picker, { target: { files: [photo("page-1.jpg"), photo("page-2.jpg")] } });
+    expect(photos).toHaveBeenCalledTimes(1);
+    expect(photos.mock.calls[0][0].map((file: File) => file.name)).toEqual(["page-1.jpg", "page-2.jpg"]);
+  });
+});

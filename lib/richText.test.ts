@@ -149,3 +149,24 @@ describe("what browsers actually emit", () => {
     }
   });
 });
+
+describe("spaces at the edge of bold or italic", () => {
+  // A cook blanked a line with a bold space, and the card printed "** **"
+  // (replay, 2026-12-24): the markers only count beside a letter.
+  it("never print as asterisks, wherever the styled spaces are", () => {
+    for (const tag of ["B", "I"]) {
+      for (const text of [" ", "   ", "WET ", " WET", " WET "]) {
+        const stored = nodesToRichText(el("DIV", t("a"), el(tag, t(text)), t("b")));
+        expect(stripRichText(stored)).toBe(`a${text}b`);
+      }
+    }
+  });
+
+  it("reads a styled space that was already saved as a space", () => {
+    for (const saved of ["** **", "**  **"]) expect(stripRichText(saved).trim()).toBe("");
+    expect(stripRichText("**a** **b**")).toBe("a b");
+    expect(stripRichText("2 * 3 * 4")).toBe("2 * 3 * 4");
+    // A divider typed in a note is not a styled space.
+    expect(stripRichText("* * *")).toBe("* * *");
+  });
+});

@@ -7,20 +7,6 @@
  * `studio` entitlement grants everything Studio includes
  * (lib/access/plans.ts).
  */
-/**
- * When Studio went on sale, in epoch ms. A cookbook created before it (or with
- * no stored creation date) keeps today's free design tools: it's
- * grandfathered (decision D2). Set once at launch and never moved.
- */
-export const STUDIO_LAUNCHED_AT_MS: number = Date.parse("2026-12-12T05:00:00Z");
-
-/**
- * Until when a cook who started a cookbook before Studio can still buy any of
- * their books once at the original price (Amelia, 2026-12-18): the end of
- * January 31, 2027, Pacific time. After it, a new book is Studio's.
- */
-export const BOOK_ONCE_WINDOW_ENDS_AT_MS: number = Date.parse("2027-02-01T08:00:00Z");
-
 /** The RevenueCat entitlement, mirrored by CookPilot's webhook into
     `recipePrinterEntitlements` like `pro`. Studio products are attached to
     both `studio` and `pro` in RevenueCat. */
@@ -54,8 +40,9 @@ export const STUDIO_PRICE_FALLBACKS = {
   annual: "$79.99",
 } as const satisfies Record<StudioBillingCycle, string>;
 
-/** The period a Studio picker opens on: Monthly, the same as Pro
-    (lib/proProduct DEFAULT_PRO_CYCLE; Amelia, 2026-12-10). */
+/** The period Studio opens on wherever it leads or is picked on its own:
+    Monthly (Amelia, 2026-12-10). Beside Pro under one switch it follows Pro's
+    (lib/upgradeOffer.ts `openingCycles`). */
 export const DEFAULT_STUDIO_CYCLE: StudioBillingCycle = "monthly";
 
 /** The non-renewing gift sold as "Gift a Cookbook" after launch: two months
@@ -69,10 +56,10 @@ export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean):
 }
 
 /**
- * Monthly Studio's promise, said where someone decides (the Studio dialog, the
- * pricing page, the cookbook pages, the product update page) and kept by the
- * reminder after a book's download (lib/studioDoneReminder.ts). Monthly only:
- * annual is a year chosen on purpose. Draft words, for review on staging.
+ * How monthly Studio can be used for one book, said where someone decides (the
+ * pricing page, the cookbook pages). Monthly only: annual is a year chosen on
+ * purpose. It promises nothing we do for them: the reminder after a download
+ * was removed (Amelia, 2026-12-23).
  */
-export const STUDIO_MONTHLY_PROMISE =
-  "Use it for as long as your cookbook takes. When you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
+export const STUDIO_MONTHLY_NOTE =
+  "Use it for as long as your cookbook takes, then switch to Pro or cancel from Settings.";

@@ -1,10 +1,7 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { firestoreRunning, savedProjectIds, savedProjectText, signIn } from "./account";
-import { deckSettled, openRecipePage, selectedPage, showBookSettings, startCookbook, bookStartedBeforeStudio } from "./workspace";
-
-// About the design tools themselves, on a book that keeps them free.
-test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
+import { firestoreRunning, grantStudio, returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
+import { deckSettled, openRecipePage, selectedPage, openThemes, startCookbook } from "./workspace";
 
 /**
  * A cook's work is still there when they come back to it: after a reload,
@@ -29,6 +26,14 @@ const field = (page: Page, name: string) => selectedPage(page).getByRole("textbo
 
 type Book = { uid: string; projectId: string };
 
+/** A Studio member's cookbook, whose edits include the design tools. */
+async function startStudioCookbook(page: Page, request: APIRequestContext) {
+  const account = await returningUser(request);
+  await grantStudio(request, account.uid);
+  await signIn(page, account.email);
+  return startCookbook(page, request, account);
+}
+
 /** Waits until the server holds what the page says is saved. "Saved" in the
     header can still be showing from the save before this one. */
 async function onServer(request: APIRequestContext, book: Book, check: (text: string) => boolean) {
@@ -52,7 +57,7 @@ async function editRecipe(page: Page, request: APIRequestContext, book: Book) {
   await page.waitForTimeout(150);
   await ingredient.fill("3 tablespoons olive oil");
   await ingredient.press("Tab");
-  await showBookSettings(page);
+  await openThemes(page);
   await page.getByRole("button", { name: "Garden", exact: true }).click();
   await onServer(
     request,
@@ -73,7 +78,7 @@ async function expectEdits(page: Page) {
   await expect(selectedPage(page).getByText("10 min", { exact: true })).toHaveCount(0);
   await expect(selectedPage(page).getByText("3 tablespoons olive oil")).toBeVisible();
   await expect(selectedPage(page).getByText("2 tablespoons olive oil")).toHaveCount(0);
-  await showBookSettings(page);
+  await openThemes(page);
   await expect(page.getByRole("button", { name: "Garden", exact: true })).toHaveAttribute("aria-pressed", "true");
 }
 
@@ -113,7 +118,7 @@ test("a cookbook's edits are all there after a reload, after leaving, and on ano
   request,
   browser,
 }) => {
-  const { uid, email, projectId } = await startCookbook(page, request);
+  const { uid, email, projectId } = await startStudioCookbook(page, request);
   await editRecipe(page, request, { uid, projectId });
 
   await page.reload();
@@ -129,7 +134,7 @@ test("a cookbook's edits are all there after a reload, after leaving, and on ano
 });
 
 test("starting a second cookbook leaves the first one alone", async ({ page, request }) => {
-  const first = await startCookbook(page, request);
+  const first = await startStudioCookbook(page, request);
   await editRecipe(page, request, first);
 
   const second = await startCookbook(page, request, first);
@@ -145,7 +150,7 @@ test("starting a second cookbook leaves the first one alone", async ({ page, req
 });
 
 test("a photo added to a recipe is still there after a reload and after leaving", async ({ page, request }) => {
-  const book = await startCookbook(page, request);
+  const book = await startStudioCookbook(page, request);
   await openRecipePage(page);
 
   // The page toolbar's photo button, the one way in for a recipe with no photo
@@ -192,7 +197,7 @@ test("a photo added to a recipe is still there after a reload and after leaving"
 });
 
 test("an edit made just before leaving is kept", async ({ page, request }) => {
-  const book = await startCookbook(page, request);
+  const book = await startStudioCookbook(page, request);
   await openRecipePage(page);
   await field(page, "Servings").fill("6");
   await field(page, "Servings").press("Tab");
@@ -240,7 +245,7 @@ test("an edit made just before the tab closes is there when the book is reopened
   request,
   context,
 }) => {
-  const book = await startCookbook(page, request);
+  const book = await startStudioCookbook(page, request);
   await editServingsAndCloseTheTab(page, "6");
 
   const reopened = await context.newPage();
@@ -254,7 +259,7 @@ test("an edit the tab closed on survives a visit to the home page before reopeni
   request,
   context,
 }) => {
-  const book = await startCookbook(page, request);
+  const book = await startStudioCookbook(page, request);
   await editServingsAndCloseTheTab(page, "6");
 
   // The home page files the recovered working copy to the device shelf and
@@ -273,7 +278,7 @@ test("a newer save from another device wins over edits this device never sent", 
   context,
   browser,
 }) => {
-  const book = await startCookbook(page, request);
+  const book = await startStudioCookbook(page, request);
   await editServingsAndCloseTheTab(page, "6");
 
   // Meanwhile, on a laptop that never saw that edit, someone changes it to 8.
@@ -295,7 +300,7 @@ test("a newer save from another device wins over edits this device never sent", 
 });
 
 test("opening a book with no unsaved edits doesn't save it again", async ({ page, request }) => {
-  const book = await startCookbook(page, request);
+  const book = await startStudioCookbook(page, request);
   await editRecipe(page, request, book);
   // Settled: no save still on its way from the edits above.
   let before = NaN;
@@ -315,7 +320,7 @@ test("opening a book with no unsaved edits doesn't save it again", async ({ page
 });
 
 test("a library that fails to load says so, instead of showing no projects", async ({ page, request }) => {
-  await startCookbook(page, request);
+  await startStudioCookbook(page, request);
   await leaveThroughLogo(page);
 
   // Every Firestore request fails from here on, the way a dropped connection does.

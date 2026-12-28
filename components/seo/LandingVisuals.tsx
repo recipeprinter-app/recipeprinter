@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
+import { ExampleCookbook } from "@/components/seo/ExampleCookbook";
+import { landingImageQuality } from "@/lib/seoAssets";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PriceText } from "@/components/PriceText";
@@ -87,7 +88,7 @@ export function HeroProductPhoto({
       height={card.height}
       alt={imageAlt ?? card.alt}
       sizes="(max-width: 1023px) 90vw, 460px"
-      quality={LANDING_IMAGE_QUALITY}
+      quality={landingImageQuality(card)}
       priority={priority}
       className={
         isDocument
@@ -142,9 +143,17 @@ function boldProMentions(text: string) {
   ));
 }
 
+/** Columns by how many steps there are, so three steps share the width
+    evenly instead of leaving a fourth column empty. Literal class names, so
+    Tailwind sees them. */
+const STEP_COLUMNS: Record<number, string> = {
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-3",
+};
+
 export function HowItWorks({ steps }: { steps: { name: string; text: string | ReactNode }[] }) {
   return (
-    <ol className="grid gap-cp-6 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className={`grid gap-cp-6 ${STEP_COLUMNS[steps.length] ?? "sm:grid-cols-2 lg:grid-cols-4"}`}>
       {steps.map((step, index) => (
         <li key={step.name} className="relative">
           <div className="flex items-center gap-cp-3">
@@ -235,6 +244,8 @@ export function FeatureRows({
     caption?: string;
     image?: string;
     imageAlt?: string;
+    /** Draw the example cookbook in the slot instead of a photo. */
+    exampleCookbook?: boolean;
   }[];
 }) {
   // Rows sat `cp-7` apart, the same 32px that separates a row's copy from its
@@ -268,6 +279,17 @@ export function FeatureRows({
           </>
         );
 
+        if (feature.exampleCookbook) {
+          return (
+            <div key={feature.heading} className="grid items-center gap-cp-5 lg:grid-cols-2 lg:gap-cp-7">
+              <div className={index % 2 === 1 ? "lg:order-2" : ""}>{copy}</div>
+              <figure className={`${PROOF_SLOT} ${index % 2 === 1 ? "lg:order-1" : ""}`}>
+                <ExampleCookbook />
+              </figure>
+            </div>
+          );
+        }
+
         if (!image) {
           return (
             <div key={feature.heading} className="max-w-[46rem]">
@@ -287,7 +309,7 @@ export function FeatureRows({
                   height={image.height}
                   alt={feature.imageAlt ?? image.alt}
                   sizes="(max-width: 1023px) 92vw, 520px"
-                  quality={LANDING_IMAGE_QUALITY}
+                  quality={landingImageQuality(image)}
                   className="w-full rounded-xl object-cover"
                   style={{ aspectRatio: PROOF_ASPECT, objectPosition: image.objectPosition }}
                 />
@@ -322,7 +344,7 @@ export function PhotoGallery({ cardKeys }: { cardKeys: string[] }) {
                 height={card.height}
                 alt={card.alt}
                 sizes="(max-width: 640px) 90vw, 380px"
-                quality={LANDING_IMAGE_QUALITY}
+                quality={landingImageQuality(card)}
                 className="aspect-square w-full rounded-lg object-cover"
                 style={{ objectPosition: card.objectPosition ?? "50% 88%" }}
               />

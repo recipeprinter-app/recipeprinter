@@ -35,8 +35,9 @@ particular, a change to any of these needs a copy pass in the same PR:
   `lib/marketingFacts.ts`). A new page or sentence must not sell a cookbook by the book (the
   per-book price or the 10-recipe preview): `components/studioMarketingAccuracy.test.tsx` fails
   otherwise. $19.99 stays legitimate for Gift a
-  Cookbook and for sentences about what books cost before Studio. Monthly Studio's promise
-  (`STUDIO_MONTHLY_PROMISE`) is said once per page, in the cost answer.
+  Cookbook and for sentences about what books cost before Studio. Monthly Studio's
+  flexibility (`STUDIO_MONTHLY_NOTE`) is said once per page, in the cost answer. Never promise to
+  remind someone to switch or cancel: that reminder was removed 2026-12-23.
 
 ## Accurate and persuasive, both
 
@@ -83,7 +84,10 @@ and then write to persuade.
 
 ## Before you ship copy
 
-1. `npm run verify`.
+1. `npm run seo:dates` if a page's copy, links or images changed in a way a reader would notice, or
+   `npm run seo:dates:minor` for a typo. It dates the changed pages in `lib/pageDates.json`, which is
+   what the sitemap tells Google and what gets submitted to Bing. Run it last, after the final wording.
+   Then `npm run verify`, which fails if a page changed and its date didn't.
 2. Read the changed sentences on the page as a cook would: would they know what to tap?
 3. If a page's FAQ changed, its FAQ structured data changes with it (it's generated from the same
    data, so check you didn't move an answer out of the FAQ list).

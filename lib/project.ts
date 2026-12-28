@@ -21,10 +21,13 @@ import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks
 import {
   normalizeFieldSwitches,
   withFieldShown,
+  withPageFootShown,
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
+import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/bookWords";
 import { sessionStore } from "@/lib/storage";
+import { DEFAULT_CARD_SIZE, withoutBookLayout } from "@/lib/book/layoutReset";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
 import { blobUrlsIn, reviveLocalPhotoUrls, withRevivedUrls } from "@/lib/localPhotos";
@@ -192,6 +195,10 @@ export interface ProjectMeta {
   pageLooks?: PageLooks;
   /** See `PrintProjectSettings.fieldSwitches` and lib/recipeFields.ts. */
   fieldSwitches?: FieldSwitches;
+  /** See `PrintProjectSettings.recipeHeadings` and lib/recipeHeadings.ts. */
+  recipeHeadings?: BookHeadings;
+  /** See `PrintProjectSettings.printedWords` and lib/recipeHeadings.ts. */
+  printedWords?: BookWords;
   /** Whether the cookbook renders a table-of-contents page. */
   tableOfContents?: boolean;
   /** Editable TOC heading text (the entries themselves are derived from the
@@ -234,8 +241,8 @@ export interface ProjectMeta {
       and the rest are added from it once this book is bought. Cleared once
       they are. */
   fillFromProjectId?: string;
-  /** Whether those waiting recipes come in kept the same as the cards (the
-      dialog's checkbox), or as separate copies. */
+  /** Whether those waiting recipes come in linked to the cards. False only
+      for a book made while that was a checkbox, and unticked. */
   fillFromLinked?: boolean;
   /** Which of that project's items are waiting, so exactly those come in,
       however the book was made (linked or not) and whatever it holds by then. */
@@ -454,6 +461,8 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
     projectTitle: cleanText(raw.projectTitle),
     pageLooks: normalizePageLooks(raw.pageLooks),
     fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
+    recipeHeadings: normalizeBookHeadings(raw.recipeHeadings),
+    printedWords: normalizeBookWords(raw.printedWords),
     uploadedPhotos: cleanUploadedPhotos(raw.uploadedPhotos),
     sections: settled
       ? sections
@@ -546,7 +555,20 @@ function flushMetaWrites() {
   saveWorkingDraft();
 }
 
+/** The project id the working copy was last given, by any page in this tab. */
+let workingProjectIdInMemory: { id: ProjectMeta["projectId"] } | null = null;
+
+/**
+ * Which project the working copy holds now, whichever page last changed it.
+ * In memory first, so a storage write that failed (private mode, quota) can't
+ * make it stale; from storage when nothing in this tab has written it yet.
+ */
+export function workingProjectId(): ProjectMeta["projectId"] {
+  return workingProjectIdInMemory ? workingProjectIdInMemory.id : readMeta().projectId;
+}
+
 function writeMeta(meta: ProjectMeta) {
+  workingProjectIdInMemory = { id: meta.projectId };
   let serialized: string;
   try {
     serialized = JSON.stringify(meta);
@@ -764,10 +786,9 @@ export function deleteSectionFromMeta(meta: ProjectMeta, sectionId: string): Pro
  *
  * One name, resolved in order of how deliberate it was: an explicit rename
  * first, then the cookbook's cover, then the book set aside behind a card job,
- * then the first recipe in it, and only then a generic label. The recipe
- * fallback matters more than it looks — "Banana Bread + 2 more" is findable in
- * a shelf of forty; "Recipe cards" is not, and four projects called that are
- * indistinguishable.
+ * then what its recipes call it, and only then a generic label. One recipe
+ * names its project; several recipe cards go by their date
+ * (`datedCardsTitle`), which callers pass in the recipe's place.
  */
 export function projectDisplayTitle(
   meta: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
@@ -781,6 +802,44 @@ export function projectDisplayTitle(
   const recipe = firstRecipeTitle?.trim();
   if (recipe) return extraCount > 0 ? `${recipe} + ${extraCount} more` : recipe;
   return meta.cookbookMode ? "Untitled cookbook" : "Recipe cards";
+}
+
+/** "Recipe cards Dec 24, 2026", in the cook's own date order. */
+export function recipeCardsTitle(at: number): string {
+  return `Recipe cards ${new Date(at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`;
+}
+
+/** Cards started before this keep going by their first recipe: a project
+    someone already knows by a name doesn't change it on its next save. */
+export const DATED_CARDS_FROM = Date.UTC(2026, 11, 24);
+
+/**
+ * What several recipe cards nobody named are called (Amelia, 2026-12-24): the
+ * day the first of them was added, not the first recipe's name, which says
+ * nothing about the rest. The day comes from the recipes, so saving again
+ * later doesn't move it. Undefined for one recipe, a cookbook, or cards from
+ * before `DATED_CARDS_FROM`, which all go by their first recipe.
+ */
+export function datedCardsTitle(items: readonly Pick<QueueItem, "recipe" | "addedAt">[], cookbookMode: boolean | undefined): string | undefined {
+  const added = items.filter((item) => item.recipe).map((item) => item.addedAt);
+  if (cookbookMode || added.length < 2) return undefined;
+  const started = Math.min(...added);
+  return started >= DATED_CARDS_FROM ? recipeCardsTitle(started) : undefined;
+}
+
+/**
+ * What a project made from another one starts out called (Amelia, 2026-12-23):
+ * "Recipe cards from Family Cookbook", or "Cookbook from Holiday Baking". It
+ * is an ordinary name from then on, renamed like any other. Undefined when the
+ * source has no name of its own: cards nobody named go by their first recipe,
+ * and a cookbook isn't "from" one recipe.
+ */
+export function madeFromTitle(
+  source: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
+): string | undefined {
+  const name = source.cookbookMode ? source.projectTitle?.trim() || source.cover?.title?.trim() : source.projectTitle?.trim();
+  if (!name) return undefined;
+  return `${source.cookbookMode ? "Recipe cards" : "Cookbook"} from ${name}`.slice(0, 120).trim();
 }
 
 /**
@@ -1096,6 +1155,14 @@ export function useProjectMetaState() {
     [update],
   );
 
+  /** Page numbers and the chapter name beside them, together. */
+  const setPageFootShown = useCallback(
+    (shown: boolean) => {
+      update((current) => ({ ...current, fieldSwitches: withPageFootShown(current.fieldSwitches, shown) }));
+    },
+    [update],
+  );
+
   /** Takes every style off one page at once (Customize theme's Reset clears
       the sizes set for every recipe's parts this way, as one step). */
   const clearPageLook = useCallback(
@@ -1106,6 +1173,52 @@ export function useProjectMetaState() {
         delete next[page];
         return { ...current, pageLooks: Object.keys(next).length > 0 ? next : undefined };
       });
+    },
+    [update],
+  );
+
+  /** The book's own word for one heading on every recipe (Recipe design's
+      Layout); the default or nothing goes back to each recipe's language. */
+  const setBookHeading = useCallback(
+    (kind: RecipeHeadingKind, typed: string) => {
+      update((current) => ({ ...current, recipeHeadings: withBookHeading(current.recipeHeadings, kind, typed) }));
+    },
+    [update],
+  );
+  /** The book's own printed word ("on back", "Serves"...) on every recipe;
+      the default or nothing goes back to the default. */
+  const setBookWord = useCallback(
+    (kind: PrintedWordKind, typed: string) => {
+      update((current) => ({ ...current, printedWords: withBookWord(current.printedWords, kind, typed) }));
+    },
+    [update],
+  );
+  /** One section heading hidden on every recipe, or brought back. */
+  const setBookHeadingShown = useCallback(
+    (kind: RecipeHeadingKind, shown: boolean) => {
+      update((current) => ({ ...current, recipeHeadings: withBookHeadingShown(current.recipeHeadings, kind, shown) }));
+    },
+    [update],
+  );
+  /** Reset layout's part of the book: every recipe's part sizes, section
+      headings and printed words back to the defaults (lib/book/layoutReset.ts). */
+  const resetBookLayout = useCallback(() => {
+    update((current) => {
+      const { pageLooks, recipeHeadings, printedWords } = withoutBookLayout({
+        themeLayoutCustomized: false,
+        pageLooks: current.pageLooks,
+        recipeHeadings: current.recipeHeadings,
+        printedWords: current.printedWords,
+        cardSize: DEFAULT_CARD_SIZE,
+        cookbookMode: true,
+      });
+      return { ...current, pageLooks, recipeHeadings, printedWords };
+    });
+  }, [update]);
+  /** One printed word removed from every recipe, or brought back. */
+  const setBookWordShown = useCallback(
+    (kind: PrintedWordKind, shown: boolean) => {
+      update((current) => ({ ...current, printedWords: withBookWordShown(current.printedWords, kind, shown) }));
     },
     [update],
   );
@@ -1364,6 +1477,8 @@ export function useProjectMetaState() {
     (options: {
       cookbook?: boolean;
       cardsFromCookbook?: boolean;
+      /** What it starts out called (`madeFromTitle`). */
+      title?: string;
       fieldSwitches?: FieldSwitches;
       fillFrom?: { projectId: string | null; waitingIds: string[]; linked: boolean };
     } = {}) => {
@@ -1372,6 +1487,7 @@ export function useProjectMetaState() {
         ...EMPTY_META,
         projectId: uid(),
         cardsFromCookbook: options.cardsFromCookbook || undefined,
+        projectTitle: options.title,
         fieldSwitches: options.fieldSwitches,
         bookFromCards: options.fillFrom ? true : undefined,
         ...(options.fillFrom?.projectId && options.fillFrom.waitingIds.length > 0
@@ -1412,11 +1528,15 @@ export function useProjectMetaState() {
   );
 
   /** Consumes the "make this a cookbook" choice carried from the library, so it
-      fires exactly once and a later visit doesn't re-scaffold. */
-  const clearCookbookIntent = useCallback(() => {
-    update((current) =>
-      current.cookbookIntent ? { ...current, cookbookIntent: undefined } : current,
-    );
+      fires exactly once and a later visit doesn't re-scaffold. True only for
+      the caller that took it, read from the current value rather than a
+      render's: opening the project and the print page's effect both ask, and
+      when both did before a re-render the book was built twice and its
+      welcome opened again after the cook closed it (2026-12-22). */
+  const clearCookbookIntent = useCallback((): boolean => {
+    if (!metaRef.current.cookbookIntent) return false;
+    update((current) => ({ ...current, cookbookIntent: undefined }));
+    return true;
   }, [update]);
 
   /** Replaces session metadata after a saved account project is verified. */
@@ -1494,7 +1614,13 @@ export function useProjectMetaState() {
     setTocKicker,
     setElementStyle,
     setFieldShown,
+    setPageFootShown,
     clearPageLook,
+    setBookHeading,
+    setBookWord,
+    setBookWordShown,
+    resetBookLayout,
+    setBookHeadingShown,
     setRailSortMode,
     setLastImportSource,
     setTocTitle,

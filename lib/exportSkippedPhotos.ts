@@ -1,4 +1,6 @@
-import type { PrintProject } from "@/types/recipe";
+import { photoFailedOnScreen } from "@/lib/imageFailure";
+import type { PageSheet, SheetSlot } from "@/lib/usePrintSheets";
+import type { CoverConfig, PrintProject, SlotPhotoMode } from "@/types/recipe";
 
 /**
  * A card deck with the photos the renderer could not load taken off their
@@ -40,6 +42,77 @@ export function cardPhotoUrls(project: PrintProject): string[] {
     section.items.map((item) => item.recipe?.image).filter((image): image is string => Boolean(image)),
   );
   return Array.from(new Set(urls));
+}
+
+function coverPhotos(cover: CoverConfig): (string | undefined)[] {
+  if (cover.pageType) return cover.pageType === "image" ? [cover.pageImageUrl] : [];
+  if (cover.layout === "typographic") return [];
+  const collage = cover.layout !== "photo" && cover.gridImages?.some(Boolean);
+  return collage ? cover.gridImages! : [cover.imageUrl];
+}
+
+function slotPhotos(mode: SlotPhotoMode, photo?: string, grid?: string[]): (string | undefined)[] {
+  return mode === "photo" ? [photo] : mode === "grid" ? (grid ?? []) : [];
+}
+
+function photosIn(slot: SheetSlot): (string | undefined)[] {
+  switch (slot.kind) {
+    case "recipe":
+      return slot.showPhoto && !slot.hidePhoto ? [slot.recipe.image] : [];
+    case "image":
+      return [slot.imageUrl];
+    case "divider":
+      return slotPhotos(slot.cardPhotoMode, slot.cardPhotoUrl, slot.cardGridImages);
+    case "section-photo":
+      return slotPhotos(slot.mode, slot.photoUrl, slot.gridImages);
+    case "cover":
+      return coverPhotos(slot.cover);
+    case "blank":
+      return slot.pageContent ? coverPhotos(slot.pageContent as CoverConfig) : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * The photos the cook can see on their pages, each with the recipes it belongs
+ * to (none for a cover or a chapter).
+ *
+ * A download is only missing a photo if the pages showed one. A recipe keeps
+ * its photo while photos are switched off, and a website that refuses our
+ * renderer often refuses the browser too, so a cook with no photo on the page
+ * was told theirs was left out (Amelia, 2026-12-27).
+ */
+function photosOnPages(sheets: readonly PageSheet[]): Map<string, Set<string>> {
+  const shown = new Map<string, Set<string>>();
+  for (const slot of sheets.flatMap((sheet) => sheet.slots)) {
+    if (!slot) continue;
+    const title = slot.kind === "recipe" ? slot.recipe.title : slot.kind === "image" ? slot.label : null;
+    for (const url of photosIn(slot)) {
+      if (!url || photoFailedOnScreen(url)) continue;
+      const titles = shown.get(url) ?? new Set<string>();
+      if (title !== null) titles.add(title?.trim() || "Untitled recipe");
+      shown.set(url, titles);
+    }
+  }
+  return shown;
+}
+
+/** Of the recipes a card download left the photo off, the ones whose photo is on the pages. */
+export function skippedPhotosOnPages(titles: readonly string[], sheets: readonly PageSheet[]): string[] {
+  const shown = Array.from(photosOnPages(sheets).values()).flatMap((names) => Array.from(names));
+  // The route cuts a long title short.
+  return titles.filter((title) => shown.some((name) => name.startsWith(title)));
+}
+
+/** The same for a cookbook, whose photos are known by their links. */
+export function cookbookSkippedPhotosOnPages(
+  urls: readonly string[],
+  sheets: readonly PageSheet[],
+): { count: number; recipeTitles: string[] } {
+  const skipped = new Set(urls);
+  const missing = Array.from(photosOnPages(sheets)).filter(([url]) => skipped.has(url));
+  return { count: missing.length, recipeTitles: Array.from(new Set(missing.flatMap(([, titles]) => Array.from(titles)))) };
 }
 
 /** Recipe names a message lists before it says "and N more". */

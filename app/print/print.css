@@ -619,6 +619,11 @@
   max-height: min(60vh, 420px);
   overflow-y: auto;
 }
+/* The Move menu is also the Add dialog's chapter choice (ChapterSelect), so
+   it sits above dialogs, like `.anchored-menu`. */
+.move-to-section-menu {
+  z-index: calc(var(--z-dialog) + 1);
+}
 
 /* The page toolbar's "+" (AddLineMenu): one row per line or field, down a
    single column (Amelia, 2026-11-21), as narrow as the names and their hints
@@ -1254,19 +1259,6 @@
   line-height: 1.18;
 }
 
-/* Where else a linked recipe is ("Also in Family Cookbook"): so it is never a
-   surprise that an edit here changes it there. Quiet, one line. */
-.recipe-page-rail__linked {
-  display: block;
-  overflow: hidden;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-label);
-  font-weight: 500;
-  line-height: 1.18;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* PowerPoint-style "new slide" tile: the last child of the already-scrolling
    `.recipe-page-rail` (see its own `overflow-y: auto` above). `flex-shrink: 0`
    plus `position: sticky; bottom: 0` means it just sits below the last
@@ -1663,11 +1655,13 @@
   color: var(--cp-ink);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  /* Re-stated so the divider survives the hover, which would otherwise repaint
-     every edge including the one holding the two halves apart. */
-  border-left-color: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-surface-strong));
-  background: var(--cp-surface-strong-hover);
+@media (hover: hover) and (pointer: fine) {
+  .recipe-page-rail__head .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+    /* Re-stated so the divider survives the hover, which would otherwise repaint
+       every edge including the one holding the two halves apart. */
+    border-left-color: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-surface-strong));
+    background: var(--cp-surface-strong-hover);
+  }
 }
 
 /* Beside the ink primary (a cookbook's Add recipes) the chevron is the other
@@ -1678,9 +1672,11 @@
   color: var(--cp-card);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
-  background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+@media (hover: hover) and (pointer: fine) {
+  .recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+    border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
 }
 
 /* Fills the row on its own (no cookbook mode → no chevron trigger next to
@@ -1719,8 +1715,10 @@
   color: var(--cp-ink);
 }
 
-.recipe-page-rail__add-menu-trigger:hover {
-  background: var(--cp-overlay-hover);
+@media (hover: hover) and (pointer: fine) {
+  .recipe-page-rail__add-menu-trigger:hover {
+    background: var(--cp-overlay-hover);
+  }
 }
 
 /* Portalled to the body and placed from JS — see the note on the placement
@@ -1892,21 +1890,17 @@
 /* ── A parsed recipe settling into the slot its spinner held ───────────────
    The placeholder and the page it becomes are separate elements in separate
    trees, so one cannot literally morph into the other. What they share is the
-   SLOT: the page arrives exactly where the spinner was. Coming up from
-   slightly under size, rather than appearing already finished, is what makes
-   that read as the tile resolving instead of one thing being swapped for
-   another behind your back.
+   SLOT: the page arrives exactly where the spinner was, at its size, and only
+   fades in. It used to grow into place, so the edges moved on every recipe.
    Short and small on purpose. This fires on every recipe that lands, and a
    deck taking on eight at once should look like it is settling, not
    applauding. */
 @keyframes rp-settle-in {
   from {
     opacity: 0;
-    transform: scale(0.965);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -2137,6 +2131,10 @@
   }
   .recipe-page-deck > .recipe-page-slide:not(.recipe-page-slide--spread) {
     min-height: 0;
+  }
+  /* The empty page stands where its recipe will: under the same band. */
+  .recipe-page-deck > .recipe-page-empty__sheet {
+    margin-top: var(--deck-page-top, 56px);
   }
   /* The spread holds the toolbar and its cells; the cells are what snap. */
   .recipe-page-deck > .recipe-page-slide.recipe-page-slide--spread {
@@ -2472,11 +2470,13 @@
   align-items: center;
   gap: var(--cp-space-1);
 }
-/* In Customize theme's rows the crown goes before the dropdown, so the
-   dropdowns stay lined up at the panel's edge and a crowned row says which
-   size to put back to Default. */
-.recipe-customize__part-row .pro-badge {
-  order: -1;
+/* A setting's name, and the crown once it has made the design Pro. By the
+   name, so the dropdowns stay lined up at the panel's edge. */
+.recipe-setting-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-width: 0;
 }
 /* A size being typed while the list is open: underlined like text being
    entered, until Enter applies it. */
@@ -2517,6 +2517,52 @@
 }
 .recipe-customize__parts .recipe-customize__parts-toggle:hover {
   color: var(--cp-accent);
+}
+.recipe-customize__parts[hidden] {
+  display: none;
+}
+/* Scale's row: its name, its value, then the switch that shows each
+   size on its own, the way a design tool sets "independent corners" beside
+   one corner radius. A small square icon button: soft ink, the selected fill
+   while on. */
+.recipe-text-size__head:has(> .recipe-customize__parts-toggle) {
+  justify-content: flex-start;
+}
+.recipe-text-size__head:has(> .recipe-customize__parts-toggle) .recipe-text-size__name {
+  margin-left: auto;
+}
+.recipe-text-size__head > .recipe-customize__parts-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -3px -4px -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cp-radius-sm);
+  background: transparent;
+  color: var(--cp-ink-soft);
+  cursor: pointer;
+}
+.recipe-text-size__head > .recipe-customize__parts-toggle:hover {
+  background: color-mix(in srgb, var(--cp-ink) 6%, var(--cp-card));
+  color: var(--cp-ink);
+}
+.recipe-text-size__head > .recipe-customize__parts-toggle.is-on {
+  background: var(--cp-selected-fill);
+  color: var(--cp-ink);
+}
+.recipe-text-size__head > .recipe-customize__parts-toggle:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 1px;
+}
+/* Each size on its own sits flush under Scale, no indent or rule, the
+   way independent corners open under the radius. */
+.recipe-design-panel .recipe-customize__parts-body {
+  margin-top: 0;
+  padding-left: 0;
+  border-left: 0;
 }
 .recipe-customize__parts-body {
   margin-top: 4px;
@@ -2559,7 +2605,8 @@
 }
 /* The same box as Fine-tune sizes' dropdowns below it, not the taller,
    page-tinted dialog trigger: one size of dropdown in this panel. */
-.recipe-customize__font-row .menu-select__trigger {
+.recipe-customize__font-row .menu-select__trigger,
+.recipe-design-row .menu-select__trigger {
   min-height: 28px;
   padding: 0 6px 0 9px;
   gap: 6px;
@@ -2636,11 +2683,6 @@
   justify-self: end;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
-}
-/* On a free recipe card: a crown on each size that's Pro, where Default sits
-   on its own row (the two never share one). */
-.text-size-menu__crown {
-  justify-self: end;
 }
 
 /* Each row previews itself: Heading in a heading's weight. */
@@ -3351,7 +3393,8 @@
   }
 
   .recipe-page-rail {
-    padding: 16px;
+    /* 14px at the sides, the same as the settings panel opposite. */
+    padding: 16px 14px;
     border-right: 1px solid var(--cp-line);
     /* Frame, not work — the same near-white as the top bar and the settings
        panel opposite it, so the three sides of the frame read as one surface
@@ -3554,14 +3597,6 @@
     padding-bottom: 26px;
   }
 
-  /* Customize's Reset bar sits on the panel's bottom edge, not 26px above. */
-  .recipe-config-panel__scroll .recipe-config-section--customize {
-    margin-bottom: -26px;
-  }
-  .recipe-config-panel__scroll .recipe-customize__foot {
-    bottom: -26px;
-  }
-
   .recipe-config-panel__footer {
     display: none;
   }
@@ -3693,6 +3728,35 @@
   margin-left: 2px;
 }
 
+/* What a free account changed that's Pro, over the settings it changed
+   (components/print/ProChangeBanner.tsx). The premium tint, no shadow. */
+.pro-change-banner {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--cp-space-2);
+  padding: var(--cp-space-2) var(--cp-space-3);
+  border: 1px solid var(--cp-premium-edge);
+  border-radius: 12px;
+  background: var(--cp-premium-soft);
+}
+.pro-change-banner p {
+  margin: 0;
+  color: var(--cp-ink);
+  /* A size under the setting names below it, so it doesn't outweigh them
+     (Amelia, 2026-12-24). */
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
+}
+.pro-change-banner .btn {
+  font-size: var(--cp-fs-caption);
+}
+.pro-change-banner .pro-change-banner__title {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
 /* Design your cookbook (components/print/BookDesigner.tsx): the book's next
    step for a customer without the designer. A flat, hairline-bordered section like
    the panel's others, not a banner: no fill, no shadow. */
@@ -3787,30 +3851,34 @@
 .recipe-config-panel__note + .recipe-config-panel__scroll {
   padding-top: 10px;
 }
-/* A recessed track with the chosen tab raised out of it, so both halves read
-   as one control (the bare shared pill left "Page" as loose text). Flat: a
-   hairline, no shadow. */
+/* Tabs as plain words, the chosen one on a light gray chip that slides
+   between them (the shared thumb): no track behind them, no border, no
+   shadow. The chosen word in ink, the other in the soft ink. */
 .recipe-config-panel__tabs .segmented-control {
-  width: 100%;
-  padding: 3px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--cp-ink) 5%, var(--cp-card));
+  width: auto;
+  gap: 2px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .recipe-config-panel__tabs .segmented-control__thumb {
-  top: 3px;
-  bottom: 3px;
-  border: 1px solid var(--cp-line);
-  border-radius: 9px;
-  background: var(--cp-card);
+  top: 0;
+  bottom: 0;
+  border: 0;
+  border-radius: var(--cp-radius-sm);
+  background: color-mix(in srgb, var(--cp-ink) 6%, var(--cp-card));
 }
 .recipe-config-panel__tabs .segmented-control__option {
-  flex: 1 1 0;
+  flex: none;
   justify-content: center;
-  padding: 8px 12px;
-  border-radius: 9px;
+  padding: 6px 10px;
+  border-radius: var(--cp-radius-sm);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
 }
 .recipe-config-panel__tabs .segmented-control__option:not(.is-active) {
   color: var(--cp-ink-soft);
+  font-weight: 500;
 }
 .recipe-config-panel__tabs .segmented-control__option:not(.is-active):hover {
   color: var(--cp-ink);
@@ -3957,8 +4025,9 @@ textarea.recipe-page-fields__input {
    DOCUMENT convention — it announces the thing you are reading, and this panel
    is not that; the page is. Body size was the other extreme: it left the panel
    with no heading to speak of. This is the step directly below the wordmark
-   (16.8px), which is where a panel title belongs. */
-.recipe-config-panel h2 {
+   (16.8px), which is where a panel title belongs. The header's title only: the
+   theme thumbnails further down are real cards with h2s of their own. */
+.recipe-config-panel__header h2 {
   font-size: var(--cp-fs-body-lg);
 }
 .control-checkbox-group.recipe-config-section {
@@ -4627,40 +4696,16 @@ textarea.recipe-page-fields__input {
   outline: var(--cp-focus-ring);
   outline-offset: 4px;
 }
-/* The view fills the panel so its foot can sit at the bottom; the foot
-   sticks there while the settings above it scroll. */
-.recipe-config-section--customize {
-  flex: 1 0 auto;
-}
+/* Reset to theme defaults: fixed to the panel's foot, under what scrolls. */
 .recipe-customize__foot {
-  position: sticky;
-  bottom: 0;
-  margin: auto -8px 0;
+  flex: none;
   padding: 10px 8px;
   border-top: 1px solid var(--cp-line);
-  /* The panel's own ground, so it reads as the panel's foot. */
-  background: var(--cp-chrome-ground);
 }
 .recipe-customize__reset {
   display: inline-flex;
   align-items: center;
 }
-/* A theme as it ships: the Reset button's place, said in plain text, at the
-   button's height so the foot doesn't change size when one replaces the
-   other. Lined up with the button's label. */
-.recipe-customize__defaults {
-  display: flex;
-  align-items: center;
-  /* The check sits where Reset's undo arrow does, the same gap from the
-     words, so swapping one for the other moves nothing. */
-  gap: 8px;
-  min-height: 30px;
-  margin: 0;
-  padding: 0 11px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-
 .recipe-template-seasonal-toggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
@@ -4826,6 +4871,14 @@ textarea.recipe-page-fields__input {
   color: var(--cp-accent);
   font-size: var(--cp-fs-caption);
   font-weight: 800;
+}
+
+/* A question that can wait (updates from another project): regular weight. */
+.recipe-toast--quiet span {
+  font-weight: 500;
+}
+.recipe-toast--quiet .recipe-toast__action {
+  white-space: nowrap;
 }
 
 /* Failure tone. The toast is the ONLY place an import failure appears, so a
@@ -5261,7 +5314,6 @@ textarea.recipe-page-fields__input {
     display: flex;
     flex-direction: column;
     max-height: var(--cp-sheet-max-h);
-    padding-bottom: env(safe-area-inset-bottom);
     background: var(--cp-card);
     border-top-left-radius: 20px;
     border-top-right-radius: 20px;
@@ -5354,22 +5406,9 @@ textarea.recipe-page-fields__input {
     overscroll-behavior: contain;
     padding: 8px 12px 4px;
   }
-
-  /* Size has no footer to trail off into the way Book's tip+buttons do, and
-     nothing follows it (Card settings, when shown, is the sheet's own last
-     thing too) — the shared scroll padding's 4px read as the sheet cutting
-     the content off right under it. */
-  .recipe-mobile-size-sheet .recipe-mobile-sheet__scroll {
-    padding-bottom: 24px;
-  }
-
-  /* Same reasoning as Size, above: the photo grid is this sheet's own last
-     thing on every picker that isn't in grid-collage mode (no footer
-     trailing it), and the shared 4px read as the grid running into the
-     sheet's edge. Grid mode DOES have a footer (Done) — the extra room
-     here just widens the gap above its border slightly, which is harmless. */
-  .image-picker-sheet .recipe-mobile-sheet__scroll {
-    padding-bottom: 24px;
+  /* The end of the sheet, unless a footer is. */
+  .recipe-mobile-sheet__scroll:last-child {
+    padding-bottom: var(--cp-sheet-end);
   }
 
   /* Whatever opens the sheet sits right under its title. The photo section
@@ -5405,7 +5444,7 @@ textarea.recipe-page-fields__input {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 8px 4px 14px;
+    padding: 8px 4px 0;
   }
 
   .recipe-structure-sheet__note {
@@ -5540,7 +5579,7 @@ textarea.recipe-page-fields__input {
   .recipe-mobile-sheet__footer {
     display: flex;
     gap: 8px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px 16px var(--cp-sheet-end);
     border-top: 1px solid var(--cp-line);
   }
 
@@ -5712,19 +5751,12 @@ textarea.recipe-page-fields__input {
 
   .recipe-config-panel__scroll {
     max-height: none;
-    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-bottom: var(--cp-sheet-end);
     overflow-y: auto;
   }
 
-  /* Customize's Reset bar runs to the bottom of the screen on white, rather
-     than stopping above the scroll's end room with the settings showing
-     under it. The end room moves inside the bar. */
-  .recipe-config-panel__scroll .recipe-config-section--customize {
-    margin-bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
-  }
-  .recipe-config-panel__scroll .recipe-customize__foot {
-    bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
-    padding-bottom: calc(10px + max(18px, env(safe-area-inset-bottom)));
+  .recipe-customize__foot {
+    padding-bottom: var(--cp-sheet-end);
   }
 
   /* The fixed Print bar at the bottom of the screen is always reachable, so
@@ -5769,6 +5801,11 @@ textarea.recipe-page-fields__input {
      the card shows the change straight after. */
   .recipe-config-panel[data-mobile-drawer="template"] {
     height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
+  }
+  /* Size holds two tiles and a checkbox or two: only as tall as they are
+     (Amelia, 2026-12-24). */
+  .recipe-config-panel[data-mobile-drawer="template"][data-design-sheet="size"] {
+    height: auto;
   }
 
   /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
@@ -8644,6 +8681,38 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-body);
 }
+.image-picker__placement-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cp-space-3);
+}
+.image-picker__size-link {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cp-accent);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.image-picker__size-link:hover {
+  color: var(--cp-ink);
+}
+.image-picker__size-link:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* A finger's worth of tap area, stopping short of the layouts under it. */
+.image-picker__size-link::after {
+  content: "";
+  position: absolute;
+  inset: -16px -10px -9px;
+}
 .image-picker__grid-icon {
   display: grid;
   grid-template-columns: repeat(2, 7px);
@@ -9949,6 +10018,51 @@ textarea.recipe-card__toc-title {
   align-items: center;
 }
 
+/* On recipe cards the photo's foot sits just above the "Ingredients" and
+   "Steps" line (Amelia, 2026-12-23). Those headings are short and start at the
+   left of their column, so the space under a photo on the right was empty
+   paper: the header's bottom padding plus the columns' top padding, about
+   0.2in on Full Page. Only the photo tucks into it: a title block taller than
+   the photo still sets the header's height. The words move down half as far,
+   which keeps them centred on the photo.
+
+   Only with a heading printed under the photo (the steps', or the first
+   section's when they stack). With it removed, a line of the recipe runs right
+   under the picture, and the room stays. */
+.recipe-card-set {
+  --recipe-photo-tuck-room: 11px;
+}
+
+.recipe-print-preview--letter .recipe-card-set {
+  --recipe-photo-tuck-room: 14px;
+}
+
+/* Keepsake's header keeps 0.15in under it, where the others keep 5px. */
+.recipe-print-preview .recipe-card-set.recipe-template--keepsake {
+  --recipe-photo-tuck-room: 22px;
+}
+
+.recipe-card:not([data-in-book]):has(
+    :is(
+        .recipe-card__cols:not(.recipe-card__cols--stacked) > .recipe-card__method,
+        .recipe-card__cols--stacked > :first-child,
+        .recipe-card__cols--ingredients-only > .recipe-card__ingredients
+      )
+      > .recipe-card__label:not(.recipe-card__label--empty)
+  )
+  .recipe-card__header--with-photo {
+  --recipe-photo-tuck: var(--recipe-photo-tuck-room);
+}
+
+.recipe-card-set .recipe-card:not([data-in-book]) .recipe-card__header--with-photo .recipe-card__photo {
+  margin-bottom: calc(var(--recipe-photo-tuck, 0px) * -1);
+}
+
+.recipe-card-set:not(.recipe-template--poster) .recipe-card:not([data-in-book]) .recipe-card__header--with-photo .recipe-card__headline {
+  position: relative;
+  top: calc(var(--recipe-photo-tuck, 0px) / 2);
+}
+
 .recipe-card__headline {
   flex: 1 1 auto;
   min-width: 0;
@@ -10383,15 +10497,13 @@ textarea.recipe-card__toc-title {
 
 /* On a recipe card the × goes by the line's type too (above). */
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove svg,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg,
-.recipe-card [data-field-line] > .recipe-card__field-remove svg {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg {
   flex: none;
   width: 0.9em;
   height: 0.9em;
 }
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove,
-.recipe-card [data-field-line] > .recipe-card__field-remove {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove {
   width: 1.4em;
   height: 1.4em;
   margin: -0.2em 0;
@@ -11456,6 +11568,14 @@ img[data-photo-zoom] {
   line-height: 1.28;
 }
 
+/* A blank line: a row of space, its bullet or number not drawn, on the card
+   and while it's open with nothing typed in it (lib/blankLines.ts). Hidden
+   rather than removed, so it is as tall as any line in every theme. */
+.recipe-card .recipe-card__editable-line:is(.recipe-card__editable-line--space, :has(> .recipe-card__inline-rich:empty))::before,
+.recipe-card .recipe-card__editable-line:is(.recipe-card__editable-line--space, :has(> .recipe-card__inline-rich:empty)) > .recipe-card__step-number {
+  visibility: hidden;
+}
+
 /* The step number is a normal flex child (not absolutely positioned) so it
    always travels with its step. Absolutely-positioned elements inside a CSS
    multi-column flow can render in the wrong column, which detached the number
@@ -12374,6 +12494,9 @@ img[data-photo-zoom] {
    from the form rather than a raised card. */
 /* "Add recipes to [chapter ▾]": the title and the chapter picker on one
    line, the picker dropping under the words when a phone runs out of room. */
+.recipe-add-dialog__heading {
+  min-width: 0;
+}
 .recipe-add-dialog__title {
   display: flex;
   flex-wrap: wrap;
@@ -12430,7 +12553,7 @@ img[data-photo-zoom] {
   .recipe-add-dialog__footer {
     /* The one edge with nothing below it, so it takes the extra: on a phone
        with a home indicator this is also the hand's own resting place. */
-    padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
+    padding: 16px 24px var(--cp-sheet-end);
   }
 }
 
@@ -15174,6 +15297,19 @@ button.rp-project-title:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The recipe count beside the name: a quiet chip, flat, with the controls'
+   corner, in the panel's caption size (Amelia, 2026-12-22). */
+.rp-project-count {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
 /* The first row of the phone's "⋯" (PrintMoreMenu): the name, then a pencil
    at the row's far end (Amelia, 2026-12-20). The row's own size and padding,
    so it lines up with the rows under it. */
@@ -15401,6 +15537,11 @@ button.rp-project-title:hover {
    cards unless its color was turned on, colored in a cookbook. Its own class,
    on the tile, since the page's class above means only the current theme. */
 .recipe-template-option.recipe-background-off .recipe-card {
+  --recipe-bg: #fff !important;
+  background: #fff !important;
+}
+/* Recipe design's card for the current theme, the same way. */
+.recipe-design-panel__theme-card.recipe-background-off .recipe-card {
   --recipe-bg: #fff !important;
   background: #fff !important;
 }
@@ -15789,4 +15930,658 @@ button.rp-project-title:hover {
   .recipe-print-opening {
     display: none;
   }
+}
+
+/* Recipe design (components/print/PrintConfigPanel.tsx): the panel's title,
+   Appearance / Layout tabs, then what Layout's changes apply to. Flat, hairlines only (docs/design-system.md). */
+/* The back arrow and Themes (or the tabs) share one centre line: each keeps
+   the title's 8px drop, so centring the row lines them up. More room above
+   than other panels' titles, and a hairline under the row running the
+   panel's full width (out through its side padding). */
+.recipe-design-panel__header {
+  align-items: center;
+  margin: 0 -6px;
+  padding: 4px 6px 12px;
+  border-bottom: 1px solid var(--cp-line);
+}
+/* 6px at each side, so with the scroll's own 8px (kept: it is the room focus
+   outlines need) the settings sit 14px in, the same as the page list's. */
+.recipe-config-panel.recipe-design-panel {
+  padding-right: 6px;
+  padding-left: 6px;
+}
+/* The collapse button in the panel's corner moves down with the row, so it
+   stays level with the tabs. While the panel is open nothing scrolls under
+   it (the settings start below this row), so it has no fill of its own until
+   the panel is hidden and it floats over the page (`.is-floating`). */
+.recipe-print-shell:has(> .recipe-design-panel) > .recipe-panel-toggle {
+  top: 10px;
+}
+.recipe-print-shell:has(> .recipe-design-panel) > .recipe-panel-toggle:not(.is-floating) {
+  background: transparent;
+}
+.recipe-print-shell:has(> .recipe-design-panel) > .recipe-panel-toggle:not(.is-floating):hover {
+  background: color-mix(in srgb, var(--cp-ink) 6%, var(--cp-card));
+}
+.recipe-design-panel__title {
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 0;
+}
+/* The library's header no taller than the tabs' row it stands in for: a 28px
+   back button (the same 16px arrow) on the settings' left edge, then Themes
+   at the size every panel title has. */
+.recipe-design-panel__header .recipe-config-panel__back {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 0 0 2px;
+  border-radius: var(--cp-radius-sm);
+}
+.recipe-design-panel__header .recipe-config-panel__back + .recipe-design-panel__title {
+  min-height: 28px;
+  padding-left: 2px;
+  line-height: 28px;
+}
+/* The tabs' row as tall as the library's, so the hairline under the header
+   doesn't move when you open Themes or come back. */
+.recipe-design-panel__header .recipe-design-panel__tabs .segmented-control {
+  min-height: 28px;
+}
+/* In the header, the tabs sit where the title did: level with the collapse
+   button on desktop, the close button on a phone. */
+.recipe-design-panel__header .recipe-design-panel__tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 8px 0 0;
+  /* The chip's left edge on the settings' left edge. */
+  padding: 0 0 0 8px;
+}
+.recipe-design-panel__header + .recipe-config-panel__scroll {
+  padding-top: 16px;
+}
+/* Appearance opens on the theme itself, on one line: its page, its name and
+   Change at the right. */
+.recipe-config-section.recipe-design-panel__theme {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.recipe-design-panel__theme-card {
+  flex: none;
+  display: block;
+  width: 72px;
+  padding: 0;
+  border: 1px solid var(--cp-line);
+  border-radius: 8px;
+  background: var(--cp-card);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+.recipe-design-panel__theme-card:hover {
+  border-color: var(--cp-line-strong);
+}
+.recipe-design-panel__theme-meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.recipe-design-panel__theme-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.recipe-design-panel__change-theme {
+  flex: none;
+  white-space: nowrap;
+}
+/* The theme, then the heading for its own settings, a step below. */
+.recipe-config-section.recipe-design-panel__theme {
+  padding-bottom: 8px;
+}
+/* Sentence case at the theme name's size and weight, so it heads the
+   settings under it without outranking the theme. */
+.recipe-design-panel__customize-title {
+  /* Close to the settings it heads (12px, not the 24px between sections),
+     so it reads as their title rather than one more item in the list. */
+  margin: 0 0 -12px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+
+/* Quieter labels, the way a design tool's inspector reads: each setting's
+   name in sentence case, regular weight and the soft ink, a few pixels above
+   its control, so the controls carry the weight rather than the words. The
+   chosen value at the right of a row (Accent color's "Default") is a quiet
+   readout too. Only in this panel. */
+.recipe-design-panel .recipe-config-label {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.recipe-design-panel .recipe-text-size__name {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 500;
+}
+.recipe-design-panel .recipe-config-section--customize {
+  gap: 22px;
+}
+.recipe-design-panel .recipe-customize__font-label {
+  color: var(--cp-ink-soft);
+}
+
+/* Section headings as rows, a name beside its field, the way Fonts sets out
+   Titles and Text: the same compact box as the panel's dropdowns. */
+.recipe-design-panel .recipe-design-headings .recipe-page-fields__row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2);
+}
+.recipe-design-panel .recipe-design-headings .recipe-config-sublabel {
+  flex: none;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 400;
+}
+.recipe-design-panel .recipe-design-headings .recipe-page-fields__input {
+  width: 58%;
+  min-height: 28px;
+  padding: 0 9px;
+  border-color: var(--cp-line);
+  border-radius: 8px;
+  font-size: var(--cp-fs-small);
+}
+
+.recipe-design-panel .recipe-design-headings .recipe-page-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Layout's Photos: one row of four, like Layout's own three, rather than
+   two rows of two. */
+.recipe-design-panel .recipe-photo-style--two-rows {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* A card's settings sit straight under Print size, which already names
+   them: the group's own heading is kept for screen readers only. */
+.recipe-design-panel .recipe-config-section--card-settings .control-checkbox-group__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
+  /* The phone's sheet: title and close on one row; no collapse button to
+     keep clear of. */
+  .recipe-design-panel__header {
+    align-items: center;
+    margin: 0 -14px;
+    padding: 2px 14px 12px;
+  }
+  .recipe-design-panel__title,
+  .recipe-design-panel__header .recipe-design-panel__tabs,
+  .recipe-design-panel__header .recipe-config-panel__back {
+    margin-top: 0;
+  }
+  .recipe-config-panel.recipe-design-panel {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+  /* The back button stays small to look at, with a 44px tap area. */
+  .recipe-design-panel__header .recipe-config-panel__back {
+    position: relative;
+  }
+  .recipe-design-panel__header .recipe-config-panel__back::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  /* The tabs stay small to look at, with a 44px tap area round each. */
+  .recipe-design-panel__tabs .segmented-control__option::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
+  }
+  .recipe-design-panel__change-theme {
+    min-height: 44px;
+  }
+  /* The Design drawer shows only its own sections (the rule at
+     data-mobile-drawer="template" above); the theme card and a recipe's own
+     settings are part of it. */
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__theme,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__themes,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-section .recipe-config-section,
+  /* A card's print size leads Design, on a phone too: it has no Size sheet
+     of its own any more (Amelia, 2026-12-21). */
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--size,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--card-settings {
+    display: flex;
+  }
+  .recipe-design-panel .recipe-design-headings .recipe-page-fields__input {
+    min-height: 44px;
+  }
+}
+
+/* ── Sizes panel ────────────────────────────────────────────────────────────
+   Scale's switch opens each size on its own in a small panel beside the
+   sidebar, the way a design tool opens a settings popover next to its
+   inspector: a title and a close button, then one row per size, its name on
+   the left and its menu on the right. Floating, so it gets the card, the
+   hairline and the shadow anything floating does. */
+.recipe-sizes-popover {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  width: 288px;
+  max-height: min(480px, calc(100vh - 16px));
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius-md);
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-lg);
+}
+.recipe-sizes-popover__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--cp-line);
+}
+.recipe-sizes-popover__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.recipe-sizes-popover__close {
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--cp-radius-sm);
+}
+.recipe-sizes-popover__body {
+  display: grid;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+/* Text, photo and art first, a hairline, then the parts. */
+.recipe-sizes-popover__body > .recipe-customize__part-rows + .recipe-customize__part-rows {
+  padding-top: 14px;
+  border-top: 1px solid var(--cp-line);
+}
+.recipe-sizes-popover .recipe-customize__part-label {
+  color: var(--cp-ink-soft);
+}
+.recipe-sizes-popover .recipe-customize__step-row .menu-select {
+  flex: none;
+}
+/* Text, photo and art sizes in the same box as the part sizes under them:
+   outlined on the card, not the dialog trigger's tinted fill. */
+.recipe-sizes-popover .recipe-customize__step-row .menu-select__trigger {
+  min-height: 28px;
+  min-width: 4.5em;
+  justify-content: space-between;
+  padding: 0 4px 0 7px;
+  gap: 3px;
+  border-color: var(--cp-line);
+  border-radius: 8px;
+  background: var(--cp-card);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  font-weight: 700;
+}
+.recipe-sizes-popover .recipe-customize__step-row .menu-select__trigger:hover {
+  border-color: var(--cp-line);
+  background: var(--cp-overlay-hover);
+  color: var(--cp-ink);
+}
+.recipe-sizes-popover__foot {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--cp-line);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
+}
+/* A phone has no room beside the sheet: the panel sits over the sheet's
+   foot, the width of the screen less a margin, with 44px close. */
+@media screen and (max-width: 820px) {
+  .recipe-sizes-popover {
+    top: auto !important;
+    right: 8px !important;
+    /* Floats clear of the home bar; an open keyboard covers it. */
+    bottom: max(8px, env(safe-area-inset-bottom), calc(8px + var(--rp-keyboard-inset, 0px)));
+    left: 8px;
+    width: auto;
+    max-height: 70vh;
+  }
+  .recipe-sizes-popover__body:last-child,
+  .recipe-sizes-popover__foot {
+    padding-bottom: 16px;
+  }
+  .recipe-sizes-popover__close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Recipe design's Printed words (components/print/RecipeDesignScope.tsx
+   BookWordFields): Section headings' rows, with an eye at the end of each
+   that hides the word from every recipe. */
+.recipe-design-words__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.recipe-design-words__row > .recipe-page-fields__row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.recipe-design-panel .recipe-design-words .recipe-page-fields__input {
+  width: 54%;
+}
+.recipe-design-words__eye {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  color: var(--cp-ink-soft);
+}
+.recipe-design-words__eye.is-hidden {
+  color: var(--cp-ink);
+}
+@media screen and (max-width: 820px) {
+  /* Small to look at, a 44px tap area. */
+  .recipe-design-words__eye {
+    position: relative;
+  }
+  .recipe-design-words__eye::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* Layout's sections (Amelia, 2026-12-21): a line saying they apply across
+   all themes, then Recipe layout, Photos and Recipe headings & fields. Each
+   a name over what it holds, no box around it, a hairline between, so the
+   panel reads as a design sidebar rather than a long form. */
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) {
+  gap: 0;
+}
+/* Basics: its size and its themes a little further apart (Amelia,
+   2026-12-22), the same room each side of the hairline between them. */
+.recipe-design-panel .recipe-config-panel__scroll {
+  gap: 24px;
+}
+.recipe-design-section,
+.recipe-design-every {
+  border-top: 1px solid var(--cp-line);
+}
+.recipe-design-section:first-child,
+.recipe-design-every:first-child,
+.recipe-design-panel .book-designer + .recipe-design-section,
+.recipe-design-panel .book-designer + .recipe-design-every {
+  border-top: 0;
+}
+/* Basics' chosen theme, customized in the library's place: a way back to
+   the themes, the theme's name for what's below, and its Reset. */
+.recipe-design-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recipe-design-theme__back {
+  align-self: flex-start;
+}
+.recipe-design-theme__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.recipe-design-theme__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 600;
+}
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .pro-change-banner {
+  margin-bottom: 12px;
+}
+.recipe-design-panel .pro-change-banner + .recipe-design-section {
+  border-top: 0;
+}
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .book-designer {
+  margin-bottom: 12px;
+}
+.recipe-design-section__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.recipe-design-section__head {
+  /* A touch more room between sections (Amelia, 2026-12-22). */
+  min-height: 44px;
+}
+.recipe-design-section__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+/* Open, its settings closer together than the old form's 22px. */
+.recipe-design-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 0 20px;
+}
+.recipe-design-panel .recipe-design-section__body .recipe-config-section--customize {
+  gap: 14px;
+}
+/* Layout's lead: Scale, a hairline, then the layout tiles. */
+.recipe-design-section--lead .recipe-config-section--customize > .recipe-config-section:has(.recipe-layout-style) {
+  padding-top: 18px;
+  border-top: 1px solid var(--cp-line);
+}
+/* The Reset on Scale's line sits after its value and fine-tune toggle. */
+/* "For every theme": a quiet line over the sections every theme shares. */
+.recipe-design-every {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 24px;
+}
+.recipe-design-every__label {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  font-weight: 500;
+}
+.recipe-design-every + .recipe-design-section,
+.recipe-design-section--lead {
+  border-top: 0;
+}
+
+/* Customize as rows (Amelia's mockup, 2026-12-21): each setting's name on
+   the left, its dropdown on the right; a row that opens more ends in a
+   chevron. */
+.recipe-design-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2);
+}
+.recipe-design-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+}
+.recipe-design-row .menu-select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* The chosen tab is the same grey as Add recipe's button (Amelia, 2026-12-22). */
+.recipe-design-panel__tabs .segmented-control__thumb {
+  background: var(--cp-surface-strong);
+}
+/* A word switched off: its row dims and its field rests, the eye still on. */
+.recipe-design-words__row.is-hidden > .recipe-page-fields__row {
+  opacity: 0.45;
+}
+.recipe-design-words__row.is-hidden .recipe-page-fields__input:disabled {
+  cursor: default;
+}
+/* Page numbers, after the words: its switch ends where their eyes do. */
+.recipe-design-words__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-top: 6px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  cursor: pointer;
+}
+span.recipe-design-words__eye {
+  flex: none;
+  display: inline-block;
+}
+
+/* Theme's heading row: Customize sits at its right end, so it's there
+   without finding the chosen tile (Amelia, 2026-12-22). */
+.recipe-design-panel__themes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.recipe-design-panel__customize {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--cp-ink);
+  /* A step under the Theme heading, so the button doesn't outweigh it. */
+  font-size: var(--cp-fs-caption);
+  font-weight: 500;
+  cursor: pointer;
+}
+.recipe-design-panel__customize:hover {
+  color: var(--cp-ink-soft);
+}
+.recipe-design-panel__customize:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+@media (pointer: coarse) {
+  .recipe-design-panel__customize {
+    position: relative;
+  }
+  .recipe-design-panel__customize::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
+}
+
+/* Recipe headings & fields: a row in Layout that opens their own page,
+   with a hairline above like the sections it follows (Amelia, 2026-12-22). */
+.recipe-design-drill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--cp-line);
+  background: none;
+  color: var(--cp-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recipe-design-drill {
+  padding: 16px 0;
+}
+.recipe-design-drill__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recipe-design-drill__note {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+}
+.recipe-design-drill__title {
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.recipe-design-drill svg {
+  flex: none;
+  color: var(--cp-ink-soft);
+}
+.recipe-design-drill:hover svg {
+  color: var(--cp-ink);
+}
+.recipe-design-drill:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+
+/* Basics: a hairline between the size and the themes, as Layout has between
+   its sections (Amelia, 2026-12-22). Only after a size: a cookbook's themes,
+   and a phone's Theme sheet, lead with nothing above them. */
+.recipe-design-panel .recipe-config-section--size ~ .recipe-design-panel__themes {
+  padding-top: 24px;
+  border-top: 1px solid var(--cp-line);
+}
+
+/* A card's phone Size and Theme sheets: the header already names them, so
+   the name over the tiles goes (Theme's row holds nothing else there). */
+.recipe-design-panel[data-design-sheet="size"] .recipe-config-section--size > .recipe-config-label,
+.recipe-design-panel[data-design-sheet="theme"] .recipe-design-panel__themes-head {
+  display: none;
 }

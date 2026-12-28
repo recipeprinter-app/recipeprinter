@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
+import { pasteOnFrontDoor } from "./workspace";
 
 /**
  * On desktop the print settings scroll right to the panel's top and bottom
@@ -16,12 +17,7 @@ const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 
 async function importLink(page: Page) {
   await page.goto("/");
-  const field = page.getByPlaceholder("Paste a recipe link");
-  await expect(async () => {
-    await field.fill(LINK);
-    await field.press("Enter");
-    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
+  await pasteOnFrontDoor(page, LINK);
 }
 
 /** How far the scrolling area stops short of the panel's inner edges. */
@@ -62,5 +58,35 @@ test("the print settings scroll to the panel's edges on desktop", async ({ page 
     await expect
       .poll(() => bands(page), { message: `at ${width}px` })
       .toEqual({ top: 0, bottom: 0, scrolls: true });
+  }
+});
+
+/**
+ * At the very bottom, the last setting keeps the scroll's bottom padding
+ * below it. The Reset bar is pulled onto the panel's edge, and the pull
+ * stayed when there was no Reset bar to pull, so Words on every recipe ended
+ * flush on the edge (Amelia, 2026-12-21). Both tabs, nothing customized.
+ */
+test("the last setting keeps room below it at the bottom of the scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await importLink(page);
+  const scroll = page.locator(".recipe-design-panel .recipe-config-panel__scroll");
+  await expect(scroll).toBeVisible();
+  for (const tab of ["Basics", "Layout"]) {
+    await page.getByRole("button", { name: tab, exact: true }).filter({ visible: true }).first().click();
+    await expect
+      .poll(
+        () =>
+          scroll.evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+            const last = [...el.querySelectorAll("input, button, [role=radio], select, textarea")]
+              .filter((node) => (node as HTMLElement).offsetParent !== null)
+              .map((node) => node.getBoundingClientRect().bottom)
+              .reduce((a, b) => Math.max(a, b), 0);
+            return Math.round(el.getBoundingClientRect().bottom - last) >= parseFloat(getComputedStyle(el).paddingBottom) - 1;
+          }),
+        { message: tab },
+      )
+      .toBe(true);
   }
 });

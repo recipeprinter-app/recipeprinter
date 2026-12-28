@@ -48,7 +48,7 @@ const FAQS = [
   },
   {
     question: "Can I subscribe to Studio just to make one cookbook?",
-    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes. When you download your cookbook, we'll remind you that you can switch to Pro or cancel, and you can do either from Settings whenever you like.`,
+    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes, then switch to Pro or cancel from Settings whenever you like.`,
   },
   {
     question: "What happens to my cookbooks if I cancel?",
@@ -64,7 +64,7 @@ const FAQS = [
     question: "What happens to cookbooks I previously purchased or started?",
     // Amelia's words (2026-12-10). Paragraphs split on a blank line.
     answer:
-      "If you've already purchased a cookbook, you can continue editing and downloading it whenever you'd like, without a subscription.\n\nIf you started a cookbook before we introduced Studio, you'll keep your existing work and editing tools. When you're ready to download it, you can buy that cookbook once at the original one-time price and keep editing and downloading it for good, with no subscription. Or finish it with Studio if you'd rather.\n\nWe'll also continue to honor all previously purchased gifts and cookbook credits.",
+      "If you've already purchased a cookbook, you can continue editing and downloading it whenever you'd like, without a subscription.\n\nIf you started a cookbook before we introduced Studio, everything you've made stays saved in your account. Get Studio when you're ready to finish its design and download it.\n\nWe'll also continue to honor all previously purchased gifts and cookbook credits.",
     links: [{ href: SIMPLER_PLANS_PATH, label: "What changed" }],
   },
   {

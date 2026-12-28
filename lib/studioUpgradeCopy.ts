@@ -7,13 +7,7 @@
  * review): titles, benefit lines and the picture.
  */
 import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import {
-  PLAN_ADDS_HEADING,
-  STUDIO_BENEFITS,
-  STUDIO_DESIGN_TOOLS_BENEFIT,
-  STUDIO_DESIGNER_BENEFIT,
-  STUDIO_DOWNLOAD_BENEFIT,
-} from "@/lib/planBenefits";
+import { STUDIO_BENEFITS, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -42,9 +36,9 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
   return isStudioTrigger(trigger) ? "studio" : "pro";
 }
 
-/** Each Studio paywall's title, and the lines of Studio's list (lib/planBenefits)
-    the title already says, which its list then leaves out. */
-const DESIGN_LEAD = [STUDIO_DESIGNER_BENEFIT, STUDIO_DESIGN_TOOLS_BENEFIT];
+/** Each Studio paywall's title, and the line of Studio's list
+    (lib/planBenefits) that goes first there. */
+const DESIGN_LEAD = [STUDIO_DESIGN_BENEFIT];
 /** The button says what happens next, for what opened it (Amelia, 2026-12-11). */
 const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; cta: string }> = {
   studio_cover: { title: "Design your cover with Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
@@ -75,10 +69,6 @@ export const STUDIO_ADDON_CARDS = {
   // Pro's own heading ("Print your recipes faster…") never sells Studio: a
   // Pro member already has it (Amelia, 2026-12-18).
   title: "Get unlimited cookbooks and designs with Studio",
-  // When this book can still be bought once, the dialog introduces Studio as
-  // what replaces buying books one at a time (Amelia, 2026-12-19).
-  bookTitle: "Introducing RecipePrinter Studio",
-  bookBody: "Instead of purchasing each cookbook individually, you can now create and download unlimited cookbooks with Studio.",
   addon: {
     name: "Studio monthly add-on",
     body: "Unlimited cookbooks with your existing Pro plan.",
@@ -89,12 +79,6 @@ export const STUDIO_ADDON_CARDS = {
     name: "Studio annual plan",
     body: "Unlimited cookbooks and all Pro benefits. Credit for unused Pro time.",
     cta: "Switch to Studio Annual",
-  },
-  book: {
-    name: "Buy this cookbook",
-    body: "One-time payment. Edit and download it forever.",
-    cta: "Buy this cookbook",
-    until: (date: string) => `Available through ${date}.`,
   },
 } as const;
 
@@ -108,78 +92,19 @@ export function studioAddonTitle(title: string): string {
   return feature ? title : STUDIO_ADDON_CARDS.title;
 }
 
-/** The two cards of the before-Studio download dialog (Amelia, 2026-12-12). */
-export const BOOK_OR_STUDIO_CARDS = {
-  once: {
-    name: "One-time purchase",
-    body: "Keep editing and downloading this cookbook, with no subscription.",
-    cta: "Buy cookbook",
-  },
-  studio: {
-    benefits: ["Unlimited cookbooks and PDF downloads", "Full cookbook designer", "All Pro benefits, including unlimited imports"],
-    note: "Cancel anytime. Access continues through your paid period.",
-  },
-} as const;
-
-/** The book-or-Studio dialog's title, for what opened it. */
-const BOOK_OR_STUDIO_TITLE: Record<BookOrStudioTrigger, string> = {
-  studio_download: "Download your cookbook",
-  studio_cover: "Design your cover",
-  studio_chapters: "Add chapters to your cookbook",
-  studio_layout: "Lay out your pages your way",
-};
-
-/** The Studio dialogs that can also sell the open book once. */
-export type BookOrStudioTrigger = "studio_download" | "studio_cover" | "studio_chapters" | "studio_layout";
-
-export function isBookOrStudioTrigger(trigger: string): trigger is BookOrStudioTrigger {
-  return trigger in BOOK_OR_STUDIO_TITLE;
-}
-
-/**
- * A book that can still be bought once (lib/access/plans downloadOffer
- * "book_or_studio"), at its download or at a design tool: two cards side by
- * side in weight, buying this book once at its original price and Studio
- * monthly, with no picture (Amelia, 2026-12-12; first built 2026-12-10).
- * `startedThisBook`: this book was started before Studio; otherwise the cook
- * started another one before it and has until January 31 (Amelia,
- * 2026-12-18). `price` is the visitor's localized cookbook price; checkout
- * states the charged one.
- */
-export function bookOrStudioCopy(
-  price: string,
-  { trigger = STUDIO_TRIGGERS.download, startedThisBook = true }: { trigger?: BookOrStudioTrigger; startedThisBook?: boolean } = {},
-): ProUpgradeCopy {
-  return {
-    ...studioUpgradeCopy(trigger),
-    title: BOOK_OR_STUDIO_TITLE[trigger],
-    body: startedThisBook
-      ? "You started this cookbook before Studio, so your original one-time purchase option is still available."
-      : "You started a cookbook before Studio, so you can still buy this one once, through January 31.",
-    freeWay: { kind: "buy_book", label: `Or buy this cookbook once for ${price}` },
-    images: [],
-    // Only the window ends; a book started before Studio keeps its option.
-    bookOnce: startedThisBook ? { price } : { price, until: "January 31" },
-  };
-}
-
 export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
   const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
   return {
     title,
-    benefits: STUDIO_BENEFITS,
-    // The title already says the one that opened it.
-    highlights: STUDIO_BENEFITS.filter((benefit) => !lead.includes(benefit)),
+    benefits: [...STUDIO_BENEFITS],
+    highlights: [...STUDIO_BENEFITS],
+    studioLed: studioBenefits(...lead),
     ctaLabel: cta,
-    atDownload: trigger === STUDIO_TRIGGERS.download,
-    listHeading: lead.length ? "You'll also get" : "Studio includes",
+    listHeading: "Studio includes",
     images: [STUDIO_IMAGE],
   };
 }
 
-/** Over Studio's additions (lib/planBenefits STUDIO_ADDS) in a dialog that
-    opened on Pro and then had Studio chosen (lib/upgradeOffer.ts). */
-export const STUDIO_ADDS_HEADING = PLAN_ADDS_HEADING.studio;
 export const STUDIO_PICTURE = STUDIO_IMAGE;
 
 /** The words for a door with no one feature behind it, once Studio is live:
@@ -210,16 +135,6 @@ export const PLAN_CANCEL_NOTE = {
 /** The fine print under an upgrade dialog's plan options (Amelia,
     2026-12-18, from her Add more mockup): one short line, either period. */
 export const PLAN_PICK_CANCEL_NOTE = "Cancel anytime in Settings.";
-
-/** Studio's one line inside its plan option, under Pro's list (Amelia,
-    2026-12-18): what it adds over the Pro option above it. */
-export const STUDIO_PICK_LINE = "Everything in Pro, plus the full cookbook designer.";
-
-/** Monthly Studio's fine print where Studio is sold alone, at a cookbook
-    tool (not its download): the promise in full. Kept out of plan
-    comparisons, which use PLAN_CANCEL_NOTE. */
-export const STUDIO_MONTHLY_DIALOG_NOTE =
-  "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
 /** Studio's mark inside a book: the one we'd suggest, not the only way
     (Amelia, 2026-12-14). Pro keeps its own tagline beside it; telling a

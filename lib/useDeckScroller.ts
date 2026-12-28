@@ -203,6 +203,9 @@ export function scrollDeckTo(deck: HTMLDivElement, options: ScrollToOptions) {
     // clamped it), with a cap so snapping can't stay off for good.
     pendingSnapRestore.get(deck)?.();
     deck.style.scrollSnapType = "none";
+    // Read by a field that opens on the page being scrolled to
+    // (components/InlineRichField.tsx).
+    deck.dataset.deckMoving = "true";
     const target = options.top;
     const started = performance.now();
     let frame = 0;
@@ -210,6 +213,7 @@ export function scrollDeckTo(deck: HTMLDivElement, options: ScrollToOptions) {
     let stillFrames = 0;
     const restore = () => {
       deck.style.scrollSnapType = "";
+      delete deck.dataset.deckMoving;
       deck.removeEventListener("scrollend", restore);
       window.cancelAnimationFrame(frame);
       pendingSnapRestore.delete(deck);
@@ -485,7 +489,8 @@ export function useDeckScroller({
 
   // Scale each deck page to fit the available width while leaving room above
   // and below so the previous / next pages peek in (implying you can scroll).
-  useEffect(() => {
+  // A layout effect, so the first frame is already at the right size.
+  useLayoutEffect(() => {
     const el = deckNode;
     if (!el) return;
     const update = () => {
@@ -1176,18 +1181,19 @@ export function useDeckScroller({
 
   const goToSlide = useCallback(
     /** `sheet`: the page of a book spread to land on, where a phone shows a
-        spread's pages as separate screens. */
-    (navIndex: number, sheet?: number | null) => {
+        spread's pages as separate screens. `glide`: false when the page
+        itself moved, so the view should not be seen to. */
+    (navIndex: number, sheet?: number | null, glide = true) => {
       heldElementRef.current = null;
       // Every nav item has its own slide now (see the deck render below), even
       // when two recipes share a physical sheet, so this is always a real
       // scroll rather than just a same-sheet slot swap.
       if (navIndex !== activeNavIndex) {
-        const behavior = Math.abs(navIndex - activeNavIndex) <= 3 ? "smooth" : "auto";
+        const behavior = glide && Math.abs(navIndex - activeNavIndex) <= 3 ? "smooth" : "auto";
         suppressAndCenter(navIndex, behavior, sheet);
       } else if (sheet != null && isDeckMobile()) {
         // Already on the spread, maybe on its other page.
-        suppressAndCenter(navIndex, "smooth", sheet);
+        suppressAndCenter(navIndex, glide ? "smooth" : "auto", sheet);
       }
       setActiveNavIndex(navIndex);
     },
@@ -1235,7 +1241,3 @@ export function useDeckScroller({
     goToDeckElement,
   };
 }
-
-/** Which side shows is this deck's; turning it to a note just opened on the
-    back is one more reason it turns (lib/useFollowOpenNote.ts). */
-export { useFollowOpenNote } from "@/lib/useFollowOpenNote";

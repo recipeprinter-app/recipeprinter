@@ -2,19 +2,21 @@
  * Getting a print ready before anyone presses Print (A-3, out of the print
  * page): recipe photos warmed into the HTTP cache, a card deck drawn whole once
  * its layout settles, local photos packed ahead for the Safari hand-off, and
- * the once-per-person "Have more recipes to print?" before the first print and
- * the "Ready for your next recipe?" toast after every one. Called where these
- * effects always ran in the page, so they keep their order.
+ * the once-per-person "Have more recipes to print?" before the first print.
+ * Finishing a print says nothing (the "Ready for your next recipe?" toast after
+ * every one was removed 2026-12-22). Called where these effects always ran in
+ * the page, so they keep their order.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { printIsNative } from "@/lib/browserApp";
 import { prepareLocalPhotos } from "@/lib/printHandoff";
 import { isIOSPrinter } from "@/lib/printGesture";
 import { type AccountPromptSeen, loadPostPrintDialogSeenOnAccount, markPostPrintDialogShown, markPostPrintDialogShownOnDevice, offerBeforePrint, shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
+import { paywallSeenRecently } from "@/lib/paywallSeen";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
-import { usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore } from "@/app/print/state/stores";
 import { recordFinishedPrint } from "@/lib/soloPrintCount";
 import { proStatusKnown } from "@/lib/proStatusGate";
 import type { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
@@ -29,15 +31,13 @@ export interface PrintReadinessDeps {
   navItems: NavItem[];
   printLayoutReady: boolean;
   cookPilotUser: User | null;
-  /** The toast's Change recipe (the page's `printDifferentRecipe`). */
-  changeRecipe: () => void;
   /** Whether the account's plan has answered (lib/proStatusGate), from these. */
   cookPilotAuthReady: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
   profileSettledUid: string | null;
 }
 
-export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe, cookPilotAuthReady, customerInfoStatus, profileSettledUid }: PrintReadinessDeps) {
+export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookPilotAuthReady, customerInfoStatus, profileSettledUid }: PrintReadinessDeps) {
   // A paid member whose plan hasn't answered reads as free: never asked then.
   const planKnown = proStatusKnown({
     authReady: cookPilotAuthReady,
@@ -45,15 +45,8 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
     liveStatus: customerInfoStatus,
     profileSettled: Boolean(cookPilotUser) && profileSettledUid === cookPilotUser?.uid,
   });
-  // The after-print toast is delayed, and a homepage cookbook begins life as
-  // cards while its project metadata is being built, so the render that
-  // schedules it can still read `false`. Read the current mode when the
-  // timer actually fires.
-  const cookbookModeRef = useRef(cookbookMode);
-  cookbookModeRef.current = cookbookMode;
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setShowDonateDialog } = usePageDialogsStore();
-  const { showDoneToast } = useToastStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
@@ -156,26 +149,16 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
   }, [cookPilotUser?.uid]);
   /**
    * "Have more recipes to print?" (components/PrintDialogs.tsx), in place of
-   * the cook's first card print: Pro to add the rest, or print this one.
+   * the cook's first card print: Pro to add the rest, or print this one. Not
+   * after a paywall (lib/paywallSeen.ts), which leaves the one showing unspent.
    * True when it opened, and the press prints nothing.
    */
   function offerMoreBeforePrint(proLocked: boolean): boolean {
     const account = accountSeenRef.current;
-    if (!offerBeforePrint({ cookbookMode, planKnown, hasPro: hasProRef.current, proLocked, account: account.seen })) return false;
+    if (!offerBeforePrint({ cookbookMode, planKnown, hasPro: hasProRef.current, proLocked, paywallSeen: paywallSeenRecently(), account: account.seen })) return false;
     void markPostPrintDialogShown(account.uid);
     setShowDonateDialog(true);
     return true;
-  }
-  /**
-   * "Ready for your next recipe?" after every card print or download, with
-   * Change recipe on it. Never after an import. Not for Pro, who adds more
-   * instead.
-   */
-  function offerNextRecipe(delayMs: number) {
-    window.setTimeout(() => {
-      if (cookbookModeRef.current || hasProRef.current) return;
-      showDoneToast("Ready for your next recipe?", { label: "Change recipe", run: changeRecipe });
-    }, delayMs);
   }
   /**
    * Local photos ready to travel to Safari (see lib/printHandoff), kept current
@@ -198,26 +181,15 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
   }, [items, projectMeta.meta]);
 
   /**
-   * After a print we started closes, plain cards offer the next recipe
-   * (afterprint fires whether the cook saved, printed or cancelled, so a
-   * cookbook's own post-export screen takes its place). A fresh Pro or
-   * cookbook purchase skips the next one: they have their own. Read by the
-   * output store's `afterprint` listener, set as the page renders, as the
-   * store used to set it.
+   * After a print we started closes (afterprint fires whether the cook saved,
+   * printed or cancelled). Read by the output store's `afterprint` listener,
+   * set as the page renders, as the store used to set it.
    */
-  const skipNextToastRef = useRef(false);
   usePrintOutputStore().onPrintClosedRef.current = () => {
-    const skip = skipNextToastRef.current;
-    skipNextToastRef.current = false;
     // A card print of one recipe counts toward Add more's "Print the rest
     // all at once" (lib/soloPrintCount).
     if (!cookbookMode) recordFinishedPrint(items);
-    if (cookbookMode || skip) return;
-    offerNextRecipe(150);
-  };
-  const skipNextPostPrintPrompt = () => {
-    skipNextToastRef.current = true;
   };
 
-  return { offerMoreBeforePrint, offerNextRecipe, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt };
+  return { offerMoreBeforePrint, handoffPhotosRef, hasProRef, cardDeckDrawn };
 }

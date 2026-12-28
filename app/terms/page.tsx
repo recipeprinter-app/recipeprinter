@@ -330,14 +330,9 @@ export default function TermsPage() {
             bought as a one-time purchase before Studio launched keeps its
             editing and downloading for the life of that cookbook, without a
             subscription. A cookbook you started before Studio launched but
-            had not bought keeps the design you had made in it and its
-            editing tools. You may buy that cookbook as a one-time purchase
-            at the price shown at checkout, after which it keeps its
-            editing and downloading for the life of that cookbook without a
-            subscription, or download it with Studio. If you started a
-            cookbook before Studio launched, you may also buy any cookbook
-            you start until January 31, 2027 as a one-time purchase in the
-            same way.
+            had not bought stays saved in your account with the design you
+            had made in it. Changing its design or downloading it requires
+            Studio, like any other cookbook.
           </li>
           <li>
             <strong>Gifts.</strong> You can buy Gift a Cookbook, which gives
@@ -360,8 +355,7 @@ export default function TermsPage() {
             until you cancel. Canceling stops future renewals, and access
             continues through the end of the period you have already paid
             for. If a renewal payment fails, we may suspend access until it
-            is resolved. On monthly Studio, we remind you after you download
-            a cookbook that you can switch to Pro or cancel.
+            is resolved.
           </li>
           <li>
             <strong>Changing plans or canceling.</strong> You can switch

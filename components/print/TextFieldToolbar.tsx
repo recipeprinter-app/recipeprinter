@@ -1015,8 +1015,8 @@ const SIZE_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2];
  * Points because that's what a printed size is measured in, the number Word
  * and Google Docs show. Stored as a multiple of the book's Text size
  * (`partScale`, lib/pageLooks.tsx), so Text size still moves a part with a
- * size of its own, and everything inside the element (an ingredients list's
- * headings, a step's number) grows with its main text.
+ * size of its own, and everything inside the element (a step's number) grows
+ * with its main text. A list's headings are sized apart (lib/pageLooks.tsx).
  */
 export function SizeDropdown({
   partLabel,
@@ -1051,14 +1051,14 @@ export function SizeDropdown({
   // Text size it's drawn at. Their ratio is its size at 1x, which stays true
   // while a change is still on its way to the page. The book's Text size is
   // on the page (`--recipe-book-font-scale`); a part's size is its own, the
-  // one set for every recipe or chapter, or else what it sits inside (an
-  // ingredients list's headings follow the list).
+  // one set for every recipe or chapter, or else the book's (a list's
+  // headings carry a part scale of 1, so they don't take the list's).
   const node = getNode();
   const numberVar = (el: Element | null | undefined, name: string) =>
     el ? parseFloat(getComputedStyle(el).getPropertyValue(name)) || undefined : undefined;
   const bookScale = numberVar(node, "--recipe-book-font-scale") ?? 1;
   const own = partScaleOf(style, bookScale);
-  const defaultPart = partScaleOf(defaultStyle, bookScale) ?? numberVar(node?.parentElement, "--recipe-part-scale") ?? 1;
+  const defaultPart = partScaleOf(defaultStyle, bookScale) ?? numberVar(node, "--recipe-part-scale") ?? 1;
   const drawnPart = own ?? defaultPart;
   const unitPoints = node ? printedPoints(node) / drawnPart : 0;
   const shownPoints = roundHalf(unitPoints * drawnPart);
@@ -1158,9 +1158,9 @@ export function SizeDropdown({
 
   return (
     <>
-      {/* The dropdown and its crown are one control, so wherever it is laid
-          out (a row spreading its children apart, in Customize theme) the
-          crown stays beside the size it marks. */}
+      {/* The dropdown and its crown are one control, so the crown stays
+          beside the size it marks. Only here, never on each size in the list
+          (Amelia, 2026-12-24). */}
       <span className="recipe-text-toolbar__size-control">
         {/* One control, opened by one press anywhere on it: the number and the
             chevron are the same button. */}
@@ -1201,7 +1201,6 @@ export function SizeDropdown({
           sizes={sizes}
           current={shownPoints}
           defaultPoints={defaultPoints}
-          freePoints={proMarked ? [defaultPoints, roundHalf(unitPoints)] : null}
           onPick={(points) => {
             setOpenAt(null);
             setDraft(null);
@@ -1222,7 +1221,6 @@ function SizeMenu({
   sizes,
   current,
   defaultPoints,
-  freePoints,
   onPick,
   onClose,
 }: {
@@ -1233,11 +1231,6 @@ function SizeMenu({
   sizes: number[];
   current: number;
   defaultPoints: number;
-  /** On a free recipe card: the sizes that cost nothing (Default, and the
-      theme's Normal). Every other size is crowned, so the list says so
-      before one is picked, not only the closed control after (Amelia,
-      2026-11-19). Null where sizes aren't Pro. */
-  freePoints: number[] | null;
   onPick: (points: number) => void;
   onClose: () => void;
 }) {
@@ -1287,9 +1280,6 @@ function SizeMenu({
             </span>
             <span className="text-size-menu__points">{points}</span>
             {points === defaultPoints && <span className="text-size-menu__default">Default</span>}
-            {freePoints && !freePoints.includes(points) && (
-              <ProBadge variant="inline" label={false} tooltip="This text size is Pro" className="text-size-menu__crown" />
-            )}
           </button>
         );
       })}

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { LINK, RECIPE_TITLE, deckSettled, addFirstRecipe } from "./workspace";
+import { LINK, RECIPE_TITLE, deckSettled, addFirstRecipe, pasteOnFrontDoor } from "./workspace";
 
 /**
  * A printing landing page's import box opens a printable page, even when the
@@ -41,12 +41,7 @@ test("a printing page's import opens a printable page, not the open cookbook", a
 
   // Then a printing landing page's import box.
   await page.goto("/print-recipe-from-website");
-  const field = page.getByPlaceholder("Paste a recipe link").first();
-  await expect(async () => {
-    await field.fill(SECOND_LINK);
-    await field.press("Enter");
-    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-  }).toPass({ timeout: 30_000 });
+  await pasteOnFrontDoor(page, SECOND_LINK);
 
   await expect(page.locator(".recipe-card").filter({ hasText: RECIPE_TITLE }).first()).toBeVisible();
   const after = await workingCopy(page);
@@ -72,12 +67,7 @@ test.describe("an earlier card on the page", () => {
 
   test("the deck waits on the new recipe's loading page, not the card before it", async ({ page }) => {
     await page.goto("/print-recipe-from-website");
-    const field = page.getByPlaceholder("Paste a recipe link").first();
-    await expect(async () => {
-      await field.fill(LINK);
-      await field.press("Enter");
-      await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-    }).toPass({ timeout: 30_000 });
+    await pasteOnFrontDoor(page, LINK);
     await expect(page.locator(".recipe-card").filter({ hasText: RECIPE_TITLE }).first()).toBeVisible();
 
     // A Pro member: the next import joins this card instead of replacing it
@@ -91,11 +81,7 @@ test.describe("an earlier card on the page", () => {
     });
 
     await page.goto("/print-recipe-from-website");
-    await expect(async () => {
-      await field.fill(SECOND_LINK);
-      await field.press("Enter");
-      await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
-    }).toPass({ timeout: 30_000 });
+    await pasteOnFrontDoor(page, SECOND_LINK);
 
     const deck = page.locator("#recipe-page-deck");
     const loadingPage = deck.locator("[data-pending-page]");

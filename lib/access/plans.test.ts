@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accessFor,
-  bookPlace,
   canUse,
-  downloadOffer,
-  isGrandfatheredBook,
-  isPastBookMaker,
   MIRRORED_ENTITLEMENT_IDS,
   OWNS_NOTHING,
   PLANS,
@@ -23,6 +19,7 @@ import mirroredEntitlements from "@/lib/access/mirroredEntitlements.json";
 import entitlementCapabilities from "@/lib/access/entitlementCapabilities.json";
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
+import { downloadSellsStudio } from "@/lib/studioProduct";
 import type { RecipePrintTemplate } from "@/types/recipe";
 
 /* Every feature gate asks lib/access/plans.ts. Before it, each gate was its
@@ -66,7 +63,6 @@ const FEATURES: Feature[] = [
 const PLACES: { name: string; place: Place }[] = [
   { name: "on cards", place: { kind: "cards" } },
   { name: "in a book not bought", place: { kind: "book", bought: false } },
-  { name: "in a book made before Studio", place: { kind: "book", bought: false, grandfathered: true } },
   { name: "in a bought book", place: { kind: "book", bought: true } },
 ];
 
@@ -181,23 +177,18 @@ describe("Studio", () => {
   });
 
   // D11, the no-loss check in code: Studio took nothing from anyone already
-  // here (what the gates answered before it, `before`), on cards or in any
-  // book that existed at launch (bought, or made before launch and so
-  // grandfathered). The one change is
-  // the plan's own: imports into a book that isn't bought count against the
-  // free allowance once Studio is live, as they do everywhere else (the
-  // consolidated plan, "Cookbook previews"); nothing was bought or promised
-  // there. Any other loss fails here by name.
-  it("launching Studio takes nothing from any account, on cards or in any book made before launch", () => {
-    const existing = PLACES.filter(({ place }) => place.kind === "cards" || place.bought || place.grandfathered);
-    const decided = new Set(["free (or a Pro that has ended)|unlimited_imports|in a book made before Studio", "the Heirloom theme alone|unlimited_imports|in a book made before Studio"]);
+  // here (what the gates answered before it, `before`), on cards or in a book
+  // they had bought. An unbought book is a preview, whenever it was started
+  // (Amelia, 2026-12-27; until then one started before launch kept its tools).
+  // Any other loss fails here by name.
+  it("launching Studio takes nothing from any account, on cards or in a bought book", () => {
+    const existing = PLACES.filter(({ place }) => place.kind === "cards" || place.bought);
     const lost: string[] = [];
     for (const account of [...ACCOUNTS, { name: "Studio", owned: owns(["studio"]), pro: true }]) {
       for (const { name: where, place } of existing) {
         for (const feature of FEATURES) {
           if (before(account, feature, place) && !canUse(account.owned, feature, place)) {
-            const key = `${account.name}|${label(feature)}|${where}`;
-            if (!decided.has(key)) lost.push(key);
+            lost.push(`${account.name}|${label(feature)}|${where}`);
           }
         }
       }
@@ -205,7 +196,7 @@ describe("Studio", () => {
     expect(lost).toEqual([]);
   });
 
-  it("a place gives only what the plan settled (D2, D13)", () => {
+  it("a place gives only what the plan settled (D13)", () => {
     const table = (owned: Ownership) =>
       Object.fromEntries(
         PLACES.map(({ name, place }) => [
@@ -230,15 +221,11 @@ describe("Studio", () => {
       "on cards": ["theme document", "size letter", "large_book"],
       // A preview: choose recipes and page through them, no cap.
       "in a book not bought": ["theme document", "size letter", "several_recipes", "large_book"],
-      // Today's tools stay; imports count and the download takes Studio, a credit or a partner unlock.
-      "in a book made before Studio": [...proFeatures.filter((feature) => feature !== "unlimited_imports"), ...design],
-      // A bought book works as if on Studio, Collect recipes included (2026-12-20).
       "in a bought book": [...proFeatures, ...design, "book_download", "collect_recipes"],
     });
     expect(table(owns(["pro"]))).toEqual({
       "on cards": proFeatures,
       "in a book not bought": proFeatures,
-      "in a book made before Studio": [...proFeatures, ...design],
       "in a bought book": [...proFeatures, ...design, "book_download", "collect_recipes"],
     });
     // A legacy theme stays its owner's in a book as on cards.
@@ -268,52 +255,16 @@ describe("Studio", () => {
   });
 });
 
-describe("grandfathered books (D2)", () => {
-  const LAUNCH = Date.parse("2026-12-21T15:00:00Z");
-  /* Every row of the plan's "Grandfathered books" table comes down to the
-     creation date a project keeps, or to the book's own unlock. */
-  const ROWS: { name: string; bought: boolean; createdAtMs: number | null | undefined; grandfathered: boolean }[] = [
-    { name: "made before launch, reopened or recovered (same project, same date)", bought: false, createdAtMs: LAUNCH - 86_400_000, grandfathered: true },
-    { name: "made a millisecond before launch", bought: false, createdAtMs: LAUNCH - 1, grandfathered: true },
-    { name: "saved with no creation date", bought: false, createdAtMs: undefined, grandfathered: true },
-    { name: "a stored null or zero date", bought: false, createdAtMs: 0, grandfathered: true },
-    { name: "made at launch", bought: false, createdAtMs: LAUNCH, grandfathered: false },
-    { name: "made after launch, or a new project from old recipes", bought: false, createdAtMs: LAUNCH + 1, grandfathered: false },
-    { name: "bought, credited or partner-unlocked, made after launch", bought: true, createdAtMs: LAUNCH + 1, grandfathered: false },
-    { name: "bought, made before launch", bought: true, createdAtMs: LAUNCH - 1, grandfathered: false },
-  ];
-
-  it.each(ROWS)("$name", ({ bought, createdAtMs, grandfathered }) => {
-    const place = bookPlace({ bought, createdAtMs, launchedAtMs: LAUNCH });
-    expect(place).toEqual({ kind: "book", bought, grandfathered });
-    // A bought book never needs the date: it keeps everything either way.
-    if (bought) expect(canUse(OWNS_NOTHING, { kind: "book_download" }, place)).toBe(true);
-  });
-
-  it("the launch date is the one production launched with", () => {
-    expect(isGrandfatheredBook(Date.parse("2026-12-12T04:59:59Z"))).toBe(true);
-    expect(isGrandfatheredBook(Date.parse("2026-12-12T05:00:00Z"))).toBe(false);
-  });
-});
-
-/* Amelia, 2026-12-10: a book started before Studio can still be bought once
-   at the original price, or finished with Studio; a book started after is
-   Studio's. A gift credit or a partner unlock always pays for the book itself. */
+/* A gift credit or a partner unlock pays for the book itself; every other
+   locked book is Studio's to download. */
 describe("what a locked book's Download sells", () => {
-  const LAUNCH = Date.parse("2026-12-21T15:00:00Z");
-  const before = bookPlace({ bought: false, createdAtMs: LAUNCH - 1, launchedAtMs: LAUNCH });
-  const after = bookPlace({ bought: false, createdAtMs: LAUNCH + 1, launchedAtMs: LAUNCH });
-  const stillReading: Place = { ...before, pending: true } as Place;
-  const ROWS: { name: string; place: Place; credit?: boolean; partner?: boolean; offer: string }[] = [
-    { name: "started before launch: the book once, or Studio", place: before, offer: "book_or_studio" },
-    { name: "started after launch, or a copy made after: Studio only", place: after, offer: "studio" },
-    { name: "creation date not read yet: nothing sold on a guess", place: stillReading, offer: "studio" },
-    { name: "started before, with a gift credit: the credit pays for it", place: before, credit: true, offer: "book" },
-    { name: "started after, with a gift credit: the credit pays for it", place: after, credit: true, offer: "book" },
-    { name: "a partner's book: unlocked, never sold", place: after, partner: true, offer: "book" },
-  ];
-  it.each(ROWS)("$name", ({ place, credit = false, partner = false, offer }) => {
-    expect(downloadOffer(place, { hasGiftCredit: credit, isPartner: partner })).toBe(offer);
+  it.each([
+    { credit: false, partner: false, studio: true },
+    { credit: true, partner: false, studio: false },
+    { credit: false, partner: true, studio: false },
+    { credit: true, partner: true, studio: false },
+  ])("gift credit $credit, partner $partner: Studio $studio", ({ credit, partner, studio }) => {
+    expect(downloadSellsStudio(credit, partner)).toBe(studio);
   });
 });
 
@@ -334,73 +285,10 @@ describe("the mirrored entitlement list", () => {
 });
 
 describe("card locks inside a book", () => {
-  it("a bought or grandfathered book never locks what it gives; a preview does", async () => {
+  it("a bought book never locks what it gives; a preview does", async () => {
     const { cardJobLocks } = await import("@/lib/access/cardJob");
     const job = { owned: OWNS_NOTHING, cookbookMode: true, template: "heirloom" as const, cardSize: "card-6x4" as const, recipeCount: 3, customized: true };
-    for (const place of [{ kind: "book", bought: true }, { kind: "book", bought: false, grandfathered: true }] as Place[]) {
-      expect(cardJobLocks({ ...job, place }).proLocked, JSON.stringify(place)).toBe(false);
-    }
+    expect(cardJobLocks({ ...job, place: { kind: "book", bought: true } }).proLocked, "bought").toBe(false);
     expect(cardJobLocks({ ...job, place: { kind: "book", bought: false } }).proLocked, "preview").toBe(true);
-  });
-});
-
-/* Amelia, 2026-12-18: an account that started a cookbook before Studio can buy
-   any of its books once at the original price, beside Studio, until the end of
-   January 31, 2027; after that, a new book is Studio's like everyone's. A book
-   it bought counts as one it started. */
-describe("cooks who started a cookbook before Studio", () => {
-  const LAUNCH = Date.parse("2026-12-12T05:00:00Z");
-  const ENDS = Date.parse("2027-02-01T08:00:00Z");
-  const DURING = Date.parse("2026-12-18T12:00:00Z");
-  const BEFORE = Date.parse("2026-12-05T16:09:48Z");
-  const AFTER = Date.parse("2026-12-17T01:30:00Z");
-  type Book = { kind?: "cookbook" | "printProject"; createdAt: number };
-  const book = (createdAt: number, kind: Book["kind"] = "cookbook"): Book => ({ kind, createdAt });
-
-  const ROWS: { name: string; books: Book[]; granted?: number | null; now?: number; past: boolean }[] = [
-    { name: "a cookbook saved before launch", books: [book(BEFORE), book(AFTER)], past: true },
-    { name: "a cookbook saved a millisecond before launch", books: [book(LAUNCH - 1)], past: true },
-    { name: "a cookbook saved with no creation date (older than the field)", books: [book(0)], past: true },
-    { name: "only cookbooks started at launch or after", books: [book(LAUNCH), book(AFTER)], past: false },
-    { name: "only recipe cards before launch", books: [book(BEFORE, "printProject"), { createdAt: BEFORE }], past: false },
-    { name: "no saved projects at all", books: [], past: false },
-    { name: "bought a cookbook before launch, that book since deleted", books: [], granted: BEFORE, past: true },
-    { name: "first bought a cookbook after launch", books: [book(AFTER)], granted: AFTER, past: false },
-    { name: "the last moment of January 31 (Pacific)", books: [book(BEFORE)], now: ENDS - 1, past: true },
-    { name: "the window has closed", books: [book(BEFORE)], granted: BEFORE, now: ENDS, past: false },
-  ];
-  it.each(ROWS)("$name", ({ books, granted = null, now = DURING, past }) => {
-    expect(isPastBookMaker({ books, firstCookbookGrantedAtMs: granted, nowMs: now })).toBe(past);
-  });
-
-  it("the window ends at the end of January 31 in Pacific time", () => {
-    const books = [book(BEFORE)];
-    expect(isPastBookMaker({ books, firstCookbookGrantedAtMs: null, nowMs: Date.parse("2027-01-31T23:59:59-08:00") })).toBe(true);
-    expect(isPastBookMaker({ books, firstCookbookGrantedAtMs: null, nowMs: Date.parse("2027-02-01T00:00:00-08:00") })).toBe(false);
-  });
-
-  const newBook = bookPlace({ bought: false, createdAtMs: LAUNCH + 1 });
-  const oldBook = bookPlace({ bought: false, createdAtMs: LAUNCH - 1 });
-  const reading: Place = { kind: "book", bought: false, grandfathered: true, pending: true };
-  const OFFERS: { name: string; place: Place; pastBookMaker: boolean; credit?: boolean; partner?: boolean; offer: string }[] = [
-    { name: "their new book: the book once, or Studio", place: newBook, pastBookMaker: true, offer: "book_or_studio" },
-    { name: "their book whose date is still being read: the same, the account decides it", place: reading, pastBookMaker: true, offer: "book_or_studio" },
-    { name: "their book started before launch: unchanged", place: oldBook, pastBookMaker: true, offer: "book_or_studio" },
-    { name: "anyone else's new book: Studio only", place: newBook, pastBookMaker: false, offer: "studio" },
-    { name: "with a gift credit: the credit still pays", place: newBook, pastBookMaker: true, credit: true, offer: "book" },
-    { name: "a partner: still unlocked, never sold", place: newBook, pastBookMaker: true, partner: true, offer: "book" },
-  ];
-  it.each(OFFERS)("$name", ({ place, pastBookMaker, credit = false, partner = false, offer }) => {
-    expect(downloadOffer(place, { hasGiftCredit: credit, isPartner: partner, pastBookMaker })).toBe(offer);
-  });
-
-  it("changes no access: a new book's design tools and Download stay locked until it's bought", () => {
-    for (const owned of [OWNS_NOTHING, ownershipFromEntitlementIds(["pro"])]) {
-      expect(canUse(owned, { kind: "book_design", tool: "cover" }, newBook)).toBe(false);
-      expect(canUse(owned, { kind: "book_download" }, newBook)).toBe(false);
-      const bought = bookPlace({ bought: true, createdAtMs: LAUNCH + 1 });
-      expect(canUse(owned, { kind: "book_design", tool: "cover" }, bought)).toBe(true);
-      expect(canUse(owned, { kind: "book_download" }, bought)).toBe(true);
-    }
   });
 });

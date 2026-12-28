@@ -439,6 +439,27 @@ describe("splitIntoColumns with sections", () => {
     }
   });
 
+  it("always uses the second column when there are two or more lines, however short the section", () => {
+    // The reported page: a granola recipe's steps 6 to 8 (three lines, two
+    // lines, one) continued onto a page of their own and stacked down the left
+    // half with the right half empty. No break leaves two of three steps on
+    // each side, and "don't break at all" was winning by default.
+    expect(splitIntoColumns([110, 73, 37], [0, 0, 0])).toBe(1);
+    const tall = [1, 2, 3];
+    for (const sizes of [[2], [3], [4], [5], [1, 1], [1, 2], [2, 1], [1, 3], [3, 1], [1, 1, 1]]) {
+      const { groups } = shape(sizes);
+      for (const a of tall)
+        for (const b of tall)
+          for (const c of tall) {
+            const heights = groups.map((_, i) => [a, b, c][i % 3] * LINE);
+            const k = splitIntoColumns(heights, groups);
+            const label = `${heights.join(",")} | ${groups.join(",")} -> ${k}`;
+            expect(k, label).toBeGreaterThanOrEqual(1);
+            expect(k, label).toBeLessThan(heights.length);
+          }
+    }
+  });
+
   it("splits a list with no sections exactly as before", () => {
     const heights = [12, 24, 12, 12, 36, 12, 12, 12, 24];
     expect(splitIntoColumns(heights, heights.map(() => 0))).toBe(splitIntoColumns(heights));
@@ -551,5 +572,56 @@ describe("Side by side layout (Customize theme)", () => {
     const fixture = HARNESS_RECIPES.find((f) => f.id === "huge")!;
     const { pages } = getRecipeFaces(fixture.recipe, "letter", { sideBySide: true, forceStacked: true });
     expect(pages.every((face) => face.layout === "stacked")).toBe(true);
+  });
+});
+
+describe("splitIntoColumns with blank lines", () => {
+  // "DRY" and "WET" were bold lines, not headings, so nothing told the split
+  // where one ended (replay, 2026-12-24). A blank line now does.
+  const LINE = 19;
+  /** Runs of plain lines with `blanks` blank lines between each. */
+  const list = (runs: number[], blanks: number) => {
+    const spaces = runs.flatMap((n, i) => [
+      ...(i ? Array<boolean>(blanks).fill(true) : []),
+      ...Array<boolean>(n).fill(false),
+    ]);
+    return { heights: spaces.map(() => LINE), groups: spaces.map(() => 0), spaces };
+  };
+
+  it("starts the right column after one blank line, as in the recipe it was reported on", () => {
+    const { heights, groups, spaces } = list([7, 11], 1);
+    expect(splitIntoColumns(heights, groups)).not.toBe(8);
+    expect(splitIntoColumns(heights, groups, spaces)).toBe(8);
+  });
+
+  it("gets there with enough blank lines, however uneven the two parts are", () => {
+    for (let first = 1; first <= 12; first++) {
+      for (let second = 1; second <= 20; second++) {
+        const reached = Array.from({ length: 12 }, (_, i) => i + 1).map((blanks) => {
+          const { heights, groups, spaces } = list([first, second], blanks);
+          return splitIntoColumns(heights, groups, spaces) === first + blanks;
+        });
+        const at = reached.indexOf(true);
+        // Once it's across, one more blank line never brings it back.
+        if (at >= 0) expect(reached.slice(at).every(Boolean)).toBe(true);
+        if (first < second) expect(at).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("never starts the right column with a blank line", () => {
+    for (let first = 1; first <= 10; first++) {
+      for (let second = 1; second <= 10; second++) {
+        for (let blanks = 1; blanks <= 4; blanks++) {
+          const { heights, groups, spaces } = list([first, second], blanks);
+          expect(spaces[splitIntoColumns(heights, groups, spaces)]).not.toBe(true);
+        }
+      }
+    }
+  });
+
+  it("splits a list with none exactly as before", () => {
+    const { heights, groups, spaces } = list([9], 0);
+    expect(splitIntoColumns(heights, groups, spaces)).toBe(splitIntoColumns(heights, groups));
   });
 });

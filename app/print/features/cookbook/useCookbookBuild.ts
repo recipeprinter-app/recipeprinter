@@ -225,12 +225,12 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
       window.setTimeout(() => {
         void untilBookSettled().then(() => {
           // A Paprika arrival gets the same welcome as everyone (Amelia,
-          // 2026-12-18; it used to skip it and open Add). It shows on the
-          // last step, which opens on the Paprika import. Spent by this
+          // 2026-12-18; it used to skip it and open Add). Its Add
+          // dialog opens on the Paprika import. Spent by this
           // book: a later one on the visit gets the usual import tabs.
           setWelcomeAddSource(arrivalAddSource.current);
           arrivalAddSource.current = null;
-          track("cookbook_welcome_shown", { price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
+          track("cookbook_welcome_shown", { version: "one_screen", price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
           setBookHiddenUntilBuilt(false);
           setShowCookbookOfferDialog(true);
         });

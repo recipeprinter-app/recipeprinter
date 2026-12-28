@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { feedbackAlreadySeen, firestoreRunning, grantPro, returningUser, signIn } from "./account";
-import { deckSettled } from "./workspace";
+import { deckSettled, pasteOnFrontDoor } from "./workspace";
 
 /**
  * "Try another way" on a failed import is the same recipe asked for again, so
@@ -23,8 +23,8 @@ test.beforeEach(async ({ request }) => {
 
 async function submitLink(page: Page, link: string) {
   const field = page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
+  // Arriving whole, it goes in and closes the dialog on its own.
   await field.fill(link);
-  await field.press("Enter");
 }
 
 async function addRecipe(page: Page, link: string) {
@@ -40,10 +40,7 @@ test("a failed import's replacement lands in its place, and the deck stays there
   // about, so it has already been seen.
   await feedbackAlreadySeen(request, uid);
   await signIn(page, email);
-  const field = page.getByPlaceholder("Paste a recipe link");
-  await field.fill(GOOD);
-  await field.press("Enter");
-  await expect(page).toHaveURL(/\/print$/);
+  await pasteOnFrontDoor(page, GOOD);
   for (const n of [2, 3]) {
     await addRecipe(page, `${GOOD}-${n}`);
     await expect(page.locator("[data-pending-page]")).toHaveCount(0);

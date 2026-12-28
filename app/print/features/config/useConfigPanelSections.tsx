@@ -6,7 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
-import { PrintedExtrasFields } from "@/app/print/features/config/PrintedExtrasFields";
+import { PageNumbersField } from "@/app/print/features/config/PageNumbersField";
 import { chapterSubtitleField } from "@/app/print/features/config/chapterSubtitleField";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import type { JSX } from "react";
@@ -30,11 +30,14 @@ import { applyRecipeTargetEdit } from "@/lib/useRecipeInlineEditor";
 import { ICON_SIZE, InfoIcon } from "@/components/icons";
 import { collagePhotoElement, ownPageAddress } from "@/lib/pageLooks";
 import { coverName, coverSidePlacement } from "@/app/print/features/photos";
-import { FieldSwitchId, RECIPE_FIELDS, fieldShown, fieldValue, usesHeadnote } from "@/lib/recipeFields";
+import { FieldSwitchId, RECIPE_FIELDS, extraPrinted, fieldShown, fieldValue, usesHeadnote } from "@/lib/recipeFields";
 import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
+import { useAddChapterPhotoPage } from "@/app/print/state/chapterPhotoPage";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { BookWordFields } from "@/components/print/BookWordFields";
+import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, RECIPE_HEADING_KINDS, type PrintedWordKind } from "@/lib/recipeHeadings";
 
 export interface ConfigPanelSectionsDeps {
   twoPerSheetOffered: boolean;
@@ -74,6 +77,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
+  const addChapterPhotoPage = useAddChapterPhotoPage();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
   // Card-format print settings (behind the "Print settings" trigger). Cookbook
@@ -173,9 +177,6 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               onChange={(event) => setDoubleSided(event.target.checked)}
           />
         )}
-        {/* Where a card's steps run on, "(on back)" and "(continued)": the
-            cook's to switch off (PrintedExtrasFields). */}
-        {hasRecipeBackSide && !projectMeta.meta.cookbookMode && <PrintedExtrasFields cookbook={false} />}
       </>
     );
   }
@@ -419,9 +420,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               checked: sectionHasArtPage(section, bookSectionImages(section), photoStyle),
               onChange: (on) => {
                 if (on) {
-                  projectMeta.setArtPhoto(section.id, "photo", {
-                    photoUrl: section.artPhotoUrl ?? bookSectionImages(section)[0],
-                  });
+                  addChapterPhotoPage(section, bookSectionImages(section));
                 } else {
                   setArtPhoto(section.id, "none");
                   setArtCaption(section.id, undefined);
@@ -551,5 +550,56 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     );
   }
 
-  return { renderPrintSettingsFields, renderPageSettings };
+  /**
+   * Recipe design's Layout for the selected recipe alone (This recipe), or
+   * null when there is no recipe selected or only one recipe, where the
+   * book's settings already are its own. Written through the same setters as
+   * the page's toolbar and Page settings, so the two can't disagree.
+   */
+  /** Recipe design's Layout, All recipes: every word the book prints that
+      isn't a recipe's own, its section headings first. */
+  function renderBookHeadings() {
+    const bookHeadings = projectMeta.meta.recipeHeadings;
+    const bookWords = projectMeta.meta.printedWords;
+    // A cookbook runs on to the next page, cards on to their back.
+    const wordKinds = PRINTED_WORD_KINDS.filter((kind) => kind !== (cookbookMode ? "onBack" : "nextPage"));
+    const capital = (word: string) => word.charAt(0).toLocaleUpperCase() + word.slice(1);
+    // Whether a recipe says where it runs on is the book's switch (#670,
+    // lib/recipeFields "continued"). Its words' eyes are that switch, so
+    // there's one control for it, not a checkbox as well (Amelia,
+    // 2026-12-21): hiding one hides them all, as the book prints.
+    const runOn: PrintedWordKind[] = ["continued", "onBack", "nextPage"];
+    const runOnPrinted = extraPrinted(projectMeta.meta.fieldSwitches, "continued");
+    return (
+      <BookWordFields
+        pageNumbers={cookbookMode ? <PageNumbersField /> : undefined}
+        headings={RECIPE_HEADING_KINDS.map((kind) => ({
+            kind,
+            label: DEFAULT_RECIPE_HEADINGS[kind],
+            value: bookHeadings?.[kind] ?? "",
+            placeholder: DEFAULT_RECIPE_HEADINGS[kind],
+            hidden: bookHeadings?.[kind] === "",
+            onCommit: (typed: string) => projectMeta.setBookHeading(kind, typed),
+            onShownChange: (shown: boolean) => projectMeta.setBookHeadingShown(kind, shown),
+          }))}
+        words={wordKinds.map((kind) => ({
+            kind,
+            label: capital(DEFAULT_PRINTED_WORDS[kind]),
+            value: bookWords?.[kind] ?? "",
+            placeholder: DEFAULT_PRINTED_WORDS[kind],
+            hidden: runOn.includes(kind) ? !runOnPrinted || bookWords?.[kind] === "" : bookWords?.[kind] === "",
+            onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
+            onShownChange: runOn.includes(kind)
+              ? (shown: boolean) => {
+                  projectMeta.setFieldShown("continued", shown, cookbookMode);
+                  // A word emptied before the switch existed comes back too.
+                  if (shown && bookWords?.[kind] === "") projectMeta.setBookWordShown(kind, true);
+                }
+              : (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
+          }))}
+      />
+    );
+  }
+
+  return { renderPrintSettingsFields, renderPageSettings, renderBookHeadings };
 }

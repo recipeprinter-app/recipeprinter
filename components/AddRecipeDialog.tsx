@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ImportTab } from "@/types/recipe";
-import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL } from "@/components/ImportPanel";
-import { MenuSelect } from "@/components/MenuSelect";
+import { IMAGE_SUBMIT_LABEL, ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
+import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
@@ -40,7 +41,9 @@ export function AddRecipeDialog({
   primarySource,
 }: {
   open: boolean;
-  onClose: () => void;
+  /** `added` when it closed because something went in (Add, or a form that
+      submits itself); absent for the X, Escape and the backdrop. */
+  onClose: (added?: boolean) => void;
   items: QueueItem[];
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
@@ -70,6 +73,9 @@ export function AddRecipeDialog({
     options: { id: string; label: string }[];
     value: string | null;
     onChange: (sectionId: string) => void;
+    /** "Add chapter" in the menu: makes an empty chapter and aims the add
+        at it, the same menu the Move button opens. */
+    onNewChapter?: () => void;
   };
   /**
    * The recipes the book already holds, so a chapter can take some of them
@@ -110,14 +116,18 @@ export function AddRecipeDialog({
     if (!open) setBookSelection(new Set());
     setBookError(null);
     setLibraryError(null);
+    setAskingToAdd(null);
   }, [open]);
   /** Filled in by the import panel; lets Add finish the entry in the form. */
-  const commitImportRef = useRef<(() => boolean | Promise<boolean>) | null>(null);
+  const commitImportRef: ImportCommitRef = useRef(null);
+  /** How many ticked recipes the "Add 3 recipes?" question is about, while it
+      is up. Some cooks take ticking for adding, so closing on recipes ticked
+      and not added asks first (Amelia, 2026-12-23). */
+  const [askingToAdd, setAskingToAdd] = useState<number | null>(null);
   /** Done is adding the recipes ticked in a library, which takes a moment. */
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(openingSource);
-  const [pdfAttached, setPdfAttached] = useState(false);
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /** The recipe-app tab's refusal, shown above Add rather than under a long
@@ -164,10 +174,65 @@ export function AddRecipeDialog({
     onAddText(text);
   }
 
+  function tickedCount(): number {
+    // Already on their way in: Add was pressed.
+    if (finishing) return 0;
+    if (fromBook) return movableRecipes.filter((recipe) => bookSelection.has(recipe.item.id)).length;
+    return commitImportRef.current?.ticked() ?? 0;
+  }
+
+  /** The X, Escape and Back. `false` when it asked instead of closing. */
+  function requestClose(): void | false {
+    const ticked = tickedCount();
+    if (ticked === 0) {
+      onClose();
+      return;
+    }
+    setAskingToAdd(ticked);
+    return false;
+  }
+
+  /** The footer's Add, and the question's: one path, so every limit, paywall
+      and refusal is the same from both. */
+  async function submit() {
+    if (fromBook) {
+      if (bookSelection.size === 0 || !targetSectionId) {
+        setBookError("Select the recipes you want to add.");
+        return;
+      }
+      // In book order, not the order they were ticked in.
+      const ids = movableRecipes
+        .map((recipe) => recipe.item.id)
+        .filter((id) => bookSelection.has(id));
+      bookRecipes?.onMove(ids, targetSectionId);
+      onClose(true);
+      return;
+    }
+    const result = commitImportRef.current?.commit();
+    if (result instanceof Promise) {
+      setFinishing(true);
+      let ok = false;
+      try {
+        ok = await result;
+      } finally {
+        setFinishing(false);
+      }
+      if (!ok) return;
+    } else if (result === false) {
+      return;
+    }
+    onClose(true);
+  }
+
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
+      // A press outside never closes this dialog (it would lose a pasted
+      // recipe), but with recipes ticked it is someone who thinks they're done.
+      onBackdropPress={() => {
+        if (tickedCount() > 0) requestClose();
+      }}
       labelledBy="recipe-add-dialog-title"
       className="recipe-add-dialog no-print"
       backdropClassName="recipe-add-dialog__backdrop"
@@ -179,29 +244,30 @@ export function AddRecipeDialog({
         {/* With a chapter to aim at, the title says where: "Add recipes to
             [Desserts ▾]", the chapter picked right in it rather than on a
             line of its own under the header. */}
+        <div className="recipe-add-dialog__heading">
         <div className="recipe-add-dialog__title">
           <h2 id="recipe-add-dialog-title">
             {title ?? (fromBook ? "Add existing recipes" : "Add recipes")}
             {chapterTarget ? " to" : ""}
           </h2>
           {chapterTarget && (
-            <MenuSelect
+            <ChapterSelect
+              variant="inline"
               label="Adding to"
-              labelHidden
-              placeholder="Choose a chapter"
+              heading="Add recipes to"
               value={chapterTarget.value}
-              options={chapterTarget.options.map((option) => ({ value: option.id, label: option.label }))}
-              onChange={(value) => {
-                if (value !== null) chapterTarget.onChange(value);
-              }}
+              options={chapterTarget.options.map((option) => ({ id: option.id, title: option.label }))}
+              onSelect={chapterTarget.onChange}
+              onNewChapter={chapterTarget.onNewChapter}
             />
           )}
+        </div>
         </div>
         <button
           type="button"
           className="recipe-add-dialog__close icon-close-btn"
           aria-label="Close"
-          onClick={onClose}
+          onClick={() => void requestClose()}
         >
           <XIcon size={ICON_SIZE.md} />
         </button>
@@ -222,7 +288,7 @@ export function AddRecipeDialog({
         ) : (
         <ImportPanel
           commitRef={commitImportRef}
-          onSubmitted={onClose}
+          onSubmitted={() => onClose(true)}
           hideSubmit
           showAllModes
           /* Read once per open: `Dialog` renders nothing while closed, so the
@@ -230,7 +296,6 @@ export function AddRecipeDialog({
           initialMode={openingSource}
           primarySource={primarySource}
           onModeChange={setMode}
-          onPdfAttachedChange={setPdfAttached}
           onLibraryError={setLibraryError}
           items={items}
           onAddUrl={handleAddUrl}
@@ -280,48 +345,46 @@ export function AddRecipeDialog({
           type="button"
           className="btn btn-primary w-full"
           disabled={finishing}
-          onClick={async () => {
-            if (fromBook) {
-              if (bookSelection.size === 0 || !targetSectionId) {
-                setBookError("Tick the recipes you want to add.");
-                return;
-              }
-              // In book order, not the order they were ticked in.
-              const ids = movableRecipes
-                .map((recipe) => recipe.item.id)
-                .filter((id) => bookSelection.has(id));
-              bookRecipes?.onMove(ids, targetSectionId);
-              onClose();
-              return;
-            }
-            const result = commitImportRef.current?.();
-            if (result instanceof Promise) {
-              setFinishing(true);
-              let ok = false;
-              try {
-                ok = await result;
-              } finally {
-                setFinishing(false);
-              }
-              if (!ok) return;
-            } else if (result === false) {
-              return;
-            }
-            onClose();
-          }}
+          onClick={() => void submit()}
         >
           {finishing && <SpinnerIcon size={ICON_SIZE.md} />}
           {fromBook
             ? "Add to chapter"
             : mode === "image"
-              ? pdfAttached
-                ? PDF_SUBMIT_LABEL
-                : IMAGE_SUBMIT_LABEL
+              ? IMAGE_SUBMIT_LABEL
               : replacing
                 ? "Replace"
                 : "Add"}
         </button>
       </div>
+      {/* Inside the dialog, so closing both at once closes this one first
+          (lib/useBackDismiss). Its X and Escape go back to the ticks. */}
+      <ConfirmDialog
+        open={askingToAdd !== null}
+        title={
+          replacing
+            ? "Print this recipe instead?"
+            : `Add ${askingToAdd} ${askingToAdd === 1 ? "recipe" : "recipes"}?`
+        }
+        description={
+          askingToAdd === 1
+            ? "You picked a recipe but haven't added it yet."
+            : "You picked these recipes but haven't added them yet."
+        }
+        tone="primary"
+        autoFocusConfirm
+        cancelLabel={replacing ? "Don't replace" : "Don't add"}
+        confirmLabel={replacing ? "Replace" : "Add"}
+        onClose={() => setAskingToAdd(null)}
+        onCancel={() => {
+          setAskingToAdd(null);
+          onClose();
+        }}
+        onConfirm={() => {
+          setAskingToAdd(null);
+          void submit();
+        }}
+      />
     </Dialog>
   );
 }

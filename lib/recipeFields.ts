@@ -94,6 +94,20 @@ export function extraPrinted(switches: FieldSwitches | undefined, id: PrintedExt
   return switches?.[id] !== false;
 }
 
+/**
+ * A cookbook page's foot is one choice: its number and the chapter name beside
+ * it show or hide together (Amelia, 2026-12-23). They were two switches for two
+ * days, so a book may have stored just one of them off: it prints as it did,
+ * and counts as shown while either still prints, so one press hides both.
+ */
+export function pageFootShown(switches: FieldSwitches | undefined): boolean {
+  return extraPrinted(switches, "pageNumbers") || extraPrinted(switches, "runningHeader");
+}
+
+export function withPageFootShown(switches: FieldSwitches | undefined, shown: boolean): FieldSwitches {
+  return { ...switches, pageNumbers: shown, runningHeader: shown };
+}
+
 /** Contributor, Source and Category: the byline's facts, each on the byline's
     own line or on the same line as the time and servings. */
 export type BylineField = "contributedBy" | "contributor" | "category";
@@ -288,6 +302,22 @@ export function tailFields(recipe: Recipe, switches: FieldSwitches | undefined, 
 
 /** The blank line a just-opened note is measured as (`tailFields`). */
 export const OPEN_NOTE_KEY = "note:open";
+
+/**
+ * The piece of the note whose page a line opens on, for typing: the line's own
+ * first piece; for a blank line, which has none, the line before it, else the
+ * one after. A note with nothing written opens on its held blank line. The
+ * card draws the open line by this and the deck goes to it by this
+ * (lib/useFollowOpenNote.ts), so they can't disagree.
+ */
+export function openNoteLineKey(note: string | undefined, line: number): string {
+  const pieces = notePieces(note ?? "");
+  const host =
+    pieces.find((piece) => piece.paragraph === line) ??
+    pieces.filter((piece) => piece.paragraph < line).pop() ??
+    pieces.find((piece) => piece.paragraph > line);
+  return host?.key ?? OPEN_NOTE_KEY;
+}
 
 /** The switches as a key for measured pages: a page measured with Notes at the
     foot is a different page from one measured without. */

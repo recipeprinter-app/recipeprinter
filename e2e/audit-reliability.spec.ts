@@ -132,7 +132,6 @@ test("an import interrupted by a reload doesn't leave a stuck page behind", asyn
   await page.getByRole("button", { name: /Add (more )?recipes?/ }).first().click();
   const linkField = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
   await linkField.fill("https://www.wikipedia.org/recipes/second-recipe");
-  await linkField.press("Enter");
   await expect.poll(() => held, { timeout: 15_000 }).toBe(true);
   await page.waitForTimeout(500);
   await page.unroute(/\/api\/parse/);

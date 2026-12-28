@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { useLockedFieldFocus, type StudioFieldTool } from "@/components/print/StudioFieldGate";
 import { Checkbox, SelectTile } from "@/components/Controls";
-import { ChevronDownIcon, ICON_SIZE, TrashIcon } from "@/components/icons";
-import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
+import { ICON_SIZE, TrashIcon } from "@/components/icons";
+import { ChapterSelect } from "@/components/print/ChapterSelect";
 import type { NavItem } from "@/lib/usePrintSheets";
 
 /**
@@ -43,6 +43,10 @@ export interface PageField {
   label: string;
   value: string;
   multiline?: boolean;
+  /** Shown but not editable: a word switched off, say. */
+  disabled?: boolean;
+  /** Shown while empty: what the page prints without words of its own. */
+  placeholder?: string;
   onCommit: (value: string) => void;
   /** The Studio tool these words belong to: a locked field asks on focus
       (components/print/StudioFieldGate.tsx). */
@@ -175,37 +179,20 @@ export interface ChapterChoice {
  * included, so there is one way to move a recipe wherever it is started from.
  */
 function ChapterPicker({ chapter, what }: { chapter: ChapterChoice; what?: string }) {
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const options = chapter.options.some((option) => option.id === chapter.currentId)
+    ? chapter.options
+    : [...chapter.options, { id: chapter.currentId, title: chapter.currentTitle }];
   return (
     <div className="recipe-config-section">
       <span className="recipe-config-label">Chapter</span>
-      <button
-        type="button"
-        className="field field--compact recipe-page-chapter"
-        aria-haspopup="menu"
-        aria-expanded={Boolean(menuAt)}
-        onClick={(event) => {
-          if (menuAt) {
-            setMenuAt(null);
-            return;
-          }
-          const rect = event.currentTarget.getBoundingClientRect();
-          setMenuAt({ x: rect.left, y: rect.bottom + 6 });
-        }}
-      >
-        <span>{chapter.currentTitle}</span>
-        <ChevronDownIcon size={ICON_SIZE.sm} />
-      </button>
-      {menuAt && (
-        <MoveToSectionMenu
-          anchor={menuAt}
-          heading={`Move ${what ? `“${what}”` : "this recipe"} to`}
-          sections={chapter.options.filter((option) => option.id !== chapter.currentId)}
-          onMove={chapter.onMove}
-          onNewSection={chapter.onNewChapter}
-          onClose={() => setMenuAt(null)}
-        />
-      )}
+      <ChapterSelect
+        label="Chapter"
+        heading={`Move ${what ? `“${what}”` : "this recipe"} to`}
+        value={chapter.currentId}
+        options={options}
+        onSelect={chapter.onMove}
+        onNewChapter={chapter.onNewChapter}
+      />
     </div>
   );
 }
@@ -217,7 +204,7 @@ function ChapterPicker({ chapter, what }: { chapter: ChapterChoice; what?: strin
  * that for the same reason. A change made on the page comes back in here once
  * this field is not the one being typed in.
  */
-function PageTextField({ field }: { field: PageField }) {
+export function PageTextField({ field }: { field: PageField }) {
   const [draft, setDraft] = useState(field.value);
   const focused = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -245,6 +232,8 @@ function PageTextField({ field }: { field: PageField }) {
     id: `page-field-${field.id}`,
     className: "field field--compact recipe-page-fields__input",
     value: draft,
+    placeholder: field.placeholder,
+    disabled: field.disabled,
     onFocus: (event: FocusEvent<HTMLElement>) => {
       if (!lockedFocus(event)) return;
       focused.current = true;
@@ -301,7 +290,7 @@ function PageToggleRow({ toggle }: { toggle: PageToggle }) {
  * Built from the same parts as the recipe photo tiles' previews, so every
  * picture in the panel is drawn the same way.
  */
-function LookPreview({ kind }: { kind: LookPreviewKind }) {
+export function LookPreview({ kind }: { kind: LookPreviewKind }) {
   const lines = (
     <>
       <span className="recipe-photo-preview__line" />

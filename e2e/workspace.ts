@@ -12,79 +12,76 @@ export const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 export const RECIPE_TITLE = reply.recipe.title;
 
 /**
- * Runs the page's clock from the day before Studio went on sale
- * (lib/studioProduct.ts STUDIO_LAUNCHED_AT_MS), still ticking, so a book the
- * test starts is one started before Studio: it keeps the free design tools
- * (chapters, themes, layouts, page editing) for good, as such books do for
- * customers (lib/access/plans.ts isGrandfatheredBook). For specs about those
- * tools themselves; a book started today is Studio's, and the specs about
- * buying test that. Call before the first `goto`; it holds for every tab the
- * test opens.
+ * Every cookbook this browser opens signed out is one it bought, so its design
+ * tools (chapters, themes, layouts, page editing) are unlocked. For specs
+ * about those tools themselves; the specs about buying test the locked book.
+ *
+ * Signed out, the browser's own record of what it bought is the only answer
+ * (lib/cookbookUnlocks.ts), so this answers that record with whichever book is
+ * open. Signed in, the account's record wins: grant Studio instead
+ * (./account `grantStudio`). Call before the first `goto`; it holds for every
+ * tab the test opens.
  */
-export async function bookStartedBeforeStudio(page: Page): Promise<void> {
-  await page.context().addInitScript((startMs) => {
-    const RealDate = Date;
-    const shift = startMs - RealDate.now();
-    class ShiftedDate extends RealDate {
-      constructor(...args: unknown[]) {
-        if (args.length === 0) super(RealDate.now() + shift);
-        else super(...(args as [string]));
-      }
-      static now() {
-        return RealDate.now() + shift;
-      }
-    }
-    (globalThis as { Date: DateConstructor }).Date = ShiftedDate as DateConstructor;
-  }, Date.UTC(2026, 11, 11, 12, 0, 0));
+export async function openBooksAreBought(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (this: Storage, key: string) {
+      if (key !== "recipeprinter:cookbook-unlocks:v1") return read.call(this, key);
+      const meta = JSON.parse(read.call(sessionStorage, "recipeprinter:project-meta:v1") ?? "{}") as { projectId?: string };
+      return meta.projectId ? JSON.stringify({ [meta.projectId]: { unlockedAt: 1 } }) : null;
+    };
+  });
+}
+
+/** Every new cookbook opens under its welcome; this closes it with Escape. */
+export async function closeCookbookWalkthrough(page: Page): Promise<void> {
+  const welcome = page.locator(".cookbook-welcome");
+  await expect(welcome).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(welcome).toHaveCount(0);
+}
+
+/** Presses the new cookbook welcome's "Start adding recipes". Returns the Add dialog it opens. */
+export async function startAddingRecipes(page: Page): Promise<Locator> {
+  const welcome = page.locator(".cookbook-welcome");
+  await welcome.getByRole("button", { name: "Start adding recipes" }).click();
+  await expect(welcome).toHaveCount(0);
+  const add = page.locator(".recipe-add-dialog");
+  await expect(add).toBeVisible();
+  return add;
 }
 
 /**
- * Every new cookbook opens under its walkthrough; this closes it as a cook
- * would (Escape, or the X).
+ * Pastes a link into the home page's box, or a landing page's, and waits for the print page. There
+ * is no Enter: a whole link arriving at once starts on its own, and `fill`
+ * enters it that way, so an Enter after it lands on a page already leaving.
+ *
+ * Cleared and filled again until the page moves, because a link that arrives
+ * before React has the field only waits there for the button.
  */
-export async function closeCookbookWalkthrough(page: Page): Promise<void> {
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(tour).toHaveCount(0);
-}
-
-/** Next through a new cookbook's welcome to its last step, the recipes. */
-export async function reachWelcomeRecipeStep(page: Page): Promise<Locator> {
-  const tour = page.locator(".cookbook-tour");
-  await expect(tour).toBeVisible();
-  for (let i = 0; i < 3 && (await page.locator(".cookbook-tour__next").isVisible()); i++) {
-    await page.locator(".cookbook-tour__next").click();
-  }
-  await expect(tour.getByText("Step 3 of 3")).toBeVisible();
-  return tour;
+export async function pasteOnFrontDoor(page: Page, link: string = LINK): Promise<void> {
+  const field = page.getByPlaceholder("Paste a recipe link").first();
+  await expect(async () => {
+    if (!/\/print$/.test(page.url())) {
+      await field.fill("", { timeout: 2_000 });
+      await field.fill(link, { timeout: 2_000 });
+    }
+    await expect(page).toHaveURL(/\/print$/, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
- * welcome ends on "Let's add your recipes", which imports right there. A cook
- * with saved recipes finds none of them picked (they're picked from Apps), and
- * any that are get cleared, so the book starts with the link alone. Leaves the book open with
- * the recipe in it, or on its way.
+ * welcome opens the Add dialog, which adds it the way it always does.
+ * Leaves the book open with the recipe in it, or on its way.
  */
 export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {
-  const tour = await reachWelcomeRecipeStep(page);
-  const field = tour.getByPlaceholder("Paste a recipe link");
+  const add = await startAddingRecipes(page);
+  const field = add.getByPlaceholder("Paste a recipe link");
   await expect(field).toBeVisible();
-  await expect(tour.getByText("Finding your recipes…")).toHaveCount(0, { timeout: 15_000 });
-  const summary = tour.locator(".cookbook-tour__picked-head");
-  if (await summary.isVisible()) {
-    await summary.click();
-    await tour.getByRole("button", { name: "Clear selection" }).click();
-    // Only picked recipes are listed, so with none picked the list and its
-    // summary are gone (Amelia, 2026-12-20).
-    await expect(summary).toHaveCount(0);
-  }
+  // Arriving whole, it goes in and closes the dialog (see `pasteOnFrontDoor`).
   await field.fill(link);
-  await field.press("Enter");
-  await expect(tour.locator(".cookbook-tour__added")).toContainText("added", { timeout: 30_000 });
-  await tour.getByRole("button", { name: "Create cookbook" }).click();
-  await expect(tour).toHaveCount(0);
+  await expect(add).toHaveCount(0);
 }
 
 /** Signs in, starts a cookbook from one link, and returns the project's id once it is on the account with that recipe. */
@@ -108,7 +105,6 @@ export async function startCookbook(
   // the recipe goes in from inside it, as a cook's first one does.
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  // A first book's welcome ends on its recipes, imported right there.
   await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
   // The first match can be the page rail, which a phone keeps hidden.
@@ -125,14 +121,42 @@ export async function startCookbook(
   return { uid, email, projectId };
 }
 
-/** The settings panel's Book settings, where the themes are. A cookbook's panel
-    opens on them; with the Page tab hidden (PAGE_SETTINGS_TAB_ENABLED) there
-    are no tabs at all, and a test that visited Page has to come back. */
+/** Recipe design's Layout tab, for every recipe (the panel's book-wide
+    settings every theme shares). */
 export async function showBookSettings(page: Page) {
-  await expect(page.getByRole("complementary", { name: "Recipe print settings" })).toBeVisible();
-  const book = page.getByRole("button", { name: "Book", exact: true });
-  if ((await book.count()) === 0) return;
-  if ((await book.getAttribute("aria-pressed")) !== "true") await book.click();
+  await expect(page.getByRole("complementary", { name: "Recipe design" })).toBeVisible();
+  const customize = page.getByRole("button", { name: "Layout", exact: true }).filter({ visible: true });
+  if ((await customize.count()) > 0 && (await customize.first().getAttribute("aria-pressed")) !== "true") {
+    await customize.first().click();
+  }
+}
+
+/** Recipe design's Basics tab, where every theme's tile is (a card's phone
+    has a Theme button of its own). A pick stays there on a desktop and
+    closes a phone's sheet; calling this again is harmless. */
+export async function openThemes(page: Page) {
+  const basics = page.getByRole("button", { name: /^(Basics|Theme)$/ }).filter({ visible: true });
+  if ((await basics.count()) > 0) await basics.first().click();
+  await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();
+}
+
+/** Sets every recipe's Photo placement, from Recipe design's Layout. */
+export async function choosePhotoPlacement(page: Page, placement: string) {
+  await showBookSettings(page);
+  const trigger = page.getByRole("button", { name: /^Photo placement/ }).filter({ visible: true }).first();
+  if ((await trigger.innerText()).trim() === placement) return;
+  await trigger.click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${placement}`) }).click();
+  await expect(trigger).toContainText(placement);
+}
+
+/** Picks a theme from the library. */
+export async function pickTheme(page: Page, theme: string) {
+  await openThemes(page);
+  const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
+  // The seasonal themes sit behind their own toggle.
+  if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).filter({ visible: true }).first().click();
+  await option.first().click();
 }
 
 /** The page the deck is showing, where its editable fields are. */

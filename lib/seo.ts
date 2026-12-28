@@ -22,7 +22,7 @@ import {
   STUDIO_ANNUAL_PRICE,
   STUDIO_INCLUDES_PHRASE,
   STUDIO_MONTHLY_PRICE,
-  STUDIO_MONTHLY_PROMISE,
+  STUDIO_MONTHLY_NOTE,
   STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
 
@@ -374,7 +374,7 @@ export const FAQ: FaqItem[] = [
     question: "Can I change how the recipe cards look?",
     group: "cards",
     answer:
-      `Yes. A theme changes a card's type, its border and how the photo sits, without touching the recipe underneath. Switch themes and every card follows. ${FREE_THEMES_PHRASE} are free. Every other theme, and Customize theme for colors, text size, photo size and layout, come with RecipePrinter Pro. You can try any of them on your card before you decide.`,
+      `Yes. A theme changes a card's type, its border and how the photo sits, without touching the recipe underneath. Switch themes and every card follows. ${FREE_THEMES_PHRASE} are free. Every other theme, and changing a theme's colors and fonts, text size, photo size or layout, come with RecipePrinter Pro. Renaming or hiding the words your cards print is free. You can try any of them on your card before you decide.`,
   },
   {
     question: "Can I print several recipes at once?",
@@ -433,6 +433,7 @@ export const FAQ: FaqItem[] = [
     answer:
       "Yes. Add your recipes to a cookbook, sort them into chapters, and choose a cover. RecipePrinter builds the table of contents and page numbers for you. Then print it at home on US Letter or send the file to Lulu or Blurb for a hardcover or spiral bound cookbook.",
     guides: [
+      "cookbook-maker",
       "family-recipe-book",
       "preserve-family-recipes",
       "how-to-print-a-cookbook",
@@ -456,14 +457,14 @@ export const FAQ: FaqItem[] = [
   {
     question: "How much does a cookbook cost?",
     group: "cookbooks",
-    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
+    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_NOTE}`,
   },
   {
     // computeProLocks lifts every theme, card-size and Customize lock in
     // cookbook mode; the book's own purchase is its only gate.
     question: "Can I use Studio just for one cookbook?",
     group: "cookbooks",
-    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings. When you download your cookbook, we'll remind you that you can.`,
+    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings.`,
   },
   {
     question: "Does Studio cover all my cookbooks?",
@@ -479,14 +480,14 @@ export const FAQ: FaqItem[] = [
   {
     question: "I bought a cookbook before Studio. What changes?",
     group: "cookbooks",
-    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. Until January 31, 2027, you can also buy any new cookbook you start once at the original price, instead of with Studio. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
+    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. New cookbooks are designed and downloaded with Studio. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
   },
 
   // ── RecipePrinter Pro ──
   {
     question: "Do I need Pro or Studio?",
     group: "pro",
-    answer: `Not to print one full-page recipe at a time. That's free. Pro is for faster, personalized printing. It adds ${PRO_SHORT_PHRASE}, for ${PRO_PRICE_SENTENCE}. Studio is for making a cookbook, and it includes everything in Pro. It adds ${STUDIO_INCLUDES_PHRASE}, for ${STUDIO_PRICE_SENTENCE}. ${STUDIO_MONTHLY_PROMISE}`,
+    answer: `Not to print one full-page recipe at a time. That's free. Pro is for faster, personalized printing. It adds ${PRO_SHORT_PHRASE}, for ${PRO_PRICE_SENTENCE}. Studio is for making a cookbook, and it includes everything in Pro. It adds ${STUDIO_INCLUDES_PHRASE}, for ${STUDIO_PRICE_SENTENCE}. ${STUDIO_MONTHLY_NOTE}`,
   },
 
   {

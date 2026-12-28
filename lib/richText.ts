@@ -84,6 +84,14 @@ export function parseRichText(input: string): RichTextSegment[] {
         i += marker.length;
         continue;
       }
+      // A bold space saved before `unstyleEdgeSpaces`: "** **" is that space,
+      // not asterisks. Only bold, as "* * *" is a divider people type.
+      const boldSpace = isBold && !bold ? /^\*\*(\s+)\*\*/.exec(input.slice(i)) : null;
+      if (boldSpace) {
+        plain += boldSpace[1];
+        i += boldSpace[0].length;
+        continue;
+      }
     }
     plain += input[i];
     i += 1;
@@ -123,10 +131,36 @@ const ITALIC_TAGS = new Set(["I", "EM"]);
     of a contentEditable in, and what a pasted page's lines arrive as. */
 const BLOCK_TAGS = new Set(["DIV", "P", "LI", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "PRE", "TR"]);
 
+/**
+ * White space at the edge of a styled run, handed back unstyled. A marker only
+ * counts beside a character that isn't a space, so `**WET **`, or a bold space
+ * on its own, was stored as markers nothing would read and printed as
+ * asterisks. Space between two runs of one style keeps it.
+ */
+function unstyleEdgeSpaces(segments: readonly RichTextSegment[]): RichTextSegment[] {
+  const pieces = segments.flatMap((segment) =>
+    (segment.text.match(/\s+|\S+/g) ?? []).map((text) => ({ ...segment, text })),
+  );
+  const isSpace = (piece: RichTextSegment | undefined) => !piece || !piece.text.trim();
+  return pieces.map((piece, i) => {
+    if (!isSpace(piece)) return piece;
+    let before = i - 1;
+    while (before >= 0 && isSpace(pieces[before])) before -= 1;
+    let after = i + 1;
+    while (after < pieces.length && isSpace(pieces[after])) after += 1;
+    return {
+      text: piece.text,
+      bold: Boolean(piece.bold && pieces[before]?.bold && pieces[after]?.bold),
+      italic: Boolean(piece.italic && pieces[before]?.italic && pieces[after]?.italic),
+    };
+  });
+}
+
 /** Segments → the stored marker string. Adjacent runs of the same style are
     merged, so a browser that split a word across two `<b>` elements (they do)
     does not store `**a****b**`. */
-export function segmentsToRichText(segments: readonly RichTextSegment[]): string {
+export function segmentsToRichText(input: readonly RichTextSegment[]): string {
+  const segments = unstyleEdgeSpaces(input);
   let out = "";
   let bold = false;
   let italic = false;

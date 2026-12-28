@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeCustomizePanel } from "@/components/print/ThemeCustomizePanel";
 
@@ -22,8 +22,7 @@ describe("Customize theme's Fine-tune sizes rows", () => {
   // was a third child of the row, which spreads its children across its
   // width, so the crown landed at the panel's edge and pulled that row's
   // dropdown away from the others. Each row is its name and one control, the
-  // crown going with the dropdown, for every part and whether or not it is
-  // marked.
+  // crown going with the name, for every part and whether or not it is marked.
   for (const proMarked of [false, true]) {
     it(`keeps each row to a name and its control (${proMarked ? "crowned" : "plain"})`, () => {
       // The parts as a recipe page draws them: a row shows once its part is on
@@ -43,7 +42,7 @@ describe("Customize theme's Fine-tune sizes rows", () => {
       const { container } = render(
         <ThemeCustomizePanel
           cookbook={false}
-          proMarked={proMarked}
+          proChanged={proMarked ? ["partSize"] : []}
           photosShown={false}
           fontScale={1}
           setFontScale={() => {}}
@@ -67,21 +66,23 @@ describe("Customize theme's Fine-tune sizes rows", () => {
           textFont={null}
           setTextFont={() => {}}
           template="classic"
-          customized
-          onReset={() => {}}
           onBack={() => {}}
           partSizes={{ recipes: { elements: sizes } }}
           setPartSize={() => {}}
         />,
       );
 
-      const rows = Array.from(container.querySelectorAll(".recipe-customize__part-row"));
+      // The rows are in the Sizes panel, opened beside the sidebar.
+      expect(container.querySelector(".recipe-customize__part-row")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Each size on its own" }));
+      const rows = Array.from(document.querySelectorAll(".recipe-sizes-popover .recipe-customize__part-row:not(.recipe-customize__step-row)"));
       expect(rows).toHaveLength(PARTS.length);
       for (const row of rows) {
         expect(row.children).toHaveLength(2);
         const control = row.children[1];
         expect(control.matches(".recipe-text-toolbar__size") || Boolean(control.querySelector(".recipe-text-toolbar__size"))).toBe(true);
-        expect(Boolean(control.querySelector(".pro-badge"))).toBe(proMarked);
+        expect(Boolean(row.children[0].querySelector(".pro-badge"))).toBe(proMarked);
+        expect(control.querySelector(".pro-badge")).toBeNull();
       }
     });
   }

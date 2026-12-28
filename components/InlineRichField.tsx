@@ -38,6 +38,7 @@ export function InlineRichField({
   onCommit,
   onCancel,
   onSplit,
+  onRemoveEmpty,
   softBreaks = false,
   elementProps,
 }: {
@@ -53,6 +54,8 @@ export function InlineRichField({
   /** Enter splits the line here, for ingredients and steps. Absent = Enter
       finishes the edit, which is what the single-value fields want. */
   onSplit?: (before: string, after: string) => void;
+  /** Backspace with nothing in the field: its line goes. */
+  onRemoveEmpty?: () => void;
   /** Shift+Return breaks the line here and stays in it, kept as
       `NOTE_SOFT_BREAK` (lib/noteLines.ts): a note's next line under the same
       bullet or number, while Return alone still splits (`onSplit`). */
@@ -77,6 +80,16 @@ export function InlineRichField({
   // closure over the first render's would split against a stale row.
   const onSplitRef = useRef(onSplit);
   onSplitRef.current = onSplit;
+  const onRemoveEmptyRef = useRef(onRemoveEmpty);
+  onRemoveEmptyRef.current = onRemoveEmpty;
+  /** Takes the line away if it's empty. Says whether it did. */
+  const removeIfEmpty = () => {
+    if (!onRemoveEmptyRef.current || ref.current?.textContent) return false;
+    // The field goes with its line, and must not save itself on the way out.
+    cancelled.current = true;
+    onRemoveEmptyRef.current();
+    return true;
+  };
   // Whether Shift is down. A soft keyboard's Return arrives as a `beforeinput`,
   // not a keydown, and Shift+Enter arrives as the same input type a bare Return
   // does on some of them — this is what tells the two apart.
@@ -85,7 +98,10 @@ export function InlineRichField({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.focus();
+    // While the deck is on its way to this page, focusing must not scroll as
+    // well: Safari jumped there itself and the page came to rest 54px off, its
+    // toolbar under the top bar (2026-12-23).
+    el.focus({ preventScroll: el.closest("[data-deck-moving]") !== null });
     try {
       // `<b>`/`<i>` rather than `<span style>`: the serializer reads tags, and
       // this is the browser-level switch that decides which one you get.
@@ -103,6 +119,11 @@ export function InlineRichField({
     // keyboard agrees on. Native rather than React's `onBeforeInput`, which is
     // a synthetic of `keypress` and not this event.
     const onBeforeInput = (event: InputEvent) => {
+      // Backspace on a phone, whose keydown is as unreadable as its Return.
+      if (event.inputType === "deleteContentBackward" && removeIfEmpty()) {
+        event.preventDefault();
+        return;
+      }
       const paragraph = event.inputType === "insertParagraph";
       // A row that splits can't show a break inside it (see handleKeyDown), so
       // Shift only keeps a line break in the fields that print one: a note
@@ -133,6 +154,10 @@ export function InlineRichField({
         event.preventDefault();
         document.execCommand(key === "b" ? "bold" : "italic");
       }
+      return;
+    }
+    if (event.key === "Backspace" && removeIfEmpty()) {
+      event.preventDefault();
       return;
     }
     if (event.key === "Escape") {

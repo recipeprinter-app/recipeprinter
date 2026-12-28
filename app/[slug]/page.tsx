@@ -17,6 +17,7 @@ import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
 import { CookbookProof } from "@/components/seo/CookbookProof";
+import { ExampleCookbook } from "@/components/seo/ExampleCookbook";
 import { Breadcrumb, type Crumb } from "@/components/seo/Breadcrumb";
 import { cookbookPitchFeature } from "@/components/seo/CookbookPitch";
 import { RecipeBinderSections } from "@/components/seo/RecipeBinderSections";
@@ -226,23 +227,36 @@ export default async function SeoLandingPage({ params }: PageProps) {
   // height does not move it.
   // The cookbook pitch is the last feature row, so it keeps the left/right
   // alternation going (see CookbookPitch).
-  const features = [
-    ...(page.featureSections ?? []).map((feature) => ({
-      ...feature,
-      body: withLinks(feature.body, [...(feature.links ?? []), PRO_LINK]),
-      afterBody: [feature.afterBody ?? []].flat().map((p) => withLinks(p, [...(feature.links ?? []), PRO_LINK])),
-      action: feature.cta ? startButton : undefined,
-    })),
-    ...(page.cookbookPitch
-      ? [
-          cookbookPitchFeature({
-            heading: page.cookbookPitchHeading,
-            body: page.cookbookPitchBody,
-            link: page.cookbookPitchLink,
-          }),
-        ]
-      : []),
-  ];
+  const features = (page.featureSections ?? []).map((feature) => ({
+    ...feature,
+    body: withLinks(feature.body, [...(feature.links ?? []), PRO_LINK]),
+    afterBody: [feature.afterBody ?? []].flat().map((p) => withLinks(p, [...(feature.links ?? []), PRO_LINK])),
+    action: feature.cta ? startButton : undefined,
+  }));
+  const pitch = page.cookbookPitch
+    ? [
+        cookbookPitchFeature({
+          heading: page.cookbookPitchHeading,
+          body: page.cookbookPitchBody,
+          link: page.cookbookPitchLink,
+        }),
+      ]
+    : [];
+  // Real printed cards sell the cards, so they come before the cookbook.
+  const examples = page.examples && page.examples.length > 0 && (
+    <section aria-labelledby="examples-heading">
+      <div id="examples-heading">
+        <SectionHeading>Printed with RecipePrinter</SectionHeading>
+      </div>
+      {page.examplesSubtitle && (
+        <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">{page.examplesSubtitle}</p>
+      )}
+      <div className="mt-cp-6">
+        <PhotoGallery cardKeys={page.examples} />
+      </div>
+    </section>
+  );
+  const featureRows = examples ? features : [...features, ...pitch];
 
   // The sell, before any explaining: finished books, why this and not
   // another cookbook maker, and a customer's words. After the table on a
@@ -284,6 +298,15 @@ export default async function SeoLandingPage({ params }: PageProps) {
     </section>
   );
 
+  // A real cookbook as proof, on a page with no feature row to carry it.
+  const exampleCard = page.exampleCookbookCard && (
+    <ExampleCookbook
+      variant="inline"
+      heading={page.exampleCookbookCard.heading}
+      body={page.exampleCookbookCard.body}
+    />
+  );
+
   const promo = activePromoFor(page.slug);
 
   const hubRow = page.hub && (
@@ -318,7 +341,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
       <LandingHero
         h1={page.h1}
         lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink, page.ledeLinks)}
-        ledeAfter={page.ledeAfter}
+        ledeAfter={page.ledeAfter && withLinks(page.ledeAfter, page.ledeLinks)}
         belowLede={page.heroImportTypes ? <HeroImportTypes /> : undefined}
         banner={promo && <PromoBanner promo={promo} />}
         above={<Breadcrumb trail={breadcrumbTrail(page)} />}
@@ -444,6 +467,11 @@ export default async function SeoLandingPage({ params }: PageProps) {
               )}
             </div>
           )}
+          {page.comparison.priceLine && (
+            <p className="mt-cp-4 text-cp-body text-ink-soft leading-relaxed">
+              <PriceText>{page.comparison.priceLine}</PriceText>
+            </p>
+          )}
           {/* Where the other column came from. A table of claims about someone
               else's product is only as good as the reader's way of checking
               it, so the competitor's own pages are one click away. */}
@@ -507,13 +535,23 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
+      {page.exampleCookbookCard && "afterHowTo" in page.exampleCookbookCard && exampleCard}
+
       {page.startsCookbook && !page.noProof && page.proofAfterHowTo && proof}
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
-      {features.length > 0 && (
+      {featureRows.length > 0 && (
         <section aria-label="Features">
-          <FeatureRows features={features} />
+          <FeatureRows features={featureRows} />
+        </section>
+      )}
+
+      {examples}
+
+      {examples && pitch.length > 0 && (
+        <section aria-label="Make a cookbook">
+          <FeatureRows features={pitch} />
         </section>
       )}
 
@@ -538,20 +576,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
       )}
 
       {page.slug === "recipe-binder" && <RecipeBinderSections />}
-
-      {page.examples && page.examples.length > 0 && (
-        <section aria-labelledby="examples-heading">
-          <div id="examples-heading">
-            <SectionHeading>Real cards, really printed</SectionHeading>
-          </div>
-          <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">
-            {page.examplesSubtitle ?? "Actual recipe cards printed with RecipePrinter, no mockups."}
-          </p>
-          <div className="mt-cp-6">
-            <PhotoGallery cardKeys={page.examples} />
-          </div>
-        </section>
-      )}
 
       {page.slug === "digitize-recipe-cards" && (
         <section aria-label="Digitize a family recipe collection">
@@ -627,7 +651,13 @@ export default async function SeoLandingPage({ params }: PageProps) {
             {action && <div className="mt-cp-5">{action}</div>}
           </section>
         );
-      })}
+      }).flatMap((node, index) =>
+        page.exampleCookbookCard &&
+        "afterPlainSection" in page.exampleCookbookCard &&
+        page.plainSections?.[index]?.heading === page.exampleCookbookCard.afterPlainSection
+          ? [node, <Fragment key="example-cookbook">{exampleCard}</Fragment>]
+          : [node],
+      )}
 
       {page.startsCookbook && !page.noProof && page.proofAfterPlainSections && proof}
 

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, grantPro, returningUser, signIn } from "./account";
+import { pasteOnFrontDoor } from "./workspace";
 
 /**
  * RecipePrinter Pro, as the app sees it: printing more than one recipe in a
@@ -18,10 +19,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 async function printOneRecipe(page: Page) {
-  const field = page.getByPlaceholder("Paste a recipe link");
-  await field.fill(LINK);
-  await field.press("Enter");
-  await expect(page).toHaveURL(/\/print$/);
+  await pasteOnFrontDoor(page, LINK);
 }
 
 async function askForAnotherRecipe(page: Page) {

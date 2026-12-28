@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
-import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
+import { comparesCardPlans, type PlanPresentation } from "@/lib/cardPlansTest";
+import { UPGRADE_DESIGN } from "@/lib/paywallSeen";
 import {
   loadProDeclineAskedOnAccount,
   markProDeclineAsked,
@@ -13,8 +15,8 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { PRO_DIALOG_BENEFITS, PRO_DIALOG_TITLE, STUDIO_DIALOG_BENEFITS, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
+import { GENERIC_COPY, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { proLedBenefits, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
@@ -22,19 +24,16 @@ import {
   type ProBillingCycle,
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
-import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICK_LINE, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
-import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
+import { studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
+import { openingCycles, plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { StudioAddonDialog } from "@/components/StudioAddonDialog";
 import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
-import { PlanCard, PlanCardList } from "@/components/PlanCard";
-import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
+import { BillingToggle, PLAN_NAME, PlanSwap, PLAN_USE } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
   isBlackFridayLive,
-  proCycleToOpenOn,
 } from "@/lib/blackFriday";
 
 // Display order of the plan tiles: the default plan first, the other under it
@@ -47,6 +46,13 @@ function freeWayAction(label: string): string {
   const bare = label.replace(/^Or\s+/i, "");
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
+
+/** A choice beside the main one: text with an underline, never a button's box. */
+const QUIET_LINK = "inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink touch:-my-3 touch:py-3";
+
+/** The same in the accent, underlined only when pointed at. Kept whole, so on
+    a phone it moves to its own line instead of breaking in two. */
+const TEXT_ACTION = "text-action touch:-my-3 touch:py-3";
 
 /** The one-tap answers to "Not upgrading today?", in display order. */
 const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: string }[] = [
@@ -73,14 +79,6 @@ const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: stri
  * person ever (lib/proDeclineAsked.ts).
  */
 
-/** Studio, tucked behind one line under Pro in a Pro-led dialog (Amelia,
-    2026-12-19), and the way back. */
-/** Each plan in a word or two, under its price in the compact radios. */
-const PLAN_TILE_TAGLINE: Record<PaidPlan, string> = {
-  pro: "Printing & personalization",
-  studio: "Pro + cookbook designer",
-};
-
 export function ProUpgradeDialog({
   onClose,
   onChoose,
@@ -93,9 +91,12 @@ export function ProUpgradeDialog({
   body,
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
-  proBenefits = PRO_DIALOG_BENEFITS,
-  studioBenefits = STUDIO_DIALOG_BENEFITS,
+  proLed: proLedList = proLedBenefits(),
+  studioLed = STUDIO_BENEFITS,
+  proLedPlans: plansShown,
+  proLedTitle,
   context,
+  freeNote,
   freeWay,
   onFreeWay,
   bodyRestatesOffer = false,
@@ -106,10 +107,9 @@ export function ProUpgradeDialog({
   signInPlan,
   initialCycle,
   onSwitchPlan,
-  atDownload = false,
-  bookOnce,
   onAddStudio,
   importPack,
+  trigger,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -129,12 +129,18 @@ export function ProUpgradeDialog({
   ctaLabel?: string;
   /** The product picture beside the pitch (`proUpgradeCopy`); with several, arrows step through them. */
   images?: ProDialogImage[];
-  /** Why it opened, under the shared headline (`ProUpgradeCopy.context`). */
+  /** Instead of `title` where Pro leads. */
+  proLedTitle?: string;
+  /** What comes with Pro here and what's still free (`ProUpgradeCopy.context`). */
   context?: string;
-  /** Pro's benefits, each a name and one line. */
-  proBenefits?: readonly ProDialogBenefit[];
-  /** Studio's list in the Pro-led dialog, when what opened it reorders it. */
-  studioBenefits?: readonly ProDialogBenefit[];
+  /** What's still free, after `context` where no free way is linked. */
+  freeNote?: string;
+  /** All of Pro in a Pro-led dialog, what opened it first. */
+  proLed?: readonly string[];
+  /** Studio's list, what opened the dialog first. */
+  studioLed?: readonly string[];
+  /** Which plans a Pro-led dialog puts forward (`ProUpgradeCopy.proLedPlans`). */
+  proLedPlans?: "both" | "pro";
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
       end of the body. Shown only with `onFreeWay`. */
   freeWay?: ProFreeWay;
@@ -164,12 +170,6 @@ export function ProUpgradeDialog({
       customer portal, opened from this click (lib/planPortal.ts), never a
       second checkout (decision D16). The plan cards then only show prices. */
   onSwitchPlan?: () => void;
-  /** Opened at a cookbook's download (`ProUpgradeCopy.atDownload`). */
-  atDownload?: boolean;
-  /** A book started before Studio (`ProUpgradeCopy.bookOnce`): two cards,
-      this book once at `price` (bought through `onFreeWay(freeWay)`) and
-      Studio monthly. */
-  bookOnce?: { price: string };
   /** Out of free imports (docs/import-packs.md): extra imports, once, as one
       quiet line at the foot, under everything Pro's. Never a plan card. */
   importPack?: ImportPackOffer;
@@ -177,6 +177,8 @@ export function ProUpgradeDialog({
       add-on beside their Pro, or as a switch to Studio Annual through
       `onSwitchPlan`, never as a second full plan. */
   onAddStudio?: () => void;
+  /** What opened it (`paywall_viewed`'s trigger), for the events it sends. */
+  trigger?: string;
 }) {
   // The plan selected: what the plan cards price and the button buys.
   const [selectedPlan, setSelectedPlan] = useState<PaidPlan>(() =>
@@ -189,14 +191,18 @@ export function ProUpgradeDialog({
   const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
   );
-  // One billing period for both plans, set by one switch above them
-  // (Amelia, 2026-12-10). It opens on the default of the plan the dialog
-  // opens on: yearly for Pro (monthly during a sale, the deal "Claim offer"
-  // points at), monthly for Studio. Picking the other plan keeps it.
-  const [cycles, setCycles] = useState<Record<PaidPlan, ProBillingCycle>>(() => {
-    const opening = signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start;
-    const cycle = signInFor ?? initialCycle ?? (opening === "studio" ? DEFAULT_STUDIO_CYCLE : proCycleToOpenOn());
-    return { pro: cycle, studio: cycle };
+  // Something Pro unlocks: a quick choice, not a pricing page (Amelia,
+  // 2026-12-24). On recipe cards `proLedPlans` says whether Studio is an equal
+  // beside Pro or a line under it that swaps the dialog over. In a cookbook
+  // it's always both side by side, with Studio picked (Amelia, 2026-12-26).
+  const proLed = offer.plans.includes("pro") && !general;
+  const proLedPlans = offer.start === "studio" ? "both" : plansShown;
+  /** One billing period for both plans: picking a plan keeps it. */
+  const onePeriod = !proLed || proLedPlans !== undefined;
+  const [cycles, setCycles] = useState(() => {
+    // By Pro's period even where Studio is the plan picked: one switch sets both.
+    const opening = openingCycles(proLed ? { ...offer, start: "pro" } : offer, signInFor ?? initialCycle);
+    return proLed && onePeriod ? { pro: opening.pro, studio: opening.pro } : opening;
   });
   const selectedCycle = cycles[selectedPlan];
   // The sale was Pro's; Studio is never on it.
@@ -225,21 +231,16 @@ export function ProUpgradeDialog({
   // One heading whichever plan is picked (Amelia, 2026-12-10): a general
   // door's names both plans; a feature's says what it's for, for both.
   const bothPlans = offer.plans.length > 1;
-  // A Pro-led dialog sells Pro as a whole, whatever opened it (Amelia,
-  // 2026-12-19); the line under the title still says what opened it.
-  const proLed = offer.start === "pro" && !general && !onSwitchPlan;
-  // In a Pro-led dialog Pro is the one plan shown, no radios; Studio is a
-  // quiet line under it that swaps the dialog over (Amelia, 2026-12-19).
-  const studioTucked = proLed && bothPlans;
-  // The shared headline stays whichever plan is picked (Amelia, 2026-12-19).
-  const shownTitle = proLed
-    ? PRO_DIALOG_TITLE
-    : general && bothPlans
-      ? GENERAL_UPGRADE_COPY.title
-      : bothPlans
-        ? forBothPlans(title)
-        : title;
-  const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
+  // Both plans as priced cards to pick from, one switch setting their period,
+  // so no line about Studio at the foot.
+  const planCards = proLed && proLedPlans === "both" && bothPlans;
+  const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : proLed ? (proLedTitle ?? title) : title;
+  // Studio has all of Pro, so with Studio picked the line says so of Studio.
+  const shownContext = studio ? context?.replace(/\bincluded with Pro\b(?! and Studio)/, "included with Studio") : context;
+  const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : body;
+  /** How the plans were shown, on the events that end a look at them. */
+  const presentation: { presentation?: PlanPresentation } =
+    trigger && comparesCardPlans(trigger, offer) ? { presentation: planCards ? "side_by_side" : "pro_first" } : {};
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
     setSelectedPlan(next);
@@ -252,6 +253,7 @@ export function ProUpgradeDialog({
   // Whether this account has been asked on any device. Null until read, and
   // the question waits for the answer: closing before it arrives just closes.
   const [askedOnAccount, setAskedOnAccount] = useState<{ uid: string | null; asked: boolean } | null>(null);
+  const [openedAt] = useState(() => Date.now());
   // Read before this opening is recorded, so the first ever opening stays quiet.
   const [seenBefore] = useState(proPaywallSeenBefore);
 
@@ -283,12 +285,12 @@ export function ProUpgradeDialog({
 
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
-    setCycles({ pro: cycle, studio: cycle });
+    setCycles((last) => (onePeriod ? { pro: cycle, studio: cycle } : { ...last, [selectedPlan]: cycle }));
     track("pro_plan_selected", { cycle, plan: selectedPlan });
   }
 
   function handleContinue(cycle: ProBillingCycle, chosen: PaidPlan = selectedPlan) {
-    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start });
+    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start, design: UPGRADE_DESIGN, ...presentation, ...(trigger ? { trigger } : {}) });
     setSelectedPlan(chosen);
     setPendingCycle(cycle);
     setPendingPlan(chosen);
@@ -301,7 +303,22 @@ export function ProUpgradeDialog({
     setStep("signin");
   }
 
+  /** The dialog's one purchase button. A paying Pro member changes plan in
+      the portal, whichever layout this is, never a second checkout (D16). */
+  const switches = studio ? onSwitchPlan : undefined;
+  const continueLabel = switches ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel;
+  function pressContinue() {
+    if (!switches) return handleContinue(selectedCycle);
+    track("pro_continue_clicked", { cycle: selectedCycle, plan, switchPlan: true });
+    switches();
+  }
+
   function handleClose() {
+    // A no, before Continue: with `paywall_viewed` it says how long each
+    // dialog was looked at. A free way taken has its own event.
+    if (step === "plan" && !pendingCycle && !busy && trigger) {
+      track("paywall_closed", { trigger, plan: selectedPlan, cycle: selectedCycle, seconds: Math.round((Date.now() - openedAt) / 1000), design: UPGRADE_DESIGN, ...presentation });
+    }
     const mayAsk =
       seenBefore &&
       askedOnAccount !== null &&
@@ -326,14 +343,12 @@ export function ProUpgradeDialog({
   const visitorPrices = useVisitorPrices();
   const price = visitorPrices.label;
   // The plan cards add their own " / month", so the monthly price drops its "/mo".
-  const monthlyAmount = studio
-    ? visitorPrices.studioMonthly
-    : price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+  const proMonthly = price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+  const monthlyAmount = studio ? visitorPrices.studioMonthly : proMonthly;
   // During the sale Monthly is $2.49 for its first 3 months (lib/blackFriday.ts).
   const saleMonthlyAmount = price(BLACK_FRIDAY_PRO_MONTHLY_PRICE);
   /** A plan's price at its own period, as a monthly figure, and what it bills. */
-  function planPrice(plan: PaidPlan) {
-    const cycle = cycles[plan];
+  function planPrice(plan: PaidPlan, cycle: ProBillingCycle = cycles[plan]) {
     const onSale = plan === "pro" && proSaleLive && cycle === "monthly";
     const amount =
       plan === "studio"
@@ -344,17 +359,15 @@ export function ProUpgradeDialog({
           ? visitorPrices.annualPerMonth
           : onSale
             ? saleMonthlyAmount
-            : price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+            : proMonthly;
     const yearly = plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal;
     return { amount, note: billingNote(cycle, yearly), onSale };
   }
-  // Studio sold alone (a cookbook tool): its cookbook lines lead, Pro's part
-  // follows as one compact line (Amelia, 2026-12-11).
+  // Studio sold alone (a cookbook tool).
   const studioOnly = offer.plans.length === 1 && offer.plans[0] === "studio";
   // The fine print: one cancel line for the period picked, the same for
-  // every plan (Amelia, 2026-12-11). Only Studio sold alone at a cookbook
-  // tool, monthly, promises the reminder after download, and not at the
-  // download itself. A sale's later price or a switch from Pro says more.
+  // every plan (Amelia, 2026-12-11). A sale's later price or a switch from
+  // Pro says more.
   const disclosureFor = (studio: boolean, selectedCycle: ProBillingCycle = cycles[selectedPlan]) => (
     <p className="text-center text-cp-label text-ink-soft">
       {/* What the sale price turns into, said once, in the fine print. */}
@@ -362,54 +375,18 @@ export function ProUpgradeDialog({
         ? "Studio starts today, and you're refunded for the Pro time you haven't used."
         : saleLive && selectedCycle === "monthly"
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-          : studioOnly && selectedCycle === "monthly" && !atDownload
-            ? STUDIO_MONTHLY_DIALOG_NOTE
-            : bothPlans
-              ? PLAN_PICK_CANCEL_NOTE
-              : PLAN_CANCEL_NOTE[selectedCycle]}
+          : bothPlans
+            ? PLAN_PICK_CANCEL_NOTE
+            : PLAN_CANCEL_NOTE[selectedCycle]}
     </p>
   );
-  // Each offered plan's own part, laid out in the same space so picking a
-  // plan never changes the dialog's height (components/PlanPicker PlanSwap).
-  const perPlan = (part: (plan: PaidPlan) => ReactNode) =>
-    Object.fromEntries(offer.plans.map((plan) => [plan, part(plan)])) as Record<PaidPlan, ReactNode>;
-  // On a phone, each plan's part inside its own option (Amelia,
-  // 2026-12-18): Pro's checked lines, Studio's one line. Fixed, not following
-  // the selection: the line under Studio already says it has all of Pro's,
-  // and the options keep their height as the cook picks. A computer keeps
-  // the list under the plans, following the selection.
-  const pickDetails = {
-    pro: (
-      <ul className="plan-pick__detail-list">
-        {proBenefits.map((benefit) => (
-          <li key={benefit.title}>
-            <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-brand" />
-            <span>
-              <span className="block font-bold text-ink">{benefit.title}</span>
-              <span className="block text-cp-caption text-ink-soft">{benefit.body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    ),
-    studio: <p>{STUDIO_PICK_LINE}</p>,
-  };
-  // Studio's lines are plain; Pro's each a name and one line.
-  /** A benefit list. On a phone each named benefit is its name alone, to
-      scan; its line shows from 640px (Amelia, 2026-12-19). */
-  const benefitList = (benefits: readonly (string | ProDialogBenefit)[]) => (
-    <ul className="flex flex-col gap-cp-2 sm:gap-cp-3">
+  const art: ProDialogImage | undefined = view.images[0];
+  const benefitList = (benefits: readonly string[]) => (
+    <ul className={`flex flex-col gap-cp-2 ${proLed ? "" : "sm:gap-cp-3"}`}>
       {benefits.map((benefit) => (
-        <li key={typeof benefit === "string" ? benefit : benefit.title} className="flex items-start gap-cp-2 text-cp-small text-ink">
+        <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
           <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-          {typeof benefit === "string" ? (
-            benefit
-          ) : (
-            <span>
-              <span className="block font-bold">{benefit.title}</span>
-              <span className="block text-cp-caption text-ink-soft max-sm:hidden">{benefit.body}</span>
-            </span>
-          )}
+          {benefit}
         </li>
       ))}
     </ul>
@@ -463,6 +440,39 @@ export function ProUpgradeDialog({
   // The import pack, at the very foot (docs/import-packs.md): under Pro's
   // button and its terms, quieter than both, one line and a caption. Pro stays
   // the way on; this is for someone who only needs a few more.
+  function buyImportPack() {
+    importPack?.onBuy();
+    if (!cookPilotUser) {
+      setSignInForPack(true);
+      setStep("signin");
+    }
+  }
+  // The same in a Pro-led dialog: a row of its own under the purchase, what
+  // it is on the left and its price on the right (Amelia's layout, 2026-12-24).
+  const packRow = importPack && (
+    <div data-import-pack="">
+      {importPack.pending ? (
+        <p className="text-cp-small text-ink-soft" role="status">
+          Your {importPack.imports} extra imports are on their way.
+        </p>
+      ) : (
+        <button type="button" className="other-way touch:min-h-[44px]" disabled={busy || importPack.busy} onClick={buyImportPack}>
+          <span>
+            <span className="block text-cp-small font-semibold text-ink">
+              {importPack.onAccount ? "Your extra imports" : `${importPack.imports} extra imports`}
+            </span>
+            <span className="block text-cp-caption">
+              {importPack.onAccount ? "Kept with your account." : "One-time purchase. Never expire."}
+            </span>
+          </span>
+          <span className="other-way__action">
+            {importPack.onAccount ? "Sign in to use them" : importPack.price}
+            <ChevronRightIcon size={ICON_SIZE.sm} />
+          </span>
+        </button>
+      )}
+    </div>
+  );
   const packOption = importPack && (
     <div className="flex flex-col items-center gap-cp-1 border-t border-line pt-cp-3" data-import-pack="">
       {importPack.pending ? (
@@ -475,13 +485,7 @@ export function ProUpgradeDialog({
             type="button"
             className="btn btn-ghost btn-ghost--accent btn-compact w-full"
             disabled={busy || importPack.busy}
-            onClick={() => {
-              importPack.onBuy();
-              if (!cookPilotUser) {
-                setSignInForPack(true);
-                setStep("signin");
-              }
-            }}
+            onClick={buyImportPack}
           >
             {importPack.onAccount
               ? "Sign in to use your extra imports"
@@ -503,17 +507,14 @@ export function ProUpgradeDialog({
   }
 
   // A paying Pro Annual member offered Studio (Amelia, 2026-12-18; one list,
-  // 2026-12-19): Studio added by the month beside their Pro year, the year
-  // switched to Studio Annual in the portal, or, when this book can still be
-  // bought once, the book itself. Both offers apply to such a cook, so neither
-  // hides the other. One button acts on the option picked.
+  // 2026-12-19): Studio added by the month beside their Pro year, or the year
+  // switched to Studio Annual in the portal. One button acts on the option
+  // picked.
   if (onAddStudio && offer.plans.includes("studio")) {
     return (
       <StudioAddonDialog
-        title={bookOnce ? STUDIO_ADDON_CARDS.bookTitle : studioAddonTitle(title)}
-        body={bookOnce ? STUDIO_ADDON_CARDS.bookBody : undefined}
+        title={studioAddonTitle(title)}
         prices={{ addon: visitorPrices.studioAddonMonthly, year: visitorPrices.studioAnnualTotal }}
-        book={bookOnce && freeWay && onFreeWay ? { ...bookOnce, buy: () => onFreeWay(freeWay) } : undefined}
         busy={busy}
         closeDisabled={closeDisabled}
         onClose={handleClose}
@@ -530,79 +531,6 @@ export function ProUpgradeDialog({
             : undefined
         }
       />
-    );
-  }
-
-  // A book started before Studio, at its download (Amelia, 2026-12-12): two
-  // cards, the book once and Studio monthly, each with its own button, and
-  // no picture.
-  if (bookOnce) {
-    const { once, studio: studioCard } = BOOK_OR_STUDIO_CARDS;
-    return (
-      <Dialog
-        onClose={handleClose}
-        closeDisabled={closeDisabled}
-        labelledBy="pro-upgrade-title"
-        className="sheet-scrim"
-        panelClassName="sheet sheet--lg"
-        portal
-      >
-        <button
-          type="button"
-          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
-          aria-label="Close"
-          disabled={closeDisabled}
-          onClick={handleClose}
-        >
-          <XIcon size={ICON_SIZE.md} />
-        </button>
-        <div className="pr-10">
-          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
-            {title}
-          </h2>
-          {body && <p className="mt-cp-2 text-cp-body text-ink-soft">{body}</p>}
-        </div>
-        {/* Side by side from 640px, like Pro and Studio's cards. */}
-        <div className="plan-choice">
-          <PlanCard
-            id="book-once-name"
-            name={once.name}
-            price={bookOnce.price}
-            per={null}
-            action={
-              <button
-                type="button"
-                data-free-way="buy_book"
-                className="btn btn-secondary w-full"
-                disabled={busy || !freeWay || !onFreeWay}
-                onClick={() => freeWay && onFreeWay?.(freeWay)}
-              >
-                {once.cta}
-              </button>
-            }
-          >
-            {/* What it gets you, where Studio's list is, so the two tops match. */}
-            <hr className="plan-choice__rule" />
-            <p className="plan-choice__tagline">{once.body}</p>
-          </PlanCard>
-          <PlanCard
-            id="studio-plan-name"
-            name={PLAN_NAME.studio}
-            price={visitorPrices.studioMonthly}
-            billing={billingNote("monthly", visitorPrices.studioAnnualTotal)}
-            action={
-              <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
-                {ctaLabel}
-              </button>
-            }
-          >
-            <PlanCardList items={studioCard.benefits} />
-          </PlanCard>
-        </div>
-        {/* Under both cards, as under Pro and Studio's (PlanChoiceCards), so
-            the two buttons line up. */}
-        <p className="text-center text-cp-label text-ink-soft">{studioCard.note}</p>
-      </Dialog>
     );
   }
 
@@ -664,6 +592,9 @@ export function ProUpgradeDialog({
             setCycles({ pro: cycle, studio: cycle });
             track("pro_plan_selected", { cycle, plan: plansOnOffer(offer) });
           }}
+          // In a book the two stay equal; elsewhere the plan the door leads
+          // with has the primary button (Amelia, 2026-12-24).
+          lead={offer.inBook ? undefined : offer.start}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />
         {/* Free beside Pro and Studio, and every feature, is on /pricing. A
@@ -700,94 +631,112 @@ export function ProUpgradeDialog({
         <XIcon size={ICON_SIZE.md} />
       </button>
 
-      {step === "plan" && studioTucked ? (
-        // Three groups, each spaced the same and none stretched to fill the
-        // height (Amelia, 2026-12-19): the headline and price, what Pro
-        // includes, then the button and the subscription's terms.
-        (() => {
-          const { note } = planPrice(selectedPlan);
-          return (
-            <div className="flex flex-col gap-cp-5 sm:gap-cp-6">
-              <div className="flex flex-col gap-cp-4">
-                {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
-                <div className="flex flex-col gap-cp-1 sm:gap-cp-2">
-                  <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
-                    {shownTitle}
-                  </h2>
-                  {/* Why it opened, as plain fact, under the shared headline
-                      (Amelia, 2026-12-19). */}
-                  {context && <p className="text-cp-body text-ink-soft">{context}</p>}
-                </div>
-                {/* Both plans as compact radios, the period over them
-                    (Amelia, 2026-12-19); the list below follows the one picked. */}
-                <div className="flex flex-col gap-cp-2 sm:gap-cp-3">
-                  <div className="flex flex-wrap items-center justify-between gap-cp-3">
-                    <p id="plan-tiles-label" className="text-cp-small font-bold text-ink">Choose a plan</p>
-                    <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
-                  </div>
-                  <div role="radiogroup" aria-labelledby="plan-tiles-label" className="plan-tiles">
-                    {(["pro", "studio"] as const).map((plan) => {
-                      const tile = planPrice(plan);
-                      return (
-                        <button
-                          key={plan}
-                          type="button"
-                          role="radio"
-                          aria-checked={plan === selectedPlan}
-                          className="plan-tile"
-                          disabled={busy}
-                          onClick={() => switchPlan(plan)}
-                        >
-                          <span className="plan-tile__name">
-                            <span className="plan-tile__radio" aria-hidden="true" />
-                            {PLAN_NAME[plan]}
-                          </span>
-                          <span className="plan-tile__price">
-                            {tile.onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                            {tile.amount}
-                            <span className="plan-tile__per">/mo</span>
-                          </span>
-                          <span className="plan-tile__tagline">{PLAN_TILE_TAGLINE[plan]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft" aria-live="polite">{note}</p>}
-                </div>
+      {step === "plan" && proLed ? (
+        // A quick decision, not a pricing page (Amelia, 2026-12-24): the job
+        // and why it stopped with the free way in the same line, Yearly or
+        // Monthly, what Pro does, the button. Studio comes after all of it.
+        <div className="flex flex-col gap-cp-4">
+          {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
+          <div className="flex flex-col gap-cp-1">
+            <h2 id="pro-upgrade-title" className="text-cp-offer-title pr-10 font-extrabold leading-tight tracking-tight [text-wrap:pretty] sm:pr-0">
+              {shownTitle}
+            </h2>
+            {shownContext && (
+              <p className="text-cp-small text-ink-soft">
+                {shownContext}{" "}
+                {freeWay && onFreeWay ? (
+                  <button type="button" data-free-way={freeWay.kind} className={proLedPlans ? TEXT_ACTION : QUIET_LINK} disabled={busy} onClick={() => onFreeWay(freeWay)}>
+                    {freeWay.sentence ?? freeWayAction(freeWay.label)}
+                  </button>
+                ) : (
+                  freeNote
+                )}
+              </p>
+            )}
+          </div>
+
+          {/* Two cards: the plans, with one switch for the period over them, or
+              Pro's two periods where Pro leads. */}
+          <div className="flex flex-col gap-cp-3">
+            {planCards && (
+              <div className="flex items-center justify-between gap-cp-3">
+                <span className="text-cp-small font-semibold text-ink">Choose a plan</span>
+                <BillingToggle cycle={selectedCycle} onCycle={selectCycle} disabled={busy} />
               </div>
+            )}
+            <div role="radiogroup" aria-label={planCards ? "Plan" : `${PLAN_NAME[selectedPlan]} billing`} className="plan-tiles">
+              {(planCards
+                ? offer.plans.map((plan) => ({ plan, cycle: selectedCycle }))
+                : (["annual", "monthly"] as const).map((cycle) => ({ plan: selectedPlan, cycle }))
+              ).map(({ plan, cycle }) => {
+                const tile = planPrice(plan, cycle);
+                return (
+                  <button
+                    key={`${plan}-${cycle}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={plan === selectedPlan && cycle === selectedCycle}
+                    className={planCards ? "plan-tile plan-tile--plan" : "plan-tile"}
+                    disabled={busy}
+                    onClick={() => (planCards ? switchPlan(plan) : selectCycle(cycle))}
+                  >
+                    <span className="plan-tile__name">
+                      {planCards ? PLAN_NAME[plan] : cycle === "annual" ? "Yearly" : "Monthly"}
+                      <span className="plan-tile__radio" aria-hidden="true" />
+                    </span>
+                    {planCards && <span className="plan-tile__use">{PLAN_USE[plan]}</span>}
+                    <span className="plan-tile__price">
+                      {tile.onSale && <s className="pro-plan-option__was">{proMonthly}</s>}
+                      {tile.amount}
+                      <span className="plan-tile__per">/mo</span>
+                    </span>
+                    {/* The yearly total is what the card is charged, so it
+                        shows at every width. */}
+                    <span className="plan-tile__billing">
+                      {cycle === "annual" ? `${plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal} billed yearly` : "Billed monthly"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-              {/* The picked plan's benefits: Studio's start with Pro's
-                  (Amelia, 2026-12-19). */}
-              {benefitList(selectedPlan === "studio" ? studioBenefits : proBenefits)}
+          {/* Only the picked plan's, for either plan (Amelia, 2026-12-26). */}
+          {benefitList(studio ? studioLed : proLedList)}
 
-              {/* Pinned to the foot of the sheet on a phone, so the button is
-                  always in reach (`.sheet__footer`). */}
-              <div className="sheet__footer">
+          {/* Pinned to the foot of the sheet on a phone, so the button is
+              always in reach (`.sheet__footer`). */}
+          <div className="sheet__footer">
+            <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={pressContinue}>
+              {continueLabel}
+            </button>
+            {disclosureFor(studio, selectedCycle)}
+          </div>
+
+          {/* What else there is, after the purchase: more imports without a
+              plan, and Studio for someone making a cookbook. */}
+          {(packRow || (bothPlans && !planCards)) && (
+            <div className="flex flex-col gap-cp-3 border-t border-line pt-cp-4">
+              {packRow}
+              {bothPlans && !planCards && (
                 <button
                   type="button"
-                  className="btn btn-primary w-full"
+                  className="other-way touch:min-h-[44px]"
                   disabled={busy}
-                  onClick={() => handleContinue(selectedCycle)}
+                  data-switch-plan={studio ? "pro" : "studio"}
+                  onClick={() => switchPlan(studio ? "pro" : "studio")}
                 >
-                  {saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
+                  <span className="text-cp-small">{studio ? "Only printing recipes?" : "Making a cookbook?"}</span>
+                  <span className="other-way__action">
+                    {studio && <ChevronLeftIcon size={ICON_SIZE.sm} />}
+                    {studio ? "Back to Pro" : "Explore Studio"}
+                    {!studio && <ChevronRightIcon size={ICON_SIZE.sm} />}
+                  </span>
                 </button>
-                {freeWay && onFreeWay && (
-                  <button
-                    type="button"
-                    data-free-way={freeWay.kind}
-                    className="btn btn-ghost btn-compact w-full"
-                    disabled={busy}
-                    onClick={() => onFreeWay(freeWay)}
-                  >
-                    {freeWayAction(freeWay.label)}
-                  </button>
-                )}
-                {disclosureFor(selectedPlan === "studio", selectedCycle)}
-                {packOption}
-              </div>
+              )}
             </div>
-          );
-        })()
+          )}
+        </div>
       ) : step === "plan" ? (
         <>
           {/* No crown beside the title (Amelia, 2026-11-16): the picture
@@ -802,7 +751,7 @@ export function ProUpgradeDialog({
               text; on a computer it's over the picture, and keeping room for
               it wrapped titles that fit (e2e/upgrade-dialog-title.spec.ts).
               Pretty, not balance: balance split a two-word overflow in half. */}
-          <h2 id="pro-upgrade-title" className={`text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]`}>
+          <h2 id="pro-upgrade-title" className="text-cp-offer-title pr-10 font-extrabold leading-tight tracking-tight [text-wrap:pretty] sm:pr-0">
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
@@ -828,8 +777,7 @@ export function ProUpgradeDialog({
           {/* Studio alone (every Studio-only door: cover, chapters, layout,
               download and the rest): nothing to pick, so the switch, then one
               plan summary in the plan cards' own frame, its price as big as
-              theirs, with rules between the price, what Studio adds and the
-              Pro it includes (Amelia, 2026-12-11). The button stays outside
+              theirs, then Studio's one list (Amelia, 2026-12-24). The button stays outside
               it, below. */}
           {studioOnly ? (
             // Sized like the plan cards it stands in for (globals.css, "Compact density").
@@ -853,44 +801,11 @@ export function ProUpgradeDialog({
                     </div>
                     <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
                   </div>
-                  {benefitList(STUDIO_ADDS)}
-                  {/* What Studio adds is the larger text, the Pro it includes
-                      the smaller (Amelia, 2026-12-16). */}
-                  <div className="text-cp-caption">
-                    <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
-                    <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
-                  </div>
+                  {benefitList(studioLed)}
                 </div>
               );
             })()
-          ) : (
-            <PlanPicker
-              plans={offer.plans}
-              inBook={offer.inBook}
-              selected={selectedPlan}
-              onSelect={switchPlan}
-              cycle={selectedCycle}
-              onCycle={selectCycle}
-              details={bothPlans ? pickDetails : undefined}
-              taglines={{ studio: STUDIO_PICK_LINE }}
-              priceFor={(row) => {
-                const { amount, note, onSale } = planPrice(row);
-                return { amount, note, was: onSale ? monthlyAmount : null };
-              }}
-            />
-          )}
-
-          {/* The selected plan's list under the plans; on a phone, with
-              both plans, it is inside each option instead (pickDetails). */}
-          {!studioOnly && (
-          <div className={`flex flex-col gap-cp-2${bothPlans ? " max-sm:hidden" : ""}`}>
-            <PlanSwap
-              selected={selectedPlan}
-              parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : proBenefits))}
-            />
-          </div>
-          )}
-
+          ) : null}
 
           {/* The two choices together (Amelia, 2026-12-10): the plan's button
               and, close under it, the free way as a quieter text button.
@@ -902,16 +817,9 @@ export function ProUpgradeDialog({
             type="button"
             className="btn btn-primary w-full"
             disabled={busy}
-            onClick={() => {
-              if (studio && onSwitchPlan) {
-                track("pro_continue_clicked", { cycle: selectedCycle, plan, switchPlan: true });
-                onSwitchPlan();
-                return;
-              }
-              handleContinue(selectedCycle);
-            }}
+            onClick={pressContinue}
           >
-            {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
+            {continueLabel}
           </button>
           {freeWay && onFreeWay && (
             <button
@@ -946,8 +854,13 @@ export function ProUpgradeDialog({
           across the top of the sheet (Amelia, 2026-12-16: bring the pictures
           back, shorter; it had been left out since 2026-11-17). After the text
           in the page so the dialog's first focus lands there, not on an
-          arrow; `order-first` draws it on top. */}
-      <ProDialogArt images={view.images} className="order-first h-[112px] shrink-0 sm:order-none sm:h-auto sm:w-[44%]" />
+          arrow; `order-first` draws it on top. A dialog offering Studio has
+          none on a phone (Amelia, 2026-12-21): with its plans and lines it was
+          too much for the screen. */}
+      <ProDialogArt
+        images={view.images}
+        className={`order-first h-[112px] shrink-0 sm:order-none sm:block sm:h-auto sm:w-[44%]${proLed && art?.runsOff ? " pro-dialog-art--foot" : ""}${offer.plans.includes("studio") ? " hidden" : ""}`}
+      />
     </Dialog>
   );
 }

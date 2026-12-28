@@ -22,7 +22,7 @@ import { normalizeImportURL } from "@/lib/cookpilot";
 import { warmImportMeter } from "@/lib/importMeter";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { warmImportParsers } from "@/lib/wakeFunctions";
-import { isPastedRecipeText, linkInCaption } from "@/lib/importUrl";
+import { arrivedAtOnce, isPastedRecipeText, linkInCaption, linkToStart } from "@/lib/importUrl";
 import { imageLabel, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
 import { isPdf } from "@/lib/pdfImport";
 
@@ -33,6 +33,7 @@ export const PDF_SUBMIT_LABEL = "Scan my PDF";
 import {
   AppsIcon,
   ArrowRightIcon,
+  FileTypeIcon,
   ICON_SIZE,
   ImageIcon,
   LinkIcon,
@@ -154,6 +155,14 @@ function revealAction(target: HTMLElement | null, anchor: HTMLElement | null) {
   const cap = window.setTimeout(stop, REVEAL_WATCH_MAX);
 }
 
+/** What a surface that owns the submit button can do with this panel. */
+export type ImportCommitRef = MutableRefObject<{
+  /** Submits whatever is in the form, or ticked in the open library. */
+  commit: () => boolean | Promise<boolean>;
+  /** Recipes ticked in the open library and not added yet. */
+  ticked: () => number;
+} | null>;
+
 const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));
 
 const RecipeAppsPanel = dynamic(() => loadRecipeApps().then((mod) => mod.RecipeAppsPanel), {
@@ -181,7 +190,6 @@ export function ImportPanel({
   modes,
   fieldCopy,
   onModeChange,
-  onPdfAttachedChange,
   onLibraryError,
   autoFocusUrl = true,
   submitVariant = "primary",
@@ -221,7 +229,7 @@ export function ImportPanel({
       source can say "Pinterest link" where the generic panel says "Recipe
       link", which tells someone holding a Pinterest URL that this box is for
       it. Applies only while that source is showing. */
-  fieldCopy?: { mode: ImportTab; label?: string; placeholder?: string; uploadTitle?: string };
+  fieldCopy?: { mode: ImportTab; label?: string; placeholder?: string; uploadTitle?: string; submitLabel?: string };
   /** The submit is busy taking you somewhere, so say so on the button.
       Owned by the surface, not by this panel: the panel's own work ends the
       moment it validates (see `handleSubmit`), and what takes the time happens
@@ -230,7 +238,7 @@ export function ImportPanel({
   /** Drop the panel's own submit button: the surface around it owns the action
       (the add dialog puts one Add at the bottom instead of two buttons). */
   hideSubmit?: boolean;
-  /** The recipe-app tab's refusal ("Tick the recipes you want to add."), for
+  /** The recipe-app tab's refusal ("Select the recipes you want to add."), for
       the surface that owns the button to show beside it. Given, the panel
       doesn't show it itself: under a library it sat at the foot of the whole
       list, out of sight of anyone scrolled up it (2026-12-06). */
@@ -242,8 +250,6 @@ export function ImportPanel({
   /** Which source is showing. The add dialog sizes itself to it: a paste box
       wants far more room than a URL field. */
   onModeChange?: (mode: ImportTab) => void;
-  /** Whether the photo box holds a PDF, so a parent's own button can say "Read my PDF". */
-  onPdfAttachedChange?: (attached: boolean) => void;
   /** Autofocus the URL input on mount. Off on SEO capture blocks, where the panel
       can sit below the fold and stealing focus would scroll the page on load. */
   autoFocusUrl?: boolean;
@@ -258,7 +264,7 @@ export function ImportPanel({
       form, so a parent's own "done" button can finish the job. On the Recipe
       apps tab that is the library's ticked recipes, which take a moment to
       read, so the answer can arrive as a promise. */
-  commitRef?: MutableRefObject<(() => boolean | Promise<boolean>) | null>;
+  commitRef?: ImportCommitRef;
   /** The form's own submit (Enter in a field) handed its entry off. A surface
       that closes on its own Add should close on this too, or Enter adds the
       recipe and leaves the dialog sitting there as if nothing happened. */
@@ -345,9 +351,9 @@ export function ImportPanel({
   // Thumbnails of the attached photos, so the box shows what was chosen and
   // not just a file name. A photo the browser cannot draw (HEIC outside
   // Safari) shows its name instead.
-  const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string; failed?: boolean }[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<{ url: string; name: string; pdf: boolean; failed?: boolean }[]>([]);
   useEffect(() => {
-    const next = imageFiles.map((file) => ({ url: URL.createObjectURL(file), name: file.name }));
+    const next = imageFiles.map((file) => ({ url: URL.createObjectURL(file), name: file.name, pdf: isPdf(file) }));
     setImagePreviews(next);
     return () => next.forEach((preview) => URL.revokeObjectURL(preview.url));
   }, [imageFiles]);
@@ -429,12 +435,10 @@ export function ImportPanel({
    */
   // The Image tab's button always says what it does, on every surface (a
   // cookbook's "Start a cookbook" included), and does not change with the
-  // number of photos.
+  // number of photos. Only a page that names its own (fieldCopy) differs.
   const pdfAttached = imageFiles.some(isPdf);
-  useEffect(() => {
-    onPdfAttachedChange?.(pdfAttached);
-  }, [onPdfAttachedChange, pdfAttached]);
-  const faceLabel = mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel;
+  const faceLabel =
+    copy?.submitLabel ?? (mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel);
   const submitFace = workspace ? (
     <>
       {faceLabel}
@@ -546,7 +550,6 @@ export function ImportPanel({
         return fail("That doesn't look like a link. Copy it again and paste it here.");
       }
       onAddUrl(trimmed);
-      setUrl("");
       return true;
     }
 
@@ -568,7 +571,6 @@ export function ImportPanel({
         return fail(validationError.message);
       }
       onAddImageFiles(imageFiles, imageLabel(imageFiles));
-      setImageFiles([]);
       return true;
     }
 
@@ -611,6 +613,8 @@ export function ImportPanel({
    * turned away without touching what is already attached.
    */
   function selectImageFiles(list: FileList | null) {
+    // Already on its way to the next page with the photos it has.
+    if (submitBusy) return;
     const { images, rejected } = partitionImportFiles(list);
     if (images.length === 0) {
       if (rejected > 0) setError("Those files aren't photos we can read. Choose JPG or PNG images, or a PDF.");
@@ -624,6 +628,8 @@ export function ImportPanel({
     }
     setImageFiles(next);
     resetError();
+    onAddImageFiles(next, imageLabel(next));
+    onSubmitted?.();
   }
 
   function removeImageFile(index: number) {
@@ -647,17 +653,21 @@ export function ImportPanel({
   }, [libraryError, onLibraryError]);
   useEffect(() => {
     if (!commitRef) return;
-    commitRef.current = () => {
-      // Recipe apps: Add adds whatever is ticked in the open library.
-      if (mode === "apps") {
-        const commitLibrary = appsCommitRef.current;
-        if (!commitLibrary) return fail("Choose a recipe app first.");
-        setError(null);
-        return commitLibrary().then((result) =>
-          result === "nothing" ? fail("Tick the recipes you want to add.") : result,
-        );
-      }
-      return handleSubmit();
+    commitRef.current = {
+      // Read when asked: a tick re-renders the library, not this panel.
+      ticked: () => appsCommitRef.current?.ticked ?? 0,
+      commit: () => {
+        // Recipe apps: Add adds whatever is ticked in the open library.
+        if (mode === "apps") {
+          const library = appsCommitRef.current;
+          if (!library) return fail("Choose a recipe app first.");
+          setError(null);
+          return library.commit().then((result) =>
+            result === "nothing" ? fail("Select the recipes you want to add.") : result,
+          );
+        }
+        return handleSubmit();
+      },
     };
     return () => {
       commitRef.current = null;
@@ -812,8 +822,14 @@ export function ImportPanel({
                 ref={urlRef}
                 value={url}
                 onChange={(e) => {
-                  setUrl(e.target.value);
+                  const next = e.target.value;
+                  setUrl(next);
                   resetError();
+                  if (!arrivedAtOnce(url, next, (e.nativeEvent as InputEvent).inputType)) return;
+                  const link = linkToStart(next);
+                  if (!link) return;
+                  onAddUrl(link);
+                  onSubmitted?.();
                 }}
               />
               {error ? (
@@ -897,8 +913,11 @@ export function ImportPanel({
             >
               {imagePreviews.map((preview, index) => (
                 <span key={preview.url} className="dropzone__preview-wrap">
-                  {preview.failed ? (
-                    <span className="dropzone__preview dropzone__preview--name">{preview.name}</span>
+                  {preview.pdf || preview.failed ? (
+                    <span className="dropzone__preview dropzone__preview--name" title={preview.name}>
+                      {preview.pdf ? <FileTypeIcon label="PDF" size={36} /> : <ImageIcon size={ICON_SIZE.lg} />}
+                      <span className="dropzone__file-name">{preview.name}</span>
+                    </span>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -949,7 +968,8 @@ export function ImportPanel({
                     <>
                       <span className="text-cp-body">{copy?.uploadTitle ?? imageLabel(imageFiles)}</span>
                       <span className="text-cp-caption font-medium text-ink-soft">
-                        {copy?.placeholder ?? "Snap a cookbook page or screenshot, drop several for one recipe, or choose a PDF"}
+                        {copy?.placeholder ??
+                          "Snap a cookbook page or screenshot, or choose a PDF. If your recipe runs over a few pages, choose all the photos together."}
                       </span>
                     </>
                   )}
@@ -1001,7 +1021,8 @@ export function ImportPanel({
           only while another source is showing, as the way back to it. */}
       {primarySource && (
         <div className="mt-cp-4 flex flex-wrap items-center gap-x-cp-1 gap-y-cp-1">
-          <span className="mr-cp-1 text-cp-small text-ink-soft">Or add recipes another way:</span>
+          {/* On its own line on a phone, so the buttons share one below it. */}
+          <span className="w-full text-cp-small text-ink-soft sm:mr-cp-1 sm:w-auto">Or add recipes another way:</span>
           {/* Every way in but the one on screen: the export, the cook's own
               RecipePrinter recipes (Amelia, 2026-12-20: one of the row, not a
               link of its own under the drop zone), then the tabs. */}

@@ -2,7 +2,7 @@
 
 import { contentsInlineEdit } from "@/lib/book/contentsHeading";
 import { heroCrop } from "@/lib/bookPhotos";
-import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type {
@@ -59,13 +59,14 @@ import {
 } from "@/components/RecipeCardPrint";
 import { blankPageReason } from "@/lib/usePrintSheets";
 import type { NavItem, PageSheet, SheetSlot, usePrintSheets } from "@/lib/usePrintSheets";
+import { deckDraws, sampleSheets } from "@/lib/deckWindow";
 import {
   sectionHasArtPage,
   sectionDisplayTitle,
   type PhotoStyle,
   type useProjectMeta,
 } from "@/lib/project";
-import { useDeckMobile, useFollowOpenNote, type useDeckScroller } from "@/lib/useDeckScroller";
+import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
 import { PHOTO_SURFACES, isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
@@ -79,23 +80,12 @@ import { BACK_COVER_NAV_ID } from "@/lib/railPending";
 import { coverSideOf } from "@/lib/pageDeletion";
 import { pendingBookPage } from "@/lib/pendingDeckSlot";
 import { keepCaretKeysInField } from "@/lib/caretKeys";
+import { useAddChapterPhotoPage } from "@/app/print/state/chapterPhotoPage";
 import { useChangeRecipeTipFor } from "@/app/print/state/stores";
 import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 
 type CoverSide = "front" | "back" | "dedication";
 
-/**
- * How many slides either side of the active one draw their real pages.
- *
- * The deck used to render every page of the book at full fidelity, always: a
- * 60-recipe cookbook mounted 65 `ScaledPage`s and 5,214 DOM nodes on load, and
- * every one of them was reconciled again on each page crossing. That cost is
- * O(book) in the one place a large book actually gets edited.
- *
- * Two is enough to cover the neighbours a scroll or an arrow key can reach
- * before the next render lands, so nothing is ever seen filling in.
- */
-const DECK_WINDOW = 2;
 
 /**
  * How far the pointer has to travel before a press counts as a drag across
@@ -554,7 +544,7 @@ export function PrintDeck(props: PrintDeckProps) {
     renderAllPages,
   } = props;
   const changeRecipeTipFor = useChangeRecipeTipFor(); // Change recipe stays out of More while its tip shows
-  useFollowOpenNote(props); // "+ Notes" on a full front opens on the back: turn to it
+  const sample = useMemo(() => sampleSheets(sheets), [sheets]); // Drawn wherever you are, for Sizes (lib/deckWindow)
 
   // The deck element itself, for the page counter: the deck can be replaced
   // while the counter stays mounted, so it is handed the live one.
@@ -1363,15 +1353,10 @@ export function PrintDeck(props: PrintDeckProps) {
       surface: target.closest(PHOTO_SURFACES),
     };
   };
-  /** Gives a chapter its facing image page (seeded from the chapter's own
-      photos when it has any), as the opener's old toolbar button did. */
+  const addChapterPhotoPage = useAddChapterPhotoPage();
   const addChapterImagePage = (sectionId: string) => {
     const section = sections.find((candidate) => candidate.id === sectionId);
-    if (!section) return;
-    const seedPhoto = sectionRecipeImages(section)[0];
-    // Back with the photos it had, if it had some: removing the page only hid them.
-    if (section.artGridImages?.length) projectMeta.setArtPhoto(sectionId, "grid");
-    else projectMeta.setArtPhoto(sectionId, "photo", { photoUrl: section.artPhotoUrl ?? seedPhoto });
+    if (section) addChapterPhotoPage(section, sectionRecipeImages(section));
   };
   const openPhotoOnClick = (navItem: NavItem, active: boolean) => (event: ReactMouseEvent) => {
     const press = photoPointerStart.current;
@@ -1463,14 +1448,14 @@ export function PrintDeck(props: PrintDeckProps) {
       recipe opens, when it opens one (a recipe running onto a later spread
       than its first page's), otherwise the anchor's. */
   const pendingAfterSpread = spreadImport ? bookPage!.spread - 1 : pendingAnchorSpreadIndex;
+  /** A real page's box, its 1px frame outside the paper as `.recipe-page-scaler`
+      draws it, so the empty and loading pages are exactly the page's size. */
+  const pageBox = { width: previewDims.w * deckScale + 2, height: previewDims.h * deckScale + 2 };
   /** The loading page itself: the photo being read, or what is being fetched. */
   const pendingSheet = (pendingItem: QueueItem) => (
     <div
       className="recipe-page-pending__sheet"
-      style={{
-        width: previewDims.w * deckScale,
-        aspectRatio: `${previewDims.w} / ${previewDims.h}`,
-      }}
+      style={pageBox}
     >
       {importPreview(pendingItem.id) ? (
         <>
@@ -1805,14 +1790,7 @@ export function PrintDeck(props: PrintDeckProps) {
                      that happened to look about right. It follows the size
                      control and the zoom for the same reason. Unless that page
                      is too small for the words, when --compact sizes it. */
-                  style={
-                    emptySheetCompact
-                      ? undefined
-                      : {
-                          width: previewDims.w * deckScale,
-                          aspectRatio: `${previewDims.w} / ${previewDims.h}`,
-                        }
-                  }
+                  style={emptySheetCompact ? undefined : pageBox}
                 >
                   {/* Enough of a card to be recognisable as one and no more: a
                       title bar, a rule, and — where there is room for them —
@@ -2032,8 +2010,8 @@ export function PrintDeck(props: PrintDeckProps) {
                       </div>
                     ) : null;
                   // Far from the reader, and not printing: hold the page's box
-                  // and draw nothing in it. See DECK_WINDOW.
-                  const drawn = renderAllPages || Math.abs(index - activeNavIndex) <= DECK_WINDOW;
+                  // and draw nothing in it. See lib/deckWindow.
+                  const drawn = renderAllPages || deckDraws(index, activeNavIndex, [spread.left, spread.right], sample);
                   const renderSide = (
                     sheetIndex: number | null,
                     role: "left" | "right" | "single",
@@ -2322,7 +2300,7 @@ export function PrintDeck(props: PrintDeckProps) {
                     // Being changed: the recipe's own page loads its
                     // replacement, which then lands in this same slot.
                     pendingSheet(replacingRecipe.item)
-                  ) : !(renderAllPages || Math.abs(index - activeNavIndex) <= DECK_WINDOW) ? (
+                  ) : !(renderAllPages || deckDraws(index, activeNavIndex, [navItem.sheetIndex], sample)) ? (
                     <PagePlaceholder
                       // The SAME box the real page occupies. A cookbook page is
                       // the preset's sheet (see `presetCardDims`), not the

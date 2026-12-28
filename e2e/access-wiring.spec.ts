@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, grantCookbookUnlock, grantPro, grantStudio, returningUser, signIn } from "./account";
-import { LINK, startCookbook } from "./workspace";
+import { LINK, startCookbook, pasteOnFrontDoor } from "./workspace";
 
 /**
  * Release E part 3 (roadmap row 68): the print page's wiring of access, pinned
@@ -67,10 +67,7 @@ test.describe("the branding follows the page's access", () => {
   const brandless = (page: Page) => page.locator(".recipe-print-page--pro");
 
   async function printOneRecipe(page: Page) {
-    const field = page.getByPlaceholder("Paste a recipe link");
-    await field.fill(LINK);
-    await field.press("Enter");
-    await expect(page).toHaveURL(/\/print$/);
+    await pasteOnFrontDoor(page, LINK);
   }
 
   test("a free account's cards carry the branding", async ({ page, request }) => {

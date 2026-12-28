@@ -3,8 +3,10 @@
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
+  DEFAULT_PRINTED_WORDS,
   DEFAULT_RECIPE_HEADINGS,
   recipeCardWords,
+  headingIsDefault,
   recipeHeading,
   recipeTextDirection,
   type RecipeHeadingKind,
@@ -32,6 +34,7 @@ import { collagePhotoElement, useElements, usePhotoFocus } from "@/lib/pageLooks
 import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { useWideColumns } from "@/lib/measureHeights";
+import { isBlankLine } from "@/lib/blankLines";
 import {
   buildColumnChunks,
   getRecipeFaces,
@@ -76,12 +79,13 @@ import {
   fieldValue,
   notePieces,
   OPEN_NOTE_KEY,
+  openNoteLineKey,
   tailFields,
   headerParts,
   type HeaderPart,
   extraPrinted,
 } from "@/lib/recipeFields";
-import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { useBookHeadings, useBookWords, useFieldSwitches } from "@/lib/recipeFieldsContext";
 import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
 import { listStyle } from "@/lib/recipeLists";
 
@@ -660,6 +664,12 @@ function useSectionPattern(chunks: ReadonlyArray<{ groupId: number }>): number[]
   return useMemo(() => (pattern ? pattern.split(",").map(Number) : []), [pattern]);
 }
 
+/** Which chunks are blank lines, kept the same array the same way. */
+function useBlankPattern<T>(chunks: ReadonlyArray<ColumnChunk<T>>, text: (item: T) => string): boolean[] {
+  const pattern = chunks.map((chunk) => (isBlankLine(text(chunk.item)) ? "1" : "0")).join("");
+  return useMemo(() => [...pattern].map((each) => each === "1"), [pattern]);
+}
+
 function faceSectionGroups<T extends { section?: string }>(lines: T[], all: readonly T[] | undefined) {
   const groups = sectionGroups(lines);
   const first = groups[0];
@@ -745,6 +755,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   const fieldSwitches = useFieldSwitches();
+  // The book's own section headings, under any the recipe has (lib/recipeHeadings.ts).
+  const bookHeadings = useBookHeadings();
+  // And its printed words, "on back", "continued", "Serves" (lib/recipeHeadings.ts).
+  const bookWords = useBookWords();
   // "(continued)", "(on back)", "(next page)": off for the whole book when
   // the cook switches them off. A removed heading then leaves nothing.
   const sayContinued = extraPrinted(fieldSwitches, "continued");
@@ -774,7 +788,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           ...(servesOn ? {} : { servings: undefined, yield: undefined }),
           ...(ovenOn ? {} : { ovenTemp: undefined }),
         };
-  const meta = metaParts(factsRecipe);
+  const meta = metaParts(factsRecipe, bookWords);
   // "This text can be clicked and typed into." True for the active card at all
   // times now -- see `activeInlineEdit`.
   const canEdit = Boolean(inlineEdit);
@@ -848,13 +862,22 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // each time would re-measure the columns on every render.
   const ingredientSections = useSectionPattern(ingredientChunks);
   const instructionSections = useSectionPattern(instructionChunks);
+  const ingredientBlanks = useBlankPattern(ingredientChunks, ingredientText);
+  const instructionBlanks = useBlankPattern(instructionChunks, (step) => step.text);
   const ingredientColumns = useWideColumns(
     ingredientsWide && ingredients.length >= MIN_INGREDIENTS_FOR_COLUMNS,
     ingredientChunks.length,
     ingredients,
     ingredientSections,
+    ingredientBlanks,
   );
-  const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions, instructionSections);
+  const methodColumns = useWideColumns(
+    methodWide,
+    instructionChunks.length,
+    instructions,
+    instructionSections,
+    instructionBlanks,
+  );
   // The photo only rides along on the front face (where the header lives). If
   // the source image 404s or is hotlink-blocked we drop it rather than print a
   // broken-image box.
@@ -1050,7 +1073,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    */
   function factLabel(kind: RecipeLabelKind, className: string, element: "facts-labels" | "byline-labels") {
     const target: RecipeCardEditTarget = { kind: "label", label: kind };
-    const text = recipeLabel(recipe, kind);
+    const text = recipeLabel(recipe, kind, bookWords);
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <input
@@ -1307,12 +1330,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         </strong>
       );
     if (meta) {
-      const labelShown = recipeLabel(recipe, field) || editingNow({ kind: "label", label: field });
+      const labelShown = recipeLabel(recipe, field, bookWords) || editingNow({ kind: "label", label: field });
       return (
         <bdi key={field} className="recipe-card__meta-serves recipe-card__fact--byline">
           {canEdit && inlineEdit
             ? factLabel(field, "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")
-            : recipeLabel(recipe, field) && <span {...el(labels)}>{recipeLabel(recipe, field)}</span>}
+            : recipeLabel(recipe, field, bookWords) && <span {...el(labels)}>{recipeLabel(recipe, field, bookWords)}</span>}
           {labelShown ? " " : null}
           {valueNode}
         </bdi>
@@ -1353,16 +1376,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const editing =
       canEdit && inlineEdit && target && (target.kind === "noteLine" || target.kind === "noteSection") ? target : null;
     const opening = allPieces.length === 0 && tailFields(recipe, fieldSwitches, cookbookMode)[0] === OPEN_NOTE_KEY;
-    const hostsLine = (line: number): boolean => {
-      if (opening) return here.has(OPEN_NOTE_KEY);
-      const own = allPieces.filter((piece) => piece.paragraph === line);
-      if (own.length > 0) return here.has(own[0].key);
-      const before = allPieces.filter((piece) => piece.paragraph < line).pop();
-      if (before) return here.has(before.key);
-      const after = allPieces.find((piece) => piece.paragraph > line);
-      if (after) return here.has(after.key);
-      return showHeader;
-    };
+    const hostsLine = (line: number): boolean =>
+      opening || allPieces.length > 0 ? here.has(openNoteLineKey(recipe.note, line)) : showHeader;
     const editHere = editing ? hostsLine(editing.index) : false;
     const first = allPieces[0];
     const startsHere =
@@ -1633,7 +1648,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // The card's own words ("Ingredients", "on back") in the recipe's
   // language, or ours with `lang="en"` when lib/recipeHeadings doesn't have
   // it.
-  const cardWords = recipeCardWords(recipe.language);
+  const cardWords = recipeCardWords(recipe.language, bookWords);
 
   // How the ingredients and steps are marked (lib/recipeLists.ts). Their
   // default is each list's own look in every theme, drawn as ever. Numbered
@@ -1644,7 +1659,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const ingredientStyle = listStyle(recipe, "ingredients");
   const stepStyle = listStyle(recipe, "steps");
   const ingredientNumber = (index: number) =>
-    recipe.ingredients.slice(0, index + 1).filter((each) => !isEmptyRow(ingredientText(each))).length;
+    recipe.ingredients.slice(0, index + 1).filter((each) => !isEmptyRow(ingredientText(each)) && !isBlankLine(ingredientText(each))).length;
   const ingredientMarker = (index: number) =>
     ingredientStyle === "number" ? (
       <span className="recipe-card__step-number recipe-card__ingredient-number">{ingredientNumber(index)}</span>
@@ -1657,8 +1672,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     ) : null;
 
   /** A list's headings, its own "Ingredients" and the section headings in
-      it, are an element of their own: sized apart from the lines, following
-      them until the cook gives the headings a size (lib/pageLooks.tsx). */
+      it, are an element of their own, sized apart from the lines: at the
+      book's Text size until the cook gives them one (lib/pageLooks.tsx). */
   function headingsElement(kind: Exclude<RecipeHeadingKind, "notesHeading"> | "ingredientSection" | "instructionSection") {
     return kind === "ingredientsHeading" || kind === "ingredientSection" ? "ingredients-headings" : "steps-headings";
   }
@@ -1670,12 +1685,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const notes = kind === "notesHeading";
     const headings = notes ? {} : el(headingsElement(kind));
     const H2 = notes ? "p" : "h2";
-    const heading = recipeHeading(recipe, kind);
-    const defaultHeading = cardWords[kind];
-    const defaultLang = cardWords.lang;
-    // A cook's own heading is in whatever they typed, so it inherits the
-    // recipe's language.
-    const headingLang = recipe[kind] === undefined ? defaultLang : undefined;
+    const heading = recipeHeading(recipe, kind, bookHeadings);
+    // A removed heading brought back opens on the book's word, if it has one.
+    const defaultHeading = bookHeadings?.[kind] ?? cardWords[kind];
+    const defaultLang = bookHeadings?.[kind] ? undefined : cardWords.lang;
+    // A cook's own heading (or the book's) is in whatever they typed, so it
+    // inherits the recipe's language.
+    const headingLang = headingIsDefault(recipe, kind, bookHeadings) ? defaultLang : undefined;
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <H2 {...headings} className="recipe-card__label">
@@ -1790,18 +1806,36 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    * `promoteLineToSection`): the heading, then this. It draws nothing at all,
    * here, in the measurement probe and in print alike, so the section is just
    * its heading; the heading's own "+ Add below" fills it (`insertIngredientAt`
-   * reuses the blank row rather than adding another).
+   * reuses the blank row rather than adding another). A blank LINE, one the
+   * cook left to make space, is not one: it draws as that space
+   * (`lineClass`, lib/blankLines.ts).
    */
   function isEmptyRow(text: string): boolean {
     return !text.trim();
   }
 
+  /** A row of a list. A blank line keeps its row's shape, its bullet or
+      number hidden (print.css), so it takes the room a line does. */
+  function lineClass(text: string, open = false): string {
+    return `recipe-card__editable-line${canEdit ? " recipe-card__editable-line--editable" : ""}${
+      !open && isBlankLine(text) ? " recipe-card__editable-line--space" : ""
+    }`;
+  }
+
+  /** A row's words, or the space a blank line holds open. */
+  function lineWords(text: string): ReactNode {
+    return isBlankLine(text) ? "\u00a0" : <RichText text={text} />;
+  }
+
+  /** What a line opens holding: a blank one opens empty, ready to type in. */
+  const openingText = (text: string) => (isBlankLine(text) ? "" : text);
+
   function renderIngredientItem(ing: Recipe["ingredients"][number], index: number): ReactNode {
     const target: RecipeCardEditTarget = { kind: "ingredient", index };
     const text = ingredientText(ing);
     const isEditingThis = inlineEdit && sameTarget(inlineEdit.editingTarget, target);
-    if (isEmptyRow(text) && !isEditingThis) return null;
-    const displayValue = isEditingThis ? inlineEdit!.value : text;
+    if (isEmptyRow(text) && !isBlankLine(text) && !isEditingThis) return null;
+    const displayValue = openingText(isEditingThis ? inlineEdit!.value : text);
     // The click target is the <li>; the words are wrapped (`data-edit-text`,
     // a block, so it lays out exactly as the bare text did) so the hover ring
     // is drawn round what can be changed, not the bullet beside it. The
@@ -1810,7 +1844,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     return (
       <li
         key={index}
-        className={`recipe-card__editable-line ${canEdit ? "recipe-card__editable-line--editable" : ""}`}
+        className={lineClass(text, Boolean(isEditingThis))}
         /* What a drag across several lines reads itself back from — see
            lib/lineSelection. Only the card being edited carries these, so a
            selection anywhere else on the page finds nothing to delete. */
@@ -1828,10 +1862,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
             onSplit={(before, after) => splitLine(target, before, after)}
+            onRemoveEmpty={() => inlineEdit.onRemoveEmptyLine({ kind: "ingredient", index })}
           />
         ) : (
           <span className="recipe-card__line-text" data-edit-text>
-            <RichText text={text} />
+            {lineWords(text)}
           </span>
         )}
         {!isEditingThis && addLine("ingredient", index + 1)}
@@ -1844,14 +1879,15 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // second ref/focus target fighting the real, visible one for the same
   // underlying item while it's actively being edited.
   function renderIngredientProbeItem(ing: Recipe["ingredients"][number]): ReactNode {
-    if (isEmptyRow(ingredientText(ing))) return null;
+    const text = ingredientText(ing);
+    if (isEmptyRow(text) && !isBlankLine(text)) return null;
     // The probe draws the REAL formatting, not the stripped text: bold is wider
     // than body, and that width is exactly what this is measuring.
     return (
-      <li className="recipe-card__editable-line">
+      <li className={lineClass(text)}>
         {ingredientMarker(recipe.ingredients.indexOf(ing))}
         <span className="recipe-card__line-text">
-          <RichText text={ingredientText(ing)} />
+          {lineWords(text)}
         </span>
       </li>
     );
@@ -1860,15 +1896,15 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   function renderInstructionItem(step: Recipe["instructions"][number], index: number): ReactNode {
     const target: RecipeCardEditTarget = { kind: "step", index };
     const isEditingThis = inlineEdit && sameTarget(inlineEdit.editingTarget, target);
-    if (isEmptyRow(step.text) && !isEditingThis) return null;
-    const displayValue = isEditingThis ? inlineEdit!.value : step.text;
+    if (isEmptyRow(step.text) && !isBlankLine(step.text) && !isEditingThis) return null;
+    const displayValue = openingText(isEditingThis ? inlineEdit!.value : step.text);
     // An empty section's blank row (`isEmptyRow`) is not a step, so it
     // takes no number: the steps after it count on from the one before.
-    const emptyBefore = (recipe.instructions ?? []).slice(0, index).filter((each) => !each.text.trim()).length;
+    const emptyBefore = (recipe.instructions ?? []).slice(0, index).filter((each) => isEmptyRow(each.text) || isBlankLine(each.text)).length;
     return (
       <li
         key={`${step.step}-${step.text.slice(0, 24)}`}
-        className={`recipe-card__editable-line ${canEdit ? "recipe-card__editable-line--editable" : ""}`}
+        className={lineClass(step.text, Boolean(isEditingThis))}
         data-line-kind={canEdit ? "step" : undefined}
         data-line-index={canEdit ? index : undefined}
         onClick={canEdit && !isEditingThis ? (event) => startEdit(target, step.text, event) : undefined}
@@ -1883,10 +1919,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
             onSplit={(before, after) => splitLine(target, before, after)}
+            onRemoveEmpty={() => inlineEdit.onRemoveEmptyLine({ kind: "step", index })}
           />
         ) : (
           <span data-edit-text>
-            <RichText text={step.text} />
+            {lineWords(step.text)}
           </span>
         )}
         {!isEditingThis && addLine("step", index + 1)}
@@ -1896,13 +1933,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 
   // See `renderIngredientProbeItem` — view-mode-only, measurement probe use only.
   function renderInstructionProbeItem(step: Recipe["instructions"][number]): ReactNode {
-    if (isEmptyRow(step.text)) return null;
+    if (isEmptyRow(step.text) && !isBlankLine(step.text)) return null;
     return (
-      <li className="recipe-card__editable-line">
+      <li className={lineClass(step.text)}>
         {stepMarker(step.step)}
-        <span>
-          <RichText text={step.text} />
-        </span>
+        <span>{lineWords(step.text)}</span>
       </li>
     );
   }
@@ -2101,7 +2136,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {metaServesShown && (
                   <span className="recipe-card__meta-serves">
                     {factLabel("servings", "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")}
-                    {recipeLabel(recipe, "servings") || editingNow({ kind: "label", label: "servings" }) ? " " : null}
+                    {recipeLabel(recipe, "servings", bookWords) || editingNow({ kind: "label", label: "servings" }) ? " " : null}
                     <input
                       {...el("facts-values")}
                       ref={focusIfEditing({ kind: "servings" })}
@@ -2142,7 +2177,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {metaOvenShown && (
                   <span className="recipe-card__meta-serves">
                     {factLabel("oven", "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")}
-                    {recipeLabel(recipe, "oven") || editingNow({ kind: "label", label: "oven" }) ? " " : null}
+                    {recipeLabel(recipe, "oven", bookWords) || editingNow({ kind: "label", label: "oven" }) ? " " : null}
                     <input
                       {...el("facts-values")}
                       ref={focusIfEditing({ kind: "ovenTemp" })}
@@ -3310,12 +3345,6 @@ export const CoverFace = memo(function CoverFace({
           }
         >
           {withLineBreaks(text)}
-          {/* Rewording a line is Studio's, but taking one off never is
-              (Amelia, 2026-12-21: nothing printed is forced on anyone). A
-              line only reads fine empty when it has no stand-in. */}
-          {canEdit && !coverOpen && !fallback && (
-            <FieldRemoveButton noun={placeholder} onRemove={() => onChange("")} />
-          )}
         </Tag>
       );
     }
@@ -3786,6 +3815,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
   inlineEdit?: TableOfContentsInlineEdit;
 }) {
   const el = useElements();
+  const bookWords = useBookWords();
   const canEdit = Boolean(inlineEdit);
   // Which of the two headings is open, if any — local for the same reason a
   // cover's is: they write straight through `onKickerChange`/`onTitleChange`,
@@ -3804,13 +3834,15 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
   const titleText = inlineEdit ? inlineEdit.title : contentsLineText("title", title);
   // The heading is set once, on the first page; a continuation just says so
   // quietly and gives the rest of the page to the list. Only in the cook's
-  // own label: one they cleared stays cleared here too, and "continued" goes
-  // when the book switches it off (lib/recipeFields `PrintedExtraId`).
-  const sayContinued = extraPrinted(useFieldSwitches(), "continued");
+  // own label: one they cleared stays cleared here too. "continued" is the
+  // book's word for it (lib/recipeHeadings.ts), and goes when the book
+  // switches it off (lib/recipeFields `PrintedExtraId`) or removes the word.
+  const continuedWord = bookWords?.continued ?? DEFAULT_PRINTED_WORDS.continued;
+  const sayContinued = extraPrinted(useFieldSwitches(), "continued") && Boolean(continuedWord);
   const heading =
     continued && kickerText ? (
       <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
-        {sayContinued ? `${kickerText} continued` : kickerText}
+        {sayContinued ? `${kickerText} ${continuedWord}` : kickerText}
       </p>
     ) : null;
   return (
@@ -3905,7 +3937,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
                 <span className="recipe-card__toc-chapter-name">
                   {entry.title}
                   {entry.continued && sayContinued && (
-                    <span className="recipe-card__toc-chapter-continued"> (continued)</span>
+                    <span className="recipe-card__toc-chapter-continued"> ({continuedWord})</span>
                   )}
                 </span>
                 {entry.pageNumber !== undefined && (

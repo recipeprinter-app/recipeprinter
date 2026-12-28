@@ -4,14 +4,23 @@ name: CI
 # failing on `main` for long enough that the failure itself went unnoticed,
 # which is roughly the whole argument for having this file.
 #
-# Pull requests only. The default branch requires these checks and requires a
-# pull request to be up to date with it before merging, admins included (the
-# up-to-date rule was claimed here from 2026-12-09 but only switched on
-# 2026-12-17, integrity audit release A). So a merge lands exactly the commit
-# its pull request tested, and running it again after the merge would test the
-# same code twice. Any branch can be run by hand from the Actions tab.
+# Pull requests, and the merge queue's own builds. With production's branch on
+# a merge queue, a ready pull request joins the queue, which tests it
+# on top of the current tip (plus anything queued ahead of it) and merges that
+# exact commit when it's green. So production is always a tested commit, and
+# nobody has to press "update branch" after every other merge (strict
+# up-to-date protection, 2026-12-17 to the queue, did that by hand and re-ran
+# CI each time).
+#
+# The browser tests run once, in the queue, on the commit that ships. They used
+# to run on the pull request as well, 7 to 9 minutes each time, on a version
+# production never gets (2026-12-23). A pull request gets everything else. To
+# run them on a branch before queueing it:
+#
+#   gh workflow run ci.yml --ref <branch>
 on:
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 # A new push supersedes the run in flight for the same ref.
@@ -62,17 +71,19 @@ jobs:
       - name: Build
         run: npx next build
 
-      # Production's sizes, saved by bundle-baseline.yml when this PR's base
-      # commit merged (or its latest run, if that one has not finished). With
-      # none, the check still holds every page to its ceiling.
+      # Production's sizes, saved by bundle-baseline.yml when this PR's (or
+      # queue build's) base commit merged, or its latest run if that one has
+      # not finished. With none, the check still holds every page to its
+      # ceiling.
       - name: Production's bundle sizes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE_REF: ${{ github.base_ref || github.event.merge_group.base_ref }}
         run: |
+          BASE_REF="${BASE_REF#refs/heads/}"  # the queue gives a full ref
           run=$(gh run list --workflow bundle-baseline.yml --commit "$BASE_SHA" --status success --limit 1 --json databaseId -q '.[0].databaseId')
           if [ -z "$run" ]; then
             run=$(gh run list --workflow bundle-baseline.yml --branch "$BASE_REF" --status success --limit 1 --json databaseId -q '.[0].databaseId')
@@ -136,14 +147,17 @@ jobs:
   # can reach production: analytics only starts on the production hostnames,
   # and every test fails if the browser contacts anything but localhost
   # (e2e/guarded.ts).
+  #
+  # Not on pull requests: see the top of this file, and e2e-in-queue below.
   e2e:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Three machines at once, each running a third of the tests. One machine
-    # runs two tests at a time, which made this the 13-minute job everything
-    # else waited on; split, it finishes with the others. Every test still
-    # runs, and one failing third doesn't stop the rest, so a red run names
-    # every failure.
+    # Three machines at once, each with about a third of the time (see the
+    # weights below). One machine runs two tests at a time, which made this the
+    # 13-minute job everything else waited on; split, it finishes with the
+    # others. Every test still runs, and one failing share doesn't stop the
+    # rest, so a red run names every failure.
     strategy:
       fail-fast: false
       matrix:
@@ -165,10 +179,14 @@ jobs:
           node-version: 20
           cache: npm
 
-      # The Firestore and Storage emulators are JVM programs.
+      # The Firestore and Storage emulators are JVM programs. Microsoft's
+      # build, whose version list is on GitHub: Temurin's comes from Adoptium's
+      # API, and on 2026-12-24 that went offline and every queued PR failed
+      # here. The `rules` job can stay on Temurin, which its machine already has;
+      # this container has none.
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: 17
 
       - run: npm ci
@@ -180,7 +198,17 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-14.27.0
 
+      # The share of the tests each machine takes. Playwright splits by how many
+      # tests there are, in project order, and Safari's take about twice as
+      # long as Chromium's: an even split gave machine 2 half of all the work
+      # and it ran into the 15-minute limit (globalTimeout in
+      # playwright.config.ts) with nothing wrong, twice on 2026-12-23. These
+      # come from the test times in five runs that day. If one machine creeps
+      # well past the others, lower its number. All three must use the same
+      # list, or tests would be run twice or not at all.
       - name: Browser tests
+        env:
+          PWTEST_SHARD_WEIGHTS: "44:19:37"
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       # Screenshots and a step-by-step trace of whatever failed. Fixture data
@@ -191,3 +219,22 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # Stand-ins on a pull request for the browser tests above, which test
+  # nothing. The production ruleset requires "e2e (1)" to "e2e (3)", and GitHub
+  # won't let a pull request into the queue until each has reported on it. The
+  # queue then needs the real ones on its own commit, where these never run
+  # (lib/ciBrowserTests.test.ts). A run started by hand on the branch reports
+  # under the same names, so a failure there still keeps it out of the queue.
+  e2e-in-queue:
+    if: github.event_name == 'pull_request'
+    name: e2e (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Browser tests run in the merge queue
+        run: echo "Not run here. The merge queue runs the browser tests before anything merges."
