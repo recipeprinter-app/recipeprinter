@@ -64,7 +64,8 @@ export function CollectionDialog({
   canCollect,
   getStudio,
   onApprove,
-  onSetStatus,
+  onDecline,
+  onRestore,
   onBack,
   onClose,
 }: {
@@ -88,7 +89,9 @@ export function CollectionDialog({
   /** Opens the Studio upgrade, for collecting again. */
   getStudio: (action: "create" | "reopen") => void;
   onApprove: (submission: CollectionSubmission, options: { includeNote: boolean }) => Promise<ApproveOutcome>;
-  onSetStatus: (submissionId: string, status: "pending" | "declined") => Promise<void>;
+  onDecline: (submission: CollectionSubmission) => Promise<void>;
+  /** A declined one, back to waiting. */
+  onRestore: (submission: CollectionSubmission) => Promise<void>;
   /** One step back: to the list, then out of the collection. */
   onBack: () => void;
   /** The X: closes everything. */
@@ -215,7 +218,7 @@ export function CollectionDialog({
             setWithNote(next);
           }}
           onApprove={approve}
-          onDecline={(s) => onSetStatus(s.id, "declined")}
+          onDecline={onDecline}
           onDone={onBack}
         />
       ) : (
@@ -244,7 +247,7 @@ export function CollectionDialog({
                 onSelect={setSelected}
                 onOpen={(s) => setView({ read: s.id })}
                 onApprove={approve}
-                onRestore={(s) => onSetStatus(s.id, "pending")}
+                onRestore={onRestore}
               />
             </div>
           )}

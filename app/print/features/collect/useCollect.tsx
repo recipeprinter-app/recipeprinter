@@ -14,7 +14,7 @@ import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import type { CollectionView } from "@/app/print/features/collect/CollectionDialog";
 import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { useCollectionInbox } from "@/app/print/state/collectionInbox";
-import { useBookIdentityStore, useProjectMetaStore, usePrintJobStore, useQueueStore } from "@/app/print/state/stores";
+import { useBookIdentityStore, useProjectMetaStore, usePrintJobStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
 import { track } from "@/lib/analytics";
 import type { Access } from "@/lib/access/plans";
 import { approveSubmission, type CollectionSubmission, type RecipeCollection } from "@/lib/book/collection";
@@ -44,6 +44,7 @@ export function useCollect({
   const { meta } = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
+  const { showToast, showErrorToast } = useToastStore();
   /** Where it is open: a page of Add recipes, or a window of its own. */
   const [open, setOpen] = useState<"add" | "window" | null>(null);
   const [view, setView] = useState<CollectionView>("list");
@@ -125,6 +126,16 @@ export function useCollect({
     [projectId, bookItemIds, state.setStatus],
   );
 
+  /** Declining takes one press, so it can be taken back with one. */
+  async function decline(submission: CollectionSubmission) {
+    await state.setStatus(submission.id, "declined");
+    const undo = () =>
+      void state
+        .setStatus(submission.id, "pending")
+        .catch(() => showErrorToast("That recipe didn't come back. Try again from Declined recipes.", null, true));
+    showToast(`Declined "${submission.recipe.title}"`, { label: "Undo", run: undo }, true);
+  }
+
   const render = (closeWindow: () => void) =>
     projectId && Dialog ? (
       <Dialog
@@ -143,7 +154,8 @@ export function useCollect({
         canCollect={canCollect}
         getStudio={getStudio}
         onApprove={approve}
-        onSetStatus={(id, status) => state.setStatus(id, status)}
+        onDecline={decline}
+        onRestore={(submission) => state.setStatus(submission.id, "pending")}
         onBack={back}
         onClose={closeWindow}
       />

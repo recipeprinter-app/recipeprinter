@@ -4869,6 +4869,11 @@ textarea.recipe-page-fields__input {
   box-shadow: var(--cp-shadow-lg);
 }
 
+/* Undo for something done inside a dialog that is still open. */
+.recipe-toast--over-dialog {
+  z-index: var(--z-toast);
+}
+
 /* The message takes the row, so the X stays at the right edge when the toast
    is wider than its words (a phone's toast spans the screen). */
 .recipe-toast span {

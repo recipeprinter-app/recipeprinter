@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { CollectionDialog, type CollectionView } from "@/app/print/features/collect/CollectionDialog";
+import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import type { CollectionSubmission } from "@/lib/book/collection";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
@@ -70,7 +71,8 @@ it("adds the ticked recipes, with the note chosen while reading one, and stops a
       canCollect
       getStudio={() => {}}
       onApprove={onApprove}
-      onSetStatus={async () => {}}
+      onDecline={async () => {}}
+      onRestore={async () => {}}
       onBack={() => (view === "list" ? onClose() : setView("list"))}
       onClose={onClose}
     />
@@ -132,7 +134,8 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
         canCollect={canCollect}
         getStudio={getStudio}
         onApprove={async () => "added"}
-        onSetStatus={async () => {}}
+        onDecline={async () => {}}
+        onRestore={async () => {}}
         onBack={() => {}}
         onClose={() => {}}
       />,
@@ -146,4 +149,35 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
     expect(getStudio, name).toHaveBeenCalledTimes(studio ? 1 : 0);
     cleanup();
   }
+});
+
+it("lists declined recipes to bring back only when there are some, and never the added ones", () => {
+  const onRestore = vi.fn(async () => {});
+  const show = (declined: CollectionSubmission[]) =>
+    render(
+      <CollectionInbox
+        collection={{
+          id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+          status: "open", token: "t", maxSubmissions: 300, submissionCount: 2,
+        }}
+        inbox={{ waiting: [], added: [sent("Pie")], declined, toMarkApproved: [] }}
+        headingAction={null}
+        selected={new Set()}
+        onSelect={() => {}}
+        onOpen={() => {}}
+        onApprove={async () => "added"}
+        onRestore={onRestore}
+      />,
+    );
+  show([]);
+  expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+  cleanup();
+
+  const soup = sent("Soup");
+  show([soup]);
+  expect(screen.queryByText("Soup")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { expanded: false }));
+  expect(screen.queryByText("Pie")).toBeNull();
+  fireEvent.click(within(screen.getByRole("listitem")).getByRole("button"));
+  expect(onRestore).toHaveBeenCalledWith(soup);
 });
