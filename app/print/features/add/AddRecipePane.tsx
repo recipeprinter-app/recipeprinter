@@ -23,7 +23,7 @@ export interface AddRecipePaneProps {
   /** Recipes an unbought cookbook's free preview still has room for; null
       when there's no cap (lib/cookbookFreeSize.ts). */
   bookRoom: number | null;
-  /** A cookbook's Collect recipes, a source beside the recipe apps. */
+  /** A cookbook's Collect recipes, the row under the Add dialog's Add button. */
   collectRecipes: CollectRecipesEntry | null;
 }
 
