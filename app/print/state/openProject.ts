@@ -39,10 +39,12 @@ export interface OpenProjectDeps {
   effectiveCustomerInfo: EffectiveCustomerInfo;
   customerInfoStatus: CustomerInfoLoadStatus;
   cookbookBuilding: boolean;
+  /** Whether the open book is bought, or "loading" until that is known. */
+  cookbookAccessStatus: "loading" | "unlocked" | "locked";
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
 }
 
-export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject }: OpenProjectDeps) {
+export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, cookbookAccessStatus, handleSaveProject }: OpenProjectDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef } = useSaveStateStore();
   const identity = useBookIdentityStore();
@@ -404,9 +406,20 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
    *
    * On the home page this raced the mount-clear, and only a ref ordering kept
    * the two apart. Nothing here clears anything, so there is no race left.
+   *
+   * On its way into a saved cookbook picked on the homepage, it waits until
+   * that book is open (opening one replaces the whole queue, the import with
+   * it) and until whether it's bought is known, which decides if the import
+   * is counted. Latched: once it may land, nothing that changes later can
+   * cancel it half way.
    */
+  const importMayLandRef = useRef(false);
+  if (queue.hydrated && (!accountProjectId || (!projectContentPending && !projectLoading && cookbookAccessStatus !== "loading"))) {
+    importMayLandRef.current = true;
+  }
+  const importMayLand = importMayLandRef.current;
   useEffect(() => {
-    if (!queue.hydrated || consumedPendingImportRef.current) return;
+    if (!importMayLand || consumedPendingImportRef.current) return;
     consumedPendingImportRef.current = true;
     let cancelled = false;
     const taking = takePendingImport().catch((error: unknown) => {
@@ -417,6 +430,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // In the same render as the import joining the queue, below.
       setImportArriving(false);
       if (cancelled || !pending) return;
+      // Picked for a cookbook that isn't the one open: that book couldn't be
+      // opened, and they have moved on. Never put it in a different one.
+      if (pending.intoProject && pending.intoProject !== accountProjectId) return;
       // The homepage's Cookbook tab carries its choice the same way "New
       // cookbook" from the library does — `cookbookIntent` on project meta,
       // set by `startNewProject({ cookbook: true })` right before the
@@ -506,9 +522,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     return () => {
       cancelled = true;
     };
-    // The queue's add methods are stable; `hydrated` is the only real trigger.
+    // The queue's add methods are stable; this is the only real trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queue.hydrated]);
+  }, [importMayLand]);
   /**
    * Whether this project exists in the account — not merely whether someone is
    * signed in. `savedProjectId` is set by a save, by adopting an anonymous
