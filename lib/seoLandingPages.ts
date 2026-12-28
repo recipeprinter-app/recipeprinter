@@ -3627,7 +3627,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Bring your favorite recipes with you",
         image: "paprika-import",
         imageAlt:
-          "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to tick and add to a cookbook.",
+          "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to select and add to a cookbook.",
         body:
           "Bring over your Paprika recipes along with their photos, categories, notes and recipe details. Choose which recipes to include and edit them directly in your cookbook.",
       },
