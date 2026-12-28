@@ -69,3 +69,17 @@ export function anonymousOwnerId(): string {
   writeCookie(id);
   return id;
 }
+
+/** The id this browser already has, without making one. */
+export function existingAnonymousOwnerId(): string | null {
+  const id = readCookie() ?? localStore.get(ANONYMOUS_OWNER_STORAGE_KEY);
+  return isAnonymousOwnerId(id) ? id : null;
+}
+
+/** Goes on as another browser's id: Safari, opened by a print hand-off from
+ *  an in-app browser (`continueCarriedImportIdentity`, lib/importMeter). */
+export function adoptAnonymousOwnerId(id: string): void {
+  if (!isAnonymousOwnerId(id)) return;
+  localStore.set(ANONYMOUS_OWNER_STORAGE_KEY, id);
+  writeCookie(id);
+}
