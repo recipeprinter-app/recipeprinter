@@ -912,7 +912,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-multiple-recipes",
-    captureReassurance: "Printing several recipes at once comes with Pro. Printing one at a time is free.",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
     secondaryKeywords: [
@@ -929,10 +928,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     cookbookPitch: true,
     title: "Print Multiple Recipes at Once | RecipePrinter",
     description:
-      "Print multiple recipes at once with RecipePrinter. Combine recipes from websites, screenshots, photos, text, and recipe apps into one matching set.",
+      "Print multiple recipes together as matching 4×6 recipe cards or full pages. Combine recipes from different sources and download them as one PDF.",
     h1: "Print multiple recipes at once",
     lede:
-      "Add recipes from websites, screenshots, photos, recipe apps, and text in one place. Choose a full-page or 4×6 card layout, then print several recipes at once with RecipePrinter Pro.",
+      "Add recipes from websites, screenshots, photos, recipe apps and text. Print them all together as matching recipe cards or full pages, or download them as one PDF.",
+    ledeAfter: "Print individual recipes for free or print them all together with Pro.",
     howToHeading: "How to print multiple recipes",
     howTo: [
       {
@@ -954,17 +954,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "One trip to the printer for the whole set",
+        heading: "Save trips to the printer",
         image: "multi-recipes",
         body:
-          "Collect a week of dinners, a stack of recipe cards, or the family favorites you've been meaning to put on paper. Add and check each recipe, then print them all at once instead of one by one.",
-        links: [{ phrase: "a week of dinners", href: "/print-meal-plan-recipes" }],
+          "Get all your recipes ready before you print. Whether you're filling a recipe box, organizing a binder or planning meals, you can print everything together instead of one recipe at a time.",
+        links: [{ phrase: "planning meals", href: "/print-meal-plan-recipes" }],
       },
       {
         heading: "Bring recipes from different places",
         image: "sources",
         body:
-          "Your recipes don't have to come from the same website. Mix recipe links, screenshots, photos of handwritten cards, pasted text, and recipes from Paprika or CookPilot in one set. Pick one size and one theme, and every recipe follows it, so what comes out of the printer still looks like a set.",
+          "Combine recipes from websites, social media, handwritten recipe cards and apps like Paprika. Choose a size and style once so all your printed recipes match.",
       },
     ],
     faqHeading: "Multiple recipe printing questions",

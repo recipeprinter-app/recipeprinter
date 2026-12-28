@@ -58,6 +58,7 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 | 8 | / (description only) | Ship | Scattered recipes in one place | | | | | | | | | |
 | 9 | /print-pinterest-recipes | Ship | Free, nothing to install | | | | | | | | | |
 | 10 | /print-paprika-recipes | Ship | Built for paper | | | | | | | | | |
+| 11 | /print-multiple-recipes (description only) | Ship | Built for paper | | | | | | | | | |
 
 ## Changes
 
@@ -93,6 +94,9 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
    - Was: "Print Recipes From Paprika | RecipePrinter" / "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or as 4×6 cards and several at once with Pro."
    - Now: "Print Recipes from Paprika | RecipePrinter" / "Open your Paprika export and print your favorite recipes as full pages or matching 4×6 recipe cards. Print individual recipes for free."
    - Sep 27 to Dec 26, 2026: 343 impressions, 22 clicks, 6.4% CTR, position 5.5.
+11. /print-multiple-recipes (description only; the page's intro and two sections changed in the same release)
+   - Was: "Print multiple recipes at once with RecipePrinter. Combine recipes from websites, screenshots, photos, text, and recipe apps into one matching set."
+   - Now: "Print multiple recipes together as matching 4×6 recipe cards or full pages. Combine recipes from different sources and download them as one PDF."
 
 ## Queued
 
