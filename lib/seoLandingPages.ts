@@ -210,7 +210,8 @@ export type SeoLandingPage = {
       for the one sentence near the top that points a visitor who wanted the
       sibling page (single recipes vs a whole cookbook) to it. */
   ledeLinks?: { phrase: string; href: string }[];
-  /** A second, shorter paragraph straight under `lede`. */
+  /** A second, shorter paragraph straight under `lede`. `ledeLinks` phrases
+      in it are linked too. */
   ledeAfter?: string;
   /** One small line under the lede naming what recipes can be imported from
       (components/seo/HeroImportTypes). */
@@ -1222,18 +1223,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "print Pinterest recipes without ads",
     ],
     cookbookPitch: true,
+    cookbookPitchHeading: "Turn your Pinterest recipes into a cookbook",
     shortLabel: "Pinterest",
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    importHint:
-      "If a pin won't import, paste the recipe text or upload a screenshot instead.",
-    title: "Free Pinterest Recipe Printer",
+    title: "Print Recipes from Pinterest for Free | RecipePrinter",
     description:
-      "Turn Pinterest recipe links, screenshots, or saved recipe text into clean printable recipe pages and PDFs.",
-    h1: "Print Pinterest recipes",
+      "Paste a Pinterest recipe link and automatically turn it into a printable recipe page or PDF. No account required.",
+    h1: "Print recipes from Pinterest",
+    // Links to this page keep the words they've always used.
+    anchor: "Print Pinterest recipes",
     lede:
-      "RecipePrinter moves the recipes you want to make off the board and onto a printable card you can cook from.",
+      "Paste a Pinterest recipe link and RecipePrinter automatically imports the ingredients and steps into a clean, printable page. Print recipes for free.",
+    howToHeading: "How to print recipes from Pinterest",
     howTo: [
       {
         name: "Copy the pin's link",
@@ -1254,22 +1257,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Skip the blog, print the recipe",
+        heading: "Print recipes without the ads",
         proof: "before-after",
         body:
-          "A recipe post is made to be scrolled: the photo, the story behind the dish, the notes, the comments, and the recipe itself somewhere down the page. None of that is a problem until you hit print. One of those pages, sent straight to the printer, ran to 26 sheets. RecipePrinter reads the page and keeps the part you cook from: the ingredients with their amounts, the numbered steps, the times, and the servings.",
+          "Most pins lead to a long recipe post, with ads, stories and comments around the part you need. RecipePrinter keeps just the recipe: the ingredients, steps, times and servings.",
       },
       {
-        heading: "Works even when the pin has no link",
-        image: "steps",
+        heading: "Import recipes directly from Pinterest pins",
+        image: "pinterest-import",
         body:
-          "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
+          "Paste the pin's link and RecipePrinter finds the recipe for you. It follows the pin to the recipe page when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
       },
       {
-        heading: "Bring your Pinterest recipes into the kitchen",
-        image: "counter-card",
+        heading: "Print your favorite recipes together",
+        image: "card",
         body:
-          "A board is a good place to collect recipes and an awkward place to cook from. The screen sleeps, your hands are wet, and you lose your place scrolling back up to the ingredients. A printed card sits on the counter and stays where you left it. Afterwards it goes in a recipe box, a binder, a folder by the stove, or later a bound cookbook.",
+          "Add the pins you keep coming back to and pick one theme for all of them. RecipePrinter Pro prints them together as matching full pages or 4×6 cards, ready for a recipe box, a binder or a folder by the stove.",
       },
     ],
     faqHeading: "Pinterest recipe printing questions",
@@ -1668,18 +1671,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     initialImportMode: "apps",
     importPrimarySource: "paprika",
     importSubmitLabel: "Open a Paprika file",
-    // Says only what the "Does my Paprika library get uploaded?" answer says.
-    importHint: "Your Paprika file is read in your browser on your device, so it doesn't need to be uploaded to a server.",
-    // A printed page, not the import screen: the live importer sits right
-    // beside it, and a picture of the same box said nothing new.
-    heroImage: "souvlaki",
-    title: "Print Recipes From Paprika | RecipePrinter",
+    // Both sizes in one matching theme: the page that's free and the card.
+    heroImage: "pizza-page-and-card",
+    title: "Print Recipes from Paprika | RecipePrinter",
     description:
-      "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or as 4×6 cards and several at once with Pro.",
+      "Open your Paprika export and print your favorite recipes as full pages or matching 4×6 recipe cards. Print individual recipes for free.",
     h1: "Print recipes from Paprika",
     anchor: "Print Paprika recipes",
     lede:
-      "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. Want your whole library in one book? Make a cookbook from your Paprika recipes.",
+      "Open your Paprika export and choose which recipes to print. Print individual recipes for free or print your entire collection as matching pages or recipe cards with RecipePrinter Pro.",
+    ledeAfter: "Want them all in one book? Make a cookbook from your Paprika recipes.",
     ledeLinks: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
     howToHeading: "How to print recipes from Paprika",
     howTo: [
@@ -1702,18 +1703,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Keep the recipe details from your Paprika export",
-        image: "paste-in-app",
+        heading: "Import your entire Paprika recipe library",
+        image: "paprika-import",
         body:
-          "Your Paprika export includes more than just the recipe name. RecipePrinter brings over the recipe details it can read from the export, including the photo, ingredients, instructions, times, servings, source, categories, and notes, so you don't have to rebuild each recipe by hand.",
+          "Open your export and your whole Paprika collection is there, ready to choose from. Each recipe keeps its photo, ingredients, instructions, times, servings, source, categories and notes, so you don't have to rebuild anything by hand.",
       },
       {
-        heading: "Print your whole Paprika library or just a few recipes",
-        image: "bound-cookbook",
+        heading: "Print your entire Paprika recipe collection",
+        image: "spiral-and-binder",
         body:
-          "You don't have to print your whole Paprika library. Open it in RecipePrinter, then pick the few recipes you come back to most, or use RecipePrinter Pro to print several at once for a recipe box or binder.",
-        afterBody: "Want them all in one cookbook? Make a cookbook from your Paprika recipes.",
-        links: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
+          "Choose a theme once and every recipe matches, from a few weeknight favorites to everything you've saved. With RecipePrinter Pro you can print them together, as full pages for a recipe binder or 4×6 cards for your recipe box.",
+        afterBody: "Prefer a bound book? Make a cookbook from your Paprika recipes.",
+        links: [
+          { phrase: "recipe binder", href: "/recipe-binder" },
+          { phrase: "4×6 cards", href: "/recipe-card-printer" },
+          { phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" },
+        ],
       },
     ],
     faqHeading: "Questions about printing recipes from Paprika",

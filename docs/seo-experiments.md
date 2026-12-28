@@ -37,8 +37,10 @@ the full audit is the Claude doc "RecipePrinter Search Listing Audit"; this file
 
 ## Controls (round 1)
 
-Unchanged during round 1: /print-pinterest-recipes, /print-recipe-without-ads, /convert-recipe-to-pdf,
+Unchanged during round 1: /print-recipe-without-ads, /convert-recipe-to-pdf,
 /print-recipe-from-photo. Combined baseline (Nov 6 to Dec 3, 2026): 1,585 impressions, 80 clicks, 5.0% CTR.
+That baseline still includes /print-pinterest-recipes, a control until its title and copy changed (change 9).
+Re-pull it for the other three before any readout.
 
 ## Log
 
@@ -54,6 +56,8 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 | 6 | /createmycookbook-alternative | Ship | Fair one-time price | | | | | | | | | |
 | 7 | /recipe-book-gift | Ship | Preserve family recipes | | | | | | | | | |
 | 8 | / (description only) | Ship | Scattered recipes in one place | | | | | | | | | |
+| 9 | /print-pinterest-recipes | Ship | Free, nothing to install | | | | | | | | | |
+| 10 | /print-paprika-recipes | Ship | Built for paper | | | | | | | | | |
 
 ## Changes
 
@@ -81,6 +85,14 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 8. / (site description)
    - Was: "Paste recipes from websites, social links, photos, or text and turn them into printable recipe cards, pages, PDFs, and bound cookbooks worth keeping."
    - Now: "Paste a recipe link, screenshot or photo and print a clean copy free, with no ads and no account. Or gather your favorites into a cookbook of your own."
+9. /print-pinterest-recipes (h1, intro and feature sections changed too)
+   - Was: "Free Pinterest Recipe Printer" / "Turn Pinterest recipe links, screenshots, or saved recipe text into clean printable recipe pages and PDFs."
+   - Now: "Print Recipes from Pinterest for Free | RecipePrinter" / "Paste a Pinterest recipe link and automatically turn it into a printable recipe page or PDF. No account required."
+   - Sep 27 to Dec 26, 2026: 1,140 impressions, 38 clicks, 3.3% CTR, position 4.2.
+10. /print-paprika-recipes (intro, hero image and feature sections changed too)
+   - Was: "Print Recipes From Paprika | RecipePrinter" / "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or as 4×6 cards and several at once with Pro."
+   - Now: "Print Recipes from Paprika | RecipePrinter" / "Open your Paprika export and print your favorite recipes as full pages or matching 4×6 recipe cards. Print individual recipes for free."
+   - Sep 27 to Dec 26, 2026: 343 impressions, 22 clicks, 6.4% CTR, position 5.5.
 
 ## Queued
 

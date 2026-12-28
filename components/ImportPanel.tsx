@@ -1020,7 +1020,8 @@ export function ImportPanel({
           only while another source is showing, as the way back to it. */}
       {primarySource && (
         <div className="mt-cp-4 flex flex-wrap items-center gap-x-cp-1 gap-y-cp-1">
-          <span className="mr-cp-1 text-cp-small text-ink-soft">Or add recipes another way:</span>
+          {/* On its own line on a phone, so the buttons share one below it. */}
+          <span className="w-full text-cp-small text-ink-soft sm:mr-cp-1 sm:w-auto">Or add recipes another way:</span>
           {/* Every way in but the one on screen: the export, the cook's own
               RecipePrinter recipes (Amelia, 2026-12-20: one of the row, not a
               link of its own under the drop zone), then the tabs. */}
