@@ -256,10 +256,11 @@ export function CollectionDialog({
     </>
   );
 
-  // Closing the editor goes back to the list, not out of the collection.
-  const closeEditor = (): false => {
+  // Leaving the editor goes back to the book, with nothing left open over it.
+  // Saving shows the list again.
+  const closeEditor = () => {
     setEditing(false);
-    return false;
+    onClose();
   };
 
   return (
