@@ -326,6 +326,7 @@ export function RecipeAppsPanel({
   locked = false,
   singleSelect,
   bookRoom = null,
+  pickLimit = null,
   onLockedTap,
   primarySource,
   openSaved = false,
@@ -362,6 +363,8 @@ export function RecipeAppsPanel({
   singleSelect?: boolean;
   /** See `ImportPanel`'s own `bookRoom` doc. */
   bookRoom?: number | null;
+  /** See `PaprikaImportSource`'s own `pickLimit` doc. */
+  pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
   /** Only this app, as a drop zone instead of the list of apps: for a page
@@ -666,6 +669,7 @@ export function RecipeAppsPanel({
             locked={locked}
             singleSelect={effectiveSingleSelect}
             bookRoom={bookRoom}
+            pickLimit={pickLimit}
             onLockedTap={onUpgradeTap}
           />
         )}

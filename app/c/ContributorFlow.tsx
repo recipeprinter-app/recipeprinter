@@ -2,67 +2,61 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ButtonToggle } from "@/components/ButtonToggle";
-import { CameraIcon, ICON_SIZE, LinkIcon, SpinnerIcon, TextIcon } from "@/components/icons";
+import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
+import { ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
-import { RecipeForm } from "@/app/c/RecipeForm";
+import { GuestRecipeRow, MemoryField } from "@/app/c/GuestRecipeRow";
+import { useGuestRecipes } from "@/app/c/useGuestRecipes";
 import { track } from "@/lib/analytics";
 import { rememberReferringCollection } from "@/lib/collectionReferral";
 import {
-  EMPTY_SUBMISSION_FORM,
   recipeFromSubmissionForm,
-  submissionFormComplete,
   submissionFormFrom,
-  submittedFieldsOf,
   type CollectionLink,
   type CollectionState,
-  type SubmissionForm,
-  type SubmissionMethod,
   type SubmittedRecipe,
 } from "@/lib/book/collection";
-import {
-  collectionStatusFor,
-  newCollectionKey,
-  reserveCollectionRead,
-  submitToCollection,
-  type ContributorRefusal,
-} from "@/lib/collections";
-import type { Recipe } from "@/types/recipe";
+import { MAX_GUEST_RECIPES, type GuestRecipe } from "@/lib/book/guestRecipes";
+import { collectionStatusFor, submitToCollection, type ContributorRefusal } from "@/lib/collections";
+import type { ImportTab, QueueItem } from "@/types/recipe";
 
 /**
- * `/c/{token}`: someone was sent a link to add a recipe to a cookbook. One
- * card, as Amelia's mockup has it: their name, the recipe (a photo, a link or
- * typed), an optional memory or note, and Submit. A photo or link is read
- * first and shown as a form they can correct before it goes. No account, no
- * paywall, no import count. The organizer decides what goes in the book.
+ * `/c/{token}`: someone was sent a link to add recipes to a cookbook. One
+ * card, as Amelia's mockup has it: their name, their recipes, an optional
+ * memory or note, and Submit. No account, no paywall, no import count. The
+ * organizer decides what goes in the book.
  *
- * Reading uses the same parsers as every import (lib/parser.ts), with an
- * import id the collection reserved (`reserveCollectionRead`): its ticket is
- * what lets the parsers read it, and it counts against nobody's allowance.
- * Sending is idempotent: one key per recipe on the page, sent again on a retry.
+ * Recipes come in through the app's own importer (ImportPanel in its `guest`
+ * form: link, photo or PDF, text, and a Paprika export) and wait in a short
+ * list to be checked, up to `MAX_GUEST_RECIPES` at a time. Reading uses the
+ * parsers every import does, on a ticket the collection reserved, so it counts
+ * against nobody's allowance. Each recipe is its own submission, sent one
+ * after another with its own key, so pressing Submit again after a dropped
+ * connection sends only what didn't arrive.
  */
 
-type Phase = "idle" | "reading" | "read" | "sending" | "done";
+type Phase = "form" | "sending" | "done";
 type LinkState = CollectionState | "not_found";
 
 const NAME_KEY = "rp_collection_name";
-
-const METHODS = [
-  { id: "photo", label: "Photo", icon: CameraIcon },
-  { id: "url", label: "Link", icon: LinkIcon },
-  { id: "text", label: "Text", icon: TextIcon },
-] as const;
-
-const READ_FAILED: Record<SubmissionMethod, string> = {
-  photo: "We couldn't read a recipe in those photos. You can type it in below instead.",
-  url: "We couldn't read a recipe at that link. You can type it in below instead.",
-  text: "We couldn't read that. You can type it in below instead.",
-};
+const INCOMPLETE = "Add a recipe name and at least one ingredient or step.";
 
 /** A refusal that says the link no longer takes recipes, as the page's state. */
 function linkStateOf(refusal: ContributorRefusal | "ok" | undefined): LinkState | null {
   return refusal === "closed" || refusal === "paused" || refusal === "full" || refusal === "not_found" ? refusal : null;
+}
+
+/** What the import panel needs to know is already here: a Paprika recipe picked earlier reads "Added". */
+function asQueueItems(recipes: readonly GuestRecipe[]): QueueItem[] {
+  return recipes.map((recipe) => ({
+    id: recipe.id,
+    method: recipe.method === "photo" ? "image" : recipe.method,
+    source: "",
+    status: "ready",
+    title: recipe.form.title,
+    addedAt: 0,
+  }));
 }
 
 export function ContributorFlow({
@@ -77,26 +71,28 @@ export function ContributorFlow({
   preview?: { coverStyle?: CSSProperties };
 }) {
   const previewing = Boolean(preview);
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [phase, setPhase] = useState<Phase>("form");
   const [linkState, setLinkState] = useState<LinkState>(link.status === "open" ? "open" : "closed");
-  const [method, setMethod] = useState<SubmissionMethod | null>(null);
-  const [values, setValues] = useState<SubmissionForm>(EMPTY_SUBMISSION_FORM);
-  const [readRecipe, setReadRecipe] = useState<SubmittedRecipe | null>(null);
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [linkText, setLinkText] = useState("");
+  const guest = useGuestRecipes({ token, onLinkState: setLinkState });
+  const { recipes } = guest;
+  // The importer steps aside once there is a recipe, and comes back on "Add
+  // another recipe" with whichever way in they used last.
+  const [adding, setAdding] = useState(true);
+  const [source, setSource] = useState<ImportTab>("url");
   const [name, setName] = useState("");
-  const [note, setNote] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
+  // The page's one memory field, until there is a recipe to hang it on.
+  const [firstNote, setFirstNote] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<SubmittedRecipe | null>(null);
-  // One per recipe: a retry of the same recipe is stored once.
-  const submissionKey = useRef(newCollectionKey());
-  const fileInput = useRef<HTMLInputElement | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
+  const [sent, setSent] = useState<SubmittedRecipe[]>([]);
+  const nameInput = useRef<HTMLInputElement | null>(null);
+  const importer: ImportCommitRef = useRef(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const open = linkState === "open";
   const owner = link.ownerName || "The organizer";
-  // The form shows once there is a recipe to check, or straight away for Text.
-  const showForm = method === "text" || phase === "read" || phase === "sending";
+  const sending = phase === "sending";
+  const showImporter = recipes.length === 0 || (adding && guest.room > 0);
 
   useEffect(() => {
     if (previewing) return;
@@ -131,157 +127,118 @@ export function ContributorFlow({
     if (phase === "done") cardRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [phase]);
 
-  function showRead(nextMethod: SubmissionMethod, recipe: Recipe | null, message?: string) {
-    const fields = recipe ? submittedFieldsOf(recipe) : null;
-    setValues(fields ? submissionFormFrom(fields) : EMPTY_SUBMISSION_FORM);
-    setReadRecipe(fields);
-    setNotice(message ?? null);
-    // A failed read falls back to typing it, with the photos kept to look at.
-    setMethod(fields ? nextMethod : "text");
-    setPhase(fields ? "read" : "idle");
-  }
-
-  async function read(nextMethod: SubmissionMethod, parse: (importId: string) => Promise<Recipe[]>) {
+  function added() {
+    setAdding(false);
     setError(null);
-    setNotice(null);
-    setPhase("reading");
-    const importId = newCollectionKey();
-    const reserved = await reserveCollectionRead(token, importId);
-    if (reserved !== "ok") {
-      const state = linkStateOf(reserved);
-      if (state) setLinkState(state);
-      setPhase("idle");
-      setError(
-        reserved === "rate_limited"
-          ? "Lots of recipes are coming in right now. Try again in a few minutes, or choose Text and type yours in."
-          : "We couldn't read it right now. Choose Text and type your recipe in.",
-      );
-      return;
-    }
-    try {
-      const recipes = await parse(importId);
-      const [first] = recipes;
-      if (!first) throw new Error("no recipe");
-      showRead(
-        nextMethod,
-        first,
-        recipes.length > 1 ? `We found ${recipes.length} recipes. This is the first; you can send the others after.` : undefined,
-      );
-    } catch {
-      showRead(nextMethod, null, READ_FAILED[nextMethod]);
-    }
   }
 
-  function choose(next: SubmissionMethod) {
-    setError(null);
-    setNotice(null);
-    setMethod(next);
-    if (next !== "text") {
-      // Switching away from a read recipe starts that method fresh.
-      setPhase("idle");
-      setReadRecipe(null);
-      setValues(EMPTY_SUBMISSION_FORM);
-    }
-    if (next !== "photo") setPhotos([]);
-    if (next === "photo") fileInput.current?.click();
+  /** Sends one. True when it is stored, or already was. */
+  async function sendOne(recipe: GuestRecipe, note: string) {
+    const fields = recipeFromSubmissionForm(recipe.form, recipe.read);
+    const answer = await submitToCollection({
+      token,
+      submissionKey: recipe.submissionKey,
+      recipe: fields,
+      contributorName: name.trim(),
+      note: note.trim(),
+      photos: recipe.photos,
+      method: recipe.method,
+    }).catch(() => null);
+    if (answer?.status !== "ok") return answer?.status ?? "unavailable";
+    track("collection_submitted", {
+      collectionId: link.collectionId,
+      method: recipe.method,
+      photoCount: recipe.photos.length,
+      edited: recipe.read ? JSON.stringify(submissionFormFrom(recipe.read)) !== JSON.stringify(recipe.form) : true,
+    });
+    setSent((all) => [...all, fields]);
+    return "ok" as const;
   }
-
-  async function onPhotosPicked(list: FileList | null) {
-    const { partitionImageFiles, validateImageFiles, prepareImageDataUrls, MAX_IMAGE_FILES } = await import(
-      "@/lib/imageImport"
-    );
-    const { images } = partitionImageFiles(list);
-    if (images.length === 0) return;
-    const invalid = validateImageFiles(images);
-    if (invalid) {
-      setError(images.length > MAX_IMAGE_FILES ? `Choose up to ${MAX_IMAGE_FILES} photos of one recipe.` : invalid.message);
-      return;
-    }
-    setMethod("photo");
-    setPhase("reading");
-    const dataUrls = await prepareImageDataUrls(images).catch(() => [] as string[]);
-    if (dataUrls.length === 0) {
-      setPhase("idle");
-      setError("We couldn't open those photos. Try taking them again.");
-      return;
-    }
-    setPhotos(dataUrls);
-    const { parseImages } = await import("@/lib/parser");
-    await read("photo", (importId) => parseImages(dataUrls, { forCookbook: true, importId }));
-  }
-
-  async function onLinkSubmitted() {
-    const url = linkText.trim();
-    if (!url) return;
-    const { parseUrlAll } = await import("@/lib/parser");
-    await read("url", (importId) => parseUrlAll(url, { importId }));
-  }
-
-  const ready = Boolean(name.trim()) && showForm && submissionFormComplete(values);
 
   async function send() {
-    if (!ready || !method) return;
-    setPhase("sending");
+    if (sending) return;
     setError(null);
-    const recipe = recipeFromSubmissionForm(values, readRecipe);
+    setRowError(null);
+    setNameError(null);
+    if (!name.trim()) {
+      setNameError("Add your name so they know who it's from.");
+      nameInput.current?.focus();
+      return;
+    }
+    // Something typed or ticked but not added yet goes in first, to be checked
+    // before it is sent. With nothing at all, the importer says what it needs.
+    const unadded = showImporter ? importer.current : null;
+    if (unadded && (recipes.length === 0 || unadded.typed() || unadded.ticked() > 0)) {
+      await unadded.commit();
+      return;
+    }
+    if (guest.reading) {
+      setError("We're still reading a recipe. Give it a moment.");
+      return;
+    }
+    const unfinished = guest.incomplete();
+    if (unfinished) {
+      guest.setOpenId(unfinished.id);
+      setRowError({ id: unfinished.id, text: INCOMPLETE });
+      return;
+    }
+    setPhase("sending");
     try {
       window.localStorage.setItem(NAME_KEY, name.trim());
     } catch {
       // Fine: they type it next time.
     }
-    // A failed photo read falls back to Text but still sends the photos, so
-    // the organizer has the card itself.
-    const sentMethod: SubmissionMethod = photos.length > 0 ? "photo" : method;
-    const answer = await submitToCollection({
-      token,
-      submissionKey: submissionKey.current,
-      recipe,
-      contributorName: name.trim(),
-      note: note.trim(),
-      photos,
-      method: sentMethod,
-    }).catch(() => null);
-    if (answer?.status === "ok") {
-      track("collection_submitted", {
-        collectionId: link.collectionId,
-        method: sentMethod,
-        photoCount: photos.length,
-        edited: readRecipe ? JSON.stringify(submissionFormFrom(readRecipe)) !== JSON.stringify(values) : true,
-      });
-      setSent(recipe);
-      setPhase("done");
+    const batch = recipes.map(withNote);
+    for (const [index, recipe] of batch.entries()) {
+      const outcome = await sendOne(recipe, recipe.note);
+      if (outcome === "ok") continue;
+      // What went is out of the list; the rest stays to be sent again.
+      if (index > 0) setFirstNote("");
+      batch.slice(0, index).forEach((done) => guest.remove(done.id));
+      setPhase("form");
+      const state = linkStateOf(outcome);
+      if (state) {
+        setLinkState(state);
+        return;
+      }
+      if (outcome === "invalid") {
+        guest.setOpenId(recipe.id);
+        setRowError({ id: recipe.id, text: "This one didn't send. Check its name, ingredients and steps." });
+        return;
+      }
+      const went = index === 0 ? "" : `${index} of ${batch.length} recipes sent. `;
+      setError(
+        outcome === "rate_limited"
+          ? `${went}Lots of recipes are coming in right now. Try again in a few minutes.`
+          : `${went}${index === 0 ? "That" : "The rest"} didn't send. Check your connection and try again.`,
+      );
       return;
     }
-    setPhase(readRecipe ? "read" : "idle");
-    const state = linkStateOf(answer?.status);
-    if (state) {
-      setLinkState(state);
-      return;
-    }
-    setError(
-      answer?.status === "rate_limited"
-        ? "Lots of recipes are coming in right now. Try again in a few minutes."
-        : answer?.status === "invalid"
-          ? "Add a recipe name and at least one ingredient or step."
-          : "That didn't send. Check your connection and try again.",
-    );
+    setPhase("done");
   }
 
   function addAnother() {
-    submissionKey.current = newCollectionKey();
-    setMethod(null);
-    setValues(EMPTY_SUBMISSION_FORM);
-    setReadRecipe(null);
-    setPhotos([]);
-    setLinkText("");
-    setNote("");
-    setNotice(null);
+    guest.clear();
+    setAdding(true);
+    setSent([]);
+    setFirstNote("");
     setError(null);
-    setSent(null);
-    setPhase("idle");
+    setRowError(null);
+    setPhase("form");
   }
 
-  const busy = phase === "reading" || phase === "sending";
+  // With one recipe its memory is asked for on the page, whether they write it
+  // before or after adding the recipe; with several, each has its own, and one
+  // already written is the first recipe's.
+  function withNote(recipe: GuestRecipe, index: number): GuestRecipe {
+    return index === 0 && !recipe.note ? { ...recipe, note: firstNote } : recipe;
+  }
+  const only = recipes.length === 1 ? withNote(recipes[0]!, 0) : null;
+  function onPageNote(note: string) {
+    setFirstNote(note);
+    if (only) guest.patch(only.id, { note });
+  }
+
   // The print page around a preview has a main of its own.
   const Card = previewing ? "div" : "main";
 
@@ -291,11 +248,11 @@ export function ContributorFlow({
         ref={cardRef}
         className="mx-auto w-full max-w-xl scroll-mt-cp-4 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6"
       >
-        {phase === "done" && sent ? (
+        {phase === "done" && sent.length > 0 ? (
           <ThankYou
             name={name.trim()}
             owner={owner}
-            recipe={sent}
+            recipes={sent}
             collectionId={link.collectionId}
             onAddAnother={addAnother}
           />
@@ -319,139 +276,132 @@ export function ContributorFlow({
             {!open ? (
               <div className="text-center">
                 <NotTaking state={linkState} owner={owner} />
+                {sent.length > 0 ? (
+                  <p className="mt-cp-3">
+                    {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
+                  </p>
+                ) : null}
                 <ExploreRecipePrinter collectionId={link.collectionId} />
               </div>
             ) : (
-              <div className="flex flex-col gap-cp-4">
+              <div className="flex flex-col gap-cp-5">
                 <div>
                   <label className="field-label" htmlFor="collection-name">
                     Your name
                   </label>
                   <input
                     id="collection-name"
+                    ref={nameInput}
                     className="field bg-card"
                     value={name}
-                    onChange={(event) => setName(event.target.value)}
+                    onChange={(event) => {
+                      setName(event.target.value);
+                      setNameError(null);
+                    }}
                     maxLength={80}
                     autoComplete="name"
                     placeholder="Name"
-                    disabled={phase === "sending"}
+                    disabled={sending}
+                    aria-invalid={nameError ? true : undefined}
                   />
+                  {nameError ? (
+                    <p role="alert" className="field-error">
+                      {nameError}
+                    </p>
+                  ) : null}
                 </div>
 
-                <div>
-                  <span className="field-label">Add your recipe</span>
-                  <ButtonToggle
-                    label="How to add your recipe"
-                    options={METHODS}
-                    value={method}
-                    onChange={choose}
-                    disabled={busy}
-                    className="grid-cols-3"
-                    optionClassName="flex-col gap-1 py-cp-3 min-h-[76px]"
-                  />
-                  <input
-                    ref={fileInput}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(event) => {
-                      void onPhotosPicked(event.target.files);
-                      event.target.value = "";
-                    }}
-                  />
-                </div>
-
-                {method === "photo" && phase === "idle" && photos.length === 0 ? (
-                  <button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
-                    Choose photos
-                  </button>
-                ) : null}
-
-                {method === "url" && phase !== "read" && phase !== "sending" ? (
-                  <div className="flex gap-cp-2">
-                    <input
-                      className="field bg-card"
-                      type="url"
-                      inputMode="url"
-                      aria-label="Recipe link"
-                      placeholder="Paste a recipe link"
-                      value={linkText}
-                      disabled={busy}
-                      onChange={(event) => setLinkText(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") void onLinkSubmitted();
+                <div className="flex flex-col gap-cp-3">
+                  <h2 className="field-label mb-0">{recipes.length > 1 ? "Your recipes" : "Your recipe"}</h2>
+                  {recipes.length > 0 ? (
+                    <ul className="flex flex-col gap-cp-2">
+                      {recipes.map(withNote).map((recipe, index) => (
+                        <GuestRecipeRow
+                          key={recipe.id}
+                          recipe={recipe}
+                          open={guest.openId === recipe.id}
+                          onToggle={() => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)}
+                          onChange={(changes) => {
+                            guest.patch(recipe.id, changes);
+                            if (index === 0 && changes.note !== undefined) setFirstNote("");
+                            if (rowError?.id === recipe.id) setRowError(null);
+                          }}
+                          onRemove={() => guest.remove(recipe.id)}
+                          noteInside={recipes.length > 1}
+                          error={rowError?.id === recipe.id ? rowError.text : null}
+                          disabled={sending}
+                        />
+                      ))}
+                    </ul>
+                  ) : null}
+                  {showImporter ? (
+                    <ImportPanel
+                      items={asQueueItems(recipes)}
+                      guest={{ room: guest.room }}
+                      commitRef={importer}
+                      showAllModes
+                      initialMode={source}
+                      onModeChange={setSource}
+                      autoFocusUrl={false}
+                      submitVariant="secondary"
+                      onAddUrl={(url) => {
+                        added();
+                        void guest.add({ kind: "url", url });
+                      }}
+                      onAddText={(text) => {
+                        added();
+                        void guest.add({ kind: "text", text });
+                      }}
+                      onAddImageFiles={(files) => {
+                        added();
+                        void guest.add({ kind: "files", files });
+                      }}
+                      onAddReadyRecipes={async (items) => {
+                        const landed = await guest.addReady(items);
+                        if (landed > 0) added();
+                        return landed;
                       }}
                     />
+                  ) : guest.room > 0 ? (
                     <button
                       type="button"
-                      className="btn btn-secondary shrink-0"
-                      disabled={!linkText.trim() || busy}
-                      onClick={() => void onLinkSubmitted()}
+                      className="btn btn-secondary w-full"
+                      disabled={sending}
+                      onClick={() => setAdding(true)}
                     >
-                      Read it
+                      <PlusIcon size={ICON_SIZE.md} />
+                      Add another recipe
                     </button>
-                  </div>
-                ) : null}
-
-                {phase === "reading" ? (
-                  <p className="flex items-center gap-cp-2 text-ink-soft" role="status">
-                    <SpinnerIcon size={ICON_SIZE.md} /> Reading your recipe…
-                  </p>
-                ) : null}
-
-                {photos.length > 0 && phase !== "reading" ? (
-                  <div className="flex gap-cp-2">
-                    {photos.map((src, index) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={index} src={src} alt="" className="h-16 w-16 rounded-md border border-line object-cover" />
-                    ))}
-                  </div>
-                ) : null}
-
-                {notice ? <p className="rounded-lg border border-line bg-card p-cp-3 text-cp-body">{notice}</p> : null}
-
-                {showForm ? (
-                  <div className="rounded-xl border border-line bg-card p-cp-4">
-                    {readRecipe ? (
-                      <p className="mb-cp-3 text-cp-body text-ink-soft">Here&apos;s what we read. Fix anything that&apos;s off.</p>
-                    ) : null}
-                    <RecipeForm values={values} onChange={setValues} disabled={phase === "sending"} />
-                  </div>
-                ) : null}
-
-                <div>
-                  <label className="field-label" htmlFor="collection-note">
-                    A memory or note (optional)
-                  </label>
-                  <textarea
-                    id="collection-note"
-                    className="field bg-card"
-                    rows={3}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    maxLength={1000}
-                    placeholder="Tell us why this recipe is special"
-                    disabled={phase === "sending"}
-                  />
+                  ) : (
+                    <p className="text-cp-caption text-ink-soft">
+                      That&apos;s {MAX_GUEST_RECIPES}, the most you can send at once. You can add more after these.
+                    </p>
+                  )}
+                  {guest.message ? (
+                    <p role="status" className="text-cp-body">
+                      {guest.message}
+                    </p>
+                  ) : null}
                 </div>
 
-                {error ? (
-                  <p role="alert" className="rounded-lg border border-line bg-card p-cp-3 text-cp-body">
-                    {error}
-                  </p>
-                ) : null}
+                {recipes.length < 2 ? <MemoryField value={only ? only.note : firstNote} onChange={onPageNote} disabled={sending} /> : null}
 
-                <button
-                  type="button"
-                  className="btn btn-primary min-h-[52px] w-full"
-                  disabled={!ready || busy}
-                  onClick={() => void send()}
-                >
-                  {phase === "sending" ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-                  Submit recipe
-                </button>
+                <div>
+                  {error ? (
+                    <p role="alert" className="field-error mb-cp-3 mt-0">
+                      {error}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-primary min-h-[52px] w-full"
+                    aria-busy={sending || undefined}
+                    onClick={() => void send()}
+                  >
+                    {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+                    {recipes.length > 1 ? `Submit ${recipes.length} recipes` : "Submit recipe"}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -466,13 +416,13 @@ export function ContributorFlow({
 function ThankYou({
   name,
   owner,
-  recipe,
+  recipes,
   collectionId,
   onAddAnother,
 }: {
   name: string;
   owner: string;
-  recipe: SubmittedRecipe;
+  recipes: SubmittedRecipe[];
   collectionId: string;
   onAddAnother: () => void;
 }) {
@@ -483,11 +433,21 @@ function ThankYou({
           <CheckCircleBig />
         </span>
         <h1 className="mt-cp-3 text-cp-h2 font-extrabold tracking-tight">Thanks, {name}</h1>
-        <p className="mt-cp-1 text-cp-body">{owner} will get your recipe.</p>
+        <p className="mt-cp-1 text-cp-body">{owner} will get your {recipes.length > 1 ? `${recipes.length} recipes` : "recipe"}.</p>
       </div>
-      <ContributedRecipeCard recipe={recipe} contributor={name} />
+      {recipes.length === 1 ? (
+        <ContributedRecipeCard recipe={recipes[0]!} contributor={name} />
+      ) : (
+        <ul className="divide-y divide-line rounded-xl border border-line">
+          {recipes.map((recipe, index) => (
+            <li key={index} className="px-cp-4 py-cp-3 font-bold">
+              {recipe.title}
+            </li>
+          ))}
+        </ul>
+      )}
       <button type="button" className="btn btn-secondary min-h-[52px] w-full" onClick={onAddAnother}>
-        Add another recipe
+        {recipes.length > 1 ? "Add more recipes" : "Add another recipe"}
       </button>
       <ExploreRecipePrinter collectionId={collectionId} />
     </div>

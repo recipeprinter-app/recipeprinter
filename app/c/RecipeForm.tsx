@@ -15,8 +15,11 @@ export function RecipeForm({
   values,
   onChange,
   disabled = false,
+  showNotes = false,
 }: {
   values: SubmissionForm;
+  /** The recipe came with notes of its own: show them, so they can come out. */
+  showNotes?: boolean;
   onChange: (next: SubmissionForm) => void;
   disabled?: boolean;
 }) {
@@ -97,6 +100,21 @@ export function RecipeForm({
           />
         </div>
       </div>
+      {showNotes ? (
+        <div>
+          <label className="field-label" htmlFor={`${id}-notes`}>
+            Notes in this recipe
+          </label>
+          <textarea
+            id={`${id}-notes`}
+            className="field"
+            rows={3}
+            value={values.notes}
+            onChange={set("notes")}
+            disabled={disabled}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

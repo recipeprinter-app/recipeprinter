@@ -1,0 +1,110 @@
+/**
+ * The recipes a contributor has lined up to send to someone's cookbook
+ * (`/c/{token}`), before any are sent. Each becomes its own submission with
+ * its own key, so a retry never stores one twice and the organizer decides on
+ * each by itself. Pure: `app/c/useGuestRecipes.ts` is the React around it.
+ */
+import {
+  EMPTY_SUBMISSION_FORM,
+  linesOf,
+  submissionFormFrom,
+  submittedFieldsOf,
+  type SubmissionForm,
+  type SubmissionMethod,
+  type SubmittedRecipe,
+} from "@/lib/book/collection";
+import type { Recipe } from "@/types/recipe";
+
+/** The most recipes sent at one time (Amelia, 2026-12-28). More can follow. */
+export const MAX_GUEST_RECIPES = 10;
+
+export interface GuestRecipe {
+  /** A Paprika recipe keeps its library id, so the picker can mark it added. */
+  id: string;
+  /** Sent with every attempt, so the server stores this recipe once. */
+  submissionKey: string;
+  status: "reading" | "ready";
+  method: SubmissionMethod;
+  /** What stands in for a title while it is being read. */
+  label: string;
+  form: SubmissionForm;
+  /** As it was read; null when the contributor is typing it in. */
+  read: SubmittedRecipe | null;
+  photos: string[];
+  /** The contributor's memory of this recipe. */
+  note: string;
+  /** Something to know about this one, like a read that didn't work. */
+  notice?: string;
+}
+
+export function roomFor(list: readonly GuestRecipe[]): number {
+  return Math.max(0, MAX_GUEST_RECIPES - list.length);
+}
+
+export function readingRecipe(id: string, method: SubmissionMethod, label: string): GuestRecipe {
+  return { id, submissionKey: id, status: "reading", method, label, form: EMPTY_SUBMISSION_FORM, read: null, photos: [], note: "" };
+}
+
+export function readyRecipe(
+  id: string,
+  submissionKey: string,
+  method: SubmissionMethod,
+  recipe: Recipe,
+  photos: string[],
+): GuestRecipe {
+  const read = submittedFieldsOf(recipe);
+  return { id, submissionKey, status: "ready", method, label: "", form: submissionFormFrom(read), read, photos, note: "" };
+}
+
+/**
+ * A read that finished: its recipes take the place of the one being read, as
+ * many as there is room for. `dropped` is how many had none. One removed while
+ * it was being read stays removed.
+ */
+export function withRecipesRead(
+  list: readonly GuestRecipe[],
+  id: string,
+  recipes: readonly Recipe[],
+  photos: string[],
+  newKey: () => string,
+): { list: GuestRecipe[]; dropped: number } {
+  const at = list.findIndex((entry) => entry.id === id);
+  if (at < 0) return { list: [...list], dropped: 0 };
+  const waiting = list[at]!;
+  const taken = recipes.slice(0, roomFor(list) + 1);
+  const ready = taken.map((recipe, index) => {
+    const key = index === 0 ? waiting.submissionKey : newKey();
+    const entry = readyRecipe(index === 0 ? waiting.id : key, key, waiting.method, recipe, photos);
+    return index === 0 ? { ...entry, note: waiting.note } : entry;
+  });
+  return { list: [...list.slice(0, at), ...ready, ...list.slice(at + 1)], dropped: recipes.length - taken.length };
+}
+
+/**
+ * A read that didn't work: the same recipe, to type in. Its photos stay with
+ * it, and pasted text is put in the form rather than thrown away.
+ */
+export function withReadFailed(
+  list: readonly GuestRecipe[],
+  id: string,
+  notice: string,
+  kept: { photos?: string[]; text?: string } = {},
+): GuestRecipe[] {
+  const [title = "", ...rest] = linesOf(kept.text ?? "");
+  const form = { ...EMPTY_SUBMISSION_FORM, title: title.slice(0, 200), steps: rest.join("\n") };
+  return list.map((entry) =>
+    entry.id === id ? { ...entry, status: "ready" as const, form, read: null, photos: kept.photos ?? [], notice } : entry,
+  );
+}
+
+/** "8 ingredients · 5 steps", and that its own notes are going along. */
+export function guestRecipeSummary(form: SubmissionForm): string {
+  const count = (n: number, word: string) => (n === 0 ? "" : `${n} ${word}${n === 1 ? "" : "s"}`);
+  return [
+    count(linesOf(form.ingredients).length, "ingredient"),
+    count(linesOf(form.steps).length, "step"),
+    form.notes.trim() ? "notes" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

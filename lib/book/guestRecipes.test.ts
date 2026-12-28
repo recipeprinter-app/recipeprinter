@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAX_GUEST_RECIPES,
+  readingRecipe,
+  readyRecipe,
+  roomFor,
+  withReadFailed,
+  withRecipesRead,
+  type GuestRecipe,
+} from "@/lib/book/guestRecipes";
+import type { Recipe } from "@/types/recipe";
+
+const recipe = (title: string): Recipe => ({ title, ingredients: [{ raw: "flour" }], instructions: [] });
+const ready = (n: number): GuestRecipe[] =>
+  Array.from({ length: n }, (_, i) => readyRecipe(`r${i}`, `k${i}`, "url", recipe(`R${i}`), []));
+let next = 0;
+const newKey = () => `new${next++}`;
+
+describe("recipes a contributor is about to send", () => {
+  it("puts every recipe a read found in its place, each with a key of its own", () => {
+    const list = [...ready(1), readingRecipe("x", "photo", "your photos"), ...ready(3).slice(2)];
+    const result = withRecipesRead(list, "x", [recipe("A"), recipe("B")], ["photo"], newKey);
+    expect(result.list.map((entry) => entry.form.title)).toEqual(["R0", "A", "B", "R2"]);
+    expect(new Set(result.list.map((entry) => entry.submissionKey)).size).toBe(4);
+    expect(result.list[1]).toMatchObject({ status: "ready", photos: ["photo"] });
+    expect(result.dropped).toBe(0);
+  });
+
+  it("never goes past the most that can be sent, and says how many were left out", () => {
+    const list = [...ready(MAX_GUEST_RECIPES - 2), readingRecipe("x", "url", "")];
+    const result = withRecipesRead(list, "x", ["A", "B", "C", "D"].map(recipe), [], newKey);
+    expect(result.list).toHaveLength(MAX_GUEST_RECIPES);
+    expect(roomFor(result.list)).toBe(0);
+    expect(result.dropped).toBe(2);
+  });
+
+  it("leaves out a recipe removed while it was being read", () => {
+    expect(withRecipesRead(ready(1), "gone", [recipe("A")], [], newKey).list).toHaveLength(1);
+  });
+
+  it("keeps the photos and pasted text of a read that failed", () => {
+    const [entry] = withReadFailed([readingRecipe("x", "text", "")], "x", "why", {
+      photos: ["photo"],
+      text: "Soup\n\nBoil water\nAdd salt",
+    });
+    expect(entry).toMatchObject({ status: "ready", read: null, photos: ["photo"], notice: "why" });
+    expect(entry!.form).toMatchObject({ title: "Soup", steps: "Boil water\nAdd salt" });
+  });
+});

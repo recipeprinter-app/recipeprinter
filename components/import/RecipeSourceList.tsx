@@ -236,6 +236,8 @@ export function RecipeSourceList({
   footer,
   locked = false,
   singleSelect = false,
+  selectAll = true,
+  limitNote,
   searchable = true,
   thumbnails = true,
   groups,
@@ -305,6 +307,11 @@ export function RecipeSourceList({
       never commit in full, so it doesn't offer to, and each row drops its
       empty tickbox (see `RecipeRow`'s own doc) since it isn't one. */
   singleSelect?: boolean;
+  /** Off where more is showing than may be ticked at once. */
+  selectAll?: boolean;
+  /** Why the last tick didn't take, said beside the pinned button: the rows
+      it is about can be a long scroll from the heading. */
+  limitNote?: string | null;
   /** The search box. Off for a list short enough to read at a glance. */
   searchable?: boolean;
   /** Each row's picture square; off, a row is one line of title (see
@@ -327,6 +334,7 @@ export function RecipeSourceList({
   const canSelectAll =
     !locked &&
     !singleSelect &&
+    selectAll &&
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
 
   const row = (summary: ImportSummary) => (
@@ -484,6 +492,11 @@ export function RecipeSourceList({
           The count it used to carry is up beside "Select all". */}
       {!hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0) && (
         <div className="import-source-commit">
+          {limitNote && (
+            <p className="field-error" role="alert" data-error="limit">
+              {limitNote}
+            </p>
+          )}
           {showNothing && (
             <p className="field-error" role="alert" data-error="none-ticked">
               {singleSelect ? "Choose a recipe first." : "Select the recipes you want first."}

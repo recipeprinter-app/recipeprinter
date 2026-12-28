@@ -82,6 +82,11 @@ const MODES: {
   { id: "text", label: "Text", hint: "Paste recipe text to import", icon: TextIcon },
 ];
 
+/** A guest has one app to bring recipes from, so the tab names it. */
+const GUEST_MODES = MODES.map((mode) =>
+  mode.id === "apps" ? { ...mode, label: "Paprika", hint: "Send recipes from Paprika", icon: PaprikaLogoIcon } : mode,
+);
+
 const PRIMARY_MODES = MODES.filter((mode) => mode.id === "url" || mode.id === "apps");
 const OVERFLOW_MODES = MODES.filter((mode) => mode.id === "image" || mode.id === "text");
 
@@ -161,6 +166,8 @@ export type ImportCommitRef = MutableRefObject<{
   commit: () => boolean | Promise<boolean>;
   /** Recipes ticked in the open library and not added yet. */
   ticked: () => number;
+  /** A link or text is in the box and not added yet. */
+  typed: () => boolean;
 } | null>;
 
 const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));
@@ -205,6 +212,7 @@ export function ImportPanel({
   onStartEmpty,
   onLibraryLockedTap,
   primarySource,
+  guest,
 }: {
   items: QueueItem[];
   workspace?: boolean;
@@ -298,6 +306,14 @@ export function ImportPanel({
    * line of text buttons under it. Pass `initialMode="apps"` with it.
    */
   primarySource?: PrimaryImportSource;
+  /**
+   * Someone sending recipes to another cook's book (`/c/{token}`), who has no
+   * account here and isn't asked for one. Paprika is the only app, so its tab
+   * says Paprika and opens straight on the export; nothing offers Pro; and
+   * `room` is how many more recipes can be ticked. The panel sits inside that
+   * page's own card, so it draws none of its own.
+   */
+  guest?: { room: number };
 }) {
   // Wake the free-import meter and the parsers now, so they have started by
   // the time the cook presses Add (see lib/wakeFunctions). Touching the panel
@@ -402,7 +418,8 @@ export function ImportPanel({
   }, []);
   // Unfiltered by default (every existing caller), so this changes nothing
   // for the workspace rail or the Add-recipe dialog.
-  const enabledModes = modes ? MODES.filter((option) => modes.includes(option.id)) : MODES;
+  const offered = guest ? GUEST_MODES : MODES;
+  const enabledModes = modes ? offered.filter((option) => modes.includes(option.id)) : offered;
   const enabledPrimary = modes ? PRIMARY_MODES.filter((option) => modes.includes(option.id)) : PRIMARY_MODES;
   const enabledOverflow = modes ? OVERFLOW_MODES.filter((option) => modes.includes(option.id)) : OVERFLOW_MODES;
   const overflowActive = enabledOverflow.some((option) => option.id === mode);
@@ -656,11 +673,12 @@ export function ImportPanel({
     commitRef.current = {
       // Read when asked: a tick re-renders the library, not this panel.
       ticked: () => appsCommitRef.current?.ticked ?? 0,
+      typed: () => (mode === "url" ? url : mode === "text" ? text : "").trim() !== "",
       commit: () => {
         // Recipe apps: Add adds whatever is ticked in the open library.
         if (mode === "apps") {
           const library = appsCommitRef.current;
-          if (!library) return fail("Choose a recipe app first.");
+          if (!library) return fail(guest ? "Open your Paprika export first." : "Choose a recipe app first.");
           setError(null);
           return library.commit().then((result) =>
             result === "nothing" ? fail("Select the recipes you want to add.") : result,
@@ -687,7 +705,7 @@ export function ImportPanel({
       // fields, labels and buttons stay on the same left edge as the headline
       // above them and the photographs below. Written here rather than in
       // globals.css because the padding utility on this element would win.
-      className={`rp-import-panel panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up ${
+      className={`rp-import-panel ${guest ? "" : "panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up"} ${
         workspace || homeSpacing ? "rp-import-panel--workspace" : ""
       } ${mode === "apps" ? "rp-import-panel--apps" : ""}`}
       // The visible "Add a recipe" heading is gone: the mode buttons, the
@@ -767,15 +785,16 @@ export function ImportPanel({
             commitLeavesPage={workspace}
             reselects={reselects}
             locked={libraryLocked}
-            singleSelect={librarySingleSelect}
+            singleSelect={guest ? false : librarySingleSelect}
+            pickLimit={guest?.room ?? null}
             bookRoom={bookRoom}
             onCommitEmpty={onStartEmpty}
             /* With the submit hidden, the parent's own button finishes the
                job, so it commits the library's selection too and the library
                drops its own Add. */
-            commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
+            commitRef={(hideSubmit || guest) && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
-            primarySource={primarySource}
+            primarySource={guest ? "paprika" : primarySource}
             openSaved={wantSaved}
             onViewChange={primarySource ? onAppsViewChange : undefined}
           />

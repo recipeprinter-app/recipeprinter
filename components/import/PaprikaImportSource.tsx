@@ -9,6 +9,7 @@ import {
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
+  toggleWithinLimit,
   turnedAway,
 } from "@/lib/importSelection";
 import { localPhotoUrl, putLocalPhoto } from "@/lib/localPhotos";
@@ -153,6 +154,7 @@ export function PaprikaImportSource({
   locked = false,
   singleSelect = false,
   bookRoom = null,
+  pickLimit = null,
   onLockedTap,
 }: {
   items: QueueItem[];
@@ -186,6 +188,9 @@ export function PaprikaImportSource({
   singleSelect?: boolean;
   /** See `ImportPanel`'s own `bookRoom` doc. */
   bookRoom?: number | null;
+  /** The most that can be ticked at once, or null for no limit (see
+      `ImportPanel`'s `guest`). Unlike `bookRoom`, a tick past it is refused. */
+  pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
 }) {
@@ -209,6 +214,8 @@ export function PaprikaImportSource({
     if (replaceError) setFileStepOpen(true);
   }, [replaceError]);
   const [error, setError] = useState<string | null>(null);
+  // A tick past `pickLimit` was refused, until something is unticked or added.
+  const [overLimit, setOverLimit] = useState(false);
 
   const addedIds = useMemo(() => new Set(items.map((item) => item.id)), [items]);
   // Memoized so the derivations below don't see a brand-new empty array on
@@ -233,6 +240,12 @@ export function PaprikaImportSource({
       return;
     }
     if (error) setError(null);
+    if (pickLimit !== null) {
+      const next = toggleWithinLimit(selectedIds, row.queueId, pickLimit);
+      setOverLimit(!next);
+      if (next) setSelectedIds(next);
+      return;
+    }
     setSelectedIds((current) =>
       singleSelect ? toggleSingleSelection(current, row.queueId) : toggleSelection(current, row.queueId),
     );
@@ -268,6 +281,7 @@ export function PaprikaImportSource({
       .filter((entry): entry is PaprikaEntry => Boolean(entry));
     if (targets.length === 0) return "nothing";
     setError(null);
+    setOverLimit(false);
     setCommitting(true);
     try {
       const queueItems: QueueItem[] = [];
@@ -410,7 +424,9 @@ export function PaprikaImportSource({
         commitLabel={commitLabel}
         commitLeavesPage={commitLeavesPage}
         onCommitEmpty={onCommitEmpty}
-        hideCommit={Boolean(commitRef)}
+        /* A guest's list keeps its Add: the page's own button sends, and only
+           adds what was left ticked. */
+        hideCommit={Boolean(commitRef) && pickLimit === null}
         /* "Choose a recipe, or upgrade to print several" means nothing to a
            file with one recipe in it, so it is only offered when there is a
            choice to make. */
@@ -418,6 +434,12 @@ export function PaprikaImportSource({
         committing={committing}
         locked={locked}
         singleSelect={singleSelect}
+        selectAll={pickLimit === null || rows.length <= pickLimit}
+        limitNote={
+          overLimit && pickLimit !== null
+            ? `You can pick ${pickLimit === 1 ? "1 more recipe" : `up to ${pickLimit} recipes`}. Untick one to swap it.`
+            : null
+        }
         queryText={queryText}
         onQueryChange={setQueryText}
         // A short file is read at a glance; the box only earns its room

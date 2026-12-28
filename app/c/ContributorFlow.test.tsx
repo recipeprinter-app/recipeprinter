@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { ContributorFlow } from "@/app/c/ContributorFlow";
+import { setPaprikaLibrary } from "@/lib/paprikaLibrary";
+import { rememberRecipeAppsSource } from "@/lib/recipeAppsSource";
+
+const calls = vi.hoisted(() => ({ submit: vi.fn(), key: 0 }));
+vi.mock("@/components/CookPilotAuth", () => ({ useCookPilotAuth: () => ({ user: null, ready: true }) }));
+vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: String }));
+vi.mock("@/lib/collectionReferral", () => ({ rememberReferringCollection: vi.fn() }));
+vi.mock("@/lib/collections", () => ({
+  collectionStatusFor: async () => "open",
+  newCollectionKey: () => `key-${calls.key++}`,
+  reserveCollectionRead: async () => "ok",
+  submitToCollection: calls.submit,
+}));
+vi.mock("@/lib/collectionRead", () => ({
+  methodOf: () => "text",
+  sendablePhoto: async () => [],
+  readForCollection: async ({ text }: { text: string }) => ({
+    recipes: [{ title: text.split("\n")[0], ingredients: [{ raw: "salt" }], instructions: [] }],
+    photos: [],
+  }),
+}));
+
+beforeAll(() => {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+  Element.prototype.scrollIntoView = () => {};
+});
+beforeEach(() => {
+  localStorage.clear();
+  calls.submit.mockReset();
+  // A Paprika export already open, bigger than one send.
+  setPaprikaLibrary({
+    fileName: "export.paprikarecipes",
+    skipped: 0,
+    entries: Array.from({ length: 12 }, (_, i) => ({
+      id: `p${i}`,
+      queueId: `paprika:p${i}`,
+      recipe: { title: `Dish ${i}`, ingredients: [{ raw: "salt" }], instructions: [] },
+    })),
+  });
+  rememberRecipeAppsSource("paprika");
+});
+afterEach(cleanup);
+
+const titlesSent = () => calls.submit.mock.calls.map(([input]) => input.recipe.title);
+
+it("adds a recipe typed but not added when Submit is pressed, to check before it goes", async () => {
+  render(
+    <ContributorFlow
+      token="t"
+      link={{ collectionId: "c", title: "Book", message: "", ownerName: "Amelia", coverUrl: null, status: "open" }}
+    />,
+  );
+  const submit = () => fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  calls.submit.mockResolvedValue({ status: "ok" });
+  fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  fireEvent.click(screen.getByRole("button", { name: "Text" }));
+  submit();
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Gran's soup\nsalt and plenty of water" } });
+  submit();
+  await screen.findByRole("button", { name: "Remove Gran's soup" });
+  expect(calls.submit).not.toHaveBeenCalled();
+  submit();
+  await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
+});
+
+it("sends up to 10 Paprika recipes with no account, and resends only what didn't arrive", { timeout: 30_000 }, async () => {
+  render(
+    <ContributorFlow
+      token="t"
+      link={{ collectionId: "c", title: "Book", message: "", ownerName: "Amelia", coverUrl: null, status: "open" }}
+    />,
+  );
+  fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  fireEvent.click(screen.getByRole("button", { name: /Paprika/ }));
+  await screen.findByText("Dish 0", {}, { timeout: 15_000 });
+  // One app, and no plan to sell.
+  expect(screen.queryByText("CookPilot")).toBeNull();
+
+  for (let i = 0; i < 11; i += 1) fireEvent.click(screen.getByText(`Dish ${i}`));
+  expect(document.querySelector('[data-error="limit"]')).toBeTruthy();
+  fireEvent.click(document.querySelector(".import-source-commit button")!);
+  await waitFor(() => expect(screen.getAllByRole("button", { name: /^Remove Dish/ })).toHaveLength(10));
+
+  // The third send fails: two are in, eight stay to be sent again.
+  calls.submit.mockImplementation(async () => (calls.submit.mock.calls.length === 3 ? { status: "unavailable" } : { status: "ok" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: /^Remove Dish/ })).toHaveLength(8));
+  const failedKey = calls.submit.mock.calls[2]![0].submissionKey;
+
+  fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  await waitFor(() => expect(calls.submit).toHaveBeenCalledTimes(11));
+  expect(calls.submit.mock.calls[3]![0]).toMatchObject({ submissionKey: failedKey, contributorName: "Jo", method: "paprika" });
+  expect(new Set(titlesSent()).size).toBe(10);
+  // The thank-you counts all ten, from both tries.
+  await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(10));
+});

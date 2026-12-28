@@ -49,7 +49,8 @@ export interface CollectionLink {
   status: "open" | "closed";
 }
 
-export type SubmissionMethod = "photo" | "url" | "text";
+/** How a recipe was brought in. A server that doesn't know one stores "text". */
+export type SubmissionMethod = "photo" | "url" | "text" | "paprika";
 export type SubmissionStatus = "pending" | "approved" | "declined";
 
 /**
@@ -112,7 +113,7 @@ export function submissionFromStored(id: string, data: Record<string, unknown>):
     contributorName: typeof data.contributorName === "string" ? data.contributorName : "",
     ...(typeof data.note === "string" && data.note ? { note: data.note } : {}),
     photoUrls: Array.isArray(data.photoUrls) ? data.photoUrls.filter((url): url is string => typeof url === "string") : [],
-    method: data.method === "photo" || data.method === "url" ? data.method : "text",
+    method: data.method === "photo" || data.method === "url" || data.method === "paprika" ? data.method : "text",
     status: data.status === "approved" || data.status === "declined" ? data.status : "pending",
     createdAtMs: millisOf(data.createdAt),
   };
@@ -236,9 +237,12 @@ export interface SubmissionForm {
   steps: string;
   servings: string;
   time: string;
+  /** The recipe's own notes, when what was read had some (a Paprika recipe's
+      are its owner's): shown, so nothing private goes without them seeing it. */
+  notes: string;
 }
 
-export const EMPTY_SUBMISSION_FORM: SubmissionForm = { title: "", ingredients: "", steps: "", servings: "", time: "" };
+export const EMPTY_SUBMISSION_FORM: SubmissionForm = { title: "", ingredients: "", steps: "", servings: "", time: "", notes: "" };
 
 /** Lines from a textarea: one per line, blanks dropped. */
 export function linesOf(text: string): string[] {
@@ -289,6 +293,7 @@ export function submissionFormFrom(recipe: Partial<SubmittedRecipe>): Submission
     steps: (recipe.instructions ?? []).map((step) => step.text).filter(Boolean).join("\n"),
     servings: recipe.servings != null ? String(recipe.servings) : "",
     time: recipe.totalTime || recipe.cookTime || recipe.prepTime || "",
+    notes: recipe.note ?? "",
   };
 }
 
@@ -316,6 +321,10 @@ export function recipeFromSubmissionForm(form: SubmissionForm, read?: Partial<Su
   const timeChanged = time !== readForm.time.trim();
   const out: SubmittedRecipe = { ...kept, title: form.title.trim(), ingredients, instructions };
   if (servings) out.servings = servings;
+  if (form.notes !== readForm.notes) {
+    if (form.notes.trim()) out.note = form.notes.trim();
+    else delete out.note;
+  }
   if (timeChanged) {
     delete out.prepTime;
     delete out.cookTime;
