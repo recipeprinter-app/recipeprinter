@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MutableRefObject } from "react";
+import { OWNS_NOTHING } from "@/lib/access/plans";
 import { useAddDialogState, usePageDialogsState } from "@/app/print/state/uiState";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
@@ -47,12 +48,11 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
     activeNavIndexResetRef: { current: null },
     setBookHiddenUntilBuilt: vi.fn(),
     arrivalAddSource: arrival,
-    cookbookPrice: "$15.99",
   });
   startBook = () => beginCookbookBuild({ offerAfter: true });
   return (
     <>
-      <CookbookWelcomePane cookbookPrice="$15.99" partner={false} cookbookMode cookbookProjectId="new-book" />
+      <CookbookWelcomePane owned={OWNS_NOTHING} authReady uid={null} customerInfoStatus="idle" profileSettledUid={null} cookbookPrice="$15.99" partner={false} cookbookMode cookbookProjectId="new-book" />
       <AddRecipePane
         savedRecipesSource={null}
         armSwap={vi.fn()}

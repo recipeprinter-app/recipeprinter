@@ -41,12 +41,14 @@ export async function closeCookbookWalkthrough(page: Page): Promise<void> {
   await expect(welcome).toHaveCount(0);
 }
 
-/** Presses the new cookbook welcome's "Start adding recipes". Returns the Add dialog it opens. */
+/** Gets a new cookbook to its Add dialog, and returns it: through the welcome's
+    "Start adding recipes", or already there for someone on Studio. */
 export async function startAddingRecipes(page: Page): Promise<Locator> {
   const welcome = page.locator(".cookbook-welcome");
-  await welcome.getByRole("button", { name: "Start adding recipes" }).click();
-  await expect(welcome).toHaveCount(0);
   const add = page.locator(".recipe-add-dialog");
+  await expect(welcome.or(add)).toBeVisible();
+  if (await welcome.isVisible()) await welcome.getByRole("button", { name: "Start adding recipes" }).click();
+  await expect(welcome).toHaveCount(0);
   await expect(add).toBeVisible();
   return add;
 }
