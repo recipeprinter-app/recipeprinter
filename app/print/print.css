@@ -12564,6 +12564,19 @@ img[data-photo-zoom] {
   background: var(--cp-card);
 }
 
+/* With Collect recipes under it, Add belongs to the form above and the line
+   goes between the two (Amelia, 2026-12-28), edge to edge like the footer's. */
+.recipe-add-dialog__footer:has(.collect-card-row) {
+  padding-top: var(--cp-space-2);
+  border-top: 0;
+}
+
+.collect-card-row {
+  margin: var(--cp-space-4) calc(-1 * var(--cp-space-5)) 0;
+  padding: var(--cp-space-4) var(--cp-space-5) 0;
+  border-top: 1px solid var(--cp-line);
+}
+
 /* A bottom sheet on a phone, not a full screen — the same shape as every other
    tool opened from the bottom bar (Size, print settings, the structure sheet).
    Full-screen made it the only overlay in the app that read as a PAGE you had
@@ -12604,6 +12617,11 @@ img[data-photo-zoom] {
     /* The one edge with nothing below it, so it takes the extra: on a phone
        with a home indicator this is also the hand's own resting place. */
     padding: 16px 24px var(--cp-sheet-end);
+  }
+
+  .collect-card-row {
+    margin-inline: calc(-1 * var(--cp-space-6));
+    padding-inline: var(--cp-space-6);
   }
 }
 

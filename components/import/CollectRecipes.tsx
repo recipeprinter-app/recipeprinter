@@ -25,25 +25,27 @@ export function CollectRecipesCard() {
   if (!collect) return null;
   const { open, started, locked, waitingCount } = collect;
   return (
-    <button
-      ref={button}
-      type="button"
-      onClick={() => open("add")}
-      className="mt-cp-4 flex w-full items-center gap-cp-3 rounded bg-page p-cp-3 text-left"
-    >
-      <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-cp-2 gap-y-cp-1 text-cp-body font-bold leading-snug">
-          {started ? "Your recipe collection" : "Collect recipes from others"}
-          {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
-          {started && waitingCount > 0 && <span className="collect-count">{readyLabel(waitingCount)}</span>}
+    <div className="collect-card-row">
+      <button
+        ref={button}
+        type="button"
+        onClick={() => open("add")}
+        className="flex w-full items-center gap-cp-3 rounded bg-page p-cp-3 text-left"
+      >
+        <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-cp-2 gap-y-cp-1 text-cp-body font-bold leading-snug">
+            {started ? "Your recipe collection" : "Collect recipes from others"}
+            {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
+            {started && waitingCount > 0 && <span className="collect-count">{readyLabel(waitingCount)}</span>}
+          </span>
+          <span className="block text-cp-caption text-ink-soft">
+            {started ? "Review recipes and manage your sharing link." : "Share a link so anyone can send you recipes."}
+          </span>
         </span>
-        <span className="block text-cp-caption text-ink-soft">
-          {started ? "Review recipes and manage your sharing link." : "Share a link so anyone can send you recipes."}
-        </span>
-      </span>
-      <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
-    </button>
+        <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
+      </button>
+    </div>
   );
 }
 
