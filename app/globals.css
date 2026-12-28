@@ -45,6 +45,9 @@
   --cp-accent: #4a6fa8;
   --cp-accent-soft: rgba(74, 111, 168, 0.12);
   --cp-accent-warm: #c96a4c;
+  /* Clay deep enough to carry a white number: the count on Add recipes
+     (Amelia, 2026-12-28). */
+  --cp-accent-warm-deep: #b75d47;
   --cp-accent-warm-soft: rgba(201, 106, 76, 0.18);
   /* ── Premium: a reserved semantic, not an accent ─────────────────────────
      "This costs money" is a meaning the five-colour palette does not carry,

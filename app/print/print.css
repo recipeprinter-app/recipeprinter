@@ -1652,10 +1652,8 @@
   z-index: 1;
   pointer-events: none;
   /* Solid where the pill is a tint, cut out from the dark button by a ring of
-     the card. Amelia asked for it darker, with a clear number
-     (2026-12-28). White is only 3.72:1 on plain clay; deepened halfway to the
-     error red it is 5:1. */
-  background: color-mix(in srgb, var(--cp-accent-warm) 50%, var(--cp-error));
+     the card. White is only 3.72:1 on plain clay, 4.497:1 on this. */
+  background: var(--cp-accent-warm-deep);
   color: var(--cp-on-accent-warm);
   box-shadow: 0 0 0 1px var(--cp-card);
 }

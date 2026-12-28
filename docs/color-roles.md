@@ -73,7 +73,7 @@ a border, a rule or an ICON answers to, and nothing else. So:
   way to make something warm and readable at once.
 
 One exception: the count on the Add recipes button (`.collect-count--corner`),
-a white number on clay deepened halfway to `--cp-error`, which is 5:1.
+a white number on `--cp-accent-warm-deep`, a deeper clay where white is 4.497:1.
 
 Everywhere it *can* go, it should.
 
