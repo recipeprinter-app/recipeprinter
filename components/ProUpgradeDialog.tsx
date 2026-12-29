@@ -627,7 +627,7 @@ export function ProUpgradeDialog({
       <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-7">
       <button
         type="button"
-        className="icon-close-btn icon-close-btn--on-photo absolute right-3 top-3 z-10"
+        className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
         aria-label="Close"
         disabled={closeDisabled}
         onClick={handleClose}
