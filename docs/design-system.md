@@ -67,6 +67,11 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
   whatever scrolls, in the card's own fill, with no line and no shadow, like the
   library picker's pinned Add. Used by the Pro upgrade and Make a cookbook.
 
+**The close X** is `.icon-close-btn`, a bare soft-ink X on the panel's white. If
+it can sit over a picture at any width, add `icon-close-btn--on-photo`: a solid
+white circle with a full-ink, heavier X. Never a see-through circle over a photo
+(`lib/closeButtonContrast.test.ts` holds every X's circle to 3:1).
+
 **Not on the sheet yet:** about fifteen older dialogs (confirmations, rename,
 the gift pages, the image picker, the add-recipe and found-recipes lists, the
 book designer) are centred cards of their own making, mostly a repeated

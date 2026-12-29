@@ -71,7 +71,7 @@ export function CookbookWelcomeDialog({
     >
       <button
         type="button"
-        className="icon-close-btn cookbook-welcome__close absolute right-3 top-3 z-10"
+        className="icon-close-btn icon-close-btn--on-photo absolute right-3 top-3 z-10"
         aria-label="Close"
         onClick={onClose}
       >
