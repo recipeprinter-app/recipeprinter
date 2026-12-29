@@ -429,7 +429,7 @@ export function ContributorFlow({
           portal
         >
           <div className="flex items-center justify-between gap-cp-3">
-            <h2 id="guest-recipe-title" className="text-cp-h3 font-bold">
+            <h2 id="guest-recipe-title" className="text-cp-dialog-title font-bold tracking-tight">
               {!draft ? "Add another recipe" : guest.editing ? "Edit recipe" : "Check your recipe"}
             </h2>
             <button

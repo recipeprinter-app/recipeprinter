@@ -88,7 +88,7 @@ export function CollectionEditor({
         <button type="button" className="icon-close-btn -mx-cp-2 shrink-0" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
         </button>
-        <h2 id="collection-editor-title" className="min-w-0 flex-1 truncate text-cp-body font-bold">
+        <h2 id="collection-editor-title" className="min-w-0 flex-1 truncate text-cp-dialog-title font-bold tracking-tight">
           {heading}
         </h2>
         {/* Beside Save; a phone gives it a line of its own. */}
