@@ -14,14 +14,12 @@ import type { SubmissionForm } from "@/lib/book/collection";
 export function RecipeForm({
   values,
   onChange,
-  disabled = false,
   showNotes = false,
 }: {
   values: SubmissionForm;
   /** The recipe came with notes of its own: show them, so they can come out. */
   showNotes?: boolean;
   onChange: (next: SubmissionForm) => void;
-  disabled?: boolean;
 }) {
   const id = useId();
   const set = (key: keyof SubmissionForm) => (event: { target: { value: string } }) =>
@@ -37,7 +35,6 @@ export function RecipeForm({
           className="field bg-card"
           value={values.title}
           onChange={set("title")}
-          disabled={disabled}
           maxLength={200}
           autoComplete="off"
         />
@@ -52,7 +49,6 @@ export function RecipeForm({
           rows={6}
           value={values.ingredients}
           onChange={set("ingredients")}
-          disabled={disabled}
           placeholder={"One per line\n2 cups flour\n1 tsp salt"}
         />
       </div>
@@ -66,7 +62,6 @@ export function RecipeForm({
           rows={6}
           value={values.steps}
           onChange={set("steps")}
-          disabled={disabled}
           placeholder="One step per line"
         />
       </div>
@@ -80,7 +75,6 @@ export function RecipeForm({
             className="field bg-card"
             value={values.servings}
             onChange={set("servings")}
-            disabled={disabled}
             maxLength={40}
             inputMode="text"
           />
@@ -94,7 +88,6 @@ export function RecipeForm({
             className="field bg-card"
             value={values.time}
             onChange={set("time")}
-            disabled={disabled}
             maxLength={40}
             placeholder="45 min"
           />
@@ -111,7 +104,6 @@ export function RecipeForm({
             rows={3}
             value={values.notes}
             onChange={set("notes")}
-            disabled={disabled}
           />
         </div>
       ) : null}

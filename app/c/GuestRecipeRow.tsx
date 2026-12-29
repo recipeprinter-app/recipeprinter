@@ -6,50 +6,44 @@ import { ICON_SIZE, ImageIcon, PencilIcon, SpinnerIcon, TrashIcon, XIcon } from 
 import { RecipeForm } from "@/app/c/RecipeForm";
 import { guestRecipeSummary, type GuestRecipe } from "@/lib/book/guestRecipes";
 
-type GuestRecipeProps = {
+/** A recipe to check before it joins the list, or to edit once it has. */
+export function GuestRecipeForm({
+  recipe,
+  onChange,
+  onAddPhoto,
+}: {
   recipe: GuestRecipe;
   onChange: (changes: Partial<GuestRecipe>) => void;
   /** Answers what went wrong with the photo, if anything did. */
   onAddPhoto: (file: File) => Promise<string | null>;
-  error?: string | null;
-  disabled: boolean;
-};
-
-/**
- * The one recipe being sent, as part of the page's own form: no box, header or
- * open and closed of its own (Amelia, 2026-12-28).
- */
-export function GuestRecipeForm({ recipe, onChange, onAddPhoto, error, disabled }: GuestRecipeProps) {
-  if (recipe.status === "reading") return <Reading label={recipe.label} />;
+}) {
+  if (recipe.status === "reading") {
+    return (
+      <p className="flex items-center gap-cp-2 text-ink-soft" role="status">
+        <SpinnerIcon size={ICON_SIZE.md} /> Reading {recipe.label}…
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col gap-cp-4">
-      <p className="text-cp-body text-ink-soft">
-        {recipe.notice ?? "Here's what we read. Fix anything that's off."}
-      </p>
+      {recipe.notice ? <p className="text-cp-body text-ink-soft">{recipe.notice}</p> : null}
       <RecipeForm
         values={recipe.form}
         onChange={(form) => onChange({ form })}
         showNotes={Boolean(recipe.read?.note)}
-        disabled={disabled}
       />
       <DishPhotoField
         value={recipe.dishPhoto}
         adding={Boolean(recipe.addingPhoto)}
         onAdd={onAddPhoto}
         onRemove={() => onChange({ dishPhoto: null })}
-        disabled={disabled}
       />
-      <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} disabled={disabled} />
-      {error ? (
-        <p role="alert" className="field-error mt-0">
-          {error}
-        </p>
-      ) : null}
+      <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} />
     </div>
   );
 }
 
-/** One of several about to be sent: its name and facts, to edit or take out (Amelia, 2026-12-28). */
+/** One on the list to send: its name and facts, to edit or take out (Amelia, 2026-12-28). */
 export function GuestRecipeRow({
   recipe,
   onEdit,
@@ -68,20 +62,12 @@ export function GuestRecipeRow({
     <li className="py-cp-2">
       <div className="flex min-h-[44px] items-center gap-cp-1">
         <div className="min-w-0 flex-1">
-          {recipe.status === "reading" ? (
-            <Reading label={recipe.label} />
-          ) : (
-            <>
-              <p className="truncate font-bold">{title}</p>
-              <p className="text-cp-caption text-ink-soft">{guestRecipeSummary(recipe.form)}</p>
-            </>
-          )}
+          <p className="truncate font-bold">{title}</p>
+          <p className="text-cp-caption text-ink-soft">{guestRecipeSummary(recipe.form)}</p>
         </div>
-        {recipe.status === "ready" ? (
-          <IconButton className="border-transparent" aria-label={`Edit ${title}`} disabled={disabled} onClick={onEdit}>
-            <PencilIcon size={ICON_SIZE.md} />
-          </IconButton>
-        ) : null}
+        <IconButton className="border-transparent" aria-label={`Edit ${title}`} disabled={disabled} onClick={onEdit}>
+          <PencilIcon size={ICON_SIZE.md} />
+        </IconButton>
         <IconButton
           className="-mr-cp-2 border-transparent"
           aria-label={`Remove ${title}`}
@@ -100,27 +86,17 @@ export function GuestRecipeRow({
   );
 }
 
-function Reading({ label }: { label: string }) {
-  return (
-    <p className="flex items-center gap-cp-2 text-ink-soft" role="status">
-      <SpinnerIcon size={ICON_SIZE.md} /> Reading {label}…
-    </p>
-  );
-}
-
 /** Their picture of the dish, drawn like the collection's own cover photo field. */
 function DishPhotoField({
   value,
   adding,
   onAdd,
   onRemove,
-  disabled,
 }: {
   value: string | null;
   adding: boolean;
   onAdd: (file: File) => Promise<string | null>;
   onRemove: () => void;
-  disabled: boolean;
 }) {
   const input = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +110,7 @@ function DishPhotoField({
         accept="image/*"
         className="hidden"
         aria-label="Photo of the dish"
-        disabled={disabled || adding}
+        disabled={adding}
         onChange={async (event) => {
           const file = event.target.files?.[0];
           // Cleared, so choosing the same photo again still counts.
@@ -151,7 +127,6 @@ function DishPhotoField({
           <button
             type="button"
             className="min-h-[44px] whitespace-nowrap text-cp-body font-semibold underline"
-            disabled={disabled}
             onClick={choose}
           >
             Change photo
@@ -160,7 +135,6 @@ function DishPhotoField({
             tone="danger"
             className="ml-auto border-transparent"
             aria-label="Remove photo"
-            disabled={disabled}
             onClick={onRemove}
           >
             <TrashIcon size={ICON_SIZE.md} />
@@ -170,7 +144,7 @@ function DishPhotoField({
         <button
           type="button"
           className="flex h-14 w-full items-center justify-center gap-cp-2 rounded border border-dashed border-line-strong text-cp-body font-semibold"
-          disabled={disabled || adding}
+          disabled={adding}
           onClick={choose}
         >
           {adding ? <SpinnerIcon size={ICON_SIZE.md} /> : <ImageIcon size={ICON_SIZE.md} />}
@@ -190,11 +164,9 @@ function DishPhotoField({
 function MemoryField({
   value,
   onChange,
-  disabled,
 }: {
   value: string;
   onChange: (value: string) => void;
-  disabled: boolean;
 }) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -220,7 +192,6 @@ function MemoryField({
         onChange={(event) => onChange(event.target.value)}
         maxLength={1000}
         placeholder="Tell us why this recipe is special"
-        disabled={disabled}
       />
     </div>
   );
