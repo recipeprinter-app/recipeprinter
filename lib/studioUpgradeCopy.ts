@@ -65,13 +65,12 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
-/** Collect recipes' own picture: the contribution page on a phone beside the
-    family's cookbook, on warm cream rather than the mockups' blue (Amelia,
-    2026-12-29: family and memories, not a software demo). */
+/** Collect recipes' own picture: one invitation, and the family's recipes
+    coming back. On warm cream, not the mockups' blue (Amelia, 2026-12-29). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-family-book.jpg",
+  src: "/images/dialog-collect-one-link.jpg",
   backdrop: "#f4ecdf",
-  alt: "Uncle Joe sending his pizza recipe from his phone, beside a family cookbook open to Aunt Carol's pumpkin bread and Matthew's oatmeal cookies, with Mom's and Nana's handwritten cards",
+  alt: "Emma's invitation to contribute to Our Family Cookbook, above the recipes sent in by Nana, Uncle Joe, Aunt Carol and Maya",
   width: 1600,
   height: 2400,
 };
