@@ -9,6 +9,7 @@
  * lib/recipePrinterPurchases.ts). Don't add one without wiring the real thing
  * behind it first.
  */
+import { collectRecipesLive } from "@/lib/collectRecipesLive";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
@@ -99,9 +100,8 @@ export const STUDIO_BOOKS_BENEFIT = "Create unlimited cookbooks";
 export const STUDIO_DESIGN_BENEFIT = "Customize covers, chapters and page layouts";
 export const STUDIO_DOWNLOAD_BENEFIT = "Download print-ready cookbook PDFs";
 
-/** Collect recipes (lib/book/collection.ts), first in the dialog it opens.
-    It joins STUDIO_BENEFITS, and every page that lists them, when the feature
-    launches (lib/collectRecipesLive.ts). */
+/** Collect recipes (lib/book/collection.ts), first in the dialog it opens. In
+    STUDIO_BENEFITS, so in every list of them, wherever the feature is live. */
 export const STUDIO_COLLECT_BENEFIT = "Collect recipes from everyone with one link";
 
 /** Studio's one list (Amelia, 2026-12-24): every upgrade dialog, plan card
@@ -109,6 +109,7 @@ export const STUDIO_COLLECT_BENEFIT = "Collect recipes from everyone with one li
 export const STUDIO_BENEFITS: readonly string[] = [
   STUDIO_INCLUDES_PRO_BENEFIT,
   STUDIO_BOOKS_BENEFIT,
+  ...(collectRecipesLive() ? [STUDIO_COLLECT_BENEFIT] : []),
   STUDIO_DESIGN_BENEFIT,
   STUDIO_DOWNLOAD_BENEFIT,
 ];

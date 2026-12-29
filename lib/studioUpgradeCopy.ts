@@ -6,6 +6,7 @@
  * DRAFT COPY, for Amelia's review before launch (the consolidated plan's copy
  * review): titles, benefit lines and the picture.
  */
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { STUDIO_BENEFITS, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
@@ -73,7 +74,10 @@ const STUDIO_IMAGE = {
 export const STUDIO_ADDON_CARDS = {
   // Pro's own heading ("Print your recipes faster…") never sells Studio: a
   // Pro member already has it (Amelia, 2026-12-18).
-  title: "Get unlimited cookbooks and designs with Studio",
+  title: whenCollecting(
+    "Make cookbooks and collect everyone's recipes with Studio",
+    "Get unlimited cookbooks and designs with Studio",
+  ),
   addon: {
     name: "Studio monthly add-on",
     body: "Unlimited cookbooks with your existing Pro plan.",

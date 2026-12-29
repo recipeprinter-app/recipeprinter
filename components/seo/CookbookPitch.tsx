@@ -1,3 +1,4 @@
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import type { FeatureRows } from "@/components/seo/LandingVisuals";
@@ -60,7 +61,7 @@ export function cookbookPitchFeature({
     body: (
       <>
         {body ??
-          `Once enough recipes have earned a place, add them to a cookbook. Sort them into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers as you go. Design it and download it ready to print with RecipePrinter Studio, the full cookbook designer.`}{" "}
+          `Once enough recipes have earned a place, add them to a cookbook. Sort them into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers as you go. ${whenCollecting("Share one link to collect recipes from family and friends, then design it and", "Design it and")} download it ready to print with RecipePrinter Studio, the full cookbook designer.`}{" "}
         {/* To the tool page, in the words people search. This row is on nine
             utility pages, and it pointed at /family-recipe-book, which made
             that guide the site's most-linked cookbook page while the page

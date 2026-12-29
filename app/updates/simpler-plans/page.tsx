@@ -8,6 +8,7 @@ import { Breadcrumb } from "@/components/seo/Breadcrumb";
 import { FaqCards } from "@/components/seo/FaqCards";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { PriceText } from "@/components/PriceText";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 import {
   PRO_MONTHLY_PRICE,
@@ -45,7 +46,7 @@ const PLANS = [
     price: `${PRO_MONTHLY_PRICE}/month`,
     says: "Everything in Free, plus unlimited imports, premium themes, customization and more printing options.",
   },
-  { name: "Studio", price: `${STUDIO_MONTHLY_PRICE}/month`, says: "Everything in Pro, plus our full cookbook designer." },
+  { name: "Studio", price: `${STUDIO_MONTHLY_PRICE}/month`, says: `Everything in Pro, plus our full cookbook designer${whenCollecting(" and one link to collect recipes from everyone")}.` },
 ];
 
 

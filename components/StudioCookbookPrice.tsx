@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { STUDIO_MONTHLY_NOTE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
@@ -32,7 +33,9 @@ export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "sh
         <span>Design it and download it whenever you&rsquo;re ready.</span>
       </>
     ) : (
-      <span>Full cookbook design and PDF downloads with Studio, {monthly}/month.</span>
+      <span>
+        {whenCollecting("Cookbook design, recipe collecting", "Full cookbook design")} and PDF downloads with Studio, {monthly}/month.
+      </span>
     );
   }
   if (owns) {
@@ -51,7 +54,10 @@ export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "sh
         {monthly} <span className="cookbook-tour__per">a month for Studio</span>
       </p>
       {variant === "box" && (
-        <p>The full cookbook designer, with print-ready downloads. {STUDIO_MONTHLY_NOTE}</p>
+        <p>
+          The full cookbook designer, with print-ready downloads
+          {whenCollecting(" and one link to collect recipes from everyone")}. {STUDIO_MONTHLY_NOTE}
+        </p>
       )}
     </>
   );
