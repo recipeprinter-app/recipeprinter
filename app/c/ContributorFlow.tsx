@@ -258,6 +258,16 @@ export function ContributorFlow({
             collectionId={link.collectionId}
             onAddAnother={addAnother}
           />
+        ) : !open ? (
+          <div className="py-cp-3 text-center">
+            <h1 className="break-words text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
+            <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, link.ownerName.trim())}</p>
+            {sent.length > 0 ? (
+              <p className="mt-cp-3 text-cp-body">
+                {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
+              </p>
+            ) : null}
+          </div>
         ) : (
           <>
             <header className={link.coverUrl ? "" : "text-center"}>
@@ -272,11 +282,9 @@ export function ContributorFlow({
                 ) : null}
                 <div className="min-w-0">
                   <p className="text-balance text-cp-body text-ink-soft">
-                    {!open
-                      ? "Recipes for"
-                      : link.ownerName.trim()
-                        ? `${link.ownerName.trim()} invited you to contribute to`
-                        : "You're invited to contribute to"}
+                    {link.ownerName.trim()
+                      ? `${link.ownerName.trim()} invited you to contribute to`
+                      : "You're invited to contribute to"}
                   </p>
                   <h1 className="mt-cp-1 break-words text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
                 </div>
@@ -285,121 +293,118 @@ export function ContributorFlow({
             </header>
             <hr className="my-cp-5 border-line" />
 
-            {!open ? (
-              <div className="text-center">
-                <NotTaking state={linkState} owner={owner} />
-                {sent.length > 0 ? (
-                  <p className="mt-cp-3">
-                    {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
+            <div className="flex flex-col gap-cp-5">
+              <div>
+                <label className="field-label" htmlFor="collection-name">
+                  Your name
+                </label>
+                <input
+                  id="collection-name"
+                  ref={nameInput}
+                  className="field bg-card"
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setNameError(null);
+                  }}
+                  maxLength={80}
+                  autoComplete="name"
+                  placeholder="Name"
+                  disabled={sending}
+                  aria-invalid={nameError ? true : undefined}
+                />
+                {nameError ? (
+                  <p role="alert" className="field-error">
+                    {nameError}
                   </p>
                 ) : null}
-                <div className="mt-cp-5">
-                  <ExploreRecipePrinter collectionId={link.collectionId} />
-                </div>
               </div>
-            ) : (
-              <div className="flex flex-col gap-cp-5">
-                <div>
-                  <label className="field-label" htmlFor="collection-name">
-                    Your name
-                  </label>
-                  <input
-                    id="collection-name"
-                    ref={nameInput}
-                    className="field bg-card"
-                    value={name}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setNameError(null);
-                    }}
-                    maxLength={80}
-                    autoComplete="name"
-                    placeholder="Name"
-                    disabled={sending}
-                    aria-invalid={nameError ? true : undefined}
-                  />
-                  {nameError ? (
-                    <p role="alert" className="field-error">
-                      {nameError}
-                    </p>
-                  ) : null}
-                </div>
 
-                <div className="flex flex-col gap-cp-3">
-                  <h2 className="field-label mb-0">
-                    {recipes.length > 0 ? `Your recipes (${recipes.length})` : "Your recipe"}
-                  </h2>
-                  {recipes.length > 0 ? (
-                    <ul className="flex flex-col gap-cp-1">
-                      {recipes.map((recipe) => (
-                        <GuestRecipeRow
-                          key={recipe.id}
-                          recipe={recipe}
-                          open={recipes.length === 1 || guest.openId === recipe.id}
-                          onToggle={
-                            recipes.length > 1
-                              ? () => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)
-                              : undefined
-                          }
-                          onEdit={() => setEditing({ id: recipe.id, problem: null })}
-                          onRemove={() => {
-                            guest.remove(recipe.id);
-                            setError(null);
-                          }}
-                          onChange={(changes) => guest.patch(recipe.id, changes)}
-                          disabled={sending}
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    importPanel
-                  )}
-                  {recipes.length > 0 && guest.room > 0 ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary w-full"
-                      disabled={sending}
-                      onClick={() => setAdding(true)}
-                    >
-                      <PlusIcon size={ICON_SIZE.md} />
-                      Add another recipe
-                    </button>
-                  ) : null}
-                  {guest.message ? (
-                    <p role="status" className="text-cp-body">
-                      {guest.message}
-                    </p>
-                  ) : null}
-                </div>
-
-                {/* Nothing to send until there is a recipe. */}
+              <div className="flex flex-col gap-cp-3">
+                <h2 className="field-label mb-0">
+                  {recipes.length > 0 ? `Your recipes (${recipes.length})` : "Your recipe"}
+                </h2>
                 {recipes.length > 0 ? (
-                  <div>
-                    {wait || error ? (
-                      <p role="alert" className="field-error mb-cp-2 mt-0">
-                        {wait ?? error}
-                      </p>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="btn btn-primary w-full"
-                      aria-busy={sending || undefined}
-                      onClick={() => void send()}
-                    >
-                      {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-                      {recipes.length > 1 ? `Send ${recipes.length} recipes` : "Send recipe"}
-                    </button>
-                  </div>
+                  <ul className="flex flex-col gap-cp-1">
+                    {recipes.map((recipe) => (
+                      <GuestRecipeRow
+                        key={recipe.id}
+                        recipe={recipe}
+                        open={recipes.length === 1 || guest.openId === recipe.id}
+                        onToggle={
+                          recipes.length > 1
+                            ? () => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)
+                            : undefined
+                        }
+                        onEdit={() => setEditing({ id: recipe.id, problem: null })}
+                        onRemove={() => {
+                          guest.remove(recipe.id);
+                          setError(null);
+                        }}
+                        onChange={(changes) => guest.patch(recipe.id, changes)}
+                        disabled={sending}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  importPanel
+                )}
+                {recipes.length > 0 && guest.room > 0 ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary w-full"
+                    disabled={sending}
+                    onClick={() => setAdding(true)}
+                  >
+                    <PlusIcon size={ICON_SIZE.md} />
+                    Add another recipe
+                  </button>
+                ) : null}
+                {guest.message ? (
+                  <p role="status" className="text-cp-body">
+                    {guest.message}
+                  </p>
                 ) : null}
               </div>
-            )}
+
+              {/* Nothing to send until there is a recipe. */}
+              {recipes.length > 0 ? (
+                <div>
+                  {wait || error ? (
+                    <p role="alert" className="field-error mb-cp-2 mt-0">
+                      {wait ?? error}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-primary w-full"
+                    aria-busy={sending || undefined}
+                    onClick={() => void send()}
+                  >
+                    {sending ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+                    {recipes.length > 1 ? `Send ${recipes.length} recipes` : "Send recipe"}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </>
         )}
       </div>
       {phase !== "done" ? (
         // Under the card, not in it (Amelia, 2026-12-28).
         <div className="mx-auto mt-cp-5 flex w-full max-w-xl justify-center">
-          <MadeWithRecipePrinter collectionId={link.collectionId} />
+          {open ? (
+            <MadeWithRecipePrinter collectionId={link.collectionId} />
+          ) : (
+            // Nothing to send here, so the way on is a book of their own (Amelia, 2026-12-29).
+            <Link
+              href="/?make=cookbook"
+              className="inline-flex min-h-[44px] items-center text-cp-body font-bold text-ink hover:underline"
+              onClick={() => track("collection_start_own_clicked", { collectionId: link.collectionId, target: "collection" })}
+            >
+              Make a cookbook of your own
+            </Link>
+          )}
         </div>
       ) : null}
       {open && adding ? (
@@ -471,29 +476,10 @@ function ThankYou({
  * Why the link takes nothing new. A lapsed plan reads the same as closed: the
  * organizer's plan is theirs, not the contributor's business.
  */
-function NotTaking({ state, owner }: { state: LinkState; owner: string }) {
-  if (state === "full") {
-    return (
-      <>
-        <p className="font-bold">This collection is full</p>
-        <p className="mt-cp-1 text-ink-soft">{owner} has all the recipes this collection can take.</p>
-      </>
-    );
-  }
-  if (state === "not_found") {
-    return (
-      <>
-        <p className="font-bold">This link isn&apos;t collecting recipes</p>
-        <p className="mt-cp-1 text-ink-soft">Ask whoever sent it for the latest link.</p>
-      </>
-    );
-  }
-  return (
-    <>
-      <p className="font-bold">This collection is closed</p>
-      <p className="mt-cp-1 text-ink-soft">{owner} isn&apos;t taking new recipes right now.</p>
-    </>
-  );
+function notTaking(state: LinkState, owner: string): string {
+  if (state === "not_found") return "This link isn't collecting recipes. Ask whoever sent it for the latest one.";
+  if (state === "full") return `${owner || "The organizer"} has all the recipes this cookbook can take.`;
+  return `${owner || "The organizer"} is no longer collecting recipes for this cookbook.`;
 }
 
 function CheckCircleBig() {
