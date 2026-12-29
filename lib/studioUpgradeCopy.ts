@@ -66,12 +66,13 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
-/** Collect recipes' own picture: Grandma sending a recipe on the contribution
-    page, and the same recipe collected beside Mom's and Aunt Carol's. On warm cream, not the mockups' blue (Amelia, 2026-12-29). */
+/** Collect recipes' own picture: Grandma on the page Emma invited her to, and
+    under it, the recipes sent in being picked and given a chapter. On warm
+    cream, not the mockups' blue (Amelia, 2026-12-29). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-from-grandma.jpg",
+  src: "/images/dialog-collect-invite-family.jpg",
   backdrop: "#f4ecdf",
-  alt: "Grandma sending her pumpkin bread recipe to Our Family Cookbook, and it arriving in the collected recipes with Mom's oatmeal cookies and Aunt Carol's hot honey chicken",
+  alt: "Emma's invitation to Our Family Cookbook, with Grandma sending her bruschetta, above four recipes: three picked for the Appetizers, Mains and Desserts chapters and one left out",
   width: 1600,
   height: 2400,
 };
