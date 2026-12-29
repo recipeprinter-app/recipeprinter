@@ -242,13 +242,20 @@ export function ContributorFlow({
 
   // The print page around a preview has a main of its own.
   const Page = previewing ? "div" : "main";
+  /** Takes nothing now, and they aren't looking at what they just sent. */
+  const finished = !open && !(phase === "done" && sent.length > 0);
 
   return (
-    <Page className={`bg-card px-cp-4 text-ink ${previewing ? "py-cp-5 sm:bg-transparent" : "min-h-dvh py-cp-5 sm:bg-page sm:py-cp-7"}`}>
+    <Page className={`px-cp-4 text-ink ${finished ? "bg-page" : "bg-card"} ${previewing ? "py-cp-5 sm:bg-transparent" : "min-h-dvh py-cp-5 sm:bg-page sm:py-cp-7"}`}>
       <div
         ref={cardRef}
-        // The whole screen on a phone, a card on anything bigger (Amelia, 2026-12-28).
-        className="mx-auto w-full max-w-xl scroll-mt-cp-4 sm:rounded-2xl sm:border sm:border-line sm:bg-card sm:p-cp-6"
+        // The form is the whole screen on a phone, a card on anything bigger
+        // (Amelia, 2026-12-28). Closed, it is a small card everywhere.
+        className={`mx-auto w-full scroll-mt-cp-4 ${
+          finished
+            ? "max-w-md rounded-2xl border border-line bg-card p-cp-6"
+            : "max-w-xl sm:rounded-2xl sm:border sm:border-line sm:bg-card sm:p-cp-6"
+        }`}
       >
         {phase === "done" && sent.length > 0 ? (
           <ThankYou
@@ -260,6 +267,12 @@ export function ContributorFlow({
           />
         ) : !open ? (
           <div className="py-cp-3 text-center">
+            {link.coverUrl ? (
+              <div className="mx-auto mb-cp-5 aspect-[3/2] w-1/2 overflow-hidden rounded-lg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={link.coverUrl} alt="" className="h-full w-full object-cover" style={preview?.coverStyle} />
+              </div>
+            ) : null}
             <h1 className="break-words text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
             <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, link.ownerName.trim())}</p>
             {sent.length > 0 ? (
@@ -267,6 +280,14 @@ export function ContributorFlow({
                 {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
               </p>
             ) : null}
+            {/* Nothing to send here, so the way on is a book of their own (Amelia, 2026-12-29). */}
+            <Link
+              href="/?make=cookbook"
+              className="btn btn-primary mt-cp-5"
+              onClick={() => track("collection_start_own_clicked", { collectionId: link.collectionId, target: "collection" })}
+            >
+              Make your own cookbook
+            </Link>
           </div>
         ) : (
           <>
@@ -393,18 +414,7 @@ export function ContributorFlow({
       {phase !== "done" ? (
         // Under the card, not in it (Amelia, 2026-12-28).
         <div className="mx-auto mt-cp-5 flex w-full max-w-xl justify-center">
-          {open ? (
-            <MadeWithRecipePrinter collectionId={link.collectionId} />
-          ) : (
-            // Nothing to send here, so the way on is a book of their own (Amelia, 2026-12-29).
-            <Link
-              href="/?make=cookbook"
-              className="inline-flex min-h-[44px] items-center text-cp-body font-bold text-ink hover:underline"
-              onClick={() => track("collection_start_own_clicked", { collectionId: link.collectionId, target: "collection" })}
-            >
-              Make a cookbook of your own
-            </Link>
-          )}
+          <MadeWithRecipePrinter collectionId={link.collectionId} />
         </div>
       ) : null}
       {open && adding ? (
