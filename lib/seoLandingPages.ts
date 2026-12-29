@@ -3136,11 +3136,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqHeading: "Cookbook maker questions",
     faqs: [
       {
-        question: "Can I create a cookbook online for free?",
-        answer:
-          `You can start a cookbook for free: add your recipes and see every page laid out, with a cover and a table of contents. To design your own cover and chapters, change the layout and download your cookbook to print, you'll need RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month).`,
-      },
-      {
         question: "How much does the cookbook maker cost?",
         answer:
           `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to design and download your cookbooks. You only need to stay subscribed while you're working on your books.`,
