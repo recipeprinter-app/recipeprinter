@@ -201,7 +201,7 @@ export function CollectionEditor({
           aria-label="Preview"
         >
           <div className={`min-h-0 flex-1 overflow-y-auto sm:bg-transparent ${accepting && !full ? "bg-card" : "bg-page"}`}>
-            <div ref={previewRef}>
+            <div ref={previewRef} className="flex min-h-full flex-col">
               <ContributorFlow
                 token=""
                 link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}

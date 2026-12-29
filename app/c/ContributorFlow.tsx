@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link";
 import { ImportPanel } from "@/components/ImportPanel";
 import { PHOTO_ASPECT } from "@/components/PhotoField";
-import { ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
+import { ArrowRightIcon, ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
 import { ContributorDialog } from "@/app/c/ContributorDialog";
@@ -246,7 +246,7 @@ export function ContributorFlow({
   const finished = !open && !(phase === "done" && sent.length > 0);
 
   return (
-    <Page className={`px-cp-4 text-ink ${finished ? "bg-page" : "bg-card"} ${previewing ? "py-cp-5 sm:bg-transparent" : "min-h-dvh py-cp-5 sm:bg-page sm:py-cp-7"}`}>
+    <Page className={`px-cp-4 text-ink ${finished ? "flex flex-1 flex-col justify-center bg-page sm:justify-start" : "bg-card"} ${previewing ? "py-cp-5 sm:bg-transparent" : "min-h-dvh py-cp-5 sm:bg-page sm:py-cp-7"}`}>
       <div
         ref={cardRef}
         // The form is the whole screen on a phone, a card on anything bigger
@@ -273,8 +273,9 @@ export function ContributorFlow({
                 <img src={link.coverUrl} alt="" className="h-full w-full object-cover" style={preview?.coverStyle} />
               </div>
             ) : null}
-            <h1 className="break-words text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
-            <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, link.ownerName.trim())}</p>
+            <p className="break-words text-cp-body text-ink-soft">{link.title}</p>
+            <h1 className="mt-cp-1 text-balance text-cp-h2-lg font-bold leading-tight">{notTaking(linkState, owner).title}</h1>
+            <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, owner).body}</p>
             {sent.length > 0 ? (
               <p className="mt-cp-3 text-cp-body">
                 {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
@@ -286,7 +287,8 @@ export function ContributorFlow({
               className="btn btn-primary mt-cp-5"
               onClick={() => track("collection_start_own_clicked", { collectionId: link.collectionId, target: "collection" })}
             >
-              Make your own cookbook
+              Start your cookbook
+              <ArrowRightIcon size={ICON_SIZE.md} />
             </Link>
           </div>
         ) : (
@@ -486,10 +488,17 @@ function ThankYou({
  * Why the link takes nothing new. A lapsed plan reads the same as closed: the
  * organizer's plan is theirs, not the contributor's business.
  */
-function notTaking(state: LinkState, owner: string): string {
-  if (state === "not_found") return "This link isn't collecting recipes. Ask whoever sent it for the latest one.";
-  if (state === "full") return `${owner || "The organizer"} has all the recipes this cookbook can take.`;
-  return `${owner || "The organizer"} is no longer collecting recipes for this cookbook.`;
+function notTaking(state: LinkState, owner: string): { title: string; body: string } {
+  if (state === "not_found") {
+    return { title: "This link isn't collecting recipes", body: "Ask whoever sent it for the latest link." };
+  }
+  return {
+    title: "The cookbook is coming together!",
+    body:
+      state === "full"
+        ? `${owner} has all the recipes this cookbook can take.`
+        : `${owner} is putting the cookbook together and isn't collecting any more recipes right now.`,
+  };
 }
 
 function CheckCircleBig() {
