@@ -65,12 +65,12 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
-/** Collect recipes' own picture: the family's dishes make up the cover, with
-    one place left for the card Nana just sent. */
+/** Collect recipes' own picture: Mom's recipe on the contribution page, and
+    the same recipe printed in the book, in a real photo. */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-family.jpg",
+  src: "/images/dialog-collect-moms-recipe.jpg",
   backdrop: DIALOG_BACKDROP,
-  alt: "A family cookbook whose cover is made of recipes from Aunt Carol, Uncle Joe and Maya, with a space for the handwritten cookie recipe Nana just sent in",
+  alt: "Mom sending her oatmeal cookie recipe to Our Family Cookbook, and the printed cookbook open to it with her handwritten card on the page",
   width: 1600,
   height: 2400,
 };
