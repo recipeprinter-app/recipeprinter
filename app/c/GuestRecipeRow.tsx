@@ -31,12 +31,14 @@ export function GuestRecipeForm({
         values={recipe.form}
         onChange={(form) => onChange({ form })}
         showNotes={Boolean(recipe.read?.note)}
-      />
-      <DishPhotoField
-        value={recipe.dishPhoto}
-        adding={Boolean(recipe.addingPhoto)}
-        onAdd={onAddPhoto}
-        onRemove={() => onChange({ dishPhoto: null })}
+        photo={
+          <DishPhotoField
+            value={recipe.dishPhoto}
+            adding={Boolean(recipe.addingPhoto)}
+            onAdd={onAddPhoto}
+            onRemove={() => onChange({ dishPhoto: null })}
+          />
+        }
       />
       <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} />
     </div>
@@ -101,9 +103,10 @@ function DishPhotoField({
   const input = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const choose = () => input.current?.click();
+  // A row on a phone; beside the name it fills its corner of the card.
   return (
-    <div>
-      <span className="field-label">Photo of the dish (optional)</span>
+    <div className="flex flex-col">
+      <span className="field-label">Photo (optional)</span>
       <input
         ref={input}
         type="file"
@@ -121,29 +124,26 @@ function DishPhotoField({
         }}
       />
       {value && !adding ? (
-        <div className="flex items-center gap-cp-3 overflow-hidden rounded border border-line bg-card pr-cp-2">
+        <div className="flex flex-1 items-center overflow-hidden rounded border border-line bg-card sm:flex-col sm:items-stretch">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="h-16 w-20 shrink-0 object-cover" />
-          <button
-            type="button"
-            className="min-h-[44px] whitespace-nowrap text-cp-body font-semibold underline"
-            onClick={choose}
-          >
-            Change photo
-          </button>
-          <IconButton
-            tone="danger"
-            className="ml-auto border-transparent"
-            aria-label="Remove photo"
-            onClick={onRemove}
-          >
-            <TrashIcon size={ICON_SIZE.md} />
-          </IconButton>
+          <img src={value} alt="" className="h-16 w-20 shrink-0 object-cover sm:h-[88px] sm:w-full" />
+          <div className="flex flex-1 items-center justify-between gap-cp-2 px-cp-3 sm:pr-cp-1">
+            <button
+              type="button"
+              className="min-h-[44px] whitespace-nowrap text-cp-body font-semibold underline"
+              onClick={choose}
+            >
+              Change photo
+            </button>
+            <IconButton tone="danger" className="border-transparent" aria-label="Remove photo" onClick={onRemove}>
+              <TrashIcon size={ICON_SIZE.md} />
+            </IconButton>
+          </div>
         </div>
       ) : (
         <button
           type="button"
-          className="flex h-14 w-full items-center justify-center gap-cp-2 rounded border border-dashed border-line-strong text-cp-body font-semibold"
+          className="flex min-h-14 w-full flex-1 items-center justify-center gap-cp-2 rounded border border-dashed border-line-strong text-cp-body font-semibold"
           disabled={adding}
           onClick={choose}
         >

@@ -503,8 +503,8 @@ for (const [file, limit] of spacingLiteralLimits) {
         if (classes && /(^|\s)sheet(\s|$)/.test(classes)) {
           if (/(^|\s)sm:max-w-/.test(classes)) {
             report(file, index + 1, "a sheet takes sheet--sm or sheet--lg, not its own sm:max-w-*");
-          } else if (!/sheet--(sm|lg|full)/.test(classes)) {
-            report(file, index + 1, "pick a sheet size: sheet--sm (420px), sheet--lg (800px) or sheet--full (making something beside its preview)");
+          } else if (!/sheet--(sm|md|lg|full)/.test(classes)) {
+            report(file, index + 1, "pick a sheet size: sheet--sm (420px), sheet--md (720px, a whole recipe), sheet--lg (800px) or sheet--full (making something beside its preview)");
           }
         }
         if (/panelClassName=/.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {

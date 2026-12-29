@@ -425,7 +425,7 @@ export function ContributorFlow({
           onClose={closeDialog}
           labelledBy="guest-recipe-title"
           className="sheet-scrim"
-          panelClassName="sheet sheet--sm sheet--pins"
+          panelClassName="sheet sheet--md sheet--pins"
           portal
         >
           <div className="flex items-center justify-between gap-cp-3">

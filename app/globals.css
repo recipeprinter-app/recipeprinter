@@ -3228,6 +3228,7 @@
      these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
        .sheet--sm     420px: one decision (sign in, welcome, a short choice).
+       .sheet--md     720px: a whole recipe to fill in.
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
                       so the wider panel isn't a small dialog with margins.
@@ -3254,6 +3255,9 @@
   }
   .sheet--sm {
     @apply sm:max-w-[420px] sm:p-cp-5;
+  }
+  .sheet--md {
+    @apply sm:max-w-[720px];
   }
   .sheet--lg {
     @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
