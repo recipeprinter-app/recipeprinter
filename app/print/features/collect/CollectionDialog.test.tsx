@@ -154,7 +154,7 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
       />,
     );
     const name = `${status}, ${canCollect ? "" : "no "}plan, ${press}`;
-    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
+    fireEvent.click(screen.getByRole("button", { name: /edit page/i }));
     fireEvent.click(screen.getByText(press));
     await waitFor(() => (studio ? expect(getStudio, name).toHaveBeenCalled() : expect(screen.queryByText(press), name).toBeNull()));
     expect(calls.update, name).toHaveBeenCalledTimes(1);
@@ -174,7 +174,7 @@ it("lists declined recipes to bring back only when there are some, and never the
           status: "open", token: "t", maxSubmissions: 300, submissionCount: 2,
         }}
         inbox={{ waiting: [], added: [sent("Pie")], declined, toMarkApproved: [] }}
-        headingAction={null}
+        onEditPage={() => {}}
         selected={new Set()}
         onSelect={() => {}}
         onOpen={() => {}}

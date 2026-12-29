@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
+import { useState } from "react";
 import { CheckIcon, CopyIcon, ExternalIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import type { RecipeCollection } from "@/lib/book/collection";
@@ -46,7 +46,7 @@ export function CollectionLinkTitle({ collection }: { collection: RecipeCollecti
   return (
     <div className="flex min-w-0 items-center gap-cp-1 rounded bg-page py-cp-1 pl-cp-3">
       <span className="min-w-0 truncate text-cp-small font-medium">{url.replace(/^https?:\/\//, "")}</span>
-      <CopyLinkIcon collection={collection} icon={CopyIcon} />
+      <CopyLinkIcon collection={collection} />
       <a
         className="icon-close-btn -my-cp-2 -ml-cp-3 shrink-0"
         href={url}
@@ -62,13 +62,7 @@ export function CollectionLinkTitle({ collection }: { collection: RecipeCollecti
 }
 
 /** The link in one press: a check says it's copied. */
-export function CopyLinkIcon({
-  collection,
-  icon: Icon = LinkIcon,
-}: {
-  collection: RecipeCollection;
-  icon?: ComponentType<{ size?: number }>;
-}) {
+function CopyLinkIcon({ collection }: { collection: RecipeCollection }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -87,7 +81,7 @@ export function CopyLinkIcon({
         title="Copy link"
         onClick={() => void copy()}
       >
-        {copied ? <CheckIcon size={ICON_SIZE.md} /> : <Icon size={ICON_SIZE.md} />}
+        {copied ? <CheckIcon size={ICON_SIZE.md} /> : <CopyIcon size={ICON_SIZE.md} />}
         {copied ? <span className="text-cp-caption font-bold">Copied</span> : null}
       </button>
       <span className="sr-only" role="status">

@@ -5,13 +5,11 @@ import { Dialog } from "@/components/Dialog";
 import {
   ArrowLeftIcon,
   ICON_SIZE,
-  PencilIcon,
   SpinnerIcon,
   XIcon,
 } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
-import { CopyLinkIcon } from "@/app/print/features/collect/CollectionLinkBox";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
@@ -208,7 +206,6 @@ export function CollectionDialog({
             </h2>
             {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{submissionFacts(reading)}</p> : null}
           </div>
-          {atList && current ? <CopyLinkIcon collection={current} /> : null}
         </div>
         <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
           <XIcon size={ICON_SIZE.md} />
@@ -241,16 +238,7 @@ export function CollectionDialog({
               <CollectionInbox
                 collection={current}
                 inbox={inbox}
-                headingAction={
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => setEditing(true)}
-                  >
-                    <PencilIcon size={ICON_SIZE.sm} />
-                    Edit page
-                  </button>
-                }
+                onEditPage={() => setEditing(true)}
                 selected={selected}
                 onSelect={setSelected}
                 onOpen={(s) => setView({ read: s.id })}
