@@ -104,6 +104,7 @@ export function ProUpgradeDialog({
   plan = "pro",
   offer = { plans: [plan], start: plan, layout: "single" },
   general = false,
+  onCards = false,
   signInPlan,
   initialCycle,
   onSwitchPlan,
@@ -161,6 +162,8 @@ export function ProUpgradeDialog({
   /** No one feature opened it (the header's Upgrade, Settings): the title
       names both plans and the picture follows the plan selected. */
   general?: boolean;
+  /** Opened on the print page over recipe cards, not a cookbook. */
+  onCards?: boolean;
   /** The plan `signInFor` was chosen on. */
   signInPlan?: PaidPlan;
   /** The period to open on, when the door already chose one (/pricing's
@@ -592,9 +595,10 @@ export function ProUpgradeDialog({
             setCycles({ pro: cycle, studio: cycle });
             track("pro_plan_selected", { cycle, plan: plansOnOffer(offer) });
           }}
-          // In a book the two stay equal; elsewhere the plan the door leads
-          // with has the primary button (Amelia, 2026-12-24).
-          lead={offer.inBook ? undefined : offer.start}
+          // Pro has the primary button only over recipe cards (Amelia,
+          // 2026-12-24). In a book, or with nothing open to say what they're
+          // making (the home page), the two are equal (Amelia, 2026-12-29).
+          lead={onCards && !offer.inBook ? offer.start : undefined}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />
         {/* Free beside Pro and Studio, and every feature, is on /pricing. A
