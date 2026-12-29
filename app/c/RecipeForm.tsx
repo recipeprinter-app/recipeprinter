@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import type { SubmissionForm } from "@/lib/book/collection";
 
 /**
- * A recipe as a plain form: what a contributor checks before sending it in.
- * Laid out as the recipe card they'd print (Amelia, 2026-12-28): its name over
- * time and servings, the photo beside them, then ingredients left of the
- * steps. A phone stacks them in that order. One line per ingredient or step,
+ * A recipe as a plain form, for a contributor to correct before sending it in.
+ * Laid out as the recipe card they'd print (Amelia, 2026-12-28): its name,
+ * time and servings, then ingredients left of the steps. A phone stacks them in that order. One line per ingredient or step,
  * because that is how people write recipes down. The organizer edits an
  * approved recipe in the book like any other (lib/book/collection.ts has how
  * the form becomes the recipe sent).
@@ -15,13 +14,10 @@ import type { SubmissionForm } from "@/lib/book/collection";
 export function RecipeForm({
   values,
   onChange,
-  photo,
   showNotes = false,
 }: {
   values: SubmissionForm;
   onChange: (next: SubmissionForm) => void;
-  /** The dish photo's own field. */
-  photo: ReactNode;
   /** The recipe came with notes of its own: show them, so they can come out. */
   showNotes?: boolean;
 }) {
@@ -30,51 +26,46 @@ export function RecipeForm({
     onChange({ ...values, [key]: event.target.value });
   return (
     <div className="flex flex-col gap-cp-4">
-      <div className="grid gap-cp-4 sm:grid-cols-[minmax(0,1fr)_200px]">
-        <div className="flex flex-col gap-cp-4">
-          <div>
-            <label className="field-label" htmlFor={`${id}-title`}>
-              Recipe name
-            </label>
-            <input
-              id={`${id}-title`}
-              className="field bg-card font-bold"
-              value={values.title}
-              onChange={set("title")}
-              maxLength={200}
-              autoComplete="off"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-cp-3">
-            <div>
-              <label className="field-label" htmlFor={`${id}-time`}>
-                Time
-              </label>
-              <input
-                id={`${id}-time`}
-                className="field bg-card"
-                value={values.time}
-                onChange={set("time")}
-                maxLength={40}
-                placeholder="45 min"
-              />
-            </div>
-            <div>
-              <label className="field-label" htmlFor={`${id}-servings`}>
-                Serves
-              </label>
-              <input
-                id={`${id}-servings`}
-                className="field bg-card"
-                value={values.servings}
-                onChange={set("servings")}
-                maxLength={40}
-                placeholder="4"
-              />
-            </div>
-          </div>
+      <div className="grid grid-cols-2 gap-x-cp-3 gap-y-cp-4 sm:grid-cols-[minmax(0,1fr)_120px_120px]">
+        <div className="col-span-2 sm:col-span-1">
+          <label className="field-label" htmlFor={`${id}-title`}>
+            Recipe name
+          </label>
+          <input
+            id={`${id}-title`}
+            className="field bg-card font-bold"
+            value={values.title}
+            onChange={set("title")}
+            maxLength={200}
+            autoComplete="off"
+          />
         </div>
-        {photo}
+        <div>
+          <label className="field-label" htmlFor={`${id}-time`}>
+            Time
+          </label>
+          <input
+            id={`${id}-time`}
+            className="field bg-card"
+            value={values.time}
+            onChange={set("time")}
+            maxLength={40}
+            placeholder="45 min"
+          />
+        </div>
+        <div>
+          <label className="field-label" htmlFor={`${id}-servings`}>
+            Serves
+          </label>
+          <input
+            id={`${id}-servings`}
+            className="field bg-card"
+            value={values.servings}
+            onChange={set("servings")}
+            maxLength={40}
+            placeholder="4"
+          />
+        </div>
       </div>
       <div className="grid gap-cp-4 sm:grid-cols-[2fr_3fr]">
         <div>

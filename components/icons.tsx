@@ -361,6 +361,13 @@ export const CropIcon = (p: IconProps) => (
   </Base>
 );
 
+/** A speech bubble: something said about a recipe. */
+export const MessageIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 4a8 8 0 1 1-3.6 15.15L4 20l.9-4.3A8 8 0 0 1 12 4z" />
+  </Base>
+);
+
 export const PencilIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />

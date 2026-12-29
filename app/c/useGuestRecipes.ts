@@ -17,9 +17,9 @@ import { isPdf } from "@/lib/pdfImport";
 import type { QueueItem } from "@/types/recipe";
 
 const READ_FAILED: Record<GuestSource["kind"], string> = {
-  files: "We couldn't read a recipe in that. You can type it in here instead.",
-  url: "We couldn't read a recipe at that link. You can type it in here instead.",
-  text: "We couldn't sort that into ingredients and steps. What you typed is below, so you can finish it here.",
+  files: "We couldn't read a recipe in that. You can type it in instead.",
+  url: "We couldn't read a recipe at that link. You can type it in instead.",
+  text: "We couldn't sort that into ingredients and steps. You can do it yourself.",
 };
 
 const LABEL: Record<GuestSource["kind"], string> = {
@@ -29,11 +29,9 @@ const LABEL: Record<GuestSource["kind"], string> = {
 };
 
 /**
- * The recipes a contributor is about to send, and the one open in the dialog
- * (Amelia, 2026-12-28): what a read finds is a draft to check, which joins the
- * list when they add it. A recipe already there is edited as a draft too, and
- * put back when they save. Several found at once go straight to the list.
- * Rules are lib/book/guestRecipes.
+ * The recipes a contributor is about to send. What they add goes straight on
+ * the list, from the moment it starts being read, and opens there to be looked
+ * over (Amelia, 2026-12-28). Rules are lib/book/guestRecipes.
  */
 export function useGuestRecipes({
   token,
@@ -44,60 +42,52 @@ export function useGuestRecipes({
   onLinkState: (state: CollectionState | "not_found") => void;
 }) {
   const [recipes, setRecipes] = useState<GuestRecipe[]>([]);
-  const [draft, setDraft] = useState<GuestRecipe | null>(null);
   // Reads and photos finish whenever they finish, so each works from what is
   // there then, not from what was when it began.
   const list = useRef(recipes);
-  const open = useRef(draft);
   const commit = useCallback((next: GuestRecipe[]) => {
     list.current = next;
     setRecipes(next);
   }, []);
-  const show = useCallback((next: GuestRecipe | null) => {
-    open.current = next;
-    setDraft(next);
-  }, []);
+  /** The one shown in full: the last one added, or none when several came at once. */
+  const [openId, setOpenId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const saved = draft ? recipes.find((entry) => entry.id === draft.id) : undefined;
 
-  /** Reads one in, as the draft from the start. Closed meanwhile, what it found is left out. */
+  const patch = (id: string, changes: Partial<GuestRecipe>) =>
+    commit(list.current.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)));
+  const remove = (id: string) => commit(list.current.filter((entry) => entry.id !== id));
+
+  /** Reads one in. Taken off the list meanwhile, what it found is left out. */
   async function add(source: GuestSource) {
     setMessage(null);
     if (roomFor(list.current) === 0) return;
     const id = newCollectionKey();
-    const reading = readingRecipe(id, methodOf(source), LABEL[source.kind]);
-    show(reading);
-    const closed = () => open.current?.id !== id;
+    commit([...list.current, readingRecipe(id, methodOf(source), LABEL[source.kind])]);
+    setOpenId(id);
     const keptText = source.kind === "text" ? source.text : undefined;
 
     // The read's own id: the entry's is what it will be sent under.
     const importId = newCollectionKey();
     const reserved = await reserveCollectionRead(token, importId);
-    if (closed()) return;
     if (reserved === "closed" || reserved === "paused" || reserved === "full" || reserved === "not_found") {
-      show(null);
+      remove(id);
       onLinkState(reserved);
       return;
     }
     if (reserved !== "ok") {
       const why = reserved === "rate_limited" ? "Lots of recipes are coming in right now." : "We couldn't read it right now.";
-      show(withReadFailed([reading], id, `${why} You can type it in here instead.`, { text: keptText })[0]!);
+      commit(withReadFailed(list.current, id, `${why} You can type it in instead.`, { text: keptText }));
       return;
     }
 
     const read = await readForCollection(source, importId);
-    if (closed()) return;
     if (read.recipes.length === 0) {
-      show(withReadFailed([reading], id, READ_FAILED[source.kind], { photos: read.photos, text: keptText })[0]!);
+      commit(withReadFailed(list.current, id, READ_FAILED[source.kind], { photos: read.photos, text: keptText }));
       return;
     }
-    if (read.recipes.length === 1) {
-      show(withRecipesRead([reading], id, read.recipes, read.photos, newCollectionKey).list[0]!);
-      return;
-    }
-    const result = withRecipesRead([...list.current, reading], id, read.recipes, read.photos, newCollectionKey);
+    const result = withRecipesRead(list.current, id, read.recipes, read.photos, newCollectionKey);
     commit(result.list);
-    show(null);
+    if (read.recipes.length > 1) setOpenId((open) => (open === id ? null : open));
     if (result.dropped > 0) {
       setMessage(`You can send ${MAX_GUEST_RECIPES} recipes at a time, so ${result.dropped} didn't fit. Send these, then add the rest.`);
     }
@@ -114,72 +104,49 @@ export function useGuestRecipes({
       ready.push({ ...readyRecipe(item.id, newCollectionKey(), "paprika", item.recipe, []), dishPhoto });
     }
     const taken = ready.slice(0, roomFor(list.current));
-    if (taken.length === 1) show(taken[0]!);
-    else commit([...list.current, ...taken]);
+    commit([...list.current, ...taken]);
+    setOpenId(taken.length === 1 ? taken[0]!.id : null);
     return taken.length;
   }
 
-  const patch = (changes: Partial<GuestRecipe>) => {
-    if (open.current) show({ ...open.current, ...changes });
-  };
-
   /** Their picture of the dish. Answers what went wrong, if anything did. */
-  async function addDishPhoto(file: File): Promise<string | null> {
-    const id = open.current?.id;
-    const patchIfOpen = (changes: Partial<GuestRecipe>) => {
-      if (open.current?.id === id) patch(changes);
-    };
+  async function addDishPhoto(id: string, file: File): Promise<string | null> {
     const { prepareImageDataUrls, validateImageFiles } = await import("@/lib/imageImport");
     if (isPdf(file)) return "Choose a photo, like a JPG or PNG.";
     const invalid = validateImageFiles([file]);
     if (invalid) return invalid.message;
-    patchIfOpen({ addingPhoto: true });
+    patch(id, { addingPhoto: true });
     try {
       const [dishPhoto = null] = await prepareImageDataUrls([file]);
-      patchIfOpen({ dishPhoto, addingPhoto: false });
+      patch(id, { dishPhoto, addingPhoto: false });
       return null;
     } catch {
-      patchIfOpen({ addingPhoto: false });
+      patch(id, { addingPhoto: false });
       return "We couldn't open that photo. Try another one, like a JPG or PNG.";
     }
   }
 
   return {
     recipes,
-    /** The one open in the dialog. */
-    draft,
-    /** It is on the list already. */
-    editing: Boolean(saved),
-    /** Closing it would lose something. */
-    unsaved: Boolean(draft && draft.status === "ready" && draft !== saved),
     room: roomFor(recipes),
+    /** Still being read, or with a photo on its way in. */
+    busy: recipes.find((entry) => entry.status === "reading" || entry.addingPhoto),
     /** The first one with no name, or neither ingredients nor steps. */
-    incomplete: () => list.current.find((entry) => !submissionFormComplete(entry.form)),
+    incomplete: recipes.find((entry) => entry.status === "ready" && !submissionFormComplete(entry.form)),
     message,
+    openId,
+    setOpenId,
     add,
     addReady,
     addDishPhoto,
     patch,
-    edit: (id: string) => show(list.current.find((entry) => entry.id === id) ?? null),
-    discard: () => show(null),
-    /** The draft onto the list, or back where it was. */
-    keep: () => {
-      const kept = open.current;
-      if (!kept) return;
-      commit(
-        list.current.some((entry) => entry.id === kept.id)
-          ? list.current.map((entry) => (entry.id === kept.id ? kept : entry))
-          : [...list.current, kept],
-      );
-      show(null);
-    },
     remove: (id: string) => {
-      commit(list.current.filter((entry) => entry.id !== id));
+      remove(id);
       setMessage(null);
     },
     clear: () => {
       commit([]);
-      show(null);
+      setOpenId(null);
       setMessage(null);
     },
   };

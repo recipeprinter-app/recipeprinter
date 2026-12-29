@@ -474,7 +474,7 @@ export function ImportPanel({
     </>
   ) : (
     <>
-      {submitBusy ? <SpinnerIcon size={ICON_SIZE.md} /> : guest ? null : <PlusIcon size={ICON_SIZE.md} />}
+      {submitBusy ? <SpinnerIcon size={ICON_SIZE.md} /> : <PlusIcon size={ICON_SIZE.md} />}
       {faceLabel}
     </>
   );

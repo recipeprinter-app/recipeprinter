@@ -7,8 +7,6 @@
 import {
   EMPTY_SUBMISSION_FORM,
   linesOf,
-  recipeFacts,
-  submissionFormComplete,
   submissionFormFrom,
   submittedFieldsOf,
   type SubmissionForm,
@@ -128,16 +126,4 @@ export function photosToSend({ dishPhoto, photos }: Pick<GuestRecipe, "dishPhoto
     chars += photo.length;
     return true;
   });
-}
-
-/** "25 min · Serves 4" under its name, or how much of it there is. */
-export function guestRecipeSummary(form: SubmissionForm): string {
-  if (!submissionFormComplete(form)) return "Not finished yet";
-  const count = (n: number, word: string) => (n === 0 ? "" : `${n} ${word}${n === 1 ? "" : "s"}`);
-  return (
-    recipeFacts(form.time.trim(), form.servings) ||
-    [count(linesOf(form.ingredients).length, "ingredient"), count(linesOf(form.steps).length, "step")]
-      .filter(Boolean)
-      .join(" · ")
-  );
 }

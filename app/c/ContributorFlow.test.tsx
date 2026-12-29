@@ -65,34 +65,34 @@ const page = () =>
     />,
   );
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-/** Types a recipe and waits for it to open in the dialog, to be checked. */
-async function read(text: string) {
+/** Types a recipe and waits for it on the list, open to be looked over. */
+async function add(text: string) {
   press("Type it out");
   fireEvent.change(document.querySelector("#rp-text")!, { target: { value: text } });
-  press("Continue");
-  const dialog = await screen.findByRole("dialog");
-  await within(dialog).findByDisplayValue(text.split("\n")[0]!);
-  return within(dialog);
+  press("Add recipe");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  return within((await screen.findByText(text.split("\n")[0]!)).closest("li")!);
 }
 
-it("opens what was read to be checked, and sends it with its photo and memory once added", async () => {
+it("puts what was read straight on the list, and sends it with a photo and memory", async () => {
   page();
   calls.submit.mockResolvedValue({ status: "ok" });
   fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  // Nothing to send yet.
+  expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
   press("Type it out");
-  press("Continue");
+  press("Add recipe");
   expect(await screen.findByRole("alert")).toBeTruthy();
   // Looking at RecipePrinter never takes them off a half-written page.
   expect(screen.getByRole("link", { name: /RecipePrinter/ }).getAttribute("target")).toBe("_blank");
 
-  const dialog = await read("Gran's soup\nsalt and plenty of water");
-  // Not on the list until they add it, so nothing to send yet.
-  expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
-  fireEvent.change(dialog.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
-  fireEvent.change(dialog.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
-  await dialog.findByRole("button", { name: "Remove photo" });
-  press("Add recipe");
-  expect(screen.queryByRole("dialog")).toBeNull();
+  const soup = await add("Gran's soup\nsalt and plenty of water");
+  // The only one shows all of itself, with nothing to press to see it.
+  expect(soup.getByText("salt")).toBeTruthy();
+  fireEvent.click(soup.getByRole("button", { name: /memory/i }));
+  fireEvent.change(soup.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
+  fireEvent.change(soup.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
+  await soup.findByRole("button", { name: "Remove photo" });
   press(/^Send/);
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
   expect(calls.submit.mock.calls[0]![0].photos).toEqual(["data:image/jpeg;base64,eA=="]);
@@ -141,27 +141,17 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(10));
 });
 
-it("adds several, edits one in the same dialog, and asks before losing anything", async () => {
+it("shows one of several at a time, and corrects one in a dialog", async () => {
   page();
   calls.submit.mockResolvedValue({ status: "ok" });
   fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
-  await read("Soup\nsalt and plenty of water");
-  press("Add recipe");
+  await add("Soup\nsalt and plenty of water");
   press("Add another recipe");
-  await read("Stew\nsalt and plenty of water");
-  press("Add recipe");
-  expect(screen.getAllByRole("listitem")).toHaveLength(2);
-
-  // Closed without adding: asked first, then left out.
-  press("Add another recipe");
-  const bread = await read("Bread\nflour and plenty of water");
-  fireEvent.click(bread.getByRole("button", { name: "Close" }));
-  press("Keep editing");
-  expect(screen.getByDisplayValue("Bread")).toBeTruthy();
-  fireEvent.click(bread.getByRole("button", { name: "Close" }));
-  press("Leave it out");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  await add("Stew\nsalt and plenty of water");
+  const shown = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-expanded");
+  expect([shown("Soup"), shown("Stew")]).toEqual(["false", "true"]);
+  press("Soup");
+  expect([shown("Soup"), shown("Stew")]).toEqual(["true", "false"]);
 
   // Opened and closed again: nothing to lose, so nothing asked.
   press("Edit Stew");
@@ -184,16 +174,39 @@ it("adds several, edits one in the same dialog, and asks before losing anything"
   await waitFor(() => expect(titlesSent()).toEqual(["Beef stew"]));
 });
 
-it("leaves out a recipe closed while it was still being read", async () => {
+it("holds Send while one is being read, and opens one that couldn't be read to type in", async () => {
+  page();
+  calls.submit.mockResolvedValue({ status: "ok" });
+  fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  let finish = (_read: object) => {};
+  calls.read.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  press("Type it out");
+  fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Grandmothers lovely soup" } });
+  press("Add recipe");
+  await waitFor(() => expect(calls.read).toHaveBeenCalled());
+  press(/^Send/);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  await act(async () => finish({ recipes: [], photos: [] }));
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  press(/^Send/);
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Ingredients"), { target: { value: "salt" } });
+  press("Save changes");
+  expect(calls.submit).not.toHaveBeenCalled();
+  press(/^Send/);
+  await waitFor(() => expect(titlesSent()).toEqual(["Grandmothers lovely soup"]));
+});
+
+it("leaves out a recipe taken off the list while it was still being read", async () => {
   page();
   let finish = (_read: object) => {};
   calls.read.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   press("Type it out");
   fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Soup with plenty of water" } });
-  press("Continue");
+  press("Add recipe");
   await waitFor(() => expect(calls.read).toHaveBeenCalled());
-  press("Close");
+  press("Remove");
   await act(async () => finish({ recipes: [{ title: "Soup", ingredients: [{ raw: "salt" }], instructions: [] }], photos: [] }));
-  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("listitem")).toBeNull();
 });
