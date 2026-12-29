@@ -4,6 +4,7 @@
  * (lib/localRecipeHistory), added as copies that use no import (A-3, out of the print page). A memo, no effects.
  */
 import { useMemo } from "react";
+import { endPaprikaLead } from "@/lib/paprikaLead";
 import type { QueueItem } from "@/types/recipe";
 import { User } from "firebase/auth";
 import { useAddDialogStore, useQueueStore } from "@/app/print/state/stores";
@@ -27,7 +28,11 @@ export function useSavedRecipesSource({ cookPilotUser, cookbookProjectId }: Save
             // Recipes the cook already has: previewed in full on any plan, the
             // same as a book's recipes printed as cards. Printing more than one
             // card is what asks for Pro; a book's free size still applies.
-            onAdd: (copies: QueueItem[]) => queue.addReadyRecipes(copies, { pickedAsMulti: true }),
+            onAdd: async (copies: QueueItem[]) => {
+              const landed = await queue.addReadyRecipes(copies, { pickedAsMulti: true });
+              if (landed > 0) endPaprikaLead();
+              return landed;
+            },
           }
         : null,
     // `addReadyRecipes` is stable.

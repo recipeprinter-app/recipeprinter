@@ -97,7 +97,7 @@ export function AddRecipeDialog({
       place, so the dialog says so and its button reads Replace. */
   replacing?: boolean;
   /** Opens on this app's export alone (see ImportPanel's own
-      `primarySource`): a book started from the Paprika cookbook page. */
+      `primarySource`): someone who came from a Paprika page (lib/paprikaLead). */
   primarySource?: PrimaryImportSource;
 }) {
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;

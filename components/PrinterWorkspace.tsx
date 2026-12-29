@@ -9,6 +9,7 @@ import { CookbookIntro } from "@/components/CookbookIntro";
 import { useHomeKind, type ImportKind } from "@/components/HomeKind";
 import { useQueue } from "@/lib/queue";
 import { useProjectMeta } from "@/lib/project";
+import { notePaprikaLeadImport } from "@/lib/paprikaLead";
 import { fileProjectLocally } from "@/lib/localProjects";
 import { withReplaceIntent } from "@/lib/withReplaceIntent";
 import { accountHoldsWorkingCopy } from "@/lib/workingBase";
@@ -312,6 +313,8 @@ export function PrinterWorkspace({
       setHandoffError("We couldn't open that recipe. Please try again.");
       return;
     }
+    // "empty" is a book started with nothing in it, not an import.
+    if (payload.kind !== "empty") notePaprikaLeadImport(sourceOf(payload));
     // Let the button's spinner reach the screen before the navigation takes the
     // thread. Measured on a production build: from this click to a recipe card
     // on /print, the browser painted ZERO frames — React committed, Next

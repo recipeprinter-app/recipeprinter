@@ -10,6 +10,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, namedSectionCount, type ProjectMeta } from "@/lib/project";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { DEFAULT_COOKBOOK_PRESET_ID } from "@/lib/cookbookPresets";
+import { startPaprikaLead } from "@/lib/paprikaLead";
 import { track } from "@/lib/analytics";
 import { reportCookbookCreated } from "@/lib/adTags";
 import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
@@ -27,7 +28,7 @@ export interface CookbookBuildDeps {
 
 export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource }: CookbookBuildDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { setShowCookbookOfferDialog, setWelcomeAddSource } = usePageDialogsStore();
+  const { setShowCookbookOfferDialog } = usePageDialogsStore();
   const { followImportAfterScaffoldRef, setFollowImportTick, setPendingFocusNavId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { template, cardSize, setCardSize, setShowPhoto, setTemplate, setThemeLooks } = useBookSettingsStore();
@@ -226,9 +227,9 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
         void untilBookSettled().then(() => {
           // A Paprika arrival gets the same welcome as everyone (Amelia,
           // 2026-12-18; it used to skip it and open Add). Its Add
-          // dialog opens on the Paprika import. Spent by this
-          // book: a later one on the visit gets the usual import tabs.
-          setWelcomeAddSource(arrivalAddSource.current);
+          // dialog opens on the Paprika import, and keeps doing so until a
+          // recipe comes in some other way (lib/paprikaLead).
+          if (arrivalAddSource.current === "paprika") startPaprikaLead();
           arrivalAddSource.current = null;
           setBookHiddenUntilBuilt(false);
           setShowCookbookOfferDialog(true);
