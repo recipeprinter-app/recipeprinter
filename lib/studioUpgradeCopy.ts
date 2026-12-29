@@ -7,7 +7,7 @@
  * review): titles, benefit lines and the picture.
  */
 import { whenCollecting } from "@/lib/collectRecipesLive";
-import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { DIALOG_BACKDROP, type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { STUDIO_BENEFITS, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
@@ -65,6 +65,16 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
+/** Collect recipes' own picture: the family's dishes make up the cover, with
+    one place left for the card Nana just sent. */
+const COLLECT_IMAGE: ProDialogImage = {
+  src: "/images/dialog-collect-family.jpg",
+  backdrop: DIALOG_BACKDROP,
+  alt: "A family cookbook whose cover is made of recipes from Aunt Carol, Uncle Joe and Maya, with a space for the handwritten cookie recipe Nana just sent in",
+  width: 1600,
+  height: 2400,
+};
+
 /**
  * A paying Pro Annual member's Studio dialog (lib/studioAddon.ts; Amelia,
  * 2026-12-18): two cards. Studio added to their Pro by the month, their year
@@ -111,7 +121,7 @@ export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
     studioLed: studioBenefits(...lead),
     ctaLabel: cta,
     listHeading: "Studio includes",
-    images: [STUDIO_IMAGE],
+    images: [trigger === "studio_collect" ? COLLECT_IMAGE : STUDIO_IMAGE],
   };
 }
 
