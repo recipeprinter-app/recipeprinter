@@ -43,8 +43,9 @@ function isStoredPhoto(url: string | null | undefined): url is string {
   }
 }
 
-/** The list, or one sent recipe opened to read. */
-export type CollectionView = "list" | { read: string };
+/** The list, one sent recipe opened to read, or the page just published, in
+    its editor with sharing it open. */
+export type CollectionView = "list" | "published" | { read: string };
 
 export function CollectionDialog({
   projectId,
@@ -118,7 +119,7 @@ export function CollectionDialog({
       ...(referredBy ? { referredByCollectionId: referredBy } : {}),
     });
     onSaved(answer.collection);
-    setView("list");
+    setView("published");
     return null;
   }
 
@@ -149,6 +150,7 @@ export function CollectionDialog({
       onSaved(status.collection);
     }
     setEditing(false);
+    if (view === "published") setView("list");
     return null;
   }
 
@@ -168,7 +170,7 @@ export function CollectionDialog({
               coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
             }}
             bookPhotos={photos}
-            submitLabel="Make the link"
+            submitLabel="Save & publish"
             onSubmit={create}
             onClose={onBack}
           />
@@ -257,6 +259,7 @@ export function CollectionDialog({
   // Saving shows the list again.
   const closeEditor = () => {
     setEditing(false);
+    if (view === "published") setView("list");
     onClose();
   };
 
@@ -279,11 +282,12 @@ export function CollectionDialog({
           {page}
         </Dialog>
       )}
-      {current && editing ? (
+      {current && (editing || view === "published") ? (
         <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
           <CollectionEditor
             heading="Recipe collection form"
             collection={current}
+            justPublished={view === "published"}
             canCollect={canCollect}
             initial={{
               title: current.title,

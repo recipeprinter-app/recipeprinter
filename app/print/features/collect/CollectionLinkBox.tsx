@@ -1,20 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { CheckIcon, CopyIcon, ExternalIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
+import { CheckIcon, CopyIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import type { RecipeCollection } from "@/lib/book/collection";
 import { collectionUrl } from "@/lib/collections";
 import { copyLink, opensShareSheet, shareLink } from "@/lib/shareLink";
 
 /** One box: the link, and the button that takes it. */
-export function CollectionLinkBox({ collection }: { collection: RecipeCollection }) {
+export function CollectionLinkBox({
+  collection,
+  copyOnly = false,
+}: {
+  collection: RecipeCollection;
+  /** Its button only copies, even on a phone: the other ways are beside it. */
+  copyOnly?: boolean;
+}) {
   const url = collectionUrl(collection.token);
   const [copied, setCopied] = useState(false);
-  const sheet = opensShareSheet();
+  const sheet = !copyOnly && opensShareSheet();
 
   async function share() {
-    const method = await shareLink(url, `Add a recipe to ${collection.title}`);
+    const method = sheet
+      ? await shareLink(url, `Add a recipe to ${collection.title}`)
+      : (await copyLink(url))
+        ? "copy"
+        : null;
     if (!method) return;
     track("collection_shared", { collectionId: collection.id, method });
     if (method === "copy") {
@@ -37,56 +48,5 @@ export function CollectionLinkBox({ collection }: { collection: RecipeCollection
         {copied ? "Copied" : sheet ? "Share" : "Copy"}
       </button>
     </div>
-  );
-}
-
-/** The link in the page editor's header: copy it, or open the page it leads to. */
-export function CollectionLink({ collection }: { collection: RecipeCollection }) {
-  const url = collectionUrl(collection.token);
-  return (
-    <div className="flex min-w-0 items-center gap-cp-1 rounded bg-page py-cp-1 pl-cp-3">
-      <span className="min-w-0 flex-1 truncate text-cp-small font-medium">{url.replace(/^https?:\/\//, "")}</span>
-      <CopyLinkIcon collection={collection} />
-      <a
-        className="icon-close-btn -my-cp-2 -ml-cp-3 shrink-0"
-        href={url}
-        target="_blank"
-        rel="noopener"
-        aria-label="Open page"
-        title="Open page"
-      >
-        <ExternalIcon size={ICON_SIZE.md} />
-      </a>
-    </div>
-  );
-}
-
-/** The link in one press: a check says it's copied. */
-function CopyLinkIcon({ collection }: { collection: RecipeCollection }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    if (!(await copyLink(collectionUrl(collection.token)))) return;
-    track("collection_shared", { collectionId: collection.id, method: "copy" });
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        className={`icon-close-btn -my-cp-2 -ml-cp-2 shrink-0 ${copied ? "!flex !w-auto items-center gap-cp-1 px-cp-3" : ""}`}
-        aria-label="Copy link"
-        title="Copy link"
-        onClick={() => void copy()}
-      >
-        {copied ? <CheckIcon size={ICON_SIZE.md} /> : <CopyIcon size={ICON_SIZE.md} />}
-        {copied ? <span className="text-cp-caption font-bold">Copied</span> : null}
-      </button>
-      <span className="sr-only" role="status">
-        {copied ? "Link copied" : ""}
-      </span>
-    </>
   );
 }

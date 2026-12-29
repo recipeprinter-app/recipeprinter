@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { CoverPhotoField } from "@/app/print/features/collect/CoverPhotoField";
-import { CollectionLink } from "@/app/print/features/collect/CollectionLinkBox";
+import { ShareCollectionDialog } from "@/app/print/features/collect/ShareCollectionDialog";
 import { SegmentedControl, Switch } from "@/components/Controls";
 import { cropStyle, PHOTO_ASPECT, type CroppedPhoto } from "@/components/PhotoField";
 import { ProBadge } from "@/components/ProBadge";
-import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { ArrowLeftIcon, ICON_SIZE, ShareIcon, SpinnerIcon } from "@/components/icons";
 import type { RecipeCollection } from "@/lib/book/collection";
 import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
@@ -22,6 +22,7 @@ import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 export function CollectionEditor({
   heading,
   collection,
+  justPublished = false,
   canCollect = true,
   initial,
   bookPhotos,
@@ -30,8 +31,10 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
-  /** The one being changed, whose link the header offers; absent while it is being made. */
+  /** The one being changed, which the header shares; absent while it is being made. */
   collection?: RecipeCollection;
+  /** Made a moment ago: opens on sharing it, the next thing to do. */
+  justPublished?: boolean;
   canCollect?: boolean;
   initial: CollectionDetails;
   bookPhotos: string[];
@@ -48,6 +51,12 @@ export function CollectionEditor({
   const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
   const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
   const [side, setSide] = useState<"edit" | "preview">("edit");
+  const [sharing, setSharing] = useState(false);
+  // Once the editor is up, not with it: opened together, this one goes under
+  // the editor in the browser's history, and Back closes the wrong one.
+  useEffect(() => {
+    if (justPublished) setSharing(true);
+  }, [justPublished]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,18 +94,24 @@ export function CollectionEditor({
 
   return (
     <>
-      <header className="flex flex-shrink-0 flex-wrap items-center gap-x-cp-3 gap-y-cp-2 sm:flex-nowrap border-b border-line px-cp-4 py-cp-2">
+      <header className="flex flex-shrink-0 items-center gap-cp-3 border-b border-line px-cp-4 py-cp-2">
         <button type="button" className="icon-close-btn -mx-cp-2 shrink-0" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
         </button>
         <h2 id="collection-editor-title" className="min-w-0 flex-1 truncate text-cp-h2 font-bold">
           {heading}
         </h2>
-        {/* Beside Save; a phone gives it a line of its own. */}
         {collection ? (
-          <div className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:max-w-[60%]">
-            <CollectionLink collection={collection} />
-          </div>
+          // The icon alone on a phone, where the word would cut the title short.
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact shrink-0"
+            aria-label="Share"
+            onClick={() => setSharing(true)}
+          >
+            <ShareIcon size={ICON_SIZE.md} />
+            <span className="hidden sm:inline">Share</span>
+          </button>
         ) : null}
         <button
           type="button"
@@ -196,6 +211,14 @@ export function CollectionEditor({
           </div>
         </div>
       </div>
+      {collection && sharing ? (
+        <ShareCollectionDialog
+          collection={collection}
+          published={justPublished}
+          paused={!canCollect || collection.status === "closed"}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
     </>
   );
 }
