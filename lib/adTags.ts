@@ -20,6 +20,8 @@ import { localStore } from "@/lib/storage";
  *     check the install, and then with nothing personalised or stored.
  *   - Never on `/export` (the PDF renderer's headless Chrome) or
  *     `/print-check` (our own diagnostics).
+ *   - Never on a recipe collection's page (`/c/{token}`): its address is the
+ *     link's whole secret (lib/collectionPrivacy.ts).
  *   - Never on a page opened from a print hand-off link (lib/printHandoff.ts),
  *     whose `#rp=` fragment IS the cook's recipes: the tags report the page's
  *     address, fragment included, and recipes never go to an ad platform.
@@ -111,6 +113,7 @@ function bootAdTags(config: AdTagConfig): void {
   var production = config.productionHosts.indexOf(loc.hostname) !== -1;
   if (!production && flag("adtags") !== true && flag("gtm") !== true) return;
   if (loc.pathname.indexOf("/export") === 0 || loc.pathname.indexOf("/print-check") === 0) return;
+  if (loc.pathname.indexOf("/c/") === 0) return;
   if (loc.hash.indexOf("#rp=") === 0) return;
 
   var optOut = flag("optout");

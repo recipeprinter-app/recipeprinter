@@ -1,3 +1,4 @@
+import { isCollectionPage, keepCollectionsPrivate, recordingPrivacy } from "@/lib/collectionPrivacy";
 import type { PostHog } from "posthog-js";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
@@ -1098,6 +1099,14 @@ export type EventProps = {
   /** Collecting asked for a plan the organizer doesn't have (create, reopen). */
   collection_needs_plan: { collectionId: string; action: "create" | "reopen" };
   collection_submitted: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; photoCount: number; edited: boolean };
+  /** What a contributor gave couldn't be read, so they were asked to type it in. */
+  collection_read_failed: {
+    collectionId: string;
+    method: "photo" | "url" | "text" | "paprika";
+    reason: "unreadable" | "rate_limited" | "unavailable";
+  };
+  /** Send was pressed and a recipe didn't go. `reason` is the callable's answer. */
+  collection_send_failed: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; reason: string };
   collection_approved: { collectionId: string; edited: boolean };
   /** A contributor's way out: start their own collection, or print recipe cards. */
   collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
@@ -1377,11 +1386,13 @@ function bootPostHog(
     // PostHog shows. Setting it true captures pageleave independently.
     capture_pageleave: true,
 
-    // Session replay is off unless enabled in project settings; this just
-    // guarantees typed text is masked from the first recording if it ever is.
-    session_recording: {
-      maskAllInputs: true,
-    },
+    // Typed text is always masked, a contributor's page shows no words or
+    // pictures, and no collection's private link gets out (lib/collectionPrivacy).
+    session_recording: recordingPrivacy(window.location.pathname),
+    before_send: keepCollectionsPrivate,
+    // We use no feature flags, and asking for them sends the page's address
+    // straight from the browser, past `before_send`.
+    advanced_disable_feature_flags: isCollectionPage(window.location.pathname),
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

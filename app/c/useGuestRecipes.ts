@@ -35,10 +35,13 @@ const LABEL: Record<GuestSource["kind"], string> = {
 export function useGuestRecipes({
   token,
   onLinkState,
+  onReadFailed,
 }: {
   token: string;
   /** The collection stopped taking recipes. */
   onLinkState: (state: CollectionState | "not_found") => void;
+  /** Something they gave couldn't be read, and why. */
+  onReadFailed: (method: GuestRecipe["method"], reason: "unreadable" | "rate_limited" | "unavailable") => void;
 }) {
   const [recipes, setRecipes] = useState<GuestRecipe[]>([]);
   // Reads and photos finish whenever they finish, so each works from what is
@@ -74,6 +77,7 @@ export function useGuestRecipes({
       return;
     }
     if (reserved !== "ok") {
+      onReadFailed(methodOf(source), reserved === "rate_limited" ? "rate_limited" : "unavailable");
       const why = reserved === "rate_limited" ? "Lots of recipes are coming in right now." : "We couldn't read it right now.";
       commit(withReadFailed(list.current, id, `${why} You can type it in instead.`, { text: keptText }));
       return;
@@ -81,6 +85,7 @@ export function useGuestRecipes({
 
     const read = await readForCollection(source, importId);
     if (read.recipes.length === 0) {
+      onReadFailed(methodOf(source), "unreadable");
       commit(withReadFailed(list.current, id, READ_FAILED[source.kind], { photos: read.photos, text: keptText }));
       return;
     }

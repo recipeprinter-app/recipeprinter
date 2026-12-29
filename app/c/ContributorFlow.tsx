@@ -68,7 +68,11 @@ export function ContributorFlow({
   const [answered, setLinkState] = useState<LinkState>(link.status === "open" ? "open" : "closed");
   // A preview shows the state being chosen, as it is chosen.
   const linkState = preview?.state ?? answered;
-  const guest = useGuestRecipes({ token, onLinkState: setLinkState });
+  const guest = useGuestRecipes({
+    token,
+    onLinkState: setLinkState,
+    onReadFailed: (method, reason) => track("collection_read_failed", { collectionId: link.collectionId, method, reason }),
+  });
   const { recipes } = guest;
   // The first recipe is added from the page; the next ones from the same
   // importer in a dialog, starting on whichever way in they used last (Amelia,
@@ -177,6 +181,7 @@ export function ContributorFlow({
     for (const [index, recipe] of batch.entries()) {
       const outcome = await sendOne(recipe, recipe.note);
       if (outcome === "ok") continue;
+      track("collection_send_failed", { collectionId: link.collectionId, method: recipe.method, reason: outcome });
       // What went is out of the list; the rest stays to be sent again.
       batch.slice(0, index).forEach((done) => guest.remove(done.id));
       setPhase("form");
