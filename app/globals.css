@@ -3270,6 +3270,14 @@
     @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;
     padding-bottom: max(var(--cp-space-2), env(safe-area-inset-bottom));
   }
+  /* The pinned button carries the sheet's bottom padding itself. Pinned above
+     it, a sliver of the form scrolled past underneath. */
+  .sheet--pins:has(.sheet__footer, .import-source-commit) {
+    @apply pb-0;
+  }
+  .sheet--pins :is(.sheet__footer, .import-source-commit) {
+    padding-bottom: max(var(--cp-space-5), env(safe-area-inset-bottom));
+  }
   /* After the sizes, so a split dialog keeps its own zero padding. */
   .sheet--split {
     @apply gap-0 p-0;

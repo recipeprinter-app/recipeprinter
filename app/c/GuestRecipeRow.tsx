@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { IconButton } from "@/components/Controls";
-import { ChevronDownIcon, ICON_SIZE, ImageIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { ICON_SIZE, ImageIcon, PencilIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/icons";
 import { RecipeForm } from "@/app/c/RecipeForm";
 import { guestRecipeSummary, type GuestRecipe } from "@/lib/book/guestRecipes";
 
@@ -24,7 +24,7 @@ export function GuestRecipeForm({ recipe, onChange, onAddPhoto, error, disabled 
   return (
     <div className="flex flex-col gap-cp-4">
       <p className="text-cp-body text-ink-soft">
-        {recipe.notice ?? "Here's what we read. Fix anything that's off, then send it."}
+        {recipe.notice ?? "Here's what we read. Fix anything that's off."}
       </p>
       <RecipeForm
         values={recipe.form}
@@ -49,59 +49,50 @@ export function GuestRecipeForm({ recipe, onChange, onAddPhoto, error, disabled 
   );
 }
 
-/** One of several about to be sent: its name and size, pressed to check or fix it. */
+/** One of several about to be sent: its name and facts, to edit or take out (Amelia, 2026-12-28). */
 export function GuestRecipeRow({
-  open,
-  onToggle,
+  recipe,
+  onEdit,
   onRemove,
-  ...form
-}: GuestRecipeProps & { open: boolean; onToggle: () => void; onRemove: () => void }) {
-  const { recipe, error, disabled } = form;
-  const id = useId();
-  const thumb = recipe.dishPhoto ?? recipe.photos[0];
+  error,
+  disabled,
+}: {
+  recipe: GuestRecipe;
+  onEdit: () => void;
+  onRemove: () => void;
+  error?: string | null;
+  disabled: boolean;
+}) {
   const title = recipe.form.title.trim() || "Your recipe";
-  const ready = recipe.status === "ready";
-
   return (
-    <li>
-      <div className="flex items-center gap-cp-2">
-        {ready ? (
-          <button
-            type="button"
-            className="flex min-h-[60px] min-w-0 flex-1 items-center gap-cp-3 py-cp-2 text-left"
-            aria-expanded={open}
-            aria-controls={`${id}-form`}
-            disabled={disabled}
-            onClick={onToggle}
-          >
-            {thumb ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumb} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover" />
-            ) : null}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-bold">{title}</span>
-              <span className="block text-cp-caption text-ink-soft">{guestRecipeSummary(recipe.form)}</span>
-            </span>
-            <ChevronDownIcon
-              size={ICON_SIZE.md}
-              className={`shrink-0 text-ink-soft transition-transform ${open ? "rotate-180" : ""}`}
-            />
-          </button>
-        ) : (
-          <div className="min-w-0 flex-1 py-cp-4">
+    <li className="py-cp-2">
+      <div className="flex min-h-[44px] items-center gap-cp-1">
+        <div className="min-w-0 flex-1">
+          {recipe.status === "reading" ? (
             <Reading label={recipe.label} />
-          </div>
-        )}
-        <IconButton className="border-transparent" aria-label={`Remove ${title}`} disabled={disabled} onClick={onRemove}>
-          <TrashIcon size={ICON_SIZE.md} />
+          ) : (
+            <>
+              <p className="truncate font-bold">{title}</p>
+              <p className="text-cp-caption text-ink-soft">{guestRecipeSummary(recipe.form)}</p>
+            </>
+          )}
+        </div>
+        {recipe.status === "ready" ? (
+          <IconButton className="border-transparent" aria-label={`Edit ${title}`} disabled={disabled} onClick={onEdit}>
+            <PencilIcon size={ICON_SIZE.md} />
+          </IconButton>
+        ) : null}
+        <IconButton
+          className="-mr-cp-2 border-transparent"
+          aria-label={`Remove ${title}`}
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          <XIcon size={ICON_SIZE.md} />
         </IconButton>
       </div>
-      {open && ready ? (
-        <div id={`${id}-form`} className="pb-cp-5 pt-cp-1">
-          <GuestRecipeForm {...form} />
-        </div>
-      ) : error ? (
-        <p role="alert" className="field-error mt-0 pb-cp-3">
+      {error ? (
+        <p role="alert" className="field-error mt-0">
           {error}
         </p>
       ) : null}

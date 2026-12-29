@@ -48,14 +48,17 @@ export function useGuestRecipes({
     current.current = next;
     setRecipes(next);
   }, []);
-  /** The one open to edit. */
+  /** The one open to check or edit, once there are several. */
   const [openId, setOpenId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function add(source: GuestSource) {
+  /** Reads one in. Answers how many recipes it turned out to be. It is open
+      from the start; closed meanwhile, it stays closed. */
+  async function add(source: GuestSource): Promise<number> {
     setMessage(null);
-    if (roomFor(current.current) === 0) return;
+    if (roomFor(current.current) === 0) return 0;
     const id = newCollectionKey();
+    setOpenId(id);
     commit([...current.current, readingRecipe(id, methodOf(source), LABEL[source.kind])]);
     const keptText = source.kind === "text" ? source.text : undefined;
 
@@ -64,28 +67,27 @@ export function useGuestRecipes({
     const reserved = await reserveCollectionRead(token, importId);
     if (reserved === "closed" || reserved === "paused" || reserved === "full" || reserved === "not_found") {
       onLinkState(reserved);
-      return;
+      return 0;
     }
     if (reserved !== "ok") {
       const why = reserved === "rate_limited" ? "Lots of recipes are coming in right now." : "We couldn't read it right now.";
       commit(withReadFailed(current.current, id, `${why} You can type it in here instead.`, { text: keptText }));
-      setOpenId(id);
-      return;
+      return 1;
     }
 
     const read = await readForCollection(source, importId);
     if (read.recipes.length === 0) {
       commit(withReadFailed(current.current, id, READ_FAILED[source.kind], { photos: read.photos, text: keptText }));
-      setOpenId(id);
-      return;
+      return 1;
     }
     const result = withRecipesRead(current.current, id, read.recipes, read.photos, newCollectionKey);
     commit(result.list);
-    // One recipe opens to be checked; several are a list to look over.
-    setOpenId(read.recipes.length === 1 ? id : null);
+    // One recipe is there to be checked; several are a list to look over.
+    if (read.recipes.length > 1) setOpenId((now) => (now === id ? null : now));
     if (result.dropped > 0) {
       setMessage(`You can send ${MAX_GUEST_RECIPES} recipes at a time, so ${result.dropped} didn't fit. Send these, then add the rest.`);
     }
+    return read.recipes.length;
   }
 
   /** Recipes picked from a Paprika export, already read. Answers how many went in. */

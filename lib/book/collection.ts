@@ -17,6 +17,7 @@
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
+import { formatRecipeTime } from "@/lib/time";
 import { ingredientText } from "@/lib/recipeCardLayout";
 import type { QueueItem, Recipe } from "@/types/recipe";
 
@@ -284,6 +285,18 @@ export function submittedFieldsOf(recipe: Recipe): SubmittedRecipe {
   }
   if (recipe.servings != null && String(recipe.servings).trim()) out.servings = String(recipe.servings);
   return out;
+}
+
+/** "45 min · Serves 6". */
+export function recipeFacts(time: string | undefined, servings: string): string {
+  const amount = servings.trim();
+  return [
+    time && (formatRecipeTime(time) || time),
+    // A bare number needs the word; "2 dozen" or "a crowd" says it already.
+    amount && (/^[\d\s–-]+$/.test(amount) ? `Serves ${amount}` : amount),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function submissionFormFrom(recipe: Partial<SubmittedRecipe>): SubmissionForm {

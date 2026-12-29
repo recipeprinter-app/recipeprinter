@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { Dialog } from "@/components/Dialog";
 import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
-import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { ICON_SIZE, PlusIcon, SpinnerIcon, XIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
 import { GuestRecipeForm, GuestRecipeRow } from "@/app/c/GuestRecipeRow";
@@ -18,6 +19,7 @@ import {
   type SubmittedRecipe,
 } from "@/lib/book/collection";
 import { photosToSend, type GuestRecipe } from "@/lib/book/guestRecipes";
+import type { GuestSource } from "@/lib/collectionRead";
 import { collectionStatusFor, submitToCollection, type ContributorRefusal } from "@/lib/collections";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 
@@ -30,8 +32,8 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
  *
  * Recipes come in through the app's own importer (ImportPanel in its `guest`
  * form: photo or PDF, link, a Paprika export, or typed out) and wait in a short
- * list to be checked. They send one at a time; only a Paprika export, or a
- * photo or link with several recipes in it, puts more than one there. Reading uses the
+ * list to be checked. One is simply the rest of the form; several are a list,
+ * each opened in a dialog to edit. Reading uses the
  * parsers every import does, on a ticket the collection reserved, so it counts
  * against nobody's allowance. Each recipe is its own submission, sent one
  * after another with its own key, so pressing Send again after a dropped
@@ -42,7 +44,6 @@ type Phase = "form" | "sending" | "done";
 type LinkState = CollectionState | "not_found";
 
 const NAME_KEY = "rp_collection_name";
-const NONE_ADDED: QueueItem[] = [];
 const INCOMPLETE = "Add a recipe name and at least one ingredient or step.";
 
 /** A refusal that says the link no longer takes recipes, as the page's state. */
@@ -68,9 +69,10 @@ export function ContributorFlow({
   const linkState = preview?.state ?? answered;
   const guest = useGuestRecipes({ token, onLinkState: setLinkState });
   const { recipes } = guest;
-  // One recipe at a time (Amelia, 2026-12-28): the importer steps aside once
-  // there is one, and the next starts from the thank-you, name still filled in,
-  // with whichever way in they used last.
+  // The first recipe is added on the page; the importer then steps aside, and
+  // the next ones come through a dialog (Amelia, 2026-12-28), starting on
+  // whichever way in they used last.
+  const [adding, setAdding] = useState(false);
   const [source, setSource] = useState<ImportTab>("image");
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
@@ -145,7 +147,7 @@ export function ContributorFlow({
   /** What Send asks for can be well above it, up a long recipe: bring it in. */
   function showProblem() {
     window.requestAnimationFrame(() =>
-      cardRef.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      (document.querySelector('.sheet [role="alert"]') ?? cardRef.current?.querySelector('[role="alert"]'))?.scrollIntoView({ block: "center", behavior: "smooth" }),
     );
   }
 
@@ -236,6 +238,52 @@ export function ContributorFlow({
     disabled: sending,
   });
 
+  // So a Paprika recipe already on the list can't be picked twice.
+  const added = useMemo<QueueItem[]>(
+    () => recipes.map(({ id, form }) => ({ id, method: "text", source: "", status: "ready", title: form.title, addedAt: 0 })),
+    [recipes],
+  );
+
+  /** Everything they can add a recipe with: on the page for the first, in a
+      dialog for the ones after it. */
+  const importPanel = (commitRef?: ImportCommitRef) => {
+    const add = (source: GuestSource) => {
+      setError(null);
+      // One recipe stays in the dialog to be checked; several are in the list.
+      void guest.add(source).then((found) => {
+        if (found !== 1) setAdding(false);
+      });
+    };
+    return (
+      <ImportPanel
+        items={added}
+        guest={{ room: guest.room }}
+        commitRef={commitRef}
+        showAllModes
+        initialMode={source}
+        onModeChange={setSource}
+        autoFocusUrl={false}
+        submitLabel="Add recipe"
+        submitVariant="secondary"
+        onAddUrl={(url) => add({ kind: "url", url })}
+        onAddText={(text) => add({ kind: "text", text })}
+        onAddImageFiles={(files) => add({ kind: "files", files })}
+        onAddReadyRecipes={async (items) => {
+          setError(null);
+          const landed = await guest.addReady(items);
+          setAdding(false);
+          return landed;
+        }}
+      />
+    );
+  };
+
+  const opened = recipes.length > 1 ? recipes.find((recipe) => recipe.id === guest.openId) : undefined;
+  const closeDialog = () => {
+    guest.setOpenId(null);
+    setAdding(false);
+  };
+
   // The print page around a preview has a main of its own.
   const Page = previewing ? "div" : "main";
 
@@ -323,7 +371,7 @@ export function ContributorFlow({
 
                 <div className="flex flex-col gap-cp-3">
                   <div className="flex items-center justify-between gap-cp-3">
-                    <h2 className="field-label mb-0">{recipes.length > 1 ? "Your recipes" : "Your recipe"}</h2>
+                    <h2 className="field-label mb-0">{recipes.length > 1 ? `Your recipes (${recipes.length})` : "Your recipe"}</h2>
                     {only ? (
                       <button
                         type="button"
@@ -342,46 +390,33 @@ export function ContributorFlow({
                   {only ? (
                     <GuestRecipeForm key={only.id} {...recipeProps(only)} />
                   ) : recipes.length > 0 ? (
-                    <ul className="divide-y divide-line">
+                    <ul>
                       {recipes.map((recipe) => (
                         <GuestRecipeRow
                           key={recipe.id}
-                          {...recipeProps(recipe)}
-                          open={guest.openId === recipe.id}
-                          onToggle={() => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)}
+                          recipe={recipe}
+                          onEdit={() => guest.setOpenId(recipe.id)}
                           onRemove={() => guest.remove(recipe.id)}
+                          error={rowError?.id === recipe.id ? rowError.text : null}
+                          disabled={sending}
                         />
                       ))}
                     </ul>
                   ) : null}
-                  {showImporter ? (
-                    <ImportPanel
-                      items={NONE_ADDED}
-                      guest={{ room: guest.room }}
-                      commitRef={importer}
-                      showAllModes
-                      initialMode={source}
-                      onModeChange={setSource}
-                      autoFocusUrl={false}
-                      submitLabel="Add recipe"
-                      submitVariant="secondary"
-                      onAddUrl={(url) => {
-                        setError(null);
-                        void guest.add({ kind: "url", url });
+                  {showImporter ? importPanel(importer) : null}
+                  {recipes.length > 0 && guest.room > 0 ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary min-h-[44px] w-full"
+                      disabled={sending}
+                      onClick={() => {
+                        guest.setOpenId(null);
+                        setAdding(true);
                       }}
-                      onAddText={(text) => {
-                        setError(null);
-                        void guest.add({ kind: "text", text });
-                      }}
-                      onAddImageFiles={(files) => {
-                        setError(null);
-                        void guest.add({ kind: "files", files });
-                      }}
-                      onAddReadyRecipes={(items) => {
-                        setError(null);
-                        return guest.addReady(items);
-                      }}
-                    />
+                    >
+                      <PlusIcon size={ICON_SIZE.md} />
+                      Add another recipe
+                    </button>
                   ) : null}
                   {guest.message ? (
                     <p role="status" className="text-cp-body">
@@ -416,6 +451,38 @@ export function ContributorFlow({
         <div className="mx-auto mt-cp-5 flex w-full max-w-xl justify-center">
           <MadeWithRecipePrinter collectionId={link.collectionId} />
         </div>
+      ) : null}
+      {open && phase === "form" && (adding || opened) ? (
+        <Dialog
+          onClose={closeDialog}
+          labelledBy="guest-recipe-title"
+          className="sheet-scrim"
+          panelClassName="sheet sheet--sm sheet--pins"
+          portal
+        >
+          <div className="flex items-center justify-between gap-cp-3">
+            <h2 id="guest-recipe-title" className="text-cp-h3 font-bold">
+              {adding ? "Add another recipe" : "Edit recipe"}
+            </h2>
+            <button type="button" className="icon-close-btn -mr-cp-2 shrink-0" onClick={closeDialog} aria-label="Close">
+              <XIcon size={ICON_SIZE.md} />
+            </button>
+          </div>
+          {opened ? (
+            <>
+              <GuestRecipeForm key={opened.id} {...recipeProps(opened)} />
+              {opened.status === "ready" ? (
+                <div className="sheet__footer">
+                  <button type="button" className="btn btn-primary min-h-[44px] w-full" onClick={closeDialog}>
+                    Done
+                  </button>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            importPanel()
+          )}
+        </Dialog>
       ) : null}
     </Page>
   );

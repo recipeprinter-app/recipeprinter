@@ -192,7 +192,7 @@ function RecipeRow({
       onClick={onToggle}
       aria-label={
         added
-          ? `${summary.title} is already in your print list`
+          ? `${summary.title} is already added`
           : locked
             ? `${summary.title} — printing more than one recipe needs Pro`
             : selected

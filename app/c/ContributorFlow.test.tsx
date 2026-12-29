@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { setPaprikaLibrary } from "@/lib/paprikaLibrary";
@@ -118,6 +118,12 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   await waitFor(() => expect(screen.getAllByRole("button", { name: /^Remove Dish/ })).toHaveLength(8));
   const failedKey = calls.submit.mock.calls[2]![0].submissionKey;
+  // One already on the list can't be picked again.
+  fireEvent.click(screen.getByRole("button", { name: "Add another recipe" }));
+  const picker = within(await screen.findByRole("dialog"));
+  expect((await picker.findByText("Dish 5")).closest("button")!.disabled).toBe(true);
+  expect(picker.getByText("Dish 11").closest("button")!.disabled).toBe(false);
+  fireEvent.click(picker.getByRole("button", { name: "Close" }));
 
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   await waitFor(() => expect(calls.submit).toHaveBeenCalledTimes(11));
@@ -125,4 +131,51 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   expect(new Set(titlesSent()).size).toBe(10);
   // The thank-you counts all ten, from both tries.
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(10));
+});
+
+it("adds more recipes through the dialog, each to edit or take out before they all go", async () => {
+  render(
+    <ContributorFlow
+      token="t"
+      link={{ collectionId: "c", title: "Book", message: "", ownerName: "Amelia", coverUrl: null, status: "open" }}
+    />,
+  );
+  calls.submit.mockResolvedValue({ status: "ok" });
+  const type = (text: string) => {
+    fireEvent.change(document.querySelector("#rp-text")!, { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: "Add recipe" }));
+  };
+  const another = async (text: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Add another recipe" }));
+    await screen.findByRole("dialog");
+    type(text);
+    // What was read is there to check before it joins the list.
+    await screen.findByDisplayValue(text.split("\n")[0]!);
+  };
+  fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  fireEvent.click(screen.getByRole("button", { name: "Type it out" }));
+  type("Soup\nsalt and plenty of water");
+  await screen.findByDisplayValue("Soup");
+
+  await another("Stew\nsalt and plenty of water");
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await another("Bread\nflour and plenty of water");
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove Bread" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Stew" }));
+  // Left with no name, Send opens it again to say so.
+  fireEvent.change(await screen.findByDisplayValue("Stew"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  const send = () => fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+  send();
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.querySelector('[role="alert"]')).toBeTruthy();
+  expect(calls.submit).not.toHaveBeenCalled();
+  fireEvent.change(dialog.querySelector("input:not([type=file])")!, { target: { value: "Beef stew" } });
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  send();
+  await waitFor(() => expect(titlesSent()).toEqual(["Soup", "Beef stew"]));
 });
