@@ -85,6 +85,12 @@ export function withRecipesRead(
   return { list: [...list.slice(0, at), ...ready, ...list.slice(at + 1)], dropped: recipes.length - taken.length };
 }
 
+/** The first line names the recipe, rather than being the recipe itself typed
+    on one line, which in the name's box looked as if it had been lost. */
+function readsAsName([first = "", ...rest]: string[]): boolean {
+  return first.length > 0 && first.length <= 80 && (rest.length > 0 || !/[,;.]/.test(first));
+}
+
 /**
  * A read that didn't work: the same recipe, to type in. Its photos stay with
  * it, and pasted text is put in the form rather than thrown away.
@@ -95,8 +101,9 @@ export function withReadFailed(
   notice: string,
   kept: { photos?: string[]; text?: string } = {},
 ): GuestRecipe[] {
-  const [title = "", ...rest] = linesOf(kept.text ?? "");
-  const form = { ...EMPTY_SUBMISSION_FORM, title: title.slice(0, 200), steps: rest.join("\n") };
+  const lines = linesOf(kept.text ?? "");
+  const named = readsAsName(lines);
+  const form = { ...EMPTY_SUBMISSION_FORM, title: named ? lines[0]! : "", steps: lines.slice(named ? 1 : 0).join("\n") };
   return list.map((entry) =>
     entry.id === id ? { ...entry, status: "ready" as const, form, read: null, photos: kept.photos ?? [], notice } : entry,
   );

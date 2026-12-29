@@ -19,7 +19,7 @@ import type { QueueItem } from "@/types/recipe";
 const READ_FAILED: Record<GuestSource["kind"], string> = {
   files: "We couldn't read a recipe in that. You can type it in here instead.",
   url: "We couldn't read a recipe at that link. You can type it in here instead.",
-  text: "We couldn't sort that into a recipe. You can finish it here.",
+  text: "We couldn't sort that into ingredients and steps. What you typed is below, so you can finish it here.",
 };
 
 const LABEL: Record<GuestSource["kind"], string> = {
