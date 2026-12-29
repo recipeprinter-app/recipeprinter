@@ -8,7 +8,7 @@
  */
 import { whenCollecting } from "@/lib/collectRecipesLive";
 import { type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import { STUDIO_BENEFITS, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
+import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -48,9 +48,10 @@ const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; body?: string; lea
   studio_download: { title: "Download your cookbook with Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
   studio_collect: {
-    title: "Collect everyone's recipes with Studio",
-    body: "Share one link with family and friends. They send a photo, a link or type it in, no account needed. You choose what goes in, and each recipe says who it's from.",
-    lead: [STUDIO_COLLECT_BENEFIT],
+    // The outcome, not the plan; what comes with Pro goes last (Amelia, 2026-12-29).
+    title: "Bring everyone's recipes together",
+    body: "Share a link with family and friends so they can contribute recipes to your cookbook. No account needed for contributors.",
+    lead: [STUDIO_COLLECT_BENEFIT, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT],
     cta: "Get Studio and collect recipes",
   },
   studio_general: { title: "Make cookbooks with Studio", lead: [], cta: "Get Studio" },
@@ -65,12 +66,12 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
-/** Collect recipes' own picture: one invitation, and the family's recipes
-    coming back. On warm cream, not the mockups' blue (Amelia, 2026-12-29). */
+/** Collect recipes' own picture: Grandma sending a recipe on the contribution
+    page, and the same recipe collected beside Mom's and Aunt Carol's. On warm cream, not the mockups' blue (Amelia, 2026-12-29). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-one-link.jpg",
+  src: "/images/dialog-collect-from-grandma.jpg",
   backdrop: "#f4ecdf",
-  alt: "Emma's invitation to contribute to Our Family Cookbook, above the recipes sent in by Nana, Uncle Joe, Aunt Carol and Maya",
+  alt: "Grandma sending her pumpkin bread recipe to Our Family Cookbook, and it arriving in the collected recipes with Mom's oatmeal cookies and Aunt Carol's hot honey chicken",
   width: 1600,
   height: 2400,
 };

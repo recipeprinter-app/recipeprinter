@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
  * until it is on (lib/collectRecipesLive.ts): a page can't promise a link
  * nobody can make.
  */
-const COLLECTING = /\bone link\b|\ba link to collect|recipe collecting|collect (everyone's )?recipes from everyone/i;
+const COLLECTING = /\bone (shareable )?link\b|\ba link to collect|recipe collecting|collect (everyone's )?recipes from everyone/i;
 
 async function copyIn(environment: "production" | "staging"): Promise<Record<string, string>> {
   vi.resetModules();
