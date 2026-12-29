@@ -7,9 +7,10 @@
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
+import { endPaprikaLead, notePaprikaLeadImport, usePaprikaLeads } from "@/lib/paprikaLead";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { QueueItem, Section } from "@/types/recipe";
-import { useAddDialogStore, useAddTargetStore, usePageDialogsStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string | null; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;
@@ -29,7 +30,7 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
   const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setSwapDialogOpen, swapDialogOpen, addDialogFrom, addDialogWelcome, setAddDialogWelcome } = useAddDialogStore();
-  const { welcomeAddSource } = usePageDialogsStore();
+  const paprikaLeads = usePaprikaLeads();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const projectMeta = useProjectMetaStore();
@@ -56,25 +57,30 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
           if (swapRef.current && !swapRef.current.baseline) cancelSwap();
         }}
         title={swapDialogOpen ? "Print a different recipe" : undefined}
-        primarySource={addDialogWelcome ? (welcomeAddSource ?? undefined) : undefined}
+        primarySource={paprikaLeads ? "paprika" : undefined}
         replacing={swapDialogOpen}
         items={queue.items}
         onAddUrl={(url) => {
           armSwap();
           queue.addUrl(url);
+          endPaprikaLead();
         }}
         onAddImageFiles={(files, label) => {
           armSwap();
           queue.addImageFiles(files, label);
+          endPaprikaLead();
         }}
         onAddText={(text) => {
           armSwap();
           queue.addText(text);
+          endPaprikaLead();
         }}
-        onAddReadyRecipes={(recipes) => {
+        onAddReadyRecipes={async (recipes) => {
           armSwap();
           const replacesId = swapRef.current?.oldId;
-          return queue.addReadyRecipes(recipes, replacesId ? { replacesId } : undefined);
+          const landed = await queue.addReadyRecipes(recipes, replacesId ? { replacesId } : undefined);
+          if (landed > 0) notePaprikaLeadImport(recipes[0]!.method);
+          return landed;
         }}
         lastSource={projectMeta.meta.lastImportSource ?? "url"}
         onSourceUsed={projectMeta.setLastImportSource}

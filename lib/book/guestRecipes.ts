@@ -34,8 +34,8 @@ export interface GuestRecipe {
   photos: string[];
   /** Their picture of the dish. */
   dishPhoto: string | null;
-  /** A dish photo chosen and still being got ready. */
-  addingPhoto?: boolean;
+  /** The part of it they want shown, made into it when it is sent. */
+  dishCrop?: { zoom: number; focusX: number; focusY: number };
   /** The contributor's memory of this recipe. */
   note: string;
   /** Something to know about this one, like a read that didn't work. */
@@ -85,6 +85,12 @@ export function withRecipesRead(
   return { list: [...list.slice(0, at), ...ready, ...list.slice(at + 1)], dropped: recipes.length - taken.length };
 }
 
+/** The first line names the recipe, rather than being the recipe itself typed
+    on one line, which in the name's box looked as if it had been lost. */
+function readsAsName([first = "", ...rest]: string[]): boolean {
+  return first.length > 0 && first.length <= 80 && (rest.length > 0 || !/[,;.]/.test(first));
+}
+
 /**
  * A read that didn't work: the same recipe, to type in. Its photos stay with
  * it, and pasted text is put in the form rather than thrown away.
@@ -95,8 +101,9 @@ export function withReadFailed(
   notice: string,
   kept: { photos?: string[]; text?: string } = {},
 ): GuestRecipe[] {
-  const [title = "", ...rest] = linesOf(kept.text ?? "");
-  const form = { ...EMPTY_SUBMISSION_FORM, title: title.slice(0, 200), steps: rest.join("\n") };
+  const lines = linesOf(kept.text ?? "");
+  const named = readsAsName(lines);
+  const form = { ...EMPTY_SUBMISSION_FORM, title: named ? lines[0]! : "", steps: lines.slice(named ? 1 : 0).join("\n") };
   return list.map((entry) =>
     entry.id === id ? { ...entry, status: "ready" as const, form, read: null, photos: kept.photos ?? [], notice } : entry,
   );
@@ -119,16 +126,4 @@ export function photosToSend({ dishPhoto, photos }: Pick<GuestRecipe, "dishPhoto
     chars += photo.length;
     return true;
   });
-}
-
-/** "8 ingredients · 5 steps", and that its own notes are going along. */
-export function guestRecipeSummary(form: SubmissionForm): string {
-  const count = (n: number, word: string) => (n === 0 ? "" : `${n} ${word}${n === 1 ? "" : "s"}`);
-  return [
-    count(linesOf(form.ingredients).length, "ingredient"),
-    count(linesOf(form.steps).length, "step"),
-    form.notes.trim() ? "notes" : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }

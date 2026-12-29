@@ -289,7 +289,6 @@ function PaprikaDropZone({
             onOpen={onChoose}
             busy={reading}
             more={onChooseFolder ? { label: CHOOSE_FOLDER, onSelect: onChooseFolder } : undefined}
-            variant="primary"
           />
         </div>
       </div>

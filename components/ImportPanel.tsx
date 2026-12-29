@@ -681,7 +681,7 @@ export function ImportPanel({
         // Recipe apps: Add adds whatever is ticked in the open library.
         if (mode === "apps") {
           const library = appsCommitRef.current;
-          if (!library) return fail(guest ? "Open your Paprika export first." : "Choose a recipe app first.");
+          if (!library) return fail("Choose a recipe app first.");
           setError(null);
           return library.commit().then((result) =>
             result === "nothing" ? fail("Select the recipes you want to add.") : result,
@@ -795,7 +795,7 @@ export function ImportPanel({
             /* With the submit hidden, the parent's own button finishes the
                job, so it commits the library's selection too and the library
                drops its own Add. */
-            commitRef={(hideSubmit || guest) && commitRef ? appsCommitRef : undefined}
+            commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
             primarySource={guest ? "paprika" : primarySource}
             openSaved={wantSaved}

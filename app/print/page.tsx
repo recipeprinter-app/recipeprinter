@@ -147,9 +147,9 @@ function PrintPage() {
   const idsParam = params.get("ids") ?? "";
   const accountProjectId = params.get("project");
   const shouldPrint = params.get("print") === "1";
-  /** `?add=paprika` from the Paprika cookbook page: the new book's welcome
-      ends on its recipes step with the Paprika export ready. Read once, and
-      spent by the first book scaffolded on this visit. */
+  /** `?add=paprika` from the Paprika cookbook page: Add recipes
+      opens on the Paprika import from the new book on (lib/paprikaLead).
+      Read once, and spent by the first book scaffolded on this visit. */
   const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).

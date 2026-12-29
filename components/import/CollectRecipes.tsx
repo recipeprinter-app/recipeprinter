@@ -37,7 +37,7 @@ export function CollectRecipesCard() {
           <span className="flex flex-wrap items-center gap-x-cp-2 gap-y-cp-1 text-cp-body font-bold leading-snug">
             {started ? "Collected recipes" : "Collect recipes from others"}
             {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
-            {started && waitingCount > 0 && <span className="collect-count">{readyLabel(waitingCount)}</span>}
+            {started && <CollectReadyBadge count={waitingCount} />}
           </span>
           <span className="block text-cp-caption text-ink-soft">
             {started ? "Review recipes and manage your sharing link." : "Share a link so anyone can send you recipes."}
@@ -47,6 +47,11 @@ export function CollectRecipesCard() {
       </button>
     </div>
   );
+}
+
+/** How many wait, in words, beside the name of what they wait in. */
+export function CollectReadyBadge({ count }: { count: number }) {
+  return count > 0 ? <span className="collect-count">{readyLabel(count)}</span> : null;
 }
 
 /** How many wait, on the corner of an Add recipes button, while any wait. */

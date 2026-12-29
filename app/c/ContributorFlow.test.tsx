@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { setPaprikaLibrary } from "@/lib/paprikaLibrary";
 import { rememberRecipeAppsSource } from "@/lib/recipeAppsSource";
 
-const calls = vi.hoisted(() => ({ submit: vi.fn(), key: 0 }));
+const calls = vi.hoisted(() => ({ submit: vi.fn(), read: vi.fn(), key: 0 }));
 vi.mock("@/components/CookPilotAuth", () => ({ useCookPilotAuth: () => ({ user: null, ready: true }) }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: String }));
 vi.mock("@/lib/collectionReferral", () => ({ rememberReferringCollection: vi.fn() }));
@@ -15,17 +15,12 @@ vi.mock("@/lib/collections", () => ({
   reserveCollectionRead: async () => "ok",
   submitToCollection: calls.submit,
 }));
-vi.mock("@/lib/imageImport", async (original) => ({
-  ...(await original<object>()),
-  prepareImageDataUrls: async () => ["data:image/jpeg;base64,eA=="],
-}));
 vi.mock("@/lib/collectionRead", () => ({
   methodOf: () => "text",
   sendablePhoto: async () => [],
-  readForCollection: async ({ text }: { text: string }) => ({
-    recipes: [{ title: text.split("\n")[0], ingredients: [{ raw: "salt" }], instructions: [] }],
-    photos: [],
-  }),
+  readForCollection: calls.read,
+  pickedPhoto: async () => "data:image/jpeg;base64,eA==",
+  croppedPhoto: async (photo: string) => photo,
 }));
 
 beforeAll(() => {
@@ -40,6 +35,10 @@ beforeAll(() => {
 beforeEach(() => {
   localStorage.clear();
   calls.submit.mockReset();
+  calls.read.mockReset().mockImplementation(async ({ text }: { text: string }) => ({
+    recipes: [{ title: text.split("\n")[0], ingredients: [{ raw: "salt" }], instructions: [] }],
+    photos: [],
+  }));
   // A Paprika export already open, bigger than one send.
   setPaprikaLibrary({
     fileName: "export.paprikarecipes",
@@ -56,35 +55,59 @@ afterEach(cleanup);
 
 const titlesSent = () => calls.submit.mock.calls.map(([input]) => input.recipe.title);
 
-it("adds a recipe typed but not added when Send is pressed, to check before it goes", async () => {
+const page = () =>
   render(
     <ContributorFlow
       token="t"
       link={{ collectionId: "c", title: "Book", message: "", ownerName: "Amelia", coverUrl: null, status: "open" }}
     />,
   );
-  const send = () => fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+/** Presses somewhere else: the field loses focus on the way down. */
+const clickOut = (field: HTMLElement) =>
+  act(async () => {
+    field.blur();
+    fireEvent.pointerUp(window);
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+/** Types a recipe and waits for it on the list, open to be looked over. */
+async function add(text: string) {
+  press("Type it out");
+  fireEvent.change(document.querySelector("#rp-text")!, { target: { value: text } });
+  press("Add recipe");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  return within((await screen.findByText(text.split("\n")[0]!)).closest("li")!);
+}
+
+it("puts what was read straight on the list, and sends it with a photo and memory", async () => {
+  page();
   calls.submit.mockResolvedValue({ status: "ok" });
   fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
-  fireEvent.click(screen.getByRole("button", { name: "Type it out" }));
-  send();
+  // Nothing to send yet.
+  expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+  press("Type it out");
+  press("Add recipe");
   expect(await screen.findByRole("alert")).toBeTruthy();
-  // No recipe yet, so nothing for a memory to belong to.
-  expect(screen.queryByLabelText(/memory/i)).toBeNull();
   // Looking at RecipePrinter never takes them off a half-written page.
   expect(screen.getByRole("link", { name: /RecipePrinter/ }).getAttribute("target")).toBe("_blank");
-  fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Gran's soup\nsalt and plenty of water" } });
-  send();
-  await screen.findByRole("button", { name: "Remove Gran's soup" });
-  expect(calls.submit).not.toHaveBeenCalled();
-  // Its memory is the recipe's own: on its card, open or closed, and sent with it.
-  const card = within(screen.getByRole("listitem"));
-  fireEvent.click(card.getByRole("button", { expanded: true }));
-  fireEvent.change(card.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
-  // So is a picture of the dish.
-  fireEvent.change(card.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
-  await card.findByRole("button", { name: "Remove photo" });
-  send();
+
+  const soup = await add("Gran's soup\nsalt and plenty of water");
+  // The only one shows all of itself, with nothing to press to see it.
+  expect(soup.getByText("salt")).toBeTruthy();
+  // Left empty, the note goes back to being a button; written in, it stays.
+  fireEvent.click(soup.getByRole("button", { name: /memory/i }));
+  await clickOut(soup.getByLabelText(/memory/i));
+  fireEvent.click(soup.getByRole("button", { name: /memory/i }));
+  fireEvent.change(soup.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
+  await clickOut(soup.getByLabelText(/memory/i));
+  expect(soup.getByLabelText(/memory/i)).toBeTruthy();
+  // The app's own photo dialog, crop and all.
+  fireEvent.click(soup.getByRole("button", { name: "Add photo" }));
+  const picker = await screen.findByRole("dialog");
+  fireEvent.change(picker.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
+  fireEvent.click(await within(picker).findByRole("button", { name: "Done" }));
+  await soup.findByRole("button", { name: "Remove recipe photo" });
+  press(/^Send/);
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
   expect(calls.submit.mock.calls[0]![0].photos).toEqual(["data:image/jpeg;base64,eA=="]);
   expect(calls.submit.mock.calls[0]![0].note).toBe("Every Sunday");
@@ -117,6 +140,12 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   await waitFor(() => expect(screen.getAllByRole("button", { name: /^Remove Dish/ })).toHaveLength(8));
   const failedKey = calls.submit.mock.calls[2]![0].submissionKey;
+  // One already on the list can't be picked again.
+  fireEvent.click(screen.getByRole("button", { name: "Add another recipe" }));
+  const picker = within(await screen.findByRole("dialog"));
+  expect((await picker.findByText("Dish 5")).closest("button")!.disabled).toBe(true);
+  expect(picker.getByText("Dish 11").closest("button")!.disabled).toBe(false);
+  fireEvent.click(picker.getByRole("button", { name: "Close" }));
 
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
   await waitFor(() => expect(calls.submit).toHaveBeenCalledTimes(11));
@@ -124,4 +153,74 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   expect(new Set(titlesSent()).size).toBe(10);
   // The thank-you counts all ten, from both tries.
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(10));
+});
+
+it("shows one of several at a time, and corrects one in a dialog", async () => {
+  page();
+  calls.submit.mockResolvedValue({ status: "ok" });
+  fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  await add("Soup\nsalt and plenty of water");
+  press("Add another recipe");
+  await add("Stew\nsalt and plenty of water");
+  const shown = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-expanded");
+  expect([shown("Soup"), shown("Stew")]).toEqual(["false", "true"]);
+  press("Soup");
+  expect([shown("Soup"), shown("Stew")]).toEqual(["true", "false"]);
+
+  // Opened and closed again: nothing to lose, so nothing asked.
+  press("Edit Stew");
+  press("Close");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // Changes let go of don't reach the list; saved ones do, once it has a name.
+  press("Edit Stew");
+  fireEvent.change(screen.getByDisplayValue("Stew"), { target: { value: "Gone" } });
+  press("Close");
+  press("Discard changes");
+  press("Edit Stew");
+  const name = screen.getByDisplayValue("Stew");
+  fireEvent.change(name, { target: { value: "" } });
+  press("Save changes");
+  expect(within(screen.getByRole("dialog")).getByRole("alert")).toBeTruthy();
+  fireEvent.change(name, { target: { value: "Beef stew" } });
+  press("Save changes");
+  press("Remove Soup");
+  press(/^Send/);
+  await waitFor(() => expect(titlesSent()).toEqual(["Beef stew"]));
+});
+
+it("holds Send while one is being read, and opens one that couldn't be read to type in", async () => {
+  page();
+  calls.submit.mockResolvedValue({ status: "ok" });
+  fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
+  let finish = (_read: object) => {};
+  calls.read.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  press("Type it out");
+  fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Grandmothers lovely soup" } });
+  press("Add recipe");
+  await waitFor(() => expect(calls.read).toHaveBeenCalled());
+  press(/^Send/);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  await act(async () => finish({ recipes: [], photos: [] }));
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  press(/^Send/);
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Ingredients"), { target: { value: "salt" } });
+  press("Save changes");
+  expect(calls.submit).not.toHaveBeenCalled();
+  press(/^Send/);
+  await waitFor(() => expect(titlesSent()).toEqual(["Grandmothers lovely soup"]));
+});
+
+it("leaves out a recipe taken off the list while it was still being read", async () => {
+  page();
+  let finish = (_read: object) => {};
+  calls.read.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  press("Type it out");
+  fireEvent.change(document.querySelector("#rp-text")!, { target: { value: "Soup with plenty of water" } });
+  press("Add recipe");
+  await waitFor(() => expect(calls.read).toHaveBeenCalled());
+  press("Remove");
+  await act(async () => finish({ recipes: [{ title: "Soup", ingredients: [{ raw: "salt" }], instructions: [] }], photos: [] }));
+  expect(screen.queryByRole("listitem")).toBeNull();
 });

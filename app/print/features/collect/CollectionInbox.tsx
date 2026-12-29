@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
 import { BookIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
@@ -23,7 +23,7 @@ const NONE: ReadonlySet<string> = new Set();
 export function CollectionInbox({
   collection,
   inbox,
-  headingAction,
+  onEditPage,
   selected,
   onSelect,
   onOpen,
@@ -33,8 +33,8 @@ export function CollectionInbox({
 }: {
   collection: RecipeCollection;
   inbox: Inbox;
-  /** Beside the count: the way into the collection's settings. */
-  headingAction: ReactNode;
+  /** The page people send through: its link, its words, and whether it's open. */
+  onEditPage: () => void;
   /** Ids ticked; the dialog keeps them while a recipe is open to read. */
   selected: ReadonlySet<string>;
   onSelect: (next: Set<string>) => void;
@@ -92,7 +92,6 @@ export function CollectionInbox({
           ? "Recipes to review"
           : `${waiting.length} ${waiting.length === 1 ? "recipe" : "recipes"} to review`
       }
-      headingAction={headingAction}
       summaries={rows}
       addedIds={NONE as Set<string>}
       selectedIds={pickedIds}
@@ -105,6 +104,11 @@ export function CollectionInbox({
       onCommit={() => void addPicked()}
       commitLabel="Add to cookbook"
       commitNote={error}
+      secondaryAction={
+        <button type="button" className="btn btn-secondary w-full" onClick={onEditPage}>
+          Share &amp; edit page
+        </button>
+      }
       committing={busy}
       queryText={query}
       onQueryChange={setQuery}

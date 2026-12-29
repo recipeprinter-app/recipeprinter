@@ -192,7 +192,7 @@ function RecipeRow({
       onClick={onToggle}
       aria-label={
         added
-          ? `${summary.title} is already in your print list`
+          ? `${summary.title} is already added`
           : locked
             ? `${summary.title} — printing more than one recipe needs Pro`
             : selected
@@ -264,7 +264,7 @@ function RecipeRow({
 
 export function RecipeSourceList({
   heading,
-  headingAction,
+  secondaryAction,
   countLabel,
   summaries,
   addedIds,
@@ -302,8 +302,9 @@ export function RecipeSourceList({
   groups,
 }: {
   heading: string;
-  /** A control of the source's own at the end of the heading row. */
-  headingAction?: ReactNode;
+  /** A button of the source's own under the pinned one, there with or without
+      recipes to choose. */
+  secondaryAction?: ReactNode;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
   countLabel?: string;
   /** Already filtered by `queryText`; this list renders what it is given. */
@@ -402,6 +403,8 @@ export function RecipeSourceList({
     selectAll &&
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
 
+  const canCommit = !hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0);
+
   const row = (summary: ImportSummary) => (
     <li key={summary.queueId}>
       {onOpen ? (
@@ -471,14 +474,9 @@ export function RecipeSourceList({
               )}
             </span>
           )}
-          {headingAction ?? selectAllButton}
+          {selectAllButton}
         </div>
       </div>
-      {/* Its place taken, Select all goes over the rows it ticks, once there
-          are several. */}
-      {headingAction && summaries.length > 1 && selectAllButton ? (
-        <div className="-mb-cp-3 -ml-cp-3">{selectAllButton}</div>
-      ) : null}
 
       {singleSelect && !locked && onUpgrade && (
         <p className="text-cp-caption text-ink-soft">
@@ -572,7 +570,7 @@ export function RecipeSourceList({
 
           It says what the panel's other submit buttons say — see `commitLabel`.
           The count it used to carry is up beside "Select all". */}
-      {!hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0) && (
+      {(canCommit || secondaryAction) && (
         <div className="import-source-commit">
           {commitNote && (
             <p className="field-error" role="alert" data-error="commit-note">
@@ -584,39 +582,42 @@ export function RecipeSourceList({
               {singleSelect ? "Choose a recipe first." : "Select the recipes you want first."}
             </p>
           )}
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            onClick={
-              selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
-            }
-            disabled={committing}
-          >
-            {/* Trailing arrow when the button is a door, leading plus when it
-                adds to the page you are on — the same order the panel's own
-                submit uses (see ImportPanel). The spinner takes whichever slot
-                the icon it replaces was in, so the label does not jump sideways
-                mid-commit. */}
-            {commitLeavesPage ? (
-              <>
-                {commitLabel}
-                {committing ? (
-                  <SpinnerIcon size={ICON_SIZE.md} />
-                ) : (
-                  <ArrowRightIcon size={ICON_SIZE.md} />
-                )}
-              </>
-            ) : (
-              <>
-                {committing ? (
-                  <SpinnerIcon size={ICON_SIZE.md} />
-                ) : onOpen ? null : (
-                  <PlusIcon size={ICON_SIZE.md} />
-                )}
-                {commitLabel}
-              </>
-            )}
-          </button>
+          {canCommit && (
+            <button
+              type="button"
+              className="btn btn-primary w-full"
+              onClick={
+                selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
+              }
+              disabled={committing}
+            >
+              {/* Trailing arrow when the button is a door, leading plus when it
+                  adds to the page you are on — the same order the panel's own
+                  submit uses (see ImportPanel). The spinner takes whichever slot
+                  the icon it replaces was in, so the label does not jump sideways
+                  mid-commit. */}
+              {commitLeavesPage ? (
+                <>
+                  {commitLabel}
+                  {committing ? (
+                    <SpinnerIcon size={ICON_SIZE.md} />
+                  ) : (
+                    <ArrowRightIcon size={ICON_SIZE.md} />
+                  )}
+                </>
+              ) : (
+                <>
+                  {committing ? (
+                    <SpinnerIcon size={ICON_SIZE.md} />
+                  ) : onOpen ? null : (
+                    <PlusIcon size={ICON_SIZE.md} />
+                  )}
+                  {commitLabel}
+                </>
+              )}
+            </button>
+          )}
+          {secondaryAction ? <div className={canCommit ? "mt-cp-2" : ""}>{secondaryAction}</div> : null}
         </div>
       )}
     </div>

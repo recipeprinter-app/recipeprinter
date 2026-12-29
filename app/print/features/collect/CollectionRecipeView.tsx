@@ -3,22 +3,13 @@
 import { useState } from "react";
 import { Checkbox } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
-import type { ApproveOutcome, CollectionSubmission } from "@/lib/book/collection";
+import { recipeFacts, type ApproveOutcome, type CollectionSubmission } from "@/lib/book/collection";
 import { ingredientText } from "@/lib/recipeCardLayout";
-import { formatRecipeTime } from "@/lib/time";
 
 /** "From Carol · 45 min · Serves 6", under the recipe's name. */
 export function submissionFacts({ recipe, contributorName }: CollectionSubmission): string {
   const time = recipe.totalTime || recipe.cookTime || recipe.prepTime;
-  const servings = String(recipe.servings ?? "").trim();
-  return [
-    `From ${contributorName}`,
-    time && (formatRecipeTime(time) || time),
-    // A bare number needs the word; "2 dozen" or "a crowd" says it already.
-    servings && (/^[\d\s–-]+$/.test(servings) ? `Serves ${servings}` : servings),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  return [`From ${contributorName}`, recipeFacts(time, String(recipe.servings ?? ""))].filter(Boolean).join(" · ");
 }
 
 /** Lines in the runs they were sent in, each under its own section heading. */
@@ -135,11 +126,11 @@ export function CollectionRecipeView({
         {photoUrls.length > 0 ? (
           <section>
             <h3 className="field-label">{photoUrls.length === 1 ? "Submitted photo" : "Submitted photos"}</h3>
-            <div className="flex flex-col items-start gap-cp-2">
+            <div className="flex flex-wrap items-start gap-cp-2">
               {photoUrls.map((url, index) => (
                 <a key={index} href={url} target="_blank" rel="noreferrer noopener" aria-label={`Open photo ${index + 1}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="max-h-[220px] max-w-full rounded-lg border border-line" />
+                  <img src={url} alt="" className="max-h-[140px] max-w-full rounded-lg border border-line" />
                 </a>
               ))}
             </div>

@@ -1,196 +1,198 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "@/components/Controls";
-import { ICON_SIZE, ImageIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
-import { RecipeForm } from "@/app/c/RecipeForm";
-import { guestRecipeSummary, type GuestRecipe } from "@/lib/book/guestRecipes";
+import {
+  ChevronRightIcon,
+  ICON_SIZE,
+  ImageIcon,
+  MessageIcon,
+  PencilIcon,
+  SpinnerIcon,
+  TrashIcon,
+} from "@/components/icons";
+import { PhotoField } from "@/components/PhotoField";
+import { linesOf, recipeFacts } from "@/lib/book/collection";
+import { pickedPhoto } from "@/lib/collectionRead";
+import { FULL_PHOTO } from "@/lib/coverPhoto";
+import type { GuestRecipe } from "@/lib/book/guestRecipes";
 
-/** One recipe about to be sent: its name and size, opened to check or fix it. */
+/**
+ * One on the list to send (Amelia, 2026-12-28): open, it shows everything we
+ * gathered, with a photo and a memory to add; closed, just its name. The only
+ * one is always open.
+ */
 export function GuestRecipeRow({
   recipe,
   open,
   onToggle,
-  onChange,
-  onAddPhoto,
+  onEdit,
   onRemove,
-  only,
-  error,
+  onChange,
   disabled,
 }: {
   recipe: GuestRecipe;
   open: boolean;
-  onToggle: () => void;
-  onChange: (changes: Partial<GuestRecipe>) => void;
-  /** Answers what went wrong with the photo, if anything did. */
-  onAddPhoto: (file: File) => Promise<string | null>;
+  /** Absent when it is the only one. */
+  onToggle?: () => void;
+  onEdit: () => void;
   onRemove: () => void;
-  /** The one recipe being sent: its photo and memory are asked for open or closed. With
-      several, opening one shows its own. */
-  only: boolean;
-  error?: string | null;
+  onChange: (changes: Partial<GuestRecipe>) => void;
   disabled: boolean;
 }) {
-  const id = useId();
-  const thumb = recipe.dishPhoto ?? recipe.photos[0];
+  const reading = recipe.status === "reading";
   const title = recipe.form.title.trim() || "Your recipe";
-
+  const facts = recipeFacts(recipe.form.time.trim(), recipe.form.servings);
+  const name = (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className={`font-bold ${open ? "break-words" : "truncate"}`}>{title}</span>
+      {open && facts ? <span className="text-cp-small text-ink-soft">{facts}</span> : null}
+    </span>
+  );
   return (
-    <li className="rounded-xl border border-line bg-card">
-      <div className="flex items-center gap-cp-3 p-cp-3 pl-cp-4">
-        {thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover" />
-        ) : null}
-        <div className="min-w-0 flex-1">
-          {recipe.status === "reading" ? (
-            <p className="flex items-center gap-cp-2 text-ink-soft" role="status">
-              <SpinnerIcon size={ICON_SIZE.md} /> Reading {recipe.label}…
-            </p>
-          ) : (
-            <>
-              <p className="truncate font-bold">{title}</p>
-              <p className="text-cp-caption text-ink-soft">{guestRecipeSummary(recipe.form)}</p>
-            </>
-          )}
-        </div>
-        {recipe.status === "ready" ? (
+    <li className={open ? "rounded-lg bg-[color-mix(in_srgb,var(--cp-ink)_4%,var(--cp-card))] px-cp-4 py-cp-3" : ""}>
+      <div className="flex min-h-[44px] items-center gap-cp-2">
+        {reading ? (
+          <p className="flex min-w-0 flex-1 items-center gap-cp-2 text-ink-soft" role="status">
+            <SpinnerIcon size={ICON_SIZE.md} /> Reading {recipe.label}…
+          </p>
+        ) : onToggle ? (
           <button
             type="button"
-            className="btn-ghost btn-compact shrink-0"
+            className="flex min-h-[44px] min-w-0 flex-1 items-center gap-cp-2 text-left"
             aria-expanded={open}
-            aria-controls={`${id}-form`}
-            disabled={disabled}
             onClick={onToggle}
           >
-            {open ? "Close" : "Edit"}
+            <span className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`}>
+              <ChevronRightIcon size={ICON_SIZE.md} />
+            </span>
+            {name}
           </button>
-        ) : null}
-        <IconButton aria-label={`Remove ${title}`} disabled={disabled} onClick={onRemove}>
+        ) : (
+          <p className="flex min-w-0 flex-1">{name}</p>
+        )}
+        {reading ? null : (
+          <IconButton aria-label={`Edit ${title}`} disabled={disabled} onClick={onEdit}>
+            <PencilIcon size={ICON_SIZE.md} />
+          </IconButton>
+        )}
+        <IconButton
+          tone="danger"
+          aria-label={reading ? "Remove" : `Remove ${title}`}
+          disabled={disabled}
+          onClick={onRemove}
+        >
           <TrashIcon size={ICON_SIZE.md} />
         </IconButton>
       </div>
-      {open && recipe.status === "ready" ? (
-        <div id={`${id}-form`} className="flex flex-col gap-cp-4 border-t border-line p-cp-4">
-          <p className="text-cp-body text-ink-soft">
-            {recipe.notice ?? "Here's what we read. Fix anything that's off, then send it."}
-          </p>
-          <RecipeForm
-            values={recipe.form}
-            onChange={(form) => onChange({ form })}
-            showNotes={Boolean(recipe.read?.note)}
-            disabled={disabled}
-          />
+      {open && !reading ? (
+        <div className="flex flex-col gap-cp-4 pt-cp-3 text-cp-body">
+          {recipe.notice ? (
+            <div>
+              <p>{recipe.notice}</p>
+              <button type="button" className="btn btn-secondary mt-cp-2" disabled={disabled} onClick={onEdit}>
+                Type it in
+              </button>
+            </div>
+          ) : null}
+          <Lines heading="Ingredients" lines={linesOf(recipe.form.ingredients)} />
+          <Lines heading="Steps" lines={linesOf(recipe.form.steps)} numbered />
+          <Lines heading="Notes" lines={linesOf(recipe.form.notes)} />
+          <div className="flex flex-col">
+            <PhotoField
+              name="Recipe photo"
+              value={{ url: recipe.dishPhoto, crop: recipe.dishCrop ?? FULL_PHOTO }}
+              onChange={({ url, crop }) => onChange({ dishPhoto: url, dishCrop: crop })}
+              store={pickedPhoto}
+              disabled={disabled}
+              empty={(choose) => (
+                <AddLink icon={<ImageIcon size={ICON_SIZE.md} />} disabled={disabled} onClick={choose}>
+                  Add photo
+                </AddLink>
+              )}
+            />
+            <Memory value={recipe.note} disabled={disabled} onChange={(note) => onChange({ note })} />
+          </div>
         </div>
-      ) : null}
-      {(open || only) && recipe.status === "ready" ? (
-        <div className={`flex flex-col gap-cp-4 px-cp-4 pb-cp-4 ${open ? "" : "border-t border-line pt-cp-4"}`}>
-          <DishPhotoField
-            value={recipe.dishPhoto}
-            adding={Boolean(recipe.addingPhoto)}
-            onAdd={onAddPhoto}
-            onRemove={() => onChange({ dishPhoto: null })}
-            disabled={disabled}
-          />
-          <MemoryField value={recipe.note} onChange={(note) => onChange({ note })} disabled={disabled} />
-        </div>
-      ) : null}
-      {error ? (
-        <p role="alert" className="field-error px-cp-4 pb-cp-3">
-          {error}
-        </p>
       ) : null}
     </li>
   );
 }
 
-/** Their picture of the dish, drawn like the collection's own cover photo field. */
-function DishPhotoField({
-  value,
-  adding,
-  onAdd,
-  onRemove,
-  disabled,
-}: {
-  value: string | null;
-  adding: boolean;
-  onAdd: (file: File) => Promise<string | null>;
-  onRemove: () => void;
-  disabled: boolean;
-}) {
-  const input = useRef<HTMLInputElement | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const choose = () => input.current?.click();
+function Lines({ heading, lines, numbered = false }: { heading: string; lines: string[]; numbered?: boolean }) {
+  if (lines.length === 0) return null;
+  const List = numbered ? "ol" : "ul";
   return (
-    <div>
-      <span className="field-label">Photo of the dish (optional)</span>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        aria-label="Photo of the dish"
-        disabled={disabled || adding}
-        onChange={async (event) => {
-          const file = event.target.files?.[0];
-          // Cleared, so choosing the same photo again still counts.
-          event.target.value = "";
-          if (!file) return;
-          setError(null);
-          setError(await onAdd(file));
-        }}
-      />
-      {value && !adding ? (
-        <div className="flex items-center gap-cp-3 overflow-hidden rounded border border-line bg-card pr-cp-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="h-16 w-20 shrink-0 object-cover" />
-          <button
-            type="button"
-            className="min-h-[44px] whitespace-nowrap text-cp-body font-semibold underline"
-            disabled={disabled}
-            onClick={choose}
-          >
-            Change photo
-          </button>
-          <IconButton
-            tone="danger"
-            className="ml-auto border-transparent"
-            aria-label="Remove photo"
-            disabled={disabled}
-            onClick={onRemove}
-          >
-            <TrashIcon size={ICON_SIZE.md} />
-          </IconButton>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="flex h-14 w-full items-center justify-center gap-cp-2 rounded border border-dashed border-line-strong text-cp-body font-semibold"
-          disabled={disabled || adding}
-          onClick={choose}
-        >
-          {adding ? <SpinnerIcon size={ICON_SIZE.md} /> : <ImageIcon size={ICON_SIZE.md} />}
-          {adding ? "Adding your photo…" : "Add a photo"}
-        </button>
-      )}
-      {error ? (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <section>
+      <h3 className="font-bold">{heading}</h3>
+      <List className="mt-cp-2 flex flex-col gap-cp-2">
+        {lines.map((line, index) => (
+          <li key={index} className="break-words">
+            {numbered && lines.length > 1 ? `${index + 1}. ${line}` : line}
+          </li>
+        ))}
+      </List>
+    </section>
   );
 }
 
-/** The recipe's own memory or note, never the whole page's (Amelia, 2026-12-28). */
+/** Something more they can add, as a link in the recipe. */
+function AddLink({ icon, disabled, onClick, children }: { icon: ReactNode; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex min-h-[44px] items-center gap-cp-2 self-start font-semibold text-brand-ink hover:underline"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** The recipe's own memory or note, never the whole page's. Left empty, it
+    goes back to being the link that asks for one. */
+function Memory({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (value: string) => void }) {
+  const [writing, setWriting] = useState(false);
+  if (!value && !writing) {
+    return (
+      <AddLink icon={<MessageIcon size={ICON_SIZE.md} />} disabled={disabled} onClick={() => setWriting(true)}>
+        Add a memory or note
+      </AddLink>
+    );
+  }
+  return (
+    <MemoryField
+      value={value}
+      disabled={disabled}
+      focus={writing}
+      onChange={onChange}
+      onFocus={() => setWriting(true)}
+      onLeave={(left) => {
+        if (!left.trim()) onChange("");
+        setWriting(false);
+      }}
+    />
+  );
+}
+
 function MemoryField({
   value,
-  onChange,
   disabled,
+  focus,
+  onChange,
+  onFocus,
+  onLeave,
 }: {
   value: string;
-  onChange: (value: string) => void;
   disabled: boolean;
+  /** Just asked for, so they can start typing. */
+  focus: boolean;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  /** They clicked or tabbed away, leaving this in it. */
+  onLeave: (value: string) => void;
 }) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -203,20 +205,32 @@ function MemoryField({
     if (box.scrollHeight) box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
   }, [value]);
   return (
-    <div>
+    <div className="py-cp-2">
       <label className="field-label" htmlFor={id}>
-        A memory or note (optional)
+        A memory or note
       </label>
       <textarea
         id={id}
         ref={field}
         className="field block !min-h-0 !resize-none overflow-hidden bg-card"
         rows={1}
+        autoFocus={focus}
+        disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onFocus={onFocus}
+        onBlur={(event) => {
+          const box = event.target;
+          const leave = () => {
+            if (document.activeElement !== box) onLeave(box.value);
+          };
+          // Left by pressing something: closing now would move that button out
+          // from under the press, and it would do nothing.
+          if (document.querySelector(":active")) window.addEventListener("pointerup", () => window.setTimeout(leave), { once: true });
+          else leave();
+        }}
         maxLength={1000}
         placeholder="Tell us why this recipe is special"
-        disabled={disabled}
       />
     </div>
   );

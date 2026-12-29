@@ -374,7 +374,7 @@ export function PaprikaImportSource({
                     icon={<UploadIcon size={ICON_SIZE.sm} />}
                     onOpen={onChooseAnotherFile}
                     more={onChooseAnotherFolder ? { label: "Choose folder", onSelect: onChooseAnotherFolder } : undefined}
-                    variant="secondary"
+                    compact
                   />
                 </span>
               </div>

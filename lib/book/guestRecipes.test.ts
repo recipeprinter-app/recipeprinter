@@ -54,4 +54,14 @@ describe("recipes a contributor is about to send", () => {
     expect(entry).toMatchObject({ status: "ready", read: null, photos: ["photo"], notice: "why" });
     expect(entry!.form).toMatchObject({ title: "Soup", steps: "Boil water\nAdd salt" });
   });
+
+  it("keeps every word of text it couldn't read, and takes only a name for the name", () => {
+    const typed = (text: string) => withReadFailed([readingRecipe("x", "text", "")], "x", "why", { text })[0]!.form;
+    const sentence = "Pancakes, 2 cups flour, 1 cup milk, mix and fry";
+    const long = "Mix the flour and milk ".repeat(20).trim();
+    expect(typed(sentence)).toMatchObject({ title: "", steps: sentence });
+    expect(typed(long)).toMatchObject({ title: "", steps: long });
+    expect(typed(`${long}\nServe`)).toMatchObject({ title: "", steps: `${long}\nServe` });
+    expect(typed("Grandma's banana bread")).toMatchObject({ title: "Grandma's banana bread", steps: "" });
+  });
 });

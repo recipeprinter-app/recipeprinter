@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
+import "@/components/photo-picker.css";
 import "./print.css";
 
 // Older Safari (before 26) tints the status bar from theme-color; match the

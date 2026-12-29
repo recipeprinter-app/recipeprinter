@@ -5,13 +5,11 @@ import { Dialog } from "@/components/Dialog";
 import {
   ArrowLeftIcon,
   ICON_SIZE,
-  PencilIcon,
   SpinnerIcon,
   XIcon,
 } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
-import { CopyLinkIcon } from "@/app/print/features/collect/CollectionLinkBox";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
@@ -45,8 +43,9 @@ function isStoredPhoto(url: string | null | undefined): url is string {
   }
 }
 
-/** The list, or one sent recipe opened to read. */
-export type CollectionView = "list" | { read: string };
+/** The list, one sent recipe opened to read, or the page just published, in
+    its editor with sharing it open. */
+export type CollectionView = "list" | "published" | { read: string };
 
 export function CollectionDialog({
   projectId,
@@ -120,7 +119,7 @@ export function CollectionDialog({
       ...(referredBy ? { referredByCollectionId: referredBy } : {}),
     });
     onSaved(answer.collection);
-    setView("list");
+    setView("published");
     return null;
   }
 
@@ -151,6 +150,7 @@ export function CollectionDialog({
       onSaved(status.collection);
     }
     setEditing(false);
+    if (view === "published") setView("list");
     return null;
   }
 
@@ -170,7 +170,7 @@ export function CollectionDialog({
               coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
             }}
             bookPhotos={photos}
-            submitLabel="Make the link"
+            submitLabel="Save & publish"
             onSubmit={create}
             onClose={onBack}
           />
@@ -208,7 +208,6 @@ export function CollectionDialog({
             </h2>
             {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{submissionFacts(reading)}</p> : null}
           </div>
-          {atList && current ? <CopyLinkIcon collection={current} /> : null}
         </div>
         <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
           <XIcon size={ICON_SIZE.md} />
@@ -241,16 +240,7 @@ export function CollectionDialog({
               <CollectionInbox
                 collection={current}
                 inbox={inbox}
-                headingAction={
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => setEditing(true)}
-                  >
-                    <PencilIcon size={ICON_SIZE.sm} />
-                    Edit page
-                  </button>
-                }
+                onEditPage={() => setEditing(true)}
                 selected={selected}
                 onSelect={setSelected}
                 onOpen={(s) => setView({ read: s.id })}
@@ -269,6 +259,7 @@ export function CollectionDialog({
   // Saving shows the list again.
   const closeEditor = () => {
     setEditing(false);
+    if (view === "published") setView("list");
     onClose();
   };
 
@@ -291,11 +282,12 @@ export function CollectionDialog({
           {page}
         </Dialog>
       )}
-      {current && editing ? (
+      {current && (editing || view === "published") ? (
         <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
           <CollectionEditor
-            heading="Edit page"
+            heading="Recipe collection form"
             collection={current}
+            justPublished={view === "published"}
             canCollect={canCollect}
             initial={{
               title: current.title,

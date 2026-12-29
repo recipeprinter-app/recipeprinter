@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
-import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
-import { CollectionLinkTitle } from "@/app/print/features/collect/CollectionLinkBox";
+import { CoverPhotoField } from "@/app/print/features/collect/CoverPhotoField";
+import { ShareCollectionDialog } from "@/app/print/features/collect/ShareCollectionDialog";
 import { SegmentedControl, Switch } from "@/components/Controls";
+import { cropStyle, PHOTO_ASPECT, type CroppedPhoto } from "@/components/PhotoField";
 import { ProBadge } from "@/components/ProBadge";
-import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { ArrowLeftIcon, ICON_SIZE, ShareIcon, SpinnerIcon } from "@/components/icons";
 import type { RecipeCollection } from "@/lib/book/collection";
 import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
@@ -21,6 +22,7 @@ import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 export function CollectionEditor({
   heading,
   collection,
+  justPublished = false,
   canCollect = true,
   initial,
   bookPhotos,
@@ -29,8 +31,10 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
-  /** The one being changed, its link the title; absent while it is being made. */
+  /** The one being changed, which the header shares; absent while it is being made. */
   collection?: RecipeCollection;
+  /** Made a moment ago: opens on sharing it, the next thing to do. */
+  justPublished?: boolean;
   canCollect?: boolean;
   initial: CollectionDetails;
   bookPhotos: string[];
@@ -42,11 +46,17 @@ export function CollectionEditor({
   const [title, setTitle] = useState(initial.title);
   const [ownerName, setOwnerName] = useState(initial.ownerName);
   const [message, setMessage] = useState(initial.message);
-  const [cover, setCover] = useState<CoverPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
+  const [cover, setCover] = useState<CroppedPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
   // Paused (no plan) takes nothing, so it reads as off.
   const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
   const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
   const [side, setSide] = useState<"edit" | "preview">("edit");
+  const [sharing, setSharing] = useState(false);
+  // Once the editor is up, not with it: opened together, this one goes under
+  // the editor in the browser's history, and Back closes the wrong one.
+  useEffect(() => {
+    if (justPublished) setSharing(true);
+  }, [justPublished]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +70,7 @@ export function CollectionEditor({
   async function storedCover(): Promise<string | null> {
     if (!cover.url) return null;
     const { materializeDataUrl, storeCroppedPhoto } = await import("@/lib/photoStorage");
-    if (isCropped(cover.crop)) return storeCroppedPhoto(cover.url, COVER_ASPECT, cover.crop);
+    if (isCropped(cover.crop)) return storeCroppedPhoto(cover.url, PHOTO_ASPECT, cover.crop);
     return (await materializeDataUrl(cover.url)) ?? null;
   }
 
@@ -84,25 +94,28 @@ export function CollectionEditor({
 
   return (
     <>
-      <header className="grid flex-shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-cp-3 border-b border-line px-cp-4 py-cp-2">
-        <button type="button" className="icon-close-btn -ml-cp-2" onClick={onClose} aria-label="Back">
+      <header className="flex flex-shrink-0 items-center gap-cp-3 border-b border-line px-cp-4 py-cp-2">
+        <button type="button" className="icon-close-btn -mx-cp-2 shrink-0" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
         </button>
+        <h2 id="collection-editor-title" className="min-w-0 flex-1 truncate text-cp-h2 font-bold">
+          {heading}
+        </h2>
         {collection ? (
-          <>
-            <h2 id="collection-editor-title" className="sr-only">
-              {heading}
-            </h2>
-            <CollectionLinkTitle collection={collection} />
-          </>
-        ) : (
-          <h2 id="collection-editor-title" className="min-w-0 truncate text-center text-cp-body font-bold">
-            {heading}
-          </h2>
-        )}
+          // The icon alone on a phone, where the word would cut the title short.
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact shrink-0"
+            aria-label="Share"
+            onClick={() => setSharing(true)}
+          >
+            <ShareIcon size={ICON_SIZE.md} />
+            <span className="hidden sm:inline">Share</span>
+          </button>
+        ) : null}
         <button
           type="button"
-          className="btn btn-primary btn-compact justify-self-end"
+          className="btn btn-primary btn-compact shrink-0"
           disabled={busy || !title.trim()}
           onClick={() => void submit()}
         >
@@ -130,7 +143,7 @@ export function CollectionEditor({
               </p>
             ) : null}
             {collection ? (
-              <label className="flex cursor-pointer items-center justify-between gap-cp-3 border-b border-line pb-cp-4">
+              <label className="flex cursor-pointer items-center justify-between gap-cp-3 rounded bg-[var(--cp-surface-muted)] px-cp-4 py-cp-3">
                 <span className="flex items-center gap-cp-2 text-cp-body font-bold">
                   Accepting recipes
                   {canCollect ? null : (
@@ -187,17 +200,25 @@ export function CollectionEditor({
           role="group"
           aria-label="Preview"
         >
-          <div className="min-h-0 flex-1 overflow-y-auto bg-card sm:bg-transparent">
-            <div ref={previewRef}>
+          <div className={`min-h-0 flex-1 overflow-y-auto sm:bg-transparent ${accepting && !full ? "bg-card" : "bg-page"}`}>
+            <div ref={previewRef} className="flex min-h-full flex-col">
               <ContributorFlow
                 token=""
                 link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
-                preview={{ coverStyle: coverCropStyle(cover.crop), state: accepting ? (full ? "full" : "open") : "closed" }}
+                preview={{ coverStyle: cropStyle(cover.crop), state: accepting ? (full ? "full" : "open") : "closed" }}
               />
             </div>
           </div>
         </div>
       </div>
+      {collection && sharing ? (
+        <ShareCollectionDialog
+          collection={collection}
+          published={justPublished}
+          paused={!canCollect || collection.status === "closed"}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
     </>
   );
 }

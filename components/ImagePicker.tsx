@@ -65,6 +65,7 @@ export function ImagePicker({
   crop,
   gridCrop,
   onChangeSize,
+  store = storePickedPhotoFile,
 }: {
   current?: string;
   images: string[];
@@ -146,6 +147,9 @@ export function ImagePicker({
       the setting. One size for every recipe, so it isn't set in this dialog
       (Amelia, 2026-12-23). */
   onChangeSize?: () => void;
+  /** Keeps a chosen file and answers its address. A contributor's photo goes
+      with what they send, not into a book of theirs. */
+  store?: (file: File) => Promise<string>;
 }) {
   const [open, setOpen] = useState(false);
   // The photo the crop editor is open on, or null for the picker itself.
@@ -350,13 +354,13 @@ export function ImagePicker({
           return;
         }
         const added: string[] = [];
-        for (const file of files.slice(0, room)) added.push(await storePickedPhotoFile(file));
+        for (const file of files.slice(0, room)) added.push(await store(file));
         keepUploads(added);
         onGridChange([...selectedGrid, ...added]);
         // One new photo goes straight to Edit photo; Done comes back here.
         if (added.length === 1 && gridCrop) setEditing(added[0]);
       } else {
-        const url = await storePickedPhotoFile(files[0]);
+        const url = await store(files[0]);
         keepUploads([url, current]);
         onSelect(url);
         // A new photo opens in Edit photo wherever its page can crop it, and

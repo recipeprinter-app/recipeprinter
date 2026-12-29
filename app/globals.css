@@ -3228,6 +3228,7 @@
      these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
        .sheet--sm     420px: one decision (sign in, welcome, a short choice).
+       .sheet--md     720px: a whole recipe to fill in.
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
                       so the wider panel isn't a small dialog with margins.
@@ -3255,6 +3256,9 @@
   .sheet--sm {
     @apply sm:max-w-[420px] sm:p-cp-5;
   }
+  .sheet--md {
+    @apply sm:max-w-[720px];
+  }
   .sheet--lg {
     @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
   }
@@ -3269,6 +3273,14 @@
   .sheet__footer {
     @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;
     padding-bottom: max(var(--cp-space-2), env(safe-area-inset-bottom));
+  }
+  /* The pinned button carries the sheet's bottom padding itself. Pinned above
+     it, a sliver of the form scrolled past underneath. */
+  .sheet--pins:has(.sheet__footer, .import-source-commit) {
+    @apply pb-0;
+  }
+  .sheet--pins :is(.sheet__footer, .import-source-commit) {
+    padding-bottom: max(var(--cp-space-5), env(safe-area-inset-bottom));
   }
   /* After the sizes, so a split dialog keeps its own zero padding. */
   .sheet--split {
