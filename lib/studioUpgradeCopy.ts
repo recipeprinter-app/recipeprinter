@@ -7,7 +7,7 @@
  * review): titles, benefit lines and the picture.
  */
 import { whenCollecting } from "@/lib/collectRecipesLive";
-import { DIALOG_BACKDROP, type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { STUDIO_BENEFITS, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
@@ -65,12 +65,13 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
-/** Collect recipes' own picture: Mom's recipe on the contribution page, and
-    the same recipe printed in the book, in a real photo. */
+/** Collect recipes' own picture: the contribution page on a phone beside the
+    family's cookbook, on warm cream rather than the mockups' blue (Amelia,
+    2026-12-29: family and memories, not a software demo). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-moms-recipe.jpg",
-  backdrop: DIALOG_BACKDROP,
-  alt: "Mom sending her oatmeal cookie recipe to Our Family Cookbook, and the printed cookbook open to it with her handwritten card on the page",
+  src: "/images/dialog-collect-family-book.jpg",
+  backdrop: "#f4ecdf",
+  alt: "Uncle Joe sending his pizza recipe from his phone, beside a family cookbook open to Aunt Carol's pumpkin bread and Matthew's oatmeal cookies, with Mom's and Nana's handwritten cards",
   width: 1600,
   height: 2400,
 };
