@@ -40,12 +40,12 @@ export function CollectionLinkBox({ collection }: { collection: RecipeCollection
   );
 }
 
-/** The link as the page editor's title: copy it, or open the page it leads to. */
-export function CollectionLinkTitle({ collection }: { collection: RecipeCollection }) {
+/** The link in the page editor's header: copy it, or open the page it leads to. */
+export function CollectionLink({ collection }: { collection: RecipeCollection }) {
   const url = collectionUrl(collection.token);
   return (
     <div className="flex min-w-0 items-center gap-cp-1 rounded bg-page py-cp-1 pl-cp-3">
-      <span className="min-w-0 truncate text-cp-small font-medium">{url.replace(/^https?:\/\//, "")}</span>
+      <span className="min-w-0 flex-1 truncate text-cp-small font-medium">{url.replace(/^https?:\/\//, "")}</span>
       <CopyLinkIcon collection={collection} />
       <a
         className="icon-close-btn -my-cp-2 -ml-cp-3 shrink-0"

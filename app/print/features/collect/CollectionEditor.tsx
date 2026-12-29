@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
-import { CollectionLinkTitle } from "@/app/print/features/collect/CollectionLinkBox";
+import { CollectionLink } from "@/app/print/features/collect/CollectionLinkBox";
 import { SegmentedControl, Switch } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
 import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
@@ -29,7 +29,7 @@ export function CollectionEditor({
   onClose,
 }: {
   heading: string;
-  /** The one being changed, its link the title; absent while it is being made. */
+  /** The one being changed, whose link the header offers; absent while it is being made. */
   collection?: RecipeCollection;
   canCollect?: boolean;
   initial: CollectionDetails;
@@ -84,25 +84,22 @@ export function CollectionEditor({
 
   return (
     <>
-      <header className="grid flex-shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-cp-3 border-b border-line px-cp-4 py-cp-2">
-        <button type="button" className="icon-close-btn -ml-cp-2" onClick={onClose} aria-label="Back">
+      <header className="flex flex-shrink-0 flex-wrap items-center gap-x-cp-3 gap-y-cp-2 sm:flex-nowrap border-b border-line px-cp-4 py-cp-2">
+        <button type="button" className="icon-close-btn -mx-cp-2 shrink-0" onClick={onClose} aria-label="Back">
           <ArrowLeftIcon size={ICON_SIZE.md} />
         </button>
+        <h2 id="collection-editor-title" className="min-w-0 flex-1 truncate text-cp-body font-bold">
+          {heading}
+        </h2>
+        {/* Beside Save; a phone gives it a line of its own. */}
         {collection ? (
-          <>
-            <h2 id="collection-editor-title" className="sr-only">
-              {heading}
-            </h2>
-            <CollectionLinkTitle collection={collection} />
-          </>
-        ) : (
-          <h2 id="collection-editor-title" className="min-w-0 truncate text-center text-cp-body font-bold">
-            {heading}
-          </h2>
-        )}
+          <div className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:max-w-[60%]">
+            <CollectionLink collection={collection} />
+          </div>
+        ) : null}
         <button
           type="button"
-          className="btn btn-primary btn-compact justify-self-end"
+          className="btn btn-primary btn-compact shrink-0"
           disabled={busy || !title.trim()}
           onClick={() => void submit()}
         >

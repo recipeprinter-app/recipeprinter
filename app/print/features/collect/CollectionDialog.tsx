@@ -282,7 +282,7 @@ export function CollectionDialog({
       {current && editing ? (
         <Dialog onClose={closeEditor} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
           <CollectionEditor
-            heading="Edit page"
+            heading="Share & edit page"
             collection={current}
             canCollect={canCollect}
             initial={{
