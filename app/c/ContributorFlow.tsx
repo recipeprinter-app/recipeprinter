@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ImportPanel } from "@/components/ImportPanel";
+import { PHOTO_ASPECT } from "@/components/PhotoField";
 import { ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
@@ -20,7 +21,7 @@ import {
   type SubmittedRecipe,
 } from "@/lib/book/collection";
 import { photosToSend, type GuestRecipe } from "@/lib/book/guestRecipes";
-import type { GuestSource } from "@/lib/collectionRead";
+import { croppedPhoto, type GuestSource } from "@/lib/collectionRead";
 import { collectionStatusFor, submitToCollection, type ContributorRefusal } from "@/lib/collections";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 
@@ -82,12 +83,7 @@ export function ContributorFlow({
   const [error, setError] = useState<string | null>(null);
   // Send was pressed too soon: said only for as long as it is true.
   const [held, setHeld] = useState(false);
-  const wait =
-    held && guest.busy
-      ? guest.busy.addingPhoto
-        ? "We're still adding your photo. Give it a moment."
-        : "We're still reading your recipe. Give it a moment."
-      : null;
+  const wait = held && guest.reading ? "We're still reading your recipe. Give it a moment." : null;
   const [sent, setSent] = useState<SubmittedRecipe[]>([]);
   const nameInput = useRef<HTMLInputElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -130,7 +126,8 @@ export function ContributorFlow({
 
   /** Sends one. True when it is stored, or already was. */
   async function sendOne(recipe: GuestRecipe, note: string) {
-    const photos = photosToSend(recipe);
+    const dishPhoto = recipe.dishPhoto && (await croppedPhoto(recipe.dishPhoto, PHOTO_ASPECT, recipe.dishCrop));
+    const photos = photosToSend({ dishPhoto, photos: recipe.photos });
     const fields = recipeFromSubmissionForm(recipe.form, recipe.read);
     const answer = await submitToCollection({
       token,
@@ -162,7 +159,7 @@ export function ContributorFlow({
       nameInput.current?.focus();
       return;
     }
-    if (guest.busy) {
+    if (guest.reading) {
       setHeld(true);
       return;
     }
@@ -350,7 +347,6 @@ export function ContributorFlow({
                             setError(null);
                           }}
                           onChange={(changes) => guest.patch(recipe.id, changes)}
-                          onAddPhoto={(file) => guest.addDishPhoto(recipe.id, file)}
                           disabled={sending}
                         />
                       ))}
@@ -361,7 +357,7 @@ export function ContributorFlow({
                   {recipes.length > 0 && guest.room > 0 ? (
                     <button
                       type="button"
-                      className="btn btn-secondary min-h-[44px] w-full"
+                      className="btn btn-secondary w-full"
                       disabled={sending}
                       onClick={() => setAdding(true)}
                     >
@@ -386,7 +382,7 @@ export function ContributorFlow({
                     ) : null}
                     <button
                       type="button"
-                      className="btn btn-primary min-h-[44px] w-full"
+                      className="btn btn-primary w-full"
                       aria-busy={sending || undefined}
                       onClick={() => void send()}
                     >
@@ -463,7 +459,7 @@ function ThankYou({
           ))}
         </ul>
       )}
-      <button type="button" className="btn btn-secondary min-h-[52px] w-full" onClick={onAddAnother}>
+      <button type="button" className="btn btn-secondary w-full" onClick={onAddAnother}>
         {recipes.length > 1 ? "Send more recipes" : "Send another recipe"}
       </button>
       <ExploreRecipePrinter collectionId={collectionId} />

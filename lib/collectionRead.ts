@@ -1,3 +1,4 @@
+import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { SubmissionMethod } from "@/lib/book/collection";
 import type { Recipe } from "@/types/recipe";
 
@@ -70,5 +71,29 @@ export async function sendablePhoto(blobUrl: string | undefined): Promise<string
     return await prepareImageDataUrls([new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" })]);
   } catch {
     return [];
+  }
+}
+
+/** A photo they chose, kept in the page to go with their recipe. */
+export async function pickedPhoto(file: File): Promise<string> {
+  const { prepareImageDataUrls } = await import("@/lib/imageImport");
+  const [photo] = await prepareImageDataUrls([file]);
+  return photo!;
+}
+
+/** The photo cut to its crop. Whole if that fails: better than none. */
+export async function croppedPhoto(photo: string, aspect: number, crop: PhotoCrop | undefined): Promise<string> {
+  const { encodeCroppedJpeg, isCropped } = await import("@/lib/coverPhoto");
+  if (!crop || !isCropped(crop)) return photo;
+  try {
+    const blob = await encodeCroppedJpeg(await (await fetch(photo)).blob(), aspect, crop);
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return photo;
   }
 }

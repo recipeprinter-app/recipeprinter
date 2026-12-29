@@ -13,7 +13,6 @@ import {
 } from "@/lib/book/guestRecipes";
 import { methodOf, readForCollection, sendablePhoto, type GuestSource } from "@/lib/collectionRead";
 import { newCollectionKey, reserveCollectionRead } from "@/lib/collections";
-import { isPdf } from "@/lib/pdfImport";
 import type { QueueItem } from "@/types/recipe";
 
 const READ_FAILED: Record<GuestSource["kind"], string> = {
@@ -109,28 +108,10 @@ export function useGuestRecipes({
     return taken.length;
   }
 
-  /** Their picture of the dish. Answers what went wrong, if anything did. */
-  async function addDishPhoto(id: string, file: File): Promise<string | null> {
-    const { prepareImageDataUrls, validateImageFiles } = await import("@/lib/imageImport");
-    if (isPdf(file)) return "Choose a photo, like a JPG or PNG.";
-    const invalid = validateImageFiles([file]);
-    if (invalid) return invalid.message;
-    patch(id, { addingPhoto: true });
-    try {
-      const [dishPhoto = null] = await prepareImageDataUrls([file]);
-      patch(id, { dishPhoto, addingPhoto: false });
-      return null;
-    } catch {
-      patch(id, { addingPhoto: false });
-      return "We couldn't open that photo. Try another one, like a JPG or PNG.";
-    }
-  }
-
   return {
     recipes,
     room: roomFor(recipes),
-    /** Still being read, or with a photo on its way in. */
-    busy: recipes.find((entry) => entry.status === "reading" || entry.addingPhoto),
+    reading: recipes.some((entry) => entry.status === "reading"),
     /** The first one with no name, or neither ingredients nor steps. */
     incomplete: recipes.find((entry) => entry.status === "ready" && !submissionFormComplete(entry.form)),
     message,
@@ -138,7 +119,6 @@ export function useGuestRecipes({
     setOpenId,
     add,
     addReady,
-    addDishPhoto,
     patch,
     remove: (id: string) => {
       remove(id);

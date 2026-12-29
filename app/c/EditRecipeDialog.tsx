@@ -53,7 +53,7 @@ export function EditRecipeDialog({
           ) : null}
           <button
             type="button"
-            className="btn btn-primary min-h-[44px] w-full"
+            className="btn btn-primary w-full"
             onClick={() => (submissionFormComplete(form) ? onSave(form) : setError(INCOMPLETE))}
           >
             Save changes

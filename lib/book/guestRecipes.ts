@@ -34,8 +34,8 @@ export interface GuestRecipe {
   photos: string[];
   /** Their picture of the dish. */
   dishPhoto: string | null;
-  /** A dish photo chosen and still being got ready. */
-  addingPhoto?: boolean;
+  /** The part of it they want shown, made into it when it is sent. */
+  dishCrop?: { zoom: number; focusX: number; focusY: number };
   /** The contributor's memory of this recipe. */
   note: string;
   /** Something to know about this one, like a read that didn't work. */

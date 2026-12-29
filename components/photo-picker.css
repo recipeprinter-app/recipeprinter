@@ -1,0 +1,873 @@
+/* The photo dialog (components/ImagePicker), its crop editor
+   (PhotoCropEditor), and the phone sheet it opens in (print/MobileSheet, which
+   /print's other sheets use too). Its own file because a page without
+   print.css, the contributor's (/c), chooses photos the same way. Loaded
+   before print.css, by each page's layout. */
+
+.recipe-mobile-sheet,
+.recipe-mobile-sheet__backdrop {
+  display: none;
+}
+
+.recipe-config-label {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  /* Matches .control-checkbox-group__label — see the note there on why an
+     eyebrow does not carry the panel title's weight. */
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recipe-text-size__slider {
+  --thumb: 18px;
+  position: relative;
+  width: 100%;
+  padding: 4px 0 10px;
+}
+.recipe-text-size__slider input[type="range"] {
+  display: block;
+  width: 100%;
+  height: var(--thumb);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.recipe-text-size__slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--cp-accent) var(--fill),
+    var(--cp-line-strong) var(--fill)
+  );
+}
+.recipe-text-size__slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cp-line-strong);
+}
+.recipe-text-size__slider input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cp-accent);
+}
+.recipe-text-size__slider input[type="range"]::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((4px - var(--thumb)) / 2);
+  border: 2px solid var(--cp-accent);
+  border-radius: 50%;
+  background: var(--cp-card);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform 120ms ease;
+}
+.recipe-text-size__slider input[type="range"]::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  box-sizing: border-box;
+  border: 2px solid var(--cp-accent);
+  border-radius: 50%;
+  background: var(--cp-card);
+}
+.recipe-text-size__slider input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+.recipe-text-size__slider input[type="range"]:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
+  /* ONE mobile pattern, stated once: anything opened from the bottom bar (or
+     the topbar's Print-settings gear) is a bottom SHEET, not a popover
+     anchored to its button — Book, Size and Print settings all render through
+     the shared `<MobileSheet>` component, and this is its only chrome.
+     Two reasons.
+       1. It is where the thumb already is, and it is what the structure sheet
+          has always been — the app should not have two answers for "a tool
+          opened from the bar".
+       2. A popover cannot live in the bar. The tool row scrolls horizontally,
+          and `overflow-x: auto` computes `overflow-y` to `auto` too — so a
+          menu positioned ABOVE its button was clipped by the scroller and
+          simply never appeared. Size looked like a dead button.
+     Confirmations stay centred dialogs; they are interruptions, not tools.
+
+     Every sheet renders as a sibling at the top of the page tree rather than
+     nested inside `.recipe-mobile-topbar` or `.recipe-mobile-actions` — both
+     of those establish their own stacking context (`position` + `z-index`),
+     which caps any descendant's z-index against THEIR siblings, not the
+     document's. A sheet nested in the topbar (z-index 6) could declare
+     z-index 999 and still paint behind `.recipe-mobile-actions` (z-index 75).
+     Rendering at the top level is what actually gets a sheet above the
+     bottom nav, not the z-index number alone. */
+  .recipe-mobile-sheet__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: block;
+    border: 0;
+    background: var(--cp-scrim);
+    backdrop-filter: var(--cp-scrim-blur);
+  }
+
+  .recipe-mobile-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 81;
+    display: flex;
+    flex-direction: column;
+    max-height: var(--cp-sheet-max-h);
+    background: var(--cp-card);
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    box-shadow: var(--cp-shadow-sheet);
+    transform: translateY(100%);
+    transition: transform 240ms ease;
+  }
+
+  .recipe-mobile-sheet.is-open {
+    transform: translateY(0);
+  }
+
+  /* A closed sheet waits just under the screen, and its upward shadow still
+     reached up into it: every closed sheet together laid a dark band across
+     the bottom of the screen, over the bottom bar and over any sheet that was
+     open. The shadow belongs to an open sheet only. */
+  .recipe-mobile-sheet:not(.is-open) {
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .recipe-mobile-sheet {
+      transition: none;
+    }
+  }
+
+  .recipe-mobile-sheet__grabber {
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--cp-line);
+  }
+
+  .recipe-mobile-sheet__header {
+    display: flex;
+    /* Centered by default: most sheets ("Size", "Themes") have a single-line
+       title, and centering is what lines the X up with it. Only a sheet
+       that ALSO has a subtitle (a two-line title block — see the `span`
+       rule below) switches to top-alignment, so the X sits level with the
+       first line instead of the vertical middle of both. Centering
+       unconditionally was the bug: it looked right for every title-only
+       sheet and quietly wrong for the one with a subtitle underneath it. */
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    /* Right side only pulled in from the title's own 16px: the close button
+       is already a 40px touch target (`.icon-close-btn`, globals.css) with
+       its own empty margin around the X glyph, so the full 16px on top of
+       that read as an oversized gap to the sheet's edge that the title's
+       side didn't have to match. */
+    padding: 10px 8px 12px 16px;
+  }
+
+  .recipe-mobile-sheet__header:has(span) {
+    align-items: flex-start;
+  }
+
+  /* A step inside a sheet (Edit photo) has a back arrow before its title,
+     so the title takes the room between it and the X. */
+  .recipe-mobile-sheet__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .recipe-mobile-sheet__back {
+    flex: 0 0 auto;
+    margin-left: -8px;
+  }
+
+  .recipe-mobile-sheet__header h2 {
+    font-size: var(--cp-fs-dialog-title);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .recipe-mobile-sheet__header span {
+    display: block;
+    margin-top: 2px;
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+    font-weight: 600;
+  }
+
+  .recipe-mobile-sheet__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* A sheet's list scrolls on its own and never hands the gesture on to
+       the page behind it, which is locked and would swallow it. */
+    overscroll-behavior: contain;
+    padding: 8px 12px 4px;
+  }
+  /* The end of the sheet, unless a footer is. */
+  .recipe-mobile-sheet__scroll:last-child {
+    padding-bottom: var(--cp-sheet-end);
+  }
+
+  /* Whatever opens the sheet sits right under its title. The photo section
+     brings a 24px top margin from the desktop dialog, where it separates
+     the photos from the controls above them; first in a sheet, there is
+     nothing above it but the header's own padding, and the two stacked
+     into a gap that read as something missing. */
+  .image-picker-sheet .recipe-mobile-sheet__scroll > :first-child {
+    margin-top: 0;
+  }
+
+  /* Three across, not four or five: on a phone a photo has to be big enough
+     to tell apart from its neighbours, and a longer list is fine, since the
+     sheet scrolls. */
+  .image-picker-sheet .image-picker__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .recipe-mobile-sheet__footer {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px var(--cp-sheet-end);
+    border-top: 1px solid var(--cp-line);
+  }
+
+  .recipe-mobile-sheet__footer .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* Shared photo-picker trigger. The choices live in a portal dialog so the
+   preview's clipping and scale never squeeze them into the artwork. */
+.image-picker__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.07in;
+  min-height: 0.38in;
+  padding: 0.08in 0.13in;
+  border: 1px solid var(--cp-line-strong);
+  border-radius: 999px;
+  background: var(--cp-card);
+  color: var(--cp-accent);
+  font-size: var(--cp-fs-small);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.image-picker__trigger:hover {
+  background: var(--cp-selected-fill);
+  border-color: var(--cp-selected-border);
+}
+.image-picker {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: var(--cp-space-6);
+}
+/* A photo sheet can open from inside a dialog, so it sits with the dialogs,
+   not down with the toolbar's sheets. */
+.image-picker-sheet.recipe-mobile-sheet,
+.recipe-mobile-sheet__backdrop:has(+ .image-picker-sheet) {
+  z-index: var(--z-dialog);
+}
+.image-picker__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--cp-scrim);
+  backdrop-filter: var(--cp-scrim-blur);
+}
+.image-picker__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(680px, calc(100vh - 48px));
+  /* The scrolling lives on `.image-picker__scroll` below, so Done and the
+     count can sit outside it as a fixed footer instead of scrolling away
+     with a long photo grid. */
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 28px;
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-xl);
+  color: var(--cp-ink);
+}
+.image-picker__scroll {
+  overflow: auto;
+  flex: 1 1 auto;
+  /* Without this a flex child's default min-height (auto = its content's
+     full height) refuses to shrink below the grid's natural size, and the
+     scrollbar this element exists for never appears. */
+  min-height: 0;
+  padding: var(--cp-space-6);
+}
+/* Drag and drop. The veil covers the viewport, not just the panel, because the
+   picker accepts a drop anywhere while it is open: releasing a photo beside the
+   panel should add it, not send the browser off to the file's own URL. */
+.image-picker__dropveil {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: var(--cp-space-6);
+  /* The cursor must keep reaching the elements underneath, or crossing the veil
+     itself would fire another dragenter/dragleave pair and flicker it. */
+  pointer-events: none;
+  background: color-mix(in srgb, var(--cp-accent) 14%, var(--cp-scrim));
+  backdrop-filter: var(--cp-scrim-blur);
+}
+.image-picker__dropveil-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  padding: 22px 28px;
+  border: 1.5px dashed color-mix(in srgb, var(--cp-accent) 58%, var(--cp-line));
+  border-radius: 18px;
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-xl);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+.image-picker__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cp-space-5);
+}
+.image-picker__heading h2,
+.image-picker__existing h3,
+.image-picker__placement h3 {
+  margin: 0;
+  font-family: inherit;
+  color: var(--cp-ink);
+}
+.image-picker__heading h2 {
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.image-picker__heading p {
+  margin: 5px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-body);
+}
+.image-picker__close {
+  flex: 0 0 auto;
+}
+/* Edit photo: a back arrow before the title, to the photos it came from. */
+.image-picker__title {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  min-width: 0;
+}
+.image-picker__back {
+  flex: 0 0 auto;
+}
+/* Per-recipe Photo dialog: placement (None/In-page/Full-page) sits above the
+   source, so both live in one dialog. */
+.image-picker__placement {
+  margin-top: 20px;
+}
+/* Under the photos (recipe cards): spaced and headed like the photos section. */
+.image-picker__placement--below {
+  margin-top: 24px;
+}
+.image-picker__placement-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+/* A cookbook recipe's four (None, Next to title, Above recipe, Full page)
+   go two by two rather than three and a straggler. */
+.image-picker__placement-row:has(> :nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.image-picker__placement-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--cp-line);
+  border-radius: 12px;
+  background: var(--cp-card);
+  color: var(--cp-ink);
+  cursor: pointer;
+  text-align: center;
+}
+.image-picker__placement-btn:hover:not(.is-active) {
+  border-color: var(--cp-line-strong);
+  background: var(--cp-page);
+}
+.image-picker__placement-btn.is-active {
+  border-color: var(--cp-selected-border);
+  background: var(--cp-selected-fill);
+  box-shadow: var(--cp-selected-ring);
+  color: var(--cp-selected-text);
+}
+.image-picker__placement-label {
+  font-size: var(--cp-fs-body);
+  font-weight: 750;
+}
+.image-picker__placement-note {
+  margin: 18px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-body);
+}
+.image-picker__placement-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cp-space-3);
+}
+.image-picker__size-link {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cp-accent);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.image-picker__size-link:hover {
+  color: var(--cp-ink);
+}
+.image-picker__size-link:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* A finger's worth of tap area, stopping short of the layouts under it. */
+.image-picker__size-link::after {
+  content: "";
+  position: absolute;
+  inset: -16px -10px -9px;
+}
+.image-picker__grid-icon {
+  display: grid;
+  grid-template-columns: repeat(2, 7px);
+  gap: 2px;
+}
+.image-picker__grid-icon i {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.image-picker__none-icon {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  background: linear-gradient(135deg, transparent 46%, currentColor 47% 53%, transparent 54%);
+}
+.image-picker__existing {
+  margin-top: 24px;
+}
+.image-picker__existing h3,
+.image-picker__placement h3 {
+  margin-bottom: 10px;
+  font-size: var(--cp-fs-caption);
+  font-weight: 800;
+}
+/* Photos header: title left, a "Select multiple" toggle right — the collage lives
+   in the same library as the single photos, no separate mode boxes. */
+.image-picker__existing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-3);
+  margin-bottom: 12px;
+}
+.image-picker__existing-head h3 {
+  margin: 0;
+}
+.image-picker__multiselect {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border: 1px solid var(--cp-line);
+  border-radius: 999px;
+  background: var(--cp-card);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-caption);
+  font-weight: 750;
+  cursor: pointer;
+}
+.image-picker__multiselect:hover:not(.is-active) {
+  border-color: var(--cp-line-strong);
+  background: var(--cp-page);
+}
+.image-picker__multiselect.is-active {
+  border-color: var(--cp-selected-border);
+  background: var(--cp-selected-fill);
+  box-shadow: var(--cp-selected-ring);
+  color: var(--cp-selected-text);
+}
+.image-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+/* "Upload" and "None" ride in the grid as square action tiles, upload leading,
+   instead of separate full-width buttons above it. */
+.image-picker__photo.image-picker__photo--action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-card);
+  color: var(--cp-ink-soft);
+}
+.image-picker__photo.image-picker__photo--action:hover {
+  border-color: var(--cp-line-strong);
+  color: var(--cp-ink);
+}
+.image-picker__photo--action.is-active {
+  border-color: var(--cp-selected-border);
+  box-shadow: var(--cp-selected-ring);
+  color: var(--cp-selected-text);
+}
+.image-picker__photo--action.is-busy {
+  opacity: 0.65;
+  cursor: wait;
+}
+.image-picker__tile-label {
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+  line-height: 1;
+}
+.image-picker__photo {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--cp-page);
+  cursor: pointer;
+}
+.image-picker__photo:hover:not(.is-active) {
+  border-color: var(--cp-line-strong);
+}
+.image-picker__photo.is-active {
+  border-color: var(--cp-selected-border);
+  box-shadow: var(--cp-selected-ring);
+}
+/* A recipe's one photo, shown as it is: nothing to pick, so no hover, ring
+   or pointer. Replace beside it swaps it. */
+.image-picker__photo.image-picker__photo--current {
+  display: block;
+  border-color: var(--cp-line);
+  cursor: default;
+}
+.image-picker__photo.image-picker__photo--current:hover {
+  border-color: var(--cp-line);
+}
+/* ...unless the page can crop it: then a click opens Edit photo. */
+button.image-picker__photo.image-picker__photo--current {
+  cursor: pointer;
+}
+button.image-picker__photo.image-picker__photo--current:hover {
+  border-color: var(--cp-line-strong);
+}
+/* A recipe's photo with a crop to edit: larger, in the shape it prints, with
+   Replace photo and Edit photo beside it (components/ImagePicker.tsx). */
+.image-picker__current-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-4);
+}
+.image-picker__current {
+  position: relative;
+  display: block;
+  flex: 0 1 auto;
+  width: 150px;
+  max-width: 45%;
+  max-height: 140px;
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 10px;
+  background: var(--cp-page);
+  /* A button: a click opens Edit photo. */
+  padding: 0;
+  cursor: pointer;
+}
+.image-picker__current:hover {
+  border-color: var(--cp-line-strong);
+}
+.image-picker__current:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+}
+.image-picker__current img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-picker__current-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cp-space-2);
+}
+.image-picker__replace {
+  cursor: pointer;
+}
+.image-picker__replace.is-busy {
+  opacity: 0.65;
+  cursor: wait;
+}
+.image-picker__existing h3.image-picker__others-head {
+  margin: 18px 0 10px;
+}
+/* A collage photo on the page, with its pencil for Edit photo in the corner
+   opposite its order badge. */
+.image-picker__tile {
+  position: relative;
+}
+.image-picker__tile > .image-picker__photo {
+  width: 100%;
+}
+.image-picker__edit {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--cp-line);
+  border-radius: 50%;
+  background: var(--cp-card);
+  color: var(--cp-ink);
+  cursor: pointer;
+}
+.image-picker__edit:hover {
+  border-color: var(--cp-line-strong);
+  background: var(--cp-page);
+}
+.image-picker__edit:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+}
+/* The pencil on every photo the dialog can edit, in the corner the remove
+   button and order badge leave free. It is drawn on the tile, so the whole
+   tile is its tap area: pressing either opens Edit photo. Cornflower: it is
+   something you press. */
+.image-picker__pencil {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cp-line);
+  border-radius: 50%;
+  background: var(--cp-card);
+  color: var(--cp-accent);
+  pointer-events: none;
+}
+.image-picker__photo:hover .image-picker__pencil {
+  border-color: var(--cp-accent);
+}
+/* Edit photo: the frame drags (a finger too, so it never scrolls the sheet),
+   and the zoom slider sits under it. */
+.photo-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cp-space-3);
+}
+.photo-crop__frame {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 10px;
+  background: var(--cp-page);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.photo-crop__frame:active {
+  cursor: grabbing;
+}
+.photo-crop__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.photo-crop__hint {
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+}
+/* Which layout's crop this is: says it before how to change it. */
+.photo-crop__note {
+  color: var(--cp-ink);
+  font-weight: 650;
+}
+.photo-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 360px);
+}
+.photo-crop__zoom .recipe-text-size__slider {
+  flex: 1 1 auto;
+  padding: 0;
+}
+.image-picker__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.image-picker__photo--unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-page);
+  color: var(--cp-ink-soft);
+  cursor: pointer;
+}
+.image-picker__photo--unavailable:hover {
+  border-color: var(--cp-line-strong);
+  color: var(--cp-ink);
+}
+.image-picker__remove-label {
+  color: var(--cp-error);
+  font-size: var(--cp-fs-label);
+  font-weight: 750;
+}
+.image-picker__check {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
+}
+/* Cover-collage multi-select: an order badge on each chosen photo, plus a
+   dimmed state once the collage is full. */
+.image-picker__order {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
+  font-size: var(--cp-fs-caption);
+  font-weight: 800;
+  line-height: 1;
+}
+.image-picker__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-3);
+  flex: none;
+  padding: var(--cp-space-4) var(--cp-space-6);
+  /* Separates it from the scrolled content now that it's a fixed strip below
+     `.image-picker__scroll` rather than the last thing in the same flow. */
+  border-top: 1px solid var(--cp-line);
+}
+/* On mobile this sits inside MobileSheet's own `footer` slot (shared with
+   Size/Book/Themes), whose `.recipe-mobile-sheet__footer .btn` rule stretches
+   a footer button to fill the row — right for that sheet's own single
+   full-width action, wrong here where the count text needs its own room
+   beside a compact Done. Restores the button to its natural size so
+   `.image-picker__footer`'s own space-between still does the layout. */
+.recipe-mobile-sheet__footer .image-picker__footer .btn {
+  flex: none;
+}
+/* And the row itself fills the sheet's footer, so the count sits at the far
+   left and Done at the far right. As a fixed-size child it sat bunched on the
+   left, carrying its own desktop padding and border inside the sheet
+   footer's, which drew a second, shorter rule above it. */
+.recipe-mobile-sheet__footer .image-picker__footer {
+  flex: 1 1 auto;
+  padding: 0;
+  border-top: 0;
+}
+.image-picker__count {
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+  color: var(--cp-ink-soft);
+}
+@media (max-width: 520px) {
+  .image-picker {
+    align-items: end;
+    padding: var(--cp-space-3);
+  }
+  .image-picker__panel {
+    border-radius: 24px 24px 14px 14px;
+  }
+  .image-picker__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A photo with too few pixels for where it prints (lib/printResolution), in
+   the photo dialog under the photos. */
+.image-picker__soft-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
+.image-picker__soft-note svg {
+  flex: none;
+  margin-top: 1px;
+}

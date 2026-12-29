@@ -15,14 +15,12 @@ vi.mock("@/lib/collections", () => ({
   reserveCollectionRead: async () => "ok",
   submitToCollection: calls.submit,
 }));
-vi.mock("@/lib/imageImport", async (original) => ({
-  ...(await original<object>()),
-  prepareImageDataUrls: async () => ["data:image/jpeg;base64,eA=="],
-}));
 vi.mock("@/lib/collectionRead", () => ({
   methodOf: () => "text",
   sendablePhoto: async () => [],
   readForCollection: calls.read,
+  pickedPhoto: async () => "data:image/jpeg;base64,eA==",
+  croppedPhoto: async (photo: string) => photo,
 }));
 
 beforeAll(() => {
@@ -65,6 +63,13 @@ const page = () =>
     />,
   );
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+/** Presses somewhere else: the field loses focus on the way down. */
+const clickOut = (field: HTMLElement) =>
+  act(async () => {
+    field.blur();
+    fireEvent.pointerUp(window);
+    await new Promise((resolve) => setTimeout(resolve));
+  });
 /** Types a recipe and waits for it on the list, open to be looked over. */
 async function add(text: string) {
   press("Type it out");
@@ -89,10 +94,19 @@ it("puts what was read straight on the list, and sends it with a photo and memor
   const soup = await add("Gran's soup\nsalt and plenty of water");
   // The only one shows all of itself, with nothing to press to see it.
   expect(soup.getByText("salt")).toBeTruthy();
+  // Left empty, the note goes back to being a button; written in, it stays.
+  fireEvent.click(soup.getByRole("button", { name: /memory/i }));
+  await clickOut(soup.getByLabelText(/memory/i));
   fireEvent.click(soup.getByRole("button", { name: /memory/i }));
   fireEvent.change(soup.getByLabelText(/memory/i), { target: { value: "Every Sunday" } });
-  fireEvent.change(soup.getByLabelText("Photo of the dish"), { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
-  await soup.findByRole("button", { name: "Remove photo" });
+  await clickOut(soup.getByLabelText(/memory/i));
+  expect(soup.getByLabelText(/memory/i)).toBeTruthy();
+  // The app's own photo dialog, crop and all.
+  fireEvent.click(soup.getByRole("button", { name: "Add photo" }));
+  const picker = await screen.findByRole("dialog");
+  fireEvent.change(picker.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "soup.jpg", { type: "image/jpeg" })] } });
+  fireEvent.click(await within(picker).findByRole("button", { name: "Done" }));
+  await soup.findByRole("button", { name: "Remove recipe photo" });
   press(/^Send/);
   await waitFor(() => expect(titlesSent()).toEqual(["Gran's soup"]));
   expect(calls.submit.mock.calls[0]![0].photos).toEqual(["data:image/jpeg;base64,eA=="]);

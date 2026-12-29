@@ -2,9 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
-import { COVER_ASPECT, CoverPhotoField, coverCropStyle, type CoverPhoto } from "@/app/print/features/collect/CoverPhotoField";
+import { CoverPhotoField } from "@/app/print/features/collect/CoverPhotoField";
 import { CollectionLink } from "@/app/print/features/collect/CollectionLinkBox";
 import { SegmentedControl, Switch } from "@/components/Controls";
+import { cropStyle, PHOTO_ASPECT, type CroppedPhoto } from "@/components/PhotoField";
 import { ProBadge } from "@/components/ProBadge";
 import { ArrowLeftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import type { RecipeCollection } from "@/lib/book/collection";
@@ -42,7 +43,7 @@ export function CollectionEditor({
   const [title, setTitle] = useState(initial.title);
   const [ownerName, setOwnerName] = useState(initial.ownerName);
   const [message, setMessage] = useState(initial.message);
-  const [cover, setCover] = useState<CoverPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
+  const [cover, setCover] = useState<CroppedPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
   // Paused (no plan) takes nothing, so it reads as off.
   const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
   const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
@@ -60,7 +61,7 @@ export function CollectionEditor({
   async function storedCover(): Promise<string | null> {
     if (!cover.url) return null;
     const { materializeDataUrl, storeCroppedPhoto } = await import("@/lib/photoStorage");
-    if (isCropped(cover.crop)) return storeCroppedPhoto(cover.url, COVER_ASPECT, cover.crop);
+    if (isCropped(cover.crop)) return storeCroppedPhoto(cover.url, PHOTO_ASPECT, cover.crop);
     return (await materializeDataUrl(cover.url)) ?? null;
   }
 
@@ -189,7 +190,7 @@ export function CollectionEditor({
               <ContributorFlow
                 token=""
                 link={{ collectionId: "", title, message, ownerName, coverUrl: cover.url, status: "open" }}
-                preview={{ coverStyle: coverCropStyle(cover.crop), state: accepting ? (full ? "full" : "open") : "closed" }}
+                preview={{ coverStyle: cropStyle(cover.crop), state: accepting ? (full ? "full" : "open") : "closed" }}
               />
             </div>
           </div>
