@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MutableRefObject } from "react";
+import type { QueueItem } from "@/types/recipe";
 import { OWNS_NOTHING } from "@/lib/access/plans";
 import { useAddDialogState, usePageDialogsState } from "@/app/print/state/uiState";
 
@@ -10,13 +11,22 @@ vi.mock("@/lib/adTags", () => ({ reportCookbookCreated: vi.fn() }));
 // The Add dialog's importer pulls in the import backend; it
 // only has to say what it was opened on.
 vi.mock("@/components/ImportPanel", () => ({
-  ImportPanel: ({ initialMode, primarySource }: { initialMode: string; primarySource?: string }) => (
-    <p data-testid="importer">{`${initialMode}:${primarySource ?? "every tab"}`}</p>
-  ),
+  ImportPanel: (props: ImporterProps) => {
+    page.importer = props;
+    return <p data-testid="importer">{`${props.initialMode}:${props.primarySource ?? "every tab"}`}</p>;
+  },
 }));
 
 // The page's dialog state is the real store's; the rest of the page is still.
-const page = vi.hoisted(() => ({ dialogs: null as unknown, add: null as unknown }));
+interface ImporterProps {
+  initialMode: string;
+  primarySource?: string;
+  onAddUrl: (url: string) => void;
+  onAddText: (text: string) => void;
+  onAddImageFiles: (files: File[], label: string) => void;
+  onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
+}
+const page = vi.hoisted(() => ({ dialogs: null as unknown, add: null as unknown, importer: null as unknown }));
 const projectMeta = new Proxy({ meta: { sections: [], lastImportSource: "url" } } as Record<string, unknown>, {
   // Every setter a no-op; `restoreCookbook` returning nothing makes a new book.
   get: (target, key: string) => (key in target ? target[key] : (target[key] = vi.fn())),
@@ -29,15 +39,16 @@ vi.mock("@/app/print/state/stores", () => ({
   useBookSettingsStore: () => ({ template: "bistro", cardSize: "letter", setCardSize: vi.fn(), setShowPhoto: vi.fn(), setTemplate: vi.fn(), setThemeLooks: vi.fn() }),
   useProjectMetaStore: () => projectMeta,
   usePrintJobStore: () => ({ items: [], removeFromJob: vi.fn() }),
-  useQueueStore: () => ({ items: [], addReadyRecipes: vi.fn(), addUrl: vi.fn(), addImageFiles: vi.fn(), addText: vi.fn(), remove: vi.fn() }),
+  useQueueStore: () => ({ items: [], addReadyRecipes: vi.fn(async (recipes: unknown[]) => recipes.length), addUrl: vi.fn(), addImageFiles: vi.fn(), addText: vi.fn(), remove: vi.fn() }),
   useRecipeChoiceStore: () => ({ recipeChoice: null }),
 }));
 
 import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
 import { CookbookWelcomePane } from "@/app/print/features/cookbook/CookbookWelcomePane";
-import { AddRecipePane } from "@/app/print/features/add";
+import { AddRecipePane, useSavedRecipesSource } from "@/app/print/features/add";
 
 let startBook: () => void = () => {};
+let addSaved: (copies: QueueItem[]) => Promise<number> = async () => 0;
 
 function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
   page.dialogs = usePageDialogsState();
@@ -49,6 +60,8 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
     setBookHiddenUntilBuilt: vi.fn(),
     arrivalAddSource: arrival,
   });
+  const { savedRecipesSource } = useSavedRecipesSource({ cookPilotUser: null, cookbookProjectId: "new-book" });
+  addSaved = savedRecipesSource?.onAdd ?? addSaved;
   startBook = () => beginCookbookBuild({ offerAfter: true });
   return (
     <>
@@ -91,22 +104,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Opens Add recipes again, does `then` in it, closes it, and says what it opened on. */
+async function addAgain(then?: (importer: ImporterProps) => unknown) {
+  act(() => (page.add as ReturnType<typeof useAddDialogState>).setShowAddRecipeDialog(true));
+  const openedOn = screen.getByTestId("importer").textContent;
+  await act(async () => void (await then?.(page.importer as ImporterProps)));
+  act(() => (page.add as ReturnType<typeof useAddDialogState>).setShowAddRecipeDialog(false));
+  return openedOn;
+}
+
+const recipe = (method: string) => ({ id: method, method }) as QueueItem;
+const PAPRIKA = "apps:paprika";
+const USUAL = "url:every tab";
+
 /**
  * A book started from the Paprika cookbook page (`/print?add=paprika`) gets the
- * same welcome as every new book: it used to skip the welcome and open Add
- * recipes instead (Amelia, 2026-12-18). Its one difference is the Add
- * dialog it leads to, which opens on the Paprika import. Only for that arrival's own book: every
- * other book, a later one on the same visit included, opens on the usual tabs.
+ * same welcome as every new book (Amelia, 2026-12-18). Its one difference is
+ * Add recipes, which opens on the Paprika import every time, after a reload
+ * too, until a recipe comes in some other way (Amelia, 2026-12-29).
  */
-describe("the cookbook welcome after a Paprika arrival", () => {
-  it.each([
-    { who: "a Paprika arrival", arrival: "paprika" as const, opensOn: "apps:paprika" },
-    { who: "everyone else", arrival: null, opensOn: "url:every tab" },
-  ])("shows for $who, its Add dialog on $opensOn", async ({ arrival, opensOn }) => {
-    render(<NewBook arrival={{ current: arrival }} />);
-    expect(await welcomeToAdd()).toBe(opensOn);
+describe("Add recipes after a Paprika arrival", () => {
+  it("opens on the usual tabs for everyone else", async () => {
+    render(<NewBook arrival={{ current: null }} />);
+    expect(await welcomeToAdd()).toBe(USUAL);
+    expect(await addAgain()).toBe(USUAL);
+  });
 
-    // Another new book on this visit: the usual tabs.
-    expect(await welcomeToAdd()).toBe("url:every tab");
+  it.each<[string, (importer: ImporterProps) => unknown]>([
+    ["a link", (importer) => importer.onAddUrl("https://example.com/soup")],
+    ["pasted text", (importer) => importer.onAddText("Soup")],
+    ["a photo", (importer) => importer.onAddImageFiles([], "Photo")],
+    ["another app", (importer) => importer.onAddReadyRecipes([recipe("cookpilot")])],
+    ["their own recipes", () => addSaved([recipe("url")])],
+  ])("stays on Paprika until a recipe comes from %s", async (_source, importIt) => {
+    render(<NewBook arrival={{ current: "paprika" }} />);
+    expect(await welcomeToAdd()).toBe(PAPRIKA);
+    // Closed with nothing added, then a Paprika import: still Paprika.
+    expect(await addAgain((importer) => importer.onAddReadyRecipes([recipe("paprika")]))).toBe(PAPRIKA);
+
+    // A reload, whose arrival has been spent.
+    cleanup();
+    render(<NewBook arrival={{ current: null }} />);
+    expect(await addAgain(importIt)).toBe(PAPRIKA);
+    expect(await addAgain()).toBe(USUAL);
   });
 });

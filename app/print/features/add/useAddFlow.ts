@@ -14,6 +14,7 @@ import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
 import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
 import { IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { importsSpent } from "@/lib/importMeter";
+import { endPaprikaLead } from "@/lib/paprikaLead";
 import { openSavedRecipesNext } from "@/lib/recipeAppsSource";
 import { addTargetFrom, chapterEndTarget } from "@/lib/book/landing";
 import { track } from "@/lib/analytics";
@@ -184,6 +185,8 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
    */
   function openYourRecipes() {
     openSavedRecipesNext();
+    // Sent to their own recipes: the dialog must open there, not on Paprika.
+    endPaprikaLead();
     projectMeta.setLastImportSource("apps");
     openAddRecipeBelow(activeNavItem, true);
   }
@@ -283,7 +286,10 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     }
     // The failure said where the recipe can come in from instead (a screenshot
     // of the video, the caption pasted): the dialog opens there.
-    if (failed?.tryInstead) projectMeta.setLastImportSource(failed.tryInstead);
+    if (failed?.tryInstead) {
+      projectMeta.setLastImportSource(failed.tryInstead);
+      endPaprikaLead();
+    }
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────

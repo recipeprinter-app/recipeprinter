@@ -6,6 +6,7 @@ import { ImportPanel } from "@/components/ImportPanel";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { useProjectMeta } from "@/lib/project";
 import { track } from "@/lib/analytics";
+import { notePaprikaLeadImport, startPaprikaLead } from "@/lib/paprikaLead";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
@@ -33,7 +34,7 @@ import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/i
  * Hands a stashed payload to `/print`, which finishes the import — the same
  * shape PrinterWorkspace's own `handoff` uses for the homepage.
  */
-function useHandoff() {
+function useHandoff(primarySource?: PrimaryImportSource) {
   const router = useRouter();
   const { meta, hydrated } = useProjectMeta();
   const [busy, setBusy] = useState(false);
@@ -53,17 +54,15 @@ function useHandoff() {
       return;
     }
     setBusy(true);
-    track("recipe_import_submitted", {
-      surface: "capture",
-      source:
-        payload.kind === "images" || payload.kind === "imageFiles"
-          ? "image"
-          : payload.kind === "text"
-            ? "text"
-            : payload.kind === "ready"
-              ? (payload.recipes[0]?.method ?? "manual")
-              : "url",
-    });
+    const source =
+      payload.kind === "images" || payload.kind === "imageFiles"
+        ? "image"
+        : payload.kind === "text"
+          ? "text"
+          : payload.kind === "ready"
+            ? (payload.recipes[0]?.method ?? "manual")
+            : "url";
+    track("recipe_import_submitted", { surface: "capture", source });
     setHandoffError(null);
     // Never navigate to an empty /print: it opens on "No recipes yet" and the
     // cook's photo is gone without a word. A storage refusal no longer lands
@@ -75,6 +74,10 @@ function useHandoff() {
       setHandoffError("We couldn't open that recipe. Please try again.");
       return;
     }
+    // From the Paprika page with an export: Add recipes on /print keeps
+    // opening on Paprika. From any page with anything else, it stops.
+    if (primarySource === "paprika" && source === "paprika") startPaprikaLead();
+    else notePaprikaLeadImport(source);
     // /print reopens whatever this browser last had open. When that is a
     // cookbook, the recipe was added to the book instead of opening a page to
     // print (Round 1, R1-01), so the book is set aside first, on the way, the
@@ -115,7 +118,7 @@ export function SeoCapture({
   /** See ImportPanel's own `primarySource`: the Paprika page. */
   primarySource?: PrimaryImportSource;
 }) {
-  const { busy, handoff, handoffError } = useHandoff();
+  const { busy, handoff, handoffError } = useHandoff(primarySource);
 
   return (
     // No reserved min-height here on purpose. That was the original fix for
