@@ -230,9 +230,11 @@ baseline that later measurements compare against.
   accounts only, analytics opted out (`?optout`, and no PostHog request leaves), no customer data,
   no paid APIs (paste imports only, no link or photo imports, no purchases), and anything created
   is deleted in the same run. The production guard still asks Amelia first.
-- **After a release:** `node scripts/reliability-report.mjs 1` the next day, and a few hours after
-  a risky one, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
-  urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
+- **No reliability report after a routine release** (Amelia, 2026-12-30). `recipeprinter-monitor`
+  already checks production's failures hourly and daily and emails Amelia. Run
+  `node scripts/reliability-report.mjs 1` once, the next day, only when a release changes how saves
+  or stored data, purchases or plan checks, sign-in, imports, or printing and export work. Copy,
+  marketing, dialogs, styling, docs, tooling and small tested fixes get none, and don't mention one. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
 - **Analytics:** read [docs/analytics.md](docs/analytics.md) before adding or changing an event, a
   report, attribution, recordings or anything that sells. It has the definitions, the dates that break
