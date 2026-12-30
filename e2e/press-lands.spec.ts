@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { strToU8, zlibSync } from "fflate";
+import { deckLink } from "./deckLink";
 import { expect, test } from "./guarded";
 import { openBooksAreBought } from "./workspace";
 
@@ -14,27 +14,12 @@ import { openBooksAreBought } from "./workspace";
  * those are how these failures stayed hidden.
  */
 
-const recipe = (id: string, title: string) => ({
-  id,
-  method: "url",
-  source: "example.com",
-  status: "ready",
-  title,
-  recipe: {
-    title,
-    ingredients: ["2 tbsp olive oil", "1 onion, diced"].map((raw) => ({ raw })),
-    instructions: ["Heat the oil.", "Cook the onion."].map((text, i) => ({ step: i + 1, text })),
-  },
-});
-
 async function openDeck(page: Page, cookbook = false, more: object[] = []) {
   if (cookbook) await openBooksAreBought(page);
-  const items = ["Tomato Pasta", "Lemon Cake", "Bean Soup", "Apple Pie", "Corn Bread"].map((title, i) => recipe(`p${i}`, title)).concat(more as never[]);
   const meta = cookbook
     ? { projectId: "press-book", cookbookMode: true, cookbookWelcomeCompleted: true }
     : { projectId: "press-cards" };
-  const bytes = zlibSync(strToU8(JSON.stringify({ v: 1, items, meta, settings: null })), { level: 9 });
-  await page.goto(`/print?handoff=1#rp=${Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`);
+  await page.goto(deckLink(meta, more));
   await expect(page.locator(".recipe-page-rail__item").nth(4)).toBeVisible();
   await expect(page.locator(".recipe-print-shell--measuring")).toHaveCount(0);
 }

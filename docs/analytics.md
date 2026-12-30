@@ -66,6 +66,7 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
 | 2026-12-30 | `saved_work_reopened` and `saved_work_edited` start |
 | 2026-12-30 | "Not upgrading today?" is gone, and `pro_decline_asked` and `pro_decline_answered` with it. New Pro and Studio members are asked what almost stopped them instead; their answers are with the feedback in Firestore |
+| 2026-12-31 | `press_unanswered` leaves out expected behaviour (a finger stopping a scroll, a file window, a control acting on the way down), counts a control once a page and names it by the app's own class. Don't read 12-30's events against later ones |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.
