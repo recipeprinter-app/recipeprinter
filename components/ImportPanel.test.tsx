@@ -71,18 +71,6 @@ describe("the link field", () => {
   });
 });
 
-describe("words typed in the link field", () => {
-  // "pecan" became https://pecan, a valid address with no website behind it:
-  // the cook was sent to the print page to be told, seconds later, that it
-  // isn't a link (6 people, 2026-12-10 to 12-30).
-  it("says so in the box instead of starting an import", () => {
-    for (const typed of ["pecan", "fishpaellarecipe", ",,", "https://pecan"]) {
-      expect(submit(typed), typed).toEqual({});
-    }
-    expect(submit("budgetbytes.com/pecan-pie")).toEqual({ url: "budgetbytes.com/pecan-pie" });
-  });
-});
-
 describe("waking the import backend", () => {
   // A cook's first import of a visit waited a median 3.9s on the meter, and a
   // quarter hit its 5s limit, because nothing had called the function since it

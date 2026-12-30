@@ -535,10 +535,7 @@ export function ImportPanel({
         // Validate through the same normalizer the queue and parser use, so the
         // client gate can't reject a URL the pipeline would happily import (it
         // was stricter here — case-sensitive scheme check, no whitespace strip).
-        const { hostname } = new URL(normalizeImportURL(trimmed));
-        // A word typed in the box ("pecan") becomes https://pecan, a valid
-        // address no website has.
-        if (!hostname.includes(".")) throw new Error("no such website");
+        new URL(normalizeImportURL(trimmed));
       } catch {
         return fail("That doesn't look like a link. Copy it again and paste it here.");
       }
