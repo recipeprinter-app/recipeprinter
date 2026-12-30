@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ImportPanel } from "@/components/ImportPanel";
+import { ImportPanel, type ImportCommitRef } from "@/components/ImportPanel";
 import { markImportsUnlimited, resetImportUsageForTest } from "@/lib/importMeter";
 
 const onProductionHost = vi.hoisted(() => ({ value: false }));
@@ -339,5 +339,60 @@ describe("an import starts on its own", () => {
     fireEvent.change(picker, { target: { files: [photo("page-1.jpg"), photo("page-2.jpg")] } });
     expect(photos).toHaveBeenCalledTimes(1);
     expect(photos.mock.calls[0][0].map((file: File) => file.name)).toEqual(["page-1.jpg", "page-2.jpg"]);
+  });
+});
+
+/**
+ * "Scan my photo" with no photo chosen answered "Please add an image to
+ * start." 16 people pressed it 35 times in the 30 days to 2026-12-30, and 8
+ * never imported a photo. The press opens the picker instead.
+ */
+describe("the photo button with no photo chosen", () => {
+  const panel = (extra: Partial<React.ComponentProps<typeof ImportPanel>> = {}) => {
+    const onAddImageFiles = vi.fn();
+    render(
+      <ImportPanel
+        items={[]}
+        initialMode="image"
+        onAddUrl={vi.fn()}
+        onAddText={vi.fn()}
+        onAddImageFiles={onAddImageFiles}
+        onAddReadyRecipes={vi.fn(() => 0)}
+        {...extra}
+      />,
+    );
+    const input = screen.getByLabelText("Choose recipe photos or a PDF") as HTMLInputElement;
+    const opened = vi.spyOn(input, "click");
+    return { input, opened, onAddImageFiles };
+  };
+
+  it.each([{ surface: "home", workspace: true }, { surface: "elsewhere", workspace: false }])(
+    "opens the picker in the same press ($surface)",
+    ({ workspace }) => {
+      const { opened, input } = panel({ workspace });
+      fireEvent.click(document.querySelector("button[type=submit]")!);
+      expect(opened).toHaveBeenCalledOnce();
+      // Closing it with nothing chosen is not a mistake.
+      fireEvent(input, new Event("cancel", { bubbles: true }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it("opens it from the Add dialog's own button, which then stays open", () => {
+    const commitRef: ImportCommitRef = { current: null };
+    const { opened } = panel({ commitRef, hideSubmit: true });
+    let closes: boolean | Promise<boolean> | undefined;
+    act(() => {
+      closes = commitRef.current?.commit();
+    });
+    expect(opened).toHaveBeenCalledOnce();
+    expect(closes).toBe(false);
+  });
+
+  it("still says why a file it can't read was turned away", () => {
+    const { input, onAddImageFiles } = panel();
+    fireEvent.change(input, { target: { files: [new File(["x"], "notes.docx", { type: "application/msword" })] } });
+    expect(screen.getByRole("alert")).not.toBeNull();
+    expect(onAddImageFiles).not.toHaveBeenCalled();
   });
 });
