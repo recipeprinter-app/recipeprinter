@@ -26,6 +26,7 @@ import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { OpensAs } from "@/lib/arrival";
+import type { BookKind } from "@/lib/bookKind";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
 import type { PrintedScale } from "@/lib/themeLooks";
 
@@ -914,7 +915,7 @@ export type EventProps = {
       cook's explicit download. */
   /** `recipeCount` and `cookbookId` let a paid book be compared, by size, with
       the books that never got this far (see `ImportContextProps`). */
-  cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
+  cookbook_export_ready: { bookKind?: BookKind; preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
   card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
   /** The download finished, but the renderer could not load these photos and
@@ -1034,6 +1035,8 @@ export type EventProps = {
       segmentable by price; `recipeCount` = how many recipes they had at the
       time (does library size predict cookbook interest?). */
   cookbook_welcome_shown: {
+    /** Begun as a cookbook or a recipe binder. Sent from 2026-12-30. */
+    bookKind?: BookKind;
     /** `one_screen` since the tour was replaced (2026-12-28); not sent before.
         scripts/cookbook-welcome-report.mjs compares the two. */
     version?: "one_screen";
@@ -1043,16 +1046,18 @@ export type EventProps = {
   /** "Start adding recipes" on the one-screen welcome. Someone on Studio skips
       the welcome, so neither event is sent for their new books. What came of it is
       `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
-  cookbook_welcome_add_pressed: Record<string, never>;
+  cookbook_welcome_add_pressed: { bookKind?: BookKind };
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
       size at build time, for segmenting who actually builds cookbooks;
       `template` = the theme the book opened on (rotated premium default or a
       theme the cook had already chosen), so we can see which cookbook themes
       get used. */
-  cookbook_workspace_entered: { recipeCount: number; template: RecipePrintTemplate };
+  cookbook_workspace_entered: { bookKind?: BookKind; recipeCount: number; template: RecipePrintTemplate };
   /** The offer dialog was dismissed without building — the price-reveal back-out
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
+    /** Begun as a cookbook or a recipe binder. Sent from 2026-12-30. */
+    bookKind?: BookKind;
     price?: string;
     /** `look_around`: "Look around first". `skip`: older welcomes. */
     via?: "close" | "look_around" | "skip";
@@ -1098,7 +1103,7 @@ export type EventProps = {
   /** A cookbook reached 1, 5 or 10 recipes from recipes added in this visit
       (every cookbook buyer had at least 10). `recipeStep` when this visit's
       welcome showed its last step for this book. */
-  cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
+  cookbook_recipes_reached: { bookKind?: BookKind; count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
   /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
       old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
