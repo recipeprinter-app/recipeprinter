@@ -181,6 +181,27 @@ Studio.
 add a recipe; 12 or more would be a real improvement, 8 to 11 is unclear. Studio sales are too few to
 judge for months: read them for a warning, not a winner.
 
+## The customer experience releases (2026-12-30)
+
+Roadmap rows 94 to 97 and 100. About 11 purchases came in the 25 days before, so none of these can be judged
+on sales. Judge each on people finishing what they started, four weeks after its release. The
+baselines are the 30 days to 2026-12-30 unless they say otherwise, and Christmas is in them: read
+them as directions, not rates.
+
+| Change | Question | Read | Before |
+|---|---|---|---|
+| Photo button | Do people who open the picker import? | `photo_picker`, then `recipe_imported` | 73 of 89 photo starters |
+| Scale is free | Do people print at other sizes? | `scale` on `print_attempt` and `card_download_started` | 15 met this wall, 6 printed, 0 bought |
+| Print prints | Do more importers print? | Importers with a `print_attempt` | 66% in the offer's first week, 70% the week before |
+| Landing pages | Does each page's visitor get what it promised? | `opensAs` on `recipe_import_submitted`, `print_attempt` and `paywall_viewed` | Recipe card page: 14 of 53 visitors imported, 90 days |
+| Failed imports | Do people recover? | `import_recovery_pressed`, and `recoveredFrom` on the next `recipe_import_started` | 93 of 146 people with a failure got a recipe |
+| Other apps | Is it used? | `other_app_way_pressed` | New |
+| Lighter `/print` (PR 768) | Does it feel at least as quick? | `$web_vitals` on `/print`, mobile LCP and FCP p75, 7 days either side | Read the 7 days before its release |
+| Binder | Do binder visitors go further? | `bookKind` on the cookbook events | New |
+
+**Warning signs:** fewer people reaching Add more, or fewer Pro purchases that start from a
+customization. Look at each case, since the numbers will be small.
+
 ## Deploying with less disruption
 
 What the 2026-12-14 evaluation found: 19 production deploys on 2026-12-10 alone. Every deploy

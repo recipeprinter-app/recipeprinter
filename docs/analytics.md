@@ -61,6 +61,8 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-27 | Imports start on their own, so submitted and started mean different things |
 | 2026-12-29 | Password sign-up changes the sign-in events |
 | 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
+| 2026-12-30 | Pressing the photo button with no photo opens the picker (`photo_picker`) and no longer fails an import (`no_files`), so photo failures drop without photo reading getting better |
+| 2026-12-30 | Scale is free, so customization paywalls drop by the people who only changed it |
 | 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
 | 2026-12-30 | `saved_work_reopened` and `saved_work_edited` start |
 | 2026-12-30 | "Not upgrading today?" is gone, and `pro_decline_asked` and `pro_decline_answered` with it. New Pro and Studio members are asked what almost stopped them instead; their answers are with the feedback in Firestore |
