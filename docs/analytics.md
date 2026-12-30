@@ -55,6 +55,7 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-27 | Imports start on their own, so submitted and started mean different things |
 | 2026-12-29 | Password sign-up changes the sign-in events |
 | 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
+| 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.
