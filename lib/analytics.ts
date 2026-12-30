@@ -45,16 +45,6 @@ type ImportTimingProps = MeterStageTimes &
   };
 import type { CookbookExportFailureStage } from "@/lib/cookbookPdfExport";
 
-/** Answers to the upgrade dialog's one-tap "Not upgrading today?" question. */
-export type ProDeclineReason =
-  | "too_expensive"
-  | "no_more_subscriptions"
-  | "free_is_enough"
-  | "not_used_enough"
-  // No longer offered (removed 2026-11-07); kept so past events still read.
-  | "just_looking"
-  | "other";
-
 /** Answers to "Why did you cancel?" (components/ProCancelReasonHost.tsx). */
 export type ProCancelReason =
   | "printed_what_i_needed"
@@ -644,15 +634,6 @@ export type EventProps = {
    *  plan and period were showing and how long it was open. Not sent when a
    *  free way was taken (`paywall_free_way_taken`). */
   paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string; presentation?: "pro_first" | "side_by_side" };
-  /** The upgrade dialog was dismissed from its plan step without Continue
-   *  ever being pressed, and it asked why instead of closing (once per person
-   *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
-   *  `pro_decline_answered` for the skip rate. */
-  pro_decline_asked: Record<string, never>;
-  /** One tap on the "Not upgrading today?" question. Closing it without a tap
-   *  sends nothing, so skips are `pro_decline_asked` minus these. "other" carries
-   *  what the cook typed as `detail` (trimmed, at most 500 characters). */
-  pro_decline_answered: { reason: ProDeclineReason; detail?: string };
   /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
    *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
    *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
