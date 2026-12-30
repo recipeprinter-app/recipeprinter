@@ -1,4 +1,5 @@
 import type { RecipeFace } from "@/lib/recipeCardLayout";
+import { endsStep, joinParts, partStart, wholeStep } from "@/lib/stepParts";
 
 // Shared DOM-measurement primitives for the print card faces. Extracted from
 // RecipeFaceMeasurer so the correction loop AND the measurement harness
@@ -160,8 +161,24 @@ export function sectionOverflowPx(cardEl: HTMLElement, sectionSelector: ".recipe
   return overflowWithinPx(cardEl, section, cols.getBoundingClientRect().top);
 }
 
-function overflowWithinPx(cardEl: HTMLElement, root: HTMLElement, colsTop: number): number {
+/** Where this card's content has to stop, in screen px. */
+function contentLimitPx(cardEl: HTMLElement): number {
   const footer = cardEl.querySelector<HTMLElement>(".recipe-card__footer");
+  // Several templates (and every 6x4 card, regardless of template) hide the
+  // footer entirely via `display: none` when it has no source link to show
+  // — it still matches the selector, but its rect collapses to 0/0/0/0,
+  // which isn't a real "the footer starts at the top of the viewport"
+  // position. Falling back to the card's own padded bottom edge in that case
+  // (same as when the selector matches nothing at all) is what the footer's
+  // position would've reserved anyway, had it been rendered.
+  const footerRect = footer?.getBoundingClientRect();
+  return footerRect && (footerRect.width > 0 || footerRect.height > 0)
+    ? footerRect.top
+    : cardEl.getBoundingClientRect().bottom -
+        (parseFloat(getComputedStyle(cardEl).paddingBottom) || 0) * screenScale(cardEl);
+}
+
+function overflowWithinPx(cardEl: HTMLElement, root: HTMLElement, colsTop: number): number {
   const corner = keepOutCorner(cardEl);
   let contentBottom = colsTop;
   // How far the lowest line reaching into the keep-out corner runs past the
@@ -179,27 +196,53 @@ function overflowWithinPx(cardEl: HTMLElement, root: HTMLElement, colsTop: numbe
       }
     }
   }
-  // Several templates (and every 6x4 card, regardless of template) hide the
-  // footer entirely via `display: none` when it has no source link to show
-  // — it still matches the selector, but its rect collapses to 0/0/0/0,
-  // which isn't a real "the footer starts at the top of the viewport"
-  // position. Falling back to the card's own padded bottom edge in that case
-  // (same as when the selector matches nothing at all) is what the footer's
-  // position would've reserved anyway, had it been rendered.
-  const footerRect = footer?.getBoundingClientRect();
-  const footerTop =
-    footerRect && (footerRect.width > 0 || footerRect.height > 0)
-      ? footerRect.top
-      : cardEl.getBoundingClientRect().bottom -
-        (parseFloat(getComputedStyle(cardEl).paddingBottom) || 0) * screenScale(cardEl);
   // A line running into the keep-out corner is overflow like any other. But
   // the corner only counts once something is actually in it: slack is read
   // against the normal limit, because the next line pulled up lands wherever
   // the layout puts it (a lone first step goes in the left column, nowhere
   // near the corner), and one that does land in the corner reads as overflow
   // here on the next pass and is pushed back.
-  const overflow = contentBottom - footerTop;
+  const overflow = contentBottom - contentLimitPx(cardEl);
   return cornerOverrun > 0 ? Math.max(overflow, cornerOverrun) : overflow;
+}
+
+/**
+ * How many letters of this face's only step fit above its foot, for a step
+ * that has to carry on to the next face (lib/stepParts.ts). Read from where the
+ * lines really fall, by the same limits `colsOverflowPx` applies.
+ */
+export function fittingStepLetters(cardEl: HTMLElement): number {
+  const words = realContentElements(cardEl, `${INSTRUCTION_ITEM_SELECTOR} [data-edit-text]`)[0];
+  if (!words) return 0;
+  const limit = contentLimitPx(cardEl) + OVERFLOW_TOLERANCE_PX;
+  const corner = keepOutCorner(cardEl);
+  const nodes: Text[] = [];
+  const walker = words.ownerDocument.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text);
+  const total = nodes.reduce((sum, node) => sum + node.data.length, 0);
+  const range = words.ownerDocument.createRange();
+  range.setStart(words, 0);
+  const fits = (letters: number) => {
+    let left = letters;
+    for (const node of nodes) {
+      if (left <= node.data.length) {
+        range.setEnd(node, left);
+        break;
+      }
+      left -= node.data.length;
+    }
+    return Array.from(range.getClientRects()).every(
+      (line) => line.bottom <= limit && !(corner && line.right > corner.left && line.left < corner.right && line.bottom > corner.top),
+    );
+  };
+  let low = 0;
+  let high = total;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(mid)) low = mid;
+    else high = mid - 1;
+  }
+  return low;
 }
 
 // Real, printed items only — never the hidden column-measurement probe (see
@@ -262,17 +305,9 @@ export function labelHeightPx(cardEl: HTMLElement, sectionSelector: string): num
 export function faceMeasureDetail(cardEl: HTMLElement): FaceMeasureDetail {
   const overflowPx = colsOverflowPx(cardEl);
   const cols = cardEl.querySelector<HTMLElement>(".recipe-card__cols");
-  const footer = cardEl.querySelector<HTMLElement>(".recipe-card__footer");
   let availableHeightPx = 0;
   if (cols) {
-    const colsTop = cols.getBoundingClientRect().top;
-    const footerRect = footer?.getBoundingClientRect();
-    const footerTop =
-      footerRect && (footerRect.width > 0 || footerRect.height > 0)
-        ? footerRect.top
-        : cardEl.getBoundingClientRect().bottom -
-          (parseFloat(getComputedStyle(cardEl).paddingBottom) || 0) * screenScale(cardEl);
-    availableHeightPx = footerTop - colsTop;
+    availableHeightPx = contentLimitPx(cardEl) - cols.getBoundingClientRect().top;
   }
   const ingredientHeights = realItemHeights(cardEl, INGREDIENT_ITEM_SELECTOR);
   const instructionHeights = realItemHeights(cardEl, INSTRUCTION_ITEM_SELECTOR);
@@ -328,7 +363,10 @@ export function checkPageInvariants(
   const instructionIndices: number[] = [];
   for (const page of pages) {
     for (const ing of page.ingredients) ingredientIndices.push(ingredientIndexOf(ing));
-    for (const step of page.instructions) instructionIndices.push(instructionIndexOf(step));
+  }
+  // A step continued across faces counts once, and only if all of it is there.
+  for (const step of joinParts(pages.flatMap((page) => page.instructions))) {
+    instructionIndices.push(endsStep(step) && partStart(step) === 0 ? instructionIndexOf(wholeStep(step)) : -1);
   }
 
   const isIdentitySequence = (indices: number[], count: number) =>

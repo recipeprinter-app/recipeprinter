@@ -11657,6 +11657,12 @@ img[data-photo-zoom] {
    always travels with its step. Absolutely-positioned elements inside a CSS
    multi-column flow can render in the wrong column, which detached the number
    from its text. */
+/* The rest of a step begun on the face before (lib/stepParts.ts): its words
+   line up under the step's, and the number isn't printed twice. */
+.recipe-card [data-step-continued] > .recipe-card__step-number {
+  visibility: hidden;
+}
+
 .recipe-card__step-number {
   display: grid;
   place-items: center;
