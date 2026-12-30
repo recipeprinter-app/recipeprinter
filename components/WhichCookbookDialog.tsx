@@ -6,35 +6,32 @@ import { BookIcon, ChevronRightIcon, ICON_SIZE, PlusIcon, XIcon } from "@/compon
 import { projectListTitle } from "@/lib/projectLibrary";
 import type { PrintProjectSummary } from "@/types/recipe";
 
-/** Where the recipe goes: a new cookbook, one they have, or recipe cards. */
-export type AddToCookbookChoice = { to: "new" } | { to: "book"; projectId: string } | { to: "cards" };
+/** Which book to open: a new one, or one they have. */
+export type CookbookChoice = { to: "new" } | { to: "book"; projectId: string };
 
 /**
- * A recipe added on the homepage by someone who already has cookbooks
- * (Amelia, 2026-12-28). Most of them come back to add one more recipe to
- * their book, and it opened on its own as recipe cards instead.
+ * Start a cookbook, on the homepage's Cookbook tab, pressed by someone who
+ * already has cookbooks: they often came back to work on one of them.
  *
- * Only for signed-in cooks with a cookbook: components/PrinterWorkspace
- * decides, and nobody else ever sees it. Each row goes straight there, with
- * no second button to press. Closing it keeps the recipe in the box.
+ * Only there. It used to come up on the Print recipes tab, in the way of
+ * people who just wanted to print (Amelia, 2026-12-30).
+ * components/PrinterWorkspace decides. Each row goes straight to the book,
+ * with no second button to press.
  */
-export function AddToCookbookDialog({
+export function WhichCookbookDialog({
   cookbooks,
-  several,
   onChoose,
   onClose,
 }: {
   /** Newest first, never empty. */
   cookbooks: PrintProjectSummary[];
-  /** More than one recipe is being added. */
-  several: boolean;
-  onChoose: (choice: AddToCookbookChoice) => void;
+  onChoose: (choice: CookbookChoice) => void;
   onClose: () => void;
 }) {
   return (
     <Dialog
       onClose={onClose}
-      labelledBy="add-to-cookbook-title"
+      labelledBy="which-cookbook-title"
       className="sheet-scrim"
       panelClassName="sheet sheet--sm"
       portal
@@ -47,8 +44,8 @@ export function AddToCookbookDialog({
       >
         <XIcon size={ICON_SIZE.md} />
       </button>
-      <h2 id="add-to-cookbook-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-tight">
-        Add to which cookbook?
+      <h2 id="which-cookbook-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-tight">
+        Which cookbook?
       </h2>
       <ul className="flex flex-col gap-cp-2">
         <Row
@@ -73,13 +70,6 @@ export function AddToCookbookDialog({
           />
         ))}
       </ul>
-      {/* They still print a single recipe now and then. Pinned, so a long
-          list of books can't hide it. */}
-      <div className="sheet__footer">
-        <button type="button" className="btn btn-ghost w-full" onClick={() => onChoose({ to: "cards" })}>
-          {several ? "Print as recipe cards instead" : "Print as a recipe card instead"}
-        </button>
-      </div>
     </Dialog>
   );
 }

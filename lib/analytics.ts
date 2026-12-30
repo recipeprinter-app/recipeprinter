@@ -3,6 +3,7 @@ import type { PostHog } from "posthog-js";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
 import type { PrintAttemptEnd } from "@/lib/printAttempt";
+import { withoutPrintDeck } from "@/lib/printLinkAddress";
 import type { PrintLoadState } from "@/lib/printLoadState";
 import { sessionStore } from "@/lib/storage";
 import {
@@ -212,11 +213,12 @@ export type EventProps = {
    * `recipe_import_started` remains the parse-side denominator.
    */
   recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
-  /** A signed-in cook with cookbooks added a recipe on the homepage and was
-      asked which one it goes in (components/AddToCookbookDialog). */
+  /** A signed-in cook with cookbooks pressed Start a cookbook on the homepage
+      and was asked which one (components/WhichCookbookDialog). Until
+      2026-12-30 it was asked of a recipe added on the Print recipes tab. */
   add_to_cookbook_shown: { cookbooks: number };
-  /** Their answer: a new cookbook, one they had, recipe cards, or closed. */
-  add_to_cookbook_chosen: { choice: "new" | "book" | "cards" | "closed"; cookbooks: number };
+  /** Their answer: a new cookbook, one they had, or closed. */
+  add_to_cookbook_chosen: { choice: "new" | "book" | "closed"; cookbooks: number };
   /**
    * An import was accepted and parsing began. The denominator.
    *
@@ -1403,6 +1405,13 @@ function bootPostHog(
     // We use no feature flags, and asking for them sends the page's address
     // straight from the browser, past `before_send`.
     advanced_disable_feature_flags: isCollectionPage(window.location.pathname),
+
+    // A print hand-off link holds the cook's recipes after `#rp=`, and
+    // posthog-js adds the page's address to events, people, sessions and
+    // recordings by itself. Only that part goes. `disable_capture_url_hashes`
+    // would also drop `#plan` and `#faq-…`, which say what a link opened.
+    // It never drops an event, and it leaves what a recording shows alone.
+    before_send: withoutPrintDeck,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

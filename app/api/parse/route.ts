@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { adaptCookPilotRecipes, normalizeImportURL } from "@/lib/cookpilot";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
 import { publicHttpUrlProblem } from "@/lib/server/publicUrl";
+import { isFacebookShareLink, resolveFacebookShareLink } from "@/lib/server/facebookShareLink";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import { requestDeadline, type Deadline } from "@/lib/server/requestDeadline";
@@ -781,6 +782,14 @@ async function handleParse(request: Request, timing: RouteTiming, seen: ParserSe
     // internal host was still reachable, just through the other leg. The
     // blocklist has to gate every fetch of this URL, ours and theirs.
     await timing.span("validate", () => validatePublicHttpUrl(url));
+
+    // Facebook won't tell CookPilot's network which post a share link is, so
+    // it is asked from here. Unanswered, the share link goes on as it was.
+    if (isFacebookShareLink(url)) {
+      const post = await timing.span("share", () => resolveFacebookShareLink(url, deadline));
+      console.info(`parse: facebook share link  resolved=${post !== null}`);
+      if (post) url = post;
+    }
 
     const cookPilot = await timing.span("cookpilot", () =>
       parseWithCookPilotServer(url.toString(), url.hostname, deadline, seen, importId),

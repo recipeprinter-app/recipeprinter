@@ -106,6 +106,11 @@ export async function startCookbook(
   // The Cookbook tab opens an empty book (no link field) under its welcome;
   // the recipe goes in from inside it, as a cook's first one does.
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+  // Someone with a cookbook already is asked which one (components/WhichCookbookDialog).
+  if (before.length > 0) {
+    const question = page.getByRole("dialog", { name: "Which cookbook?" });
+    await question.getByRole("button", { name: /Create a new cookbook/ }).click();
+  }
   await expect(page).toHaveURL(/\/print$/);
   await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
