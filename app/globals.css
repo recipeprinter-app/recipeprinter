@@ -1996,12 +1996,16 @@
     background: transparent;
     color: var(--cp-ink);
   }
-  /* The upgrade dialogs' X (Amelia, 2026-12-10): a faint white circle, so
-     it reads over the picture. It stays that circle on hover. */
+  /* The upgrade dialogs' X over their picture (Amelia, 2026-12-10): a faint
+     white circle, which it keeps on hover. The X on it is full ink: in the
+     usual soft grey it was lost on a dark photo, which shows through the
+     circle (Amelia, 2026-12-29; lib/closeButtonContrast.test.ts). A dialog
+     with no picture takes the bare X above. */
   .icon-close-btn.icon-close-btn--soft,
   .icon-close-btn.icon-close-btn--soft:hover:not(:disabled) {
     border-radius: 999px;
     background: color-mix(in srgb, var(--cp-card) 60%, transparent);
+    color: var(--cp-ink);
   }
   .icon-button.is-active {
     border-color: var(--cp-selected-border);

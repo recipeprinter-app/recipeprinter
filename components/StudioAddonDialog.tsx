@@ -57,7 +57,7 @@ export function StudioAddonDialog({
     >
       <button
         type="button"
-        className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
+        className="icon-close-btn absolute right-3 top-3 z-10"
         aria-label="Close"
         disabled={closeDisabled}
         onClick={onClose}
