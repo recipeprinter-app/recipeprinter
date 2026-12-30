@@ -169,8 +169,8 @@ node scripts/several-recipes-report.mjs
 | Continue, checkout, bought | `pro_continue_clicked`, `purchase_started`, `purchase_completed`, same trigger |
 | Still printed | `print_attempt` or a download in the three days after |
 
-**Judge the whole path, not the sales.** About twenty people a week reach a third recipe, so a month's
-sales will be a handful, and a handful either way proves nothing. Look at whether people notice it (seen to
+**Judge the whole path, not the sales.** A month's sales from one door are a handful,
+and a handful either way proves nothing. Look at whether people notice it (seen to
 opened), where those who open it stop, whether they still print as much as before, and the recordings
 of a few who saw it. Change the step where people stop. Take the line away if people who see it print
 less or leave at Change recipe, at any number of sales.
