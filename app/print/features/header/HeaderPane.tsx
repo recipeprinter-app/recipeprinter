@@ -4,6 +4,7 @@
  * The print page's top bar (the `header` feature, docs/print-architecture.md).
  * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { ProBadge } from "@/components/ProBadge";
 import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
@@ -50,6 +51,7 @@ export interface HeaderPaneProps {
 }
 
 export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
+  const { say } = useBookKindWords();
   const { primary, copy: copyRecipeText } = useCopyPrimary(printPrimary, openRecipe, choosePrintPrimary);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
@@ -147,7 +149,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                       changes. Checkout states the authoritative price. */}
                   {cookbookLocked && downloadSellsStudio ? (
           <>
-            Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
+            Download <ProBadge variant="inline" plan="studio" tooltip={say("Downloading a cookbook is part of Studio")} />
           </>
         ) : cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
                 </button>
