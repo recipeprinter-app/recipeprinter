@@ -31,7 +31,7 @@ test("Print and Download never sell Pro while the recipe is still being read", a
     .filter({ hasText: /^Print$/, visible: true });
   const card = page.locator("#recipe-page-deck .recipe-card").filter({ hasText: reply.recipe.title });
   async function pressBoth() {
-    await expect(page.locator(".recipe-page-pending").first()).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /Getting/, visible: true }).first()).toBeVisible();
     await print.click();
     await expect(page.locator(".recipe-toast").first()).toBeVisible();
     await expect(page.getByRole("dialog").filter({ visible: true })).toHaveCount(0);

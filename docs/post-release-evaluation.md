@@ -50,10 +50,14 @@ Beyond PostHog, one look at each of:
 
 ## When
 
+Only for a release that changes saves or stored data, purchases or plan checks, sign-in, imports, or
+printing and export (CLAUDE.md, Releasing). Day 1 is the one read each of those gets; day 3 on is for
+a big one, such as new pricing. Everything else relies on the monitor's own checks.
+
 | When after the deploy | Read | Looking for |
 |---|---|---|
-| 2 hours | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
-| Day 1 and day 3 | Both reports, `1` and `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
+| Day 1 | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
+| Day 3 | Both reports, `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
 | Day 7 | Both, `7`, plus the monitor and CookPilot logs | The written evaluation (template below) |
 | Day 28, and the first renewal date | `pricing-report 28` | Renewals and cancellations for a pricing release; the 7-day read can't see them |
 
@@ -139,15 +143,41 @@ would have sold it: people printing more may simply want it more.
 overlap, and none of them shows that an offer caused a sale.
 
 **Pro sales after 2026-12-12** can't be put down to one cause. Studio's launch, the plan shown first,
-the default period and December all changed together. The dates under "Pro first again" stand, and
-nothing else in those dialogs changes before then.
+the default period and December all changed together. The dates under "Pro first again" stand.
 
 | Read on | What | Act when |
 |---|---|---|
 | 2027-01-07 and 01-21 | "Pro first again" above | As its table says |
 | 2027-01-12 onward | The first Studio monthly renewals, `pricing-report 28` | Too few members for a rate: read each one that ends, and any reason given |
 | When `docs/import-packs.md` says | Import packs | As it says |
-| 28 days after an offer for people printing one at a time, if it's approved | Of those shown it: opened, bought, and still printed | Remove it if fewer keep printing. Keep it only if clearly more buy than did without it |
+| 2027-01-28, then monthly | The two messages for people printing one at a time, below | As it says there |
+
+### The two messages for people printing one at a time (approved 2026-12-30)
+
+From the third recipe of the day, Change recipe carries one line ("Print them together with Pro"), and
+Add more is titled for them. Neither is ever in front of Print.
+
+```bash
+node scripts/several-recipes-report.mjs
+```
+
+| Step | Event |
+|---|---|
+| Saw the line | `several_recipes_line_shown`, once each time Change recipe opens. Exposure only |
+| Opened the offer | `paywall_viewed`, trigger `change_recipe`; for Add more, `title: "print_the_rest"` |
+| Took the free way, or closed it | `paywall_free_way_taken`, `paywall_closed` |
+| Continue, checkout, bought | `pro_continue_clicked`, `purchase_started`, `purchase_completed`, same trigger |
+| Still printed | `print_attempt` or a download in the three days after |
+
+**Judge the whole path, not the sales.** About twenty people a week reach a third recipe, so a month's
+sales will be a handful, and a handful either way proves nothing. Look at whether people notice it (seen to
+opened), where those who open it stop, whether they still print as much as before, and the recordings
+of a few who saw it. Change the step where people stop. Take the line away if people who see it print
+less or leave at Change recipe, at any number of sales.
+
+**Beside the upgrade dialogs.** The line has its own trigger, and `upgrade-release-report.mjs` leaves it
+out of "Pro first", so the 2027-01-07 and 01-21 reads compare the same doors as before. Add more did
+change its title for these people on this release: read Add more there with and without `title`.
 
 ## Comparing the printing dialogs (built 2026-12-24, not started)
 
@@ -219,7 +249,7 @@ In order of value:
    doesn't.
 3. **Group merges into releases.** Queueing several ready PRs together (`scripts/queue.sh 681 682`)
    gives one merge-queue build and one deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
-   Per release, not per PR, is also what the 2-hour check above assumes.
+   Per release, not per PR, is also what the day-1 check above assumes.
 4. **Keep risky releases apart.** One release per risk (as with A-1 and pricing) so a regression has
    one cause and one revert.
 

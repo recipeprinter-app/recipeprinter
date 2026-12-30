@@ -12,6 +12,10 @@ const WINDOW = CONVERSION_DAYS * 86400;
 export const isCookbookDoor = (trigger = "") => trigger.startsWith("studio_") || trigger === "topbar_button_cookbook";
 
 /** Which door a dialog was opened from, in the groups the audit used. */
+/** Doors the reports know and count together as "Other". A new door is named in
+    `doorOf`, or added here on purpose (lib/sellingRules.test.tsx). */
+export const OTHER_DOORS = ["remove_branding", "customize_banner", "import_banner", "image_import_limit", "multi_recipe_found", "pricing_page", "account_settings", "cookbook_unlock", "gift_page"];
+
 export function doorOf(trigger) {
   if (["topbar_button", "account_menu", "sale_banner"].includes(trigger)) return "Upgrade button";
   if (["print_button", "download_button"].includes(trigger)) return "Print or download";
