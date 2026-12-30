@@ -53,7 +53,7 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
 
 - `className="sheet-scrim"` for the backdrop.
 - `panelClassName="sheet sheet--sm"` or `"sheet sheet--lg"` for the panel:
-  - `sheet--sm`, 420px: one decision (sign in, welcome, a short choice or form).
+  - `sheet--sm`, 420px: one decision (welcome, a short choice or form).
   - `sheet--lg`, 800px: plans side by side, or words beside a picture. Its
     padding grows with the window (`--cp-dialog-pad-wide`, 20 to 32px), so a
     wide panel doesn't read as a small dialog with margins.
@@ -66,6 +66,11 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
   above can be longer than a phone screen. It pins them to the bottom of
   whatever scrolls, in the card's own fill, with no line and no shadow, like the
   library picker's pinned Add. Used by the Pro upgrade and Make a cookbook.
+
+**Sign-in is a full page**, the one dialog that is (Amelia, 2026-12-29):
+`CookPilotLoginDialog` covers the window with a single centred 420px column
+(`.sign-in-screen` in globals.css). It is still a `Dialog` and not a route, so
+the page underneath keeps its place. Its buttons and fields are 48px tall.
 
 **Not on the sheet yet:** about fifteen older dialogs (confirmations, rename,
 the gift pages, the image picker, the add-recipe and found-recipes lists, the

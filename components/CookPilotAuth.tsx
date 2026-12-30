@@ -50,6 +50,7 @@ import {
 import { newPasswordProblem, MIN_PASSWORD_LENGTH } from "@/lib/accountPassword";
 import { PasswordField } from "@/components/PasswordField";
 import { Dialog } from "@/components/Dialog";
+import { LogoMark } from "@/components/Logo";
 import { AppleIcon, CheckIcon, ChevronLeftIcon, GoogleIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -758,7 +759,7 @@ export function CookPilotLoginForm({
       }
       if (result.status === "use_provider") {
         track("auth_email_checked", { outcome: "apple_only" });
-        setNotice("This account uses Sign in with Apple. Close this and tap Continue with Apple instead.");
+        setNotice("This account uses Sign in with Apple. Choose Continue with Apple instead.");
         return;
       }
       if (result.status === "rate_limited") {
@@ -1030,8 +1031,21 @@ export function CookPilotLoginForm({
           </div>
         ) : step === "email" ? (
           <form className="flex flex-col gap-cp-3" onSubmit={handleEmailContinue}>
+            <button type="button" className="btn btn-secondary w-full" onClick={handleGoogle} disabled={busy}>
+              <GoogleIcon size={ICON_SIZE.lg} />
+              Continue with Google
+            </button>
+            <button type="button" className="btn btn-secondary w-full" onClick={handleApple} disabled={busy}>
+              <AppleIcon size={ICON_SIZE.lg} />
+              Continue with Apple
+            </button>
+            <div className="my-cp-2 flex items-center gap-cp-3 text-cp-caption text-ink-soft">
+              <span className="h-px flex-1 bg-line" />
+              or
+              <span className="h-px flex-1 bg-line" />
+            </div>
             <div>
-              <label className="field-label" htmlFor="cookpilot-email">
+              <label className="sr-only" htmlFor="cookpilot-email">
                 Email
               </label>
               <input
@@ -1040,6 +1054,7 @@ export function CookPilotLoginForm({
                 className="field"
                 type="email"
                 autoComplete="username"
+                placeholder="Enter your email"
                 autoFocus={autoFocus}
                 value={email}
                 onChange={(event) => {
@@ -1051,23 +1066,8 @@ export function CookPilotLoginForm({
             </div>
             <button type="submit" className="btn btn-primary w-full" disabled={busy}>
               {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-              Continue
+              Continue with email
             </button>
-            <div className="flex items-center gap-cp-3 text-cp-caption text-ink-soft">
-              <span className="h-px flex-1 bg-line" />
-              or
-              <span className="h-px flex-1 bg-line" />
-            </div>
-            <div className="grid grid-cols-2 gap-cp-2">
-              <button type="button" className="btn btn-secondary w-full" onClick={handleGoogle} disabled={busy}>
-                <GoogleIcon size={ICON_SIZE.md} />
-                Google
-              </button>
-              <button type="button" className="btn btn-secondary w-full" onClick={handleApple} disabled={busy}>
-                <AppleIcon size={ICON_SIZE.md} />
-                Apple
-              </button>
-            </div>
           </form>
         ) : step === "code" ? (
           <EmailCodeEntry
@@ -1193,6 +1193,12 @@ export function CookPilotLoginForm({
   );
 }
 
+/**
+ * Sign-in as a page of its own (Amelia, 2026-12-29): it covers the whole
+ * window, whichever page asked for it. Still a `Dialog`, not a route, so what
+ * the cook was doing stays exactly as it was underneath, and Close, Back and
+ * signing in all return to it.
+ */
 export function CookPilotLoginDialog({
   onClose,
   onAuthenticated,
@@ -1239,35 +1245,36 @@ export function CookPilotLoginDialog({
       closeDisabled={busy}
       label={title}
       portal
-      className="sheet-scrim"
-      panelClassName="sheet sheet--sm max-h-[88dvh] sm:max-h-none"
+      className="sign-in-screen"
+      panelClassName="sign-in-screen__column"
     >
       <button
         type="button"
-        className="absolute right-3 top-3 icon-close-btn"
+        className="sign-in-screen__close icon-close-btn"
         onClick={close}
         aria-label="Close"
         disabled={busy}
       >
-        <XIcon size={ICON_SIZE.md} />
+        <XIcon size={ICON_SIZE.lg} />
       </button>
 
-      <div className="pr-cp-7">
-        <h3 className="font-extrabold tracking-[-0.02em] text-cp-dialog-title">
+      <div className="flex flex-col items-center text-center">
+        <LogoMark size={48} rounded={0} />
+        <h1 className="mt-cp-4 text-balance font-extrabold tracking-[-0.02em] text-cp-h2-lg leading-tight">
           {title}
-        </h3>
-        <p className="text-cp-small text-ink-soft mt-1">
+        </h1>
+        <p className="mt-cp-2 text-balance text-cp-small text-ink-soft">
           {intro
             ? intro.body
             : reason === "purchase"
-            ? "Signing in keeps this cookbook and its purchase with your account, so you can come back to it on this device or another one."
-            : "Keep your recipe cards, cookbooks and purchases in one place, and pick up where you left off on any device."}
+            ? "Open them again on any device."
+            : "Your recipe cards and cookbooks, on any device."}
         </p>
       </div>
 
       <CookPilotLoginForm onAuthenticated={onAuthenticated ?? onClose} onBusyChange={setBusy} offerPassword={offerPassword} />
 
-      {footer && <div className="border-t border-line pt-cp-3">{footer}</div>}
+      {footer}
     </Dialog>
   );
 }

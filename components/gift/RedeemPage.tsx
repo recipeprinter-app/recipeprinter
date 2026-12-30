@@ -316,7 +316,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
             setLogin(false);
             resumed.current = false;
           }}
-          intro={{ title: "Sign in to redeem your gift", body: "Your gift goes on your account, so it's there on any device." }}
+          intro={{ title: "Sign in to redeem your gift", body: "Your gift stays with your account on every device." }}
         />
       )}
     </div>

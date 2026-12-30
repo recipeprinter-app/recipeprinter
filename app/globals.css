@@ -3149,7 +3149,7 @@
      widths it replaced (400 to 820px) were each set by hand. Utilities beat
      these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
-       .sheet--sm     420px: one decision (sign in, welcome, a short choice).
+       .sheet--sm     420px: one decision (welcome, a short choice).
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
                       so the wider panel isn't a small dialog with margins.
@@ -3186,6 +3186,47 @@
   .sheet--split {
     @apply gap-0 p-0;
     @apply sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:flex-row sm:overflow-hidden sm:p-0;
+  }
+
+  /* Sign-in: a full page over whatever asked for it (CookPilotLoginDialog).
+     One centred column on the page's own colour. On a phone it starts at the
+     top, so the keyboard doesn't cover the field. The column's auto margins do
+     the centring: `align-items: center` would cut the top off a window
+     shorter than the form. */
+  .sign-in-screen {
+    @apply fixed inset-0 z-[var(--z-dialog)] flex overflow-y-auto bg-page px-cp-5;
+    padding-top: max(var(--cp-space-7), env(safe-area-inset-top));
+    padding-bottom: max(var(--cp-space-7), env(safe-area-inset-bottom));
+  }
+  .sign-in-screen__column {
+    @apply mx-auto flex w-full max-w-[420px] flex-col gap-cp-6 self-start pt-cp-7 sm:my-auto sm:pt-0;
+  }
+  .sign-in-screen__close {
+    @apply fixed right-3 sm:right-5;
+    top: max(12px, env(safe-area-inset-top));
+  }
+  /* The form is the whole page here, so its controls are all the field's
+     height, on white against the page. */
+  .sign-in-screen .btn {
+    min-height: 48px;
+    border-radius: var(--cp-radius-md);
+  }
+  .sign-in-screen .field,
+  .sign-in-screen .code-field__slot {
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+  }
+  .sign-in-screen .field {
+    padding-block: 0;
+  }
+  .sign-in-screen .btn-secondary {
+    border-color: var(--cp-line);
+    background: var(--cp-card);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sign-in-screen .btn-secondary:hover:not(:disabled) {
+      border-color: var(--cp-line-strong);
+    }
   }
 
   /* Eyebrow (mirrors .cp-eyebrow) */
