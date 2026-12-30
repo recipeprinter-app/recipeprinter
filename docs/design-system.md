@@ -53,7 +53,7 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
 
 - `className="sheet-scrim"` for the backdrop.
 - `panelClassName="sheet sheet--sm"` or `"sheet sheet--lg"` for the panel:
-  - `sheet--sm`, 420px: one decision (sign in, welcome, a short choice or form).
+  - `sheet--sm`, 420px: one decision (welcome, a short choice or form).
   - `sheet--lg`, 800px: plans side by side, or words beside a picture. Its
     padding grows with the window (`--cp-dialog-pad-wide`, 20 to 32px), so a
     wide panel doesn't read as a small dialog with margins.
@@ -66,6 +66,16 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
   above can be longer than a phone screen. It pins them to the bottom of
   whatever scrolls, in the card's own fill, with no line and no shadow, like the
   library picker's pinned Add. Used by the Pro upgrade and Make a cookbook.
+
+**Sign-in is a full page**, the one dialog that is (Amelia, 2026-12-29):
+`CookPilotLoginDialog` covers the window with a single 360px column, centred on
+the page with everything in it left-aligned, phones included (`.sign-in-screen`
+in globals.css). It is still a `Dialog` and not a route, so
+the page underneath keeps its place. Its buttons and fields
+are 40px tall. It has no X: Back is in
+the top left corner and goes back one step. Each step has its own heading, and
+past the first one the email sits under it with Change. From 1024px the form takes the left half and a picture
+of recipe cards in our themes the right; narrower than that there is no picture.
 
 **The close X** is `.icon-close-btn`, a bare soft-ink X on the panel's white. Over
 a picture, add `icon-close-btn--soft`: a faint white circle with a full-ink X.

@@ -128,6 +128,9 @@ for (const path of ["/print-recipe-from-website", "/faq"]) test(`a Pro sign-in f
   await field.press("Enter");
   await page.getByRole("button", { name: "Email me a code instead" }).click();
   await expect(page.locator(".code-field__input").first()).toBeVisible();
+  // Safari zooms the page into any field under 16px when it takes focus.
+  const size = await page.locator(".code-field__input").evaluate((input) => parseFloat(getComputedStyle(input).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
 
   // Back from the mail app to a fresh tab.
   const back = await context.newPage();
@@ -136,5 +139,8 @@ for (const path of ["/print-recipe-from-website", "/faq"]) test(`a Pro sign-in f
   await expect(back.locator(".code-field__input").first()).toBeVisible({ timeout: 15_000 });
   await expect(back.getByText(email)).toBeVisible();
   // The Pro dialog's sign-in, so checkout follows it, not the header's plain one.
-  await expect(back.getByRole("button", { name: "Back to plans" })).toBeVisible();
+  // Its Back goes to the email, and from there to the plans.
+  await back.getByRole("button", { name: "Back", exact: true }).click();
+  await back.getByRole("button", { name: "Back to plans" }).click();
+  await expect(back.locator("#pro-upgrade-title")).toBeVisible();
 });
