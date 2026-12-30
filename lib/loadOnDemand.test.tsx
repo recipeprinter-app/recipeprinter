@@ -70,6 +70,25 @@ describe("a dialog loaded on demand", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("pressed twice, then Escape before it is here: one notice, and no dialog afterwards", async () => {
+    let arrive: (component: typeof Dialog) => void = () => {};
+    const OnDemand = loadOnDemand<{ open: boolean; onClose: () => void }>(() => new Promise((resolve) => { arrive = resolve; }));
+    function Page() {
+      const [open, setOpen] = useState(false);
+      return <><button onClick={() => setOpen(true)}>Add</button><OnDemand open={open} onClose={() => setOpen(false)} /></>;
+    }
+    render(<Page />);
+    fireEvent.click(screen.getByText("Add"));
+    fireEvent.click(screen.getByText("Add"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    arrive(Dialog);
+    await settle();
+    expect(screen.queryByLabelText("Link")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("forgets an early download that failed, and loads it on the press", async () => {
     const load = vi.fn<() => Promise<ComponentType<{ open: boolean }>>>()
       .mockRejectedValueOnce(new Error("Loading chunk 12 failed."))

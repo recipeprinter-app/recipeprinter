@@ -59,6 +59,18 @@ export function loadOnDemand<Props extends object>(load: () => Promise<Component
       };
     }, [arrived, wanted]);
 
+    // Escape takes back a press that hasn't been answered yet, as it would close the dialog.
+    const { onClose } = props as { onClose?: () => void };
+    const opening = wanted && !arrived;
+    useEffect(() => {
+      if (!opening || !onClose) return;
+      const takeBack = (event: KeyboardEvent) => {
+        if (event.key === "Escape") onClose();
+      };
+      window.addEventListener("keydown", takeBack);
+      return () => window.removeEventListener("keydown", takeBack);
+    }, [opening, onClose]);
+
     // The error page reloads for a chunk that can't be had (useReloadOnChunkError).
     if (failure) throw failure.error;
     if (arrived && Loaded) return <Loaded {...props} />;
