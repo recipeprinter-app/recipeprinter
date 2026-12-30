@@ -53,6 +53,7 @@ function open({
   const importPack: ImportPackOffer = { price: "$2.99", imports: 25, busy: false, pending: false, onAccount: false, onBuy, ...pack };
   render(
     <ProUpgradeDialog
+      trigger="import_limit"
       onClose={() => {}}
       onChoose={onChoose}
       busy={false}

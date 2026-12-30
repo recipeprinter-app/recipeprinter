@@ -7,6 +7,7 @@
  *
  *   node scripts/card-plans-report.mjs
  */
+import { NOT_INTERNAL } from "./analytics-definitions.mjs";
 import { hogql, table } from "./posthog-query.mjs";
 import { comparePresentations, CONVERSION_DAYS, rate } from "./upgrade-funnel.mjs";
 
@@ -28,7 +29,7 @@ for (let from = Date.parse(`${START}T00:00:00Z`); from < Date.now(); from += 7 *
     select toString(person_id), toUnixTimestamp(timestamp), event, ${FIELDS.map((f) => `toString(properties.${f})`).join(", ")}
     from events
     where timestamp >= '${day(from)}' and timestamp < '${day(from + 7 * 864e5)}'
-      and event in (${EVENTS.map((e) => `'${e}'`).join(", ")}) and coalesce(toString(properties.internal), '') != 'true'
+      and event in (${EVENTS.map((e) => `'${e}'`).join(", ")}) and ${NOT_INTERNAL}
       and person_id in (select person_id from events where timestamp >= '${START}' and event = 'paywall_viewed' and coalesce(toString(properties.presentation), '') != '')
     order by timestamp limit 50000`);
   if (rows.length === 50000) throw new Error("More than 50,000 events in a week: read it in shorter steps.");

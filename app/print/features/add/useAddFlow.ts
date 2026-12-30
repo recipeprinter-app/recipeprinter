@@ -8,6 +8,7 @@
  * unchanged. The effect that opens Add on arrival stays in the page, where
  * it runs before the deck's effects, as it always has.
  */
+import type { ImportTab } from "@/types/recipe";
 import { NOT_IN_A_CHAPTER_LABEL } from "@/components/print/PageRail";
 import { type NavItem } from "@/lib/usePrintSheets";
 import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
@@ -22,6 +23,7 @@ import { Section } from "@/types/recipe";
 import { Access } from "@/lib/access/plans";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
+import { recoveryPressed } from "@/lib/importRecovery";
 import { retriesSameLink } from "@/components/print/FailedImportCard";
 import { Dispatch, SetStateAction } from "react";
 import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
@@ -261,7 +263,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
    * that recipe was never the failed item, so removing the failed item
    * doesn't free up anything for it to be replacing.
    */
-  function tryAnotherImportWay(id: string) {
+  function tryAnotherImportWay(id: string, way?: ImportTab) {
     if (!proKnown) {
       whenProKnown({ kind: "replace", id });
       return;
@@ -286,10 +288,11 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     }
     // The failure said where the recipe can come in from instead (a screenshot
     // of the video, the caption pasted): the dialog opens there.
-    if (failed?.tryInstead) {
-      projectMeta.setLastImportSource(failed.tryInstead);
+    if (way) {
+      projectMeta.setLastImportSource(way);
       endPaprikaLead();
     }
+    if (failed) recoveryPressed(failed, way ?? "other");
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────

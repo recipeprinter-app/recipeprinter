@@ -1,4 +1,5 @@
 import { track, type EventProps } from "@/lib/analytics";
+import { arrivalProps } from "@/lib/arrival";
 import { localStore } from "@/lib/storage";
 
 /**
@@ -32,8 +33,8 @@ const WINDOW_MS = PAYWALL_SEEN_DAYS * 24 * 60 * 60 * 1000;
 let seenAtThisPage: number | null = null;
 
 /** An upgrade prompt is on screen: counts it, and remembers it. */
-export function paywallViewed(props: Omit<EventProps["paywall_viewed"], "design">, now: number = Date.now()): void {
-  track("paywall_viewed", { ...props, design: UPGRADE_DESIGN });
+export function paywallViewed(props: Omit<EventProps["paywall_viewed"], "design" | "opensAs">, now: number = Date.now()): void {
+  track("paywall_viewed", { ...props, ...arrivalProps(), design: UPGRADE_DESIGN });
   seenAtThisPage = now;
   localStore.set(PAYWALL_SEEN_KEY, String(now));
 }

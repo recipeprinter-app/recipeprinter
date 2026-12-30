@@ -5,6 +5,7 @@
  * docs/print-architecture.md), and the phone's page overview inside it.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx). Its one effect follows an open note to its page.
  */
+import type { ImportTab } from "@/types/recipe";
 import type { JSX } from "react";
 import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
 import { NOT_IN_A_CHAPTER } from "@/lib/recipeMoveDestinations";
@@ -132,7 +133,7 @@ export interface DeckPaneProps {
   activeImportId: string | null;
   selectImport: (item: QueueItem) => void;
   failedImports: QueueItem[];
-  tryAnotherImportWay: (id: string) => void;
+  tryAnotherImportWay: (id: string, way?: ImportTab) => void;
   importsUnlimited: boolean;
   openProUpgradeDialog: (trigger: string) => void;
   /** The hourly photo limit's paywall, for the photo whose card opened it. */

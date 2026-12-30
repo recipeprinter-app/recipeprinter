@@ -252,7 +252,7 @@ describe("Recipe design panel", () => {
     cleanup();
 
     // A computer's panel keeps its tabs, and no crown on the whole panel.
-    renderPanel({ cookbookMode: false, customizePro: { changes: ["accent", "scale"], onUpgrade: vi.fn() } });
+    renderPanel({ cookbookMode: false, customizePro: { changes: ["accent", "textSize"], onUpgrade: vi.fn() } });
     expect(tabsShown()).toBe(true);
     expect(document.querySelector(".recipe-design-panel__header .pro-badge")).toBeNull();
   });
@@ -273,7 +273,6 @@ describe("Recipe design panel", () => {
     cleanup();
 
     const names: Array<[ProChange, string]> = [
-      ["scale", "Scale"],
       ["textSize", "Scale"],
       ["artSize", "Scale"],
       ["partSize", "Scale"],

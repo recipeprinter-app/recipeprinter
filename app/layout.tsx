@@ -3,6 +3,7 @@ import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
 import { GiftBanner } from "@/components/GiftBanner";
 import { ConnectionBlockedNotice } from "@/components/ConnectionBlockedNotice";
+import { earlyPressInlineScript } from "@/lib/earlyPress";
 import { giftBannerInlineScript } from "@/lib/giftBanner";
 import { holidayGiftPanelInlineScript } from "@/lib/holidayGiftPanel";
 import localFont from "next/font/local";
@@ -368,6 +369,8 @@ export default function RootLayout({
       className={`${manrope.variable} ${playfair.variable} ${birthstone.variable} ${gochiHand.variable} ${courierPrime.variable} ${termes.variable} ${cormorant.variable} ${nunitoSans.variable} ${jost.variable} ${anton.variable} ${berkshireSwash.variable} ${grandHotel.variable} ${caprasimo.variable} ${dmSerifDisplay.variable} ${dmSans.variable} ${fraunces.variable} ${figtree.variable} ${creepster.variable} ${lora.variable} ${shantellSans.variable} ${nunito.variable} ${karla.variable}`}
     >
       <head>
+        {/* A press made before React has the page is answered once it does (lib/earlyPress.ts). */}
+        <script id="rp-early-press" dangerouslySetInnerHTML={{ __html: earlyPressInlineScript() }} />
         {/* The ad tags (Google Ads, Reddit Ads), in the HTML so the platforms
             can find them; their privacy checks run inside before they load
             anything (lib/adTags.ts). */}

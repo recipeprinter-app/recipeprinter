@@ -72,7 +72,8 @@ export function MobileSheet({
   useLayoutEffect(() => {
     sheetRef.current?.toggleAttribute("inert", !open);
   }, [open, mounted]);
-  useModalFocus(sheetRef, close, { disabled: !open });
+  // A portalled sheet mounted already open isn't in the page until `mounted`.
+  useModalFocus(sheetRef, close, { disabled: !open || (portal && !mounted) });
   useBackDismiss(open, close);
 
   const resolvedLabel = ariaLabel ?? (typeof title === "string" ? title : undefined);

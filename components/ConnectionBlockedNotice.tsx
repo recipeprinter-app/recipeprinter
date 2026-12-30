@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic";
 import { useState, useSyncExternalStore } from "react";
 import { connectionBlocksGoogle, subscribeConnectionBlock } from "@/lib/googleReachability";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 
 // Loaded only on a connection that needs it, so no page pays for it otherwise.
 const ConnectionBlockedDialog = dynamic(
-  () => import("@/components/ConnectionBlockedDialog").then((m) => m.ConnectionBlockedDialog),
+  () => retryChunkLoad(() => import("@/components/ConnectionBlockedDialog")).then((m) => m.ConnectionBlockedDialog),
   { ssr: false },
 );
 

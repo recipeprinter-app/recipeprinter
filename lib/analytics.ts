@@ -2,6 +2,7 @@ import type { PostHog } from "posthog-js";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
 import type { PrintAttemptEnd } from "@/lib/printAttempt";
+import { withoutPrintDeck } from "@/lib/printLinkAddress";
 import type { PrintLoadState } from "@/lib/printLoadState";
 import { sessionStore } from "@/lib/storage";
 import {
@@ -17,13 +18,16 @@ import type {
   CookbookPresetId,
   ImportFailureCode,
   ImportMethod,
+  ImportTab,
   PrintCardSize,
   RecipePrintTemplate,
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
+import type { OpensAs } from "@/lib/arrival";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
+import type { PrintedScale } from "@/lib/themeLooks";
 
 /**
  * Where an import's time went (audit F1, 2026-11-12): the meter's stages, the
@@ -70,8 +74,8 @@ type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio" | "st
 interface PurchaseDoor {
   /** The upgrade door it was bought from, as `paywall_viewed`'s trigger
    *  ("import_limit" for the import limit dialog). Pro, Studio and import
-   *  packs; not sent before 2026-12-20. */
-  trigger?: string;
+   *  packs from 2026-12-20; everything, Settings included, from 2026-12-31. */
+  trigger: string;
   /** Import packs: how many this browser knows the account bought before this
    *  one (0 = a first pack, as far as it knows). */
   packsBefore?: number;
@@ -103,9 +107,6 @@ type ProFeature =
  *   - rate_limited: the caller's hourly parse quota was reached (waiting fixes
  *     it) — kept distinct from no_recipe so a quota wall isn't miscounted as
  *     "the parser found nothing".
- *   - no_files: the import was submitted with nothing usable selected — the
- *     "Choose at least one photo" dead-end, tracked so that class of bug is a
- *     number instead of a session replay.
  *   - decode_failed: the browser couldn't even read the chosen image.
  *   - too_large: the image was still over budget after resizing.
  *   - backend_unavailable: auth / App Check / Functions config failure, or the
@@ -127,6 +128,9 @@ type ProFeature =
  */
 /** `welcome`: the new cookbook welcome's old recipe step, until 2026-12-22; its last step is the Add dialog now, so `dialog`. */
 export type ImportSurface = "home" | "capture" | "rail" | "dialog" | "welcome";
+
+/** What opened the photo picker. */
+export type PhotoPickerFrom = "box" | "button" | "tab";
 
 /**
  * Which kind of project an import fills, on the import events. Both products
@@ -210,7 +214,21 @@ export type EventProps = {
    * Fires at the point of handoff, so it counts intent rather than success, and
    * `recipe_import_started` remains the parse-side denominator.
    */
-  recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  recipe_import_submitted: {
+    surface: ImportSurface;
+    source: ImportMethod;
+    /** Landing pages: what the button pressed promised. From 2026-12-31. */
+    opensAs?: OpensAs;
+  };
+  /**
+   * The photo box's file picker: opened, then files chosen or closed with
+   * none. `from` is what opened it: the box itself, the panel's own button
+   * with nothing chosen yet ("Scan my photo"), or the Photo tab. Until
+   * 2026-12-30 that button failed the import instead (`recipe_import_failed`,
+   * `no_files`), so photo failures drop from then without photo reading
+   * getting better.
+   */
+  photo_picker: { step: "opened" | "chosen" | "closed"; from: PhotoPickerFrom };
   /** A signed-in cook with cookbooks pressed Start a cookbook on the homepage
       and was asked which one (components/WhichCookbookDialog). Until
       2026-12-30 it was asked of a recipe added on the Print recipes tab. */
@@ -224,8 +242,15 @@ export type EventProps = {
    * the parse then does — including returning a "successful" recipe that is
    * wrong, which is the case this event's `url` exists to make reproducible.
    */
+  /** A failed import's card was used to bring the recipe in again: the tab its
+   *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
+  import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
+  /** "Using a different app?" under Recipe apps: the way in they took. */
+  other_app_way_pressed: { way: ImportTab };
   recipe_import_started: {
     source: ImportMethod;
+    /** The failed import whose card this one was started from. */
+    recoveredFrom?: string;
     /** What the import is filling. See `ImportContextProps`. */
     context?: ImportContextProps["context"];
     cookbookId?: string;
@@ -400,6 +425,9 @@ export type EventProps = {
    */
   recipe_import_failed: {
     source: ImportMethod;
+    /** As on `recipe_import_started`, whose `url` it joins to. Absent on the
+        same imports. From 2026-12-30. */
+    importId?: string;
     hostname?: string;
     reason: string;
     category: ImportFailureCode;
@@ -432,7 +460,8 @@ export type EventProps = {
     botVendor?: BotWallVendor;
     /** As on `recipe_imported`. */
     meterMs?: number;
-  } & ImportTimingProps;
+  } & Partial<ImportContextProps> &
+    ImportTimingProps;
   /**
    * This browser reaches our site but not Google, so sign-in, imports and
    * saving can't work on its connection (a VPN, firewall or network filter).
@@ -515,6 +544,10 @@ export type EventProps = {
     /** 4x6 cards printed two to a Letter sheet (TwoUpPrintPages). */
     twoPerSheet: boolean;
     recipeCount: number;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
+    /** See `printedScale`. Sent from 2026-12-30, when Scale became free. */
+    scale: PrintedScale;
     browserApp: BrowserApp;
     printIsNative: boolean;
     endedBy: PrintAttemptEnd;
@@ -600,6 +633,8 @@ export type EventProps = {
     printed_one_at_a_time?: number;
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
     /** Dialogs that stop a print only: how the plans were shown
      *  (lib/cardPlansTest). Not sent before 2026-12-24. */
     presentation?: "pro_first" | "side_by_side";
@@ -657,8 +692,9 @@ export type EventProps = {
     switchPlan?: boolean;
     led?: "pro" | "studio";
     surface?: "pricing_page";
-    /** The dialog's door and design, as in `paywall_viewed`. */
-    trigger?: string;
+    /** The dialog's door and design, as in `paywall_viewed`. Every press has
+     *  its door from 2026-12-31. */
+    trigger: string;
     design?: string;
     presentation?: "pro_first" | "side_by_side";
   };
@@ -667,7 +703,8 @@ export type EventProps = {
    *  "protect your purchase" use of the same dialog). Doubles as the
    *  drop-off checkpoint for signed-out buyers: compare this against
    *  `purchase_completed` (product: "pro") to see how many never finish
-   *  signing in. */
+   *  signing in. `trigger` is `paywall_viewed`'s from 2026-12-31; before, it
+   *  was usually the dialog's headline, which joins to nothing. */
   auth_started_from_upgrade: { trigger: string };
   /** The email step got its answer. `outcome` is what the form did next, and the
    *  address itself is never sent. `error` carries the Firebase code. Since
@@ -811,6 +848,10 @@ export type EventProps = {
     /** Bought as a gift for someone else (lib/giftProduct.ts). */
     gift?: true;
     customerId?: string;
+    /** The payment's id at the store, which RevenueCat's own event for the same
+     *  sale carries too, so the two are matched exactly. From 2026-12-31;
+     *  absent when checkout didn't report one. */
+    transactionId?: string;
   };
   purchase_cancelled: PurchaseDoor & {
     product: PurchasedProduct;
@@ -875,7 +916,7 @@ export type EventProps = {
       the books that never got this far (see `ImportContextProps`). */
   cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
-  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number };
+  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
@@ -984,8 +1025,6 @@ export type EventProps = {
   /** An export held back because photo placeholders were still empty
       (books of the cook's own photos). Not a fault: the cook is told which. */
   cookbook_export_cleared_empty_photos: { preset: CookbookPresetId; count: number };
-  /** A failed cover was prepared without rendering the safe interior again. */
-  cookbook_cover_retry_succeeded: { preset: CookbookPresetId };
   /** A signed-out cookbook owner clicked a "back up your purchase with a free
       account" nudge. `source` distinguishes where the nudge lived (persistent
       editor banner today) so we can see which surface converts guests. */
@@ -1060,7 +1099,8 @@ export type EventProps = {
       (every cookbook buyer had at least 10). `recipeStep` when this visit's
       welcome showed its last step for this book. */
   cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
-  /** The welcome's last step, with Studio live: Get Studio pressed. */
+  /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
+      old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode
       is (build one, then bail?). `recipeCount` for consistent segmentation. */
@@ -1091,6 +1131,19 @@ export type EventProps = {
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
+
+  /**
+   * A press on an available control that got no answer (lib/pressWatch.ts), or
+   * had to be replayed. At most five a page load. `control` is the control's
+   * class, never its label.
+   */
+  press_unanswered: {
+    kind: "slipped" | "no_response" | "before_ready";
+    control: string;
+    path: string;
+    /** before_ready: how long the press waited for the page. */
+    waitedMs?: number;
+  };
 };
 
 export type AnalyticsEventName = keyof EventProps;
@@ -1360,6 +1413,13 @@ function bootPostHog(
       maskAllInputs: true,
     },
 
+    // A print hand-off link holds the cook's recipes after `#rp=`, and
+    // posthog-js adds the page's address to events, people, sessions and
+    // recordings by itself. Only that part goes. `disable_capture_url_hashes`
+    // would also drop `#plan` and `#faq-…`, which say what a link opened.
+    // It never drops an event, and it leaves what a recording shows alone.
+    before_send: withoutPrintDeck,
+
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.
     bootstrap: carriedAnalyticsBootstrap(),
@@ -1376,6 +1436,9 @@ function bootPostHog(
   const optOut = urlFlag(params, "optout");
   if (optOut === true) client.opt_out_capturing();
   if (optOut === false) client.opt_in_capturing();
+  // Written once and never updated since the referral program went, so a Pro
+  // member's old browser still said "free" on every event.
+  client.unregister("membership_status");
 
   /**
    * `?internal` tags this SESSION, not this browser forever.
@@ -1453,11 +1516,11 @@ function beginLandingSession(): boolean {
   return true;
 }
 
-function registerFirstTouch(client: PostHog, a: Attribution): void {
-  const category = categoryOf(a.source);
-  client.register_once({
+/** Where this visit came from, under the names a first touch is saved as. */
+function firstTouchFields(a: Attribution) {
+  return {
     first_traffic_source: a.source,
-    first_traffic_source_category: category,
+    first_traffic_source_category: categoryOf(a.source),
     first_referrer: a.referrer,
     first_landing_page: a.landingPage,
     first_utm_source: a.utmSource,
@@ -1465,13 +1528,37 @@ function registerFirstTouch(client: PostHog, a: Attribution): void {
     first_utm_campaign: a.utmCampaign,
     first_gclid: a.gclid,
     first_fbclid: a.fbclid,
+  };
+}
+
+/** The latest source we know, under the names it is kept as. */
+function latestTouchFields(a: Attribution) {
+  return {
     traffic_source: a.source,
-    traffic_source_category: category,
+    traffic_source_category: categoryOf(a.source),
     is_ai_traffic: isAiTraffic(a.source),
     latest_traffic_source: a.source,
     latest_referrer: a.referrer,
     latest_landing_page: a.landingPage,
-  });
+  };
+}
+
+function registerFirstTouch(client: PostHog, a: Attribution): void {
+  client.register_once({ ...firstTouchFields(a), ...latestTouchFields(a) });
+}
+
+/**
+ * The touches this browser has kept since its first visit, which is what a
+ * PERSON should be given. This page load's own attribution is not it: someone
+ * Google sent last week who signs in on /print today arrived Direct today, and
+ * was saved as Direct for good (19 of 93 signed-in people to 2026-12-30).
+ *
+ * Kept whole or not at all, so a first page from one visit is never paired with
+ * a source from another. Falls back to this visit where nothing could be kept.
+ */
+function keptTouch<T extends object>(client: PostHog, visit: T, marker: keyof T & string): T {
+  if (client.get_property(marker) === undefined) return visit;
+  return Object.fromEntries(Object.keys(visit).map((name) => [name, client.get_property(name) ?? null])) as T;
 }
 
 /**
@@ -1493,18 +1580,6 @@ function applyTrafficAttribution(client: PostHog, input: AttributionInput): void
   const a = resolveAttribution(input);
   resolvedAttribution = a;
 
-  const category = categoryOf(a.source);
-  // The rolling "latest known source" fields, kept in one object so the
-  // register_once seed, the register advance, and identify() all agree.
-  const latest = {
-    traffic_source: a.source,
-    traffic_source_category: category,
-    is_ai_traffic: isAiTraffic(a.source),
-    latest_traffic_source: a.source,
-    latest_referrer: a.referrer,
-    latest_landing_page: a.landingPage,
-  };
-
   // First-touch, plus a one-time seed of the rolling fields so a visitor who
   // only ever arrives direct still has a `traffic_source`. register_once never
   // overwrites, so real external sessions still advance the rolling fields via
@@ -1517,15 +1592,17 @@ function applyTrafficAttribution(client: PostHog, input: AttributionInput): void
   // Advance the rolling source only on a real external source: a new Direct
   // session (including an internal recipeprinter.com referrer, which resolves
   // to Direct) must not clobber the last known source the person came from.
-  if (isExternalSource(a.source)) client.register(latest);
+  if (isExternalSource(a.source)) client.register(latestTouchFields(a));
 
   // Captured directly (not through the typed `track()` map) because it's an
   // internal boot event fired only from here. It records this session's ACTUAL
   // source — Direct included — independent of the sticky rolling fields above.
+  // It also puts the first touch on the person, so someone who never signs in
+  // (nearly everyone) can be grouped by where they first came from too.
   client.capture("Landing Page", {
     landing_page: a.landingPage,
     traffic_source: a.source,
-    traffic_source_category: category,
+    traffic_source_category: categoryOf(a.source),
     referrer: a.referrer,
     utm_source: a.utmSource,
     utm_medium: a.utmMedium,
@@ -1537,7 +1614,7 @@ function applyTrafficAttribution(client: PostHog, input: AttributionInput): void
        the only place its value survives — and it is what tells us a new
        directory is sending traffic and deserves a rule. */
     ref: a.refParam,
-  });
+  }, { $set_once: keptTouch(client, firstTouchFields(a), "first_traffic_source") });
 }
 
 /** Records one product event. Queues until posthog loads; no-ops when
@@ -1684,33 +1761,16 @@ export function identifyUser(distinctId: string): void {
       client.identify(distinctId);
       return;
     }
-    const category = categoryOf(a.source);
-    const latest = {
-      traffic_source: a.source,
-      traffic_source_category: category,
-      is_ai_traffic: isAiTraffic(a.source),
-      latest_traffic_source: a.source,
-      latest_referrer: a.referrer,
-      latest_landing_page: a.landingPage,
-    };
     client.identify(
       distinctId,
       // $set — advance latest only on a real external source, mirroring the
       // super-property rule so a Direct session can't clobber the person's
       // last known source.
-      isExternalSource(a.source) ? latest : undefined,
+      isExternalSource(a.source) ? latestTouchFields(a) : undefined,
       // $set_once — first-touch, plus a one-time seed of the rolling fields.
       {
-        first_traffic_source: a.source,
-        first_traffic_source_category: category,
-        first_referrer: a.referrer,
-        first_landing_page: a.landingPage,
-        first_utm_source: a.utmSource,
-        first_utm_medium: a.utmMedium,
-        first_utm_campaign: a.utmCampaign,
-        first_gclid: a.gclid,
-        first_fbclid: a.fbclid,
-        ...latest,
+        ...keptTouch(client, firstTouchFields(a), "first_traffic_source"),
+        ...keptTouch(client, latestTouchFields(a), "traffic_source"),
       },
     );
   });

@@ -28,7 +28,15 @@ node scripts/card-plans-report.mjs       # the printing dialogs: Pro first or si
 node scripts/cookbook-welcome-report.mjs # new cookbooks: first recipe and Studio, by welcome
 ```
 
-The first two compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
+```bash
+node scripts/revenue-report.mjs 28       # what RevenueCat billed, by source, page and prompt; do the two agree
+```
+
+```bash
+node scripts/growth-report.mjs           # Marketing HQ's goals and core rates
+```
+
+What each number means is in [analytics.md](analytics.md). The first two compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
 `POSTHOG_PERSONAL_API_KEY` from the Keychain (service `posthog-personal-api-key`), so they run from any checkout.
 
 Beyond PostHog, one look at each of:
