@@ -9,6 +9,7 @@ import { useStudioAccess } from "@/components/print/StudioFieldGate";
 import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
 import { useQueueStore } from "@/app/print/state/stores";
 import { isRecipeEntry } from "@/lib/bookPages";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 
 /**
@@ -54,7 +55,8 @@ function DesignCard({ className, getStudio }: { className: string; getStudio: ()
         </>
       ) : (
         <p className="book-designer__lede">
-          Unlock Studio to personalize your design and download your finished cookbook.
+          Unlock Studio to {whenCollecting("collect recipes from everyone, ")}personalize your design
+          {whenCollecting(",")} and download your finished cookbook.
         </p>
       )}
       <div className="book-designer__actions">

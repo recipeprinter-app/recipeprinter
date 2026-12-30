@@ -37,6 +37,7 @@ import {
   TrashIcon,
   XIcon,
 } from "@/components/icons";
+import { CollectWaitingBadge } from "@/components/import/CollectRecipes";
 import { IconButton } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
@@ -811,12 +812,11 @@ export function PageRail(props: PageRailProps) {
           {!organizeMode && (
             <div className="recipe-page-rail__head">
               {bookHeader}
-              {/* Adding a recipe gets the rail's full width. It had been
-                  squeezed onto one line beside a recipe count, which cost the
-                  primary action of this panel most of its size to state a
-                  number you can also just see in the list underneath. */}
+              {/* Adding a recipe gets the rail's full width: it's this
+                  panel's primary action. */}
               <div className="recipe-page-rail__head-actions">
             <div className="recipe-page-rail__add-row" ref={addMenuRef}>
+              <CollectWaitingBadge />
               <button
                 type="button"
                 /* `btn-compact` like every other button in the chrome; it was

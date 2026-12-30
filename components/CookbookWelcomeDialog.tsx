@@ -5,6 +5,7 @@ import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
@@ -101,7 +102,11 @@ export function CookbookWelcomeDialog({
               </span>
             </p>
             <p className="mt-cp-1 leading-normal text-ink-soft">
-              Customize covers, chapters and page layouts and download <span className="whitespace-nowrap">print-ready</span> cookbook PDFs.
+              {whenCollecting(
+                "Collect recipes from everyone with one link, customize covers, chapters and page layouts, and download ",
+                "Customize covers, chapters and page layouts and download ",
+              )}
+              <span className="whitespace-nowrap">print-ready</span> cookbook PDFs.
             </p>
           </div>
         )}

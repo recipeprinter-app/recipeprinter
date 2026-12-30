@@ -8,6 +8,7 @@ import { ProBadge } from "@/components/ProBadge";
 import {
   ArrowRightIcon,
   CheckIcon,
+  ChevronRightIcon,
   ClockIcon,
   ICON_SIZE,
   PlusIcon,
@@ -54,6 +55,95 @@ export type LibraryCommitRef = MutableRefObject<{
   ticked: number;
 } | null>;
 export type LibraryCommitResult = boolean | "nothing";
+
+function RowPicture({
+  summary,
+  fallbackIcon: FallbackIcon,
+}: {
+  summary: ImportSummary;
+  fallbackIcon: ComponentType<{ size?: number }>;
+}) {
+  return (
+    <div className="import-recipe-row__picture">
+      {summary.imageURL ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          referrerPolicy="no-referrer"
+          src={summary.imageURL}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <FallbackIcon size={22} />
+      )}
+    </div>
+  );
+}
+
+function Tickbox({ ticked }: { ticked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-md border transition-colors ${
+        ticked
+          ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
+          : "border-line-strong bg-card group-hover:bg-page"
+      }`}
+    >
+      {ticked && <CheckIcon size={ICON_SIZE.xs} />}
+    </span>
+  );
+}
+
+/**
+ * A row to read before choosing (`onOpen`): the same row holding two controls, the
+ * tickbox at its start and everything else, which opens the recipe.
+ */
+function OpenableRow({
+  summary,
+  selected,
+  fallbackIcon,
+  onToggle,
+  onOpen,
+}: {
+  summary: ImportSummary;
+  selected: boolean;
+  fallbackIcon: ComponentType<{ size?: number }>;
+  onToggle: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <div
+      className={`import-recipe-row import-recipe-row--opens${selected ? " is-selected" : ""}`}
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={selected}
+        aria-label={selected ? `Don't add ${summary.title}` : `Add ${summary.title}`}
+        className="group import-recipe-row__tick"
+        onClick={onToggle}
+      >
+        <Tickbox ticked={selected} />
+      </button>
+      <button
+        type="button"
+        aria-label={`Read ${summary.title}`}
+        className="import-recipe-row__open"
+        onClick={onOpen}
+      >
+        <RowPicture summary={summary} fallbackIcon={fallbackIcon} />
+        <span className="import-recipe-row__text">
+          <span className="import-recipe-row__title">{summary.title}</span>
+          {summary.caption && <span className="import-recipe-row__meta">{summary.caption}</span>}
+        </span>
+        <ChevronRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
+      </button>
+    </div>
+  );
+}
 
 function RecipeRow({
   summary,
@@ -102,40 +192,16 @@ function RecipeRow({
       onClick={onToggle}
       aria-label={
         added
-          ? `${summary.title} is already in your print list`
+          ? `${summary.title} is already added`
           : locked
             ? `${summary.title} — printing more than one recipe needs Pro`
             : selected
               ? `Don't add ${summary.title}`
               : `Add ${summary.title}`
       }
-      className={`import-recipe-row group flex w-full items-center gap-cp-3 rounded-xl border text-left transition-colors ${
-        thumbnail ? "p-cp-2" : "px-cp-3 py-cp-2"
-      } ${
-        selected
-          ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-fill)] text-[var(--cp-selected-text)]"
-          : added
-            ? "border-line bg-page"
-            : "border-line bg-card hover:border-line-strong"
-      }`}
+      className={`import-recipe-row group${selected ? " is-selected" : ""}`}
     >
-      {thumbnail && (
-      <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-brand/50">
-        {summary.imageURL ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            referrerPolicy="no-referrer"
-            src={summary.imageURL}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <FallbackIcon size={22} />
-        )}
-      </div>
-      )}
+      {thumbnail && <RowPicture summary={summary} fallbackIcon={FallbackIcon} />}
 
       {/* Every row is the same height, and it is the height of a row with a
           two-line title and one line of meta under it — see the sizing rules in
@@ -184,22 +250,13 @@ function RecipeRow({
       ) : singleSelect ? (
         // No box when unselected — an empty tickbox next to every other row
         // reads as "tick as many as you want," which isn't true here. The
-        // row's own selected styling (the tinted background/border above)
+        // row's own selected fill
         // already says which one is picked; this is just the confirming mark.
         selected && <CheckIcon size={ICON_SIZE.md} className="flex-shrink-0 text-[var(--cp-selected-text)]" />
       ) : (
         /* A tickbox, because that is what it now is. The row still reads as a
            whole control — the box is the mark, not the hit area. */
-        <span
-          aria-hidden
-          className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md border transition-colors ${
-            selected
-              ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
-              : "border-line-strong bg-card group-hover:bg-page"
-          }`}
-        >
-          {selected && <CheckIcon size={ICON_SIZE.sm} />}
-        </span>
+        <Tickbox ticked={selected} />
       )}
     </button>
   );
@@ -207,6 +264,7 @@ function RecipeRow({
 
 export function RecipeSourceList({
   heading,
+  secondaryAction,
   countLabel,
   summaries,
   addedIds,
@@ -236,11 +294,17 @@ export function RecipeSourceList({
   footer,
   locked = false,
   singleSelect = false,
+  selectAll = true,
+  commitNote,
+  onOpen,
   searchable = true,
   thumbnails = true,
   groups,
 }: {
   heading: string;
+  /** A button of the source's own under the pinned one, there with or without
+      recipes to choose. */
+  secondaryAction?: ReactNode;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
   countLabel?: string;
   /** Already filtered by `queryText`; this list renders what it is given. */
@@ -305,6 +369,15 @@ export function RecipeSourceList({
       never commit in full, so it doesn't offer to, and each row drops its
       empty tickbox (see `RecipeRow`'s own doc) since it isn't one. */
   singleSelect?: boolean;
+  /** Off where more is showing than may be ticked at once. */
+  selectAll?: boolean;
+  /** Why the last tick or Add didn't take, said beside the pinned button: the
+      rows it is about can be a long scroll from the heading. */
+  commitNote?: string | null;
+  /** Opens one recipe to read before choosing it. Given, a row opens when
+      pressed and is ticked by the box at its start (see `OpenableRow`), and
+      no "2 selected" is said beside the heading. */
+  onOpen?: (summary: ImportSummary) => void;
   /** The search box. Off for a list short enough to read at a glance. */
   searchable?: boolean;
   /** Each row's picture square; off, a row is one line of title (see
@@ -327,22 +400,47 @@ export function RecipeSourceList({
   const canSelectAll =
     !locked &&
     !singleSelect &&
+    selectAll &&
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
+
+  const canCommit = !hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0);
 
   const row = (summary: ImportSummary) => (
     <li key={summary.queueId}>
-      <RecipeRow
-        showMeta={showMeta}
-        thumbnail={thumbnails}
-        summary={summary}
-        added={addedIds.has(summary.queueId)}
-        selected={selectedIds.has(summary.queueId)}
-        locked={locked}
-        singleSelect={singleSelect}
-        fallbackIcon={fallbackIcon}
-        onToggle={() => onToggle(summary)}
-      />
+      {onOpen ? (
+        <OpenableRow
+          summary={summary}
+          selected={selectedIds.has(summary.queueId)}
+          fallbackIcon={fallbackIcon}
+          onToggle={() => onToggle(summary)}
+          onOpen={() => onOpen(summary)}
+        />
+      ) : (
+        <RecipeRow
+          showMeta={showMeta}
+          thumbnail={thumbnails}
+          summary={summary}
+          added={addedIds.has(summary.queueId)}
+          selected={selectedIds.has(summary.queueId)}
+          locked={locked}
+          singleSelect={singleSelect}
+          fallbackIcon={fallbackIcon}
+          onToggle={() => onToggle(summary)}
+        />
+      )}
     </li>
+  );
+
+  const selectAllButton = !loading && !error && summaries.length > 0 && canSelectAll && (
+    <button
+      type="button"
+      className="btn-ghost btn-compact"
+      onClick={onToggleAll}
+      disabled={selectAllBusy || committing}
+    >
+      {selectAllBusy ? <SpinnerIcon size={ICON_SIZE.sm} /> : null}
+      {allSelectableSelected ? "Clear selection" : "Select all"}
+    </button>
   );
 
   return (
@@ -365,7 +463,7 @@ export function RecipeSourceList({
           {/* "1 selected" is only informative where a count can vary — with
               `singleSelect` it's always zero or one, which the row's own
               highlight (and the checkmark next to it) already says. */}
-          {!singleSelect && selectedCount > 0 && (
+          {!singleSelect && !onOpen && selectedCount > 0 && (
             <span className="text-cp-caption font-bold text-ink" role="status">
               {selectedCount} selected
               {alreadyAdded > 0 && (
@@ -376,17 +474,7 @@ export function RecipeSourceList({
               )}
             </span>
           )}
-          {!loading && !error && summaries.length > 0 && canSelectAll && (
-            <button
-              type="button"
-              className="btn-ghost btn-compact"
-              onClick={onToggleAll}
-              disabled={selectAllBusy || committing}
-            >
-              {selectAllBusy ? <SpinnerIcon size={ICON_SIZE.sm} /> : null}
-              {allSelectableSelected ? "Clear selection" : "Select all"}
-            </button>
-          )}
+          {selectAllButton}
         </div>
       </div>
 
@@ -482,46 +570,54 @@ export function RecipeSourceList({
 
           It says what the panel's other submit buttons say — see `commitLabel`.
           The count it used to carry is up beside "Select all". */}
-      {!hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0) && (
+      {(canCommit || secondaryAction) && (
         <div className="import-source-commit">
+          {commitNote && (
+            <p className="field-error" role="alert" data-error="commit-note">
+              {commitNote}
+            </p>
+          )}
           {showNothing && (
             <p className="field-error" role="alert" data-error="none-ticked">
               {singleSelect ? "Choose a recipe first." : "Select the recipes you want first."}
             </p>
           )}
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            onClick={
-              selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
-            }
-            disabled={committing}
-          >
-            {/* Trailing arrow when the button is a door, leading plus when it
-                adds to the page you are on — the same order the panel's own
-                submit uses (see ImportPanel). The spinner takes whichever slot
-                the icon it replaces was in, so the label does not jump sideways
-                mid-commit. */}
-            {commitLeavesPage ? (
-              <>
-                {commitLabel}
-                {committing ? (
-                  <SpinnerIcon size={ICON_SIZE.md} />
-                ) : (
-                  <ArrowRightIcon size={ICON_SIZE.md} />
-                )}
-              </>
-            ) : (
-              <>
-                {committing ? (
-                  <SpinnerIcon size={ICON_SIZE.md} />
-                ) : (
-                  <PlusIcon size={ICON_SIZE.md} />
-                )}
-                {commitLabel}
-              </>
-            )}
-          </button>
+          {canCommit && (
+            <button
+              type="button"
+              className="btn btn-primary w-full"
+              onClick={
+                selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
+              }
+              disabled={committing}
+            >
+              {/* Trailing arrow when the button is a door, leading plus when it
+                  adds to the page you are on — the same order the panel's own
+                  submit uses (see ImportPanel). The spinner takes whichever slot
+                  the icon it replaces was in, so the label does not jump sideways
+                  mid-commit. */}
+              {commitLeavesPage ? (
+                <>
+                  {commitLabel}
+                  {committing ? (
+                    <SpinnerIcon size={ICON_SIZE.md} />
+                  ) : (
+                    <ArrowRightIcon size={ICON_SIZE.md} />
+                  )}
+                </>
+              ) : (
+                <>
+                  {committing ? (
+                    <SpinnerIcon size={ICON_SIZE.md} />
+                  ) : onOpen ? null : (
+                    <PlusIcon size={ICON_SIZE.md} />
+                  )}
+                  {commitLabel}
+                </>
+              )}
+            </button>
+          )}
+          {secondaryAction ? <div className={canCommit ? "mt-cp-2" : ""}>{secondaryAction}</div> : null}
         </div>
       )}
     </div>
