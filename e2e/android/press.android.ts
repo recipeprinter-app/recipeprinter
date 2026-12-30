@@ -30,7 +30,7 @@ const flick = () => {
 };
 let size = { width: 0, height: 0 };
 
-type Seen = { type: string; on: string; at: number };
+type Seen = { type: string; on: string; at: number; top: number; moving: boolean };
 const seen = () => page.evaluate(() => (window as unknown as { __seen: Seen[] }).__seen);
 const atRest = () =>
   page.evaluate(
@@ -63,8 +63,16 @@ test.beforeAll(async ({}, info) => {
   await page.addInitScript(() => {
     const seen: Seen[] = [];
     Object.assign(window, { __seen: seen });
+    let movedAt = -Infinity;
+    window.addEventListener("scroll", () => (movedAt = performance.now()), true);
     for (const type of ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchend", "click"])
-      window.addEventListener(type, (event) => seen.push({ type, on: (event.target as Element).closest?.("button")?.textContent ?? "", at: Math.round(performance.now()) }), true);
+      window.addEventListener(type, (event) => seen.push({
+        type,
+        on: (event.target as Element).closest?.("button")?.getAttribute("aria-label") ?? "",
+        at: Math.round(performance.now()),
+        top: Math.round(document.querySelector("#recipe-page-deck")?.scrollTop ?? -1),
+        moving: performance.now() - movedAt < 50,
+      }), true);
   });
   await page.goto(`http://localhost:${port}${deckLink({ projectId: "press-cards" })}`, { timeout: 90_000 });
   await expect(page.getByRole("button", { name: "Add a line" }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
@@ -101,7 +109,7 @@ test("a menu opened right after a swipe stays open", async () => {
 
 test("a menu opened from a text field survives the keyboard closing", async () => {
   await atRest();
-  const line = (await page.locator(".recipe-card__inline-rich, .recipe-card__inline-input").filter({ visible: true }).first().boundingBox())!;
+  const line = (await page.locator(".recipe-page-slide.is-active").getByText("Heat the oil.").filter({ visible: true }).first().boundingBox())!;
   const tall = await page.evaluate(() => visualViewport!.height);
   input("tap", ...onScreen({ x: line.x + line.width / 2, y: line.y + line.height / 2 }));
   await expect.poll(() => page.evaluate(() => visualViewport!.height), { message: "the keyboard opens" }).toBeLessThan(tall - 100);
@@ -115,7 +123,7 @@ test("a menu opened from a text field survives the keyboard closing", async () =
   await page.keyboard.press("Escape");
 });
 
-test("a tap that stops a coasting page presses nothing, and one after it lands", async () => {
+test("a tap while the page is still coasting does what the browser says it did", async () => {
   await atRest();
   const button = onScreen(await middle("Add a line"));
   await page.evaluate(() => ((window as unknown as { __seen: Seen[] }).__seen.length = 0));
@@ -123,10 +131,16 @@ test("a tap that stops a coasting page presses nothing, and one after it lands",
   const { width, height } = size;
   const [x1, y1, x2, y2] = [...onScreen({ x: width / 2, y: height * 0.6 }), ...onScreen({ x: width / 2, y: height * 0.25 })];
   execFileSync("adb", ["shell", `input swipe ${x1} ${y1} ${x2} ${y2} 60; input tap ${button.join(" ")}`]);
-  await page.waitForTimeout(500);
-  console.log("During a coast Android Chrome sent:", JSON.stringify(await seen()));
   await atRest();
-  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  const events = await seen();
+  console.log("During a coast Android Chrome sent:", JSON.stringify(events));
+  // Chrome may take the tap as "stop here" and send no click. If it does send
+  // one to the button, the button answers it.
+  const pressed = events.some((event) => event.type === "click" && event.on === "Add a line");
+  await expect(page.getByRole("menu")).toHaveCount(pressed ? 1 : 0);
+  if (pressed) await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await tap("Add a line");
   await expect(page.getByRole("menu")).toBeVisible();
 });
