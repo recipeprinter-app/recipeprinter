@@ -45,16 +45,6 @@ type ImportTimingProps = MeterStageTimes &
   };
 import type { CookbookExportFailureStage } from "@/lib/cookbookPdfExport";
 
-/** Answers to the upgrade dialog's one-tap "Not upgrading today?" question. */
-export type ProDeclineReason =
-  | "too_expensive"
-  | "no_more_subscriptions"
-  | "free_is_enough"
-  | "not_used_enough"
-  // No longer offered (removed 2026-11-07); kept so past events still read.
-  | "just_looking"
-  | "other";
-
 /** Answers to "Why did you cancel?" (components/ProCancelReasonHost.tsx). */
 export type ProCancelReason =
   | "printed_what_i_needed"
@@ -246,6 +236,8 @@ export type EventProps = {
   /** A failed import's card was used to bring the recipe in again: the tab its
    *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
   import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
+  /** An import began, once per recipe: `importId` joins it to how it ended,
+      and `url` is the recipe page, for reproducing a bad read. */
   recipe_import_started: {
     source: ImportMethod;
     /** The failed import whose card this one was started from. */
@@ -642,15 +634,6 @@ export type EventProps = {
    *  plan and period were showing and how long it was open. Not sent when a
    *  free way was taken (`paywall_free_way_taken`). */
   paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string; presentation?: "pro_first" | "side_by_side" };
-  /** The upgrade dialog was dismissed from its plan step without Continue
-   *  ever being pressed, and it asked why instead of closing (once per person
-   *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
-   *  `pro_decline_answered` for the skip rate. */
-  pro_decline_asked: Record<string, never>;
-  /** One tap on the "Not upgrading today?" question. Closing it without a tap
-   *  sends nothing, so skips are `pro_decline_asked` minus these. "other" carries
-   *  what the cook typed as `detail` (trimmed, at most 500 characters). */
-  pro_decline_answered: { reason: ProDeclineReason; detail?: string };
   /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
    *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
    *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
@@ -662,6 +645,7 @@ export type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
+  /** The free action an upgrade prompt offers was taken instead of buying. */
   paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
@@ -765,6 +749,7 @@ export type EventProps = {
    *  `accepted` is whether they then picked a layout for every recipe, and
    *  `chosen` which one, since it need not be the one they were setting. */
   photo_style_tip_shown: { mode: "none" | "card" | "full"; remaining: number };
+  /** How `photo_style_tip_shown` was answered. */
   photo_style_tip_answered: {
     mode: "none" | "card" | "full";
     accepted: boolean;
@@ -848,10 +833,11 @@ export type EventProps = {
     gift?: true;
     customerId?: string;
     /** The payment's id at the store, which RevenueCat's own event for the same
-     *  sale carries too, so the two are matched exactly. From 2026-12-31;
+     *  sale carries too, so the two are matched exactly. From 2026-12-30;
      *  absent when checkout didn't report one. */
     transactionId?: string;
   };
+  /** Checkout was closed without paying. */
   purchase_cancelled: PurchaseDoor & {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
@@ -890,7 +876,9 @@ export type EventProps = {
   };
   /** A question opened in a page's FAQ (components/seo/FaqOpenTracker). */
   faq_question_opened: { question: string; page: string };
+  /** The gift banner was seen, once per browser. */
   gift_banner_shown: Record<string, never>;
+  /** The gift banner's X was pressed. */
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */
   gift_link_opened: { kind?: "cookbook" | "pro_year" | "studio_2mo"; redeemable?: boolean };
@@ -1105,10 +1093,11 @@ export type EventProps = {
   /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
       old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
-  /** Switched back from a cookbook to plain recipe cards — how sticky the mode
-      is (build one, then bail?). `recipeCount` for consistent segmentation. */
+  /** A different cover layout was picked. */
   cookbook_cover_layout_selected: { layout: "photo" | "collage" | "typographic" };
+  /** A dedication page was added from the organizer. */
   cookbook_front_matter_enabled: { kind: "dedication" | "introduction" };
+  /** Recipes picked in the organizer were made into a new chapter. */
   cookbook_section_created_from_selection: { count: number };
   /** The organizer's "Sort by" — does anyone reach for A–Z, and do they keep it
       or go back to their own order? */
@@ -1116,7 +1105,9 @@ export type EventProps = {
   /** A recipe (or a whole selection) moved into another section from the tile's
       right-click menu rather than by dragging. */
   cookbook_recipes_moved_to_section: { count: number; via: "tile_menu" };
+  /** The print dialog of a paid cookbook opened. */
   cookbook_ready_shown: { freshPurchase: boolean };
+  /** Organize was opened. */
   relayout_started: {};
 
   /** A cook renamed a project: from its card in Projects, or from the saved
@@ -1128,7 +1119,17 @@ export type EventProps = {
       opened instead and saved itself (lib/unsavedLocalCopy). Silent for the
       cook; watched to know how often a close outruns a save. */
   unsaved_edits_recovered: { source: "working_copy" | "shelf" };
+  /** Work a cook left on an earlier day is on the print page again
+      (lib/savedWorkReturn.ts). Once a day per tab for each piece of work.
+      `from`: a project in their account, or what this browser still held, saved
+      or not. `daysSinceSaved` counts midnights since it was last stored. Not
+      sent for a tab left open that never reloaded. From 2026-12-30. */
+  saved_work_reopened: { from: "account" | "browser"; daysSinceSaved: number; cookbook: boolean; recipes: number };
+  /** The first change to a recipe that came back with `saved_work_reopened`.
+      A recipe added since doesn't count, nor does a layout change. */
+  saved_work_edited: { from: "account" | "browser"; daysSinceSaved: number };
 
+  /** Feedback was stored. Its category only: the message stays in Firestore. */
   feedback_submitted: { type: FeedbackType; source: FeedbackSource };
 
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
@@ -1136,9 +1137,10 @@ export type EventProps = {
   gallery_photo_submitted: {};
 
   /**
-   * A press on an available control that got no answer (lib/pressWatch.ts), or
-   * had to be replayed. At most five a page load. `control` is the control's
-   * class, never its label.
+   * A press on an available control that got no answer (lib/pressWatch.ts says
+   * what is left out). `slipped` and `no_response` are failures; `before_ready`
+   * was answered, late. Once per control and kind on a page, five a page load at
+   * most. `control` is the control's class, never its label.
    */
   press_unanswered: {
     kind: "slipped" | "no_response" | "before_ready";

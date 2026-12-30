@@ -50,10 +50,14 @@ Beyond PostHog, one look at each of:
 
 ## When
 
+Only for a release that changes saves or stored data, purchases or plan checks, sign-in, imports, or
+printing and export (CLAUDE.md, Releasing). Day 1 is the one read each of those gets; day 3 on is for
+a big one, such as new pricing. Everything else relies on the monitor's own checks.
+
 | When after the deploy | Read | Looking for |
 |---|---|---|
-| 2 hours | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
-| Day 1 and day 3 | Both reports, `1` and `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
+| Day 1 | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
+| Day 3 | Both reports, `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
 | Day 7 | Both, `7`, plus the monitor and CookPilot logs | The written evaluation (template below) |
 | Day 28, and the first renewal date | `pricing-report 28` | Renewals and cancellations for a pricing release; the 7-day read can't see them |
 
@@ -177,6 +181,26 @@ Studio.
 add a recipe; 12 or more would be a real improvement, 8 to 11 is unclear. Studio sales are too few to
 judge for months: read them for a warning, not a winner.
 
+## The customer experience releases (2026-12-30)
+
+Roadmap rows 94 to 97 and 100. About 11 purchases came in the 25 days before, so none of these can be judged
+on sales. Judge each on people finishing what they started, four weeks after its release. The
+baselines are the 30 days to 2026-12-30 unless they say otherwise, and Christmas is in them: read
+them as directions, not rates.
+
+| Change | Question | Read | Before |
+|---|---|---|---|
+| Photo button | Do people who open the picker import? | `photo_picker`, then `recipe_imported` | 73 of 89 photo starters |
+| Scale is free | Do people print at other sizes? | `scale` on `print_attempt` and `card_download_started` | 15 met this wall, 6 printed, 0 bought |
+| Print prints | Do more importers print? | Importers with a `print_attempt` | 66% in the offer's first week, 70% the week before |
+| Landing pages | Does each page's visitor get what it promised? | `opensAs` on `recipe_import_submitted`, `print_attempt` and `paywall_viewed` | Recipe card page: 14 of 53 visitors imported, 90 days |
+| Failed imports | Do people recover? | `import_recovery_pressed`, and `recoveredFrom` on the next `recipe_import_started` | 93 of 146 people with a failure got a recipe |
+| Lighter `/print` (PR 768) | Does it feel at least as quick? | `$web_vitals` on `/print`, mobile LCP and FCP p75, 7 days either side | Read the 7 days before its release |
+| Binder | Do binder visitors go further? | `bookKind` on the cookbook events | New |
+
+**Warning signs:** fewer people reaching Add more, or fewer Pro purchases that start from a
+customization. Look at each case, since the numbers will be small.
+
 ## Deploying with less disruption
 
 What the 2026-12-14 evaluation found: 19 production deploys on 2026-12-10 alone. Every deploy
@@ -196,7 +220,7 @@ In order of value:
    doesn't.
 3. **Group merges into releases.** Queueing several ready PRs together (`scripts/queue.sh 681 682`)
    gives one merge-queue build and one deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
-   Per release, not per PR, is also what the 2-hour check above assumes.
+   Per release, not per PR, is also what the day-1 check above assumes.
 4. **Keep risky releases apart.** One release per risk (as with A-1 and pricing) so a regression has
    one cause and one revert.
 

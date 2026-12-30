@@ -106,7 +106,6 @@ function usePage({ cookbook, recipeCount }: { cookbook: boolean; recipeCount: nu
     proLockFeature: () => "card_size",
     openProUpgradeDialog: reopenDialog,
     activePreset: { id: "us-letter" } as never,
-    offerMoreBeforePrint: () => false,
   });
   const { handleDownloadCards } = useExportActions({
     proLocked: !cookbook && !holdsPlan(owned, "pro"),

@@ -47,7 +47,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
   const { projectAttachChecked, setLastSavedAt, savedProjectId } = identity;
-  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, saveStatus, projectLoading } = useSaveStateStore();
+  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, saveStatus, projectLoading, passingFailureRef } = useSaveStateStore();
   const { printRequestedRef, printAwaitingBrowser } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, themeLooks, applySaved } = useBookSettingsStore();
@@ -235,6 +235,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       setSaveStatus: (status) => {
         setSaveStatus(status);
         if (status === "saved") {
+          passingFailureRef.current = null;
           setLastSavedAt(Date.now());
           noteBookSave(true);
         }
@@ -242,7 +243,11 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       attachedId: identity.attachedId,
       noteSaved: identity.noteSaved,
       ...workingCopyWriteBack(queue, projectMeta),
-      reportSaveFailure: (failure) => {
+      reportSaveFailure: (failure, mayPass) => {
+        // One outage is one failure, however many times it was tried again.
+        const again = mayPass && passingFailureRef.current === failure.reason;
+        passingFailureRef.current = mayPass ? failure.reason : null;
+        if (again) return;
         noteBookSave(false);
         track("project_save_failed", failure);
       },
@@ -498,11 +503,13 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   latestCombine.current = combineWithNewerVersion;
   const latestSave = useRef(handleSaveProject);
   latestSave.current = handleSaveProject;
-  /** The connection is back with changes waiting: catch up first, so they are
-      saved onto the newest version instead of being refused. */
+  /** The account can be reached again (or may be: saveRetry.ts) with changes
+      waiting: catch up first, so they are saved onto the newest version
+      instead of being refused. */
   async function saveOnReconnect() {
+    const waiting = saveStatusRef.current;
     await catchUp();
-    if (saveStatusRef.current === "offline") void latestSave.current();
+    if (saveStatusRef.current === waiting) void latestSave.current();
   }
   useCatchUp({
     book: cookPilotUser && savedProjectId && projectAttachChecked && !projectLoading ? `${cookPilotUser.uid}/${savedProjectId}` : null,

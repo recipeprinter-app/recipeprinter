@@ -396,7 +396,7 @@ would affect.
 | Percentage exceeding 5 or 10 within 30 days | persons with any `meter_would_block_5` (or `_10`) = true |
 | How many of those return | of those persons, the percentage with a `$pageview` on a later day, and how many later days |
 | Do frequent importers convert | of those persons, the percentage with `purchase_completed` (`pro` / `cookbook`) within 30 days, against the same figure for persons under the line |
-| Import-limit impressions, upgrade clicks, purchases, abandonment | needs enforcement. In measure mode, the "would block" counts are the projected impressions. The funnel events (`paywall_viewed{trigger:"import_limit"}`, `pro_continue_clicked`, `purchase_*`, `pro_decline_answered`) already exist and get used when we enforce. |
+| Import-limit impressions, upgrade clicks, purchases, abandonment | needs enforcement. In measure mode, the "would block" counts are the projected impressions. The funnel events (`paywall_viewed{trigger:"import_limit"}`, `pro_continue_clicked`, `purchase_*`) already exist and get used when we enforce. |
 
 - **Cross-check:** an optional read-only CookPilot script reads every meter document (about one
   read per active visitor, pennies) and prints the server-side histogram. It catches undercounting

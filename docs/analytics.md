@@ -12,8 +12,9 @@ RevenueCat is what they paid. If a report and this page disagree, the report is 
 | Is the tracking itself working? | `recipeprinter-monitor`, daily; red emails Amelia | yes |
 
 PostHog's "RecipePrinter Custom Dashboard" is for a glance. Its "Recipe Users" are people who STARTED
-an import, so they run above importers here, and its return rates count only people whose first
-import was before the window: someone who began and came back inside it is not a return there.
+an import, so they run above importers here. Its 7-day and 30-day return rates use the definition below,
+for people who began in the four weeks to each date and have had all their days. Until 2026-12-30 they
+were the share of a period's importers who weren't new in it, which falls when more new people arrive.
 
 The scripts read PostHog's query API and never load the site. Never open the live site in an automated
 browser to check tracking: it creates people and events. Check the live JavaScript with curl.
@@ -31,6 +32,11 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
   from the browser's own menu isn't seen. **Builder opener:** `cookbook_workspace_entered`.
 - **Subscriber:** bought Pro or Studio for themselves, by the site's `purchase_completed` or
   RevenueCat's event. Gifts and `rc_promo` grants aren't sales.
+- **Return rate:** of people whose first import was 30 to 60 days ago, those who imported, printed,
+  downloaded or edited a recipe on a later day within 30 days of it. Some browsers clear a site's
+  storage within days, and a cook who comes back as a new person isn't counted, so it's a floor.
+- **Reopened work:** `saved_work_reopened`, work last stored on an earlier day on the print page
+  again, from the account or still in the browser. What they did next is that person's events after it.
 - **Revenue:** RevenueCat's, in USD, before refunds, fees and tax. `rc_initial_purchase_event` and
   `rc_non_subscription_purchase_event` are new; `rc_renewal_event` is renewal.
 - **First source:** who first sent that browser. It isn't proof of what made them buy.
@@ -55,7 +61,12 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-27 | Imports start on their own, so submitted and started mean different things |
 | 2026-12-29 | Password sign-up changes the sign-in events |
 | 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
+| 2026-12-30 | Pressing the photo button with no photo opens the picker (`photo_picker`) and no longer fails an import (`no_files`), so photo failures drop without photo reading getting better |
+| 2026-12-30 | Scale is free, so customization paywalls drop by the people who only changed it |
 | 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
+| 2026-12-30 | `saved_work_reopened` and `saved_work_edited` start |
+| 2026-12-30 | "Not upgrading today?" is gone, and `pro_decline_asked` and `pro_decline_answered` with it. New Pro and Studio members are asked what almost stopped them instead; their answers are with the feedback in Firestore |
+| 2026-12-31 | `press_unanswered` leaves out expected behaviour (a finger stopping a scroll, a file window, a control acting on the way down), counts a control once a page and names it by the app's own class. Don't read 12-30's events against later ones |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.
@@ -74,26 +85,48 @@ the sign-in redirect. It is an id, never the words on screen. The dialog counts 
 `purchase_completed` also carries the payment's `transactionId`, which RevenueCat's event has as
 `transaction_id`.
 
-**Privacy.** Recordings and recipe addresses are how we find and fix what customers hit, so they stay
-([privacy page](../app/privacy/page.tsx)). What doesn't belong in PostHog: emails, names, passwords,
-payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). The PostHog
-transformation "Blank customer email and name on RevenueCat events" keeps those two off sales events
-and must stay on. Recordings are kept 30 days. Free text in an
-event is a reason code or a trimmed error, never what a cook typed. A change that would record less
-of what customers see needs Amelia first; so does one that records more about who they are.
+**Privacy.** Recordings and recipe addresses are how we find and fix what customers hit, so they
+stay ([privacy page](../app/privacy/page.tsx)). What doesn't belong in PostHog: emails, names,
+passwords, payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). The
+PostHog transformation "Blank customer email and name on RevenueCat events" keeps those two off
+sales events and must stay on. Recordings are kept 30 days. Free text in an event is a reason code
+or a trimmed error, never what a cook typed, except the answer they give when we ask why they are
+cancelling. PostHog keeps the IP address on each event, and the privacy page says so. Automatic
+click tracking stays off (Amelia, 2026-12-30). A change that would record less of what customers see
+needs Amelia first; so does one that records more about who they are.
 
-## A new feature or event
+## What every change owes
 
-1. Say the question it answers, in the PR. If nobody would act on the answer, don't add it.
-2. Declare it in `EventProps` with when it fires. Send it once per thing that happened, on the result
-   rather than the press where the two differ.
-3. A step that can fail sends its own failure, with a reason and the id of the attempt it belongs to
-   (imports: `importId`).
-4. Anything that sells uses the existing upgrade events and its own `trigger`.
-5. Test that it fires once, with the right properties. A fix to tracking gets a test like any fix.
-6. When a feature goes, remove its event, or mark it "No longer sent" if a report still reads it.
+Part of building it, like its tests: a PR that adds or changes something a cook does, buys or can fail
+at isn't finished until these are answered. "Nothing to record" is a fine answer; say it.
 
-What holds this: `lib/analyticsEvents.test.ts` (no event nothing sends), `lib/analyticsFirstTouch.test.ts`
-(first source survives sign-in), `lib/upgradeJourney.test.ts` and the event types (one `trigger`),
-`lib/analyticsPrintLink.test.ts` (no deck in an address), `scripts/analytics-definitions.test.mjs`
-(reports share definitions), and the monitor's daily tracking check.
+1. **Question.** Say in the PR what the event answers. If nobody would act on it, don't add it.
+2. **Event.** Declare it in `EventProps` with when it fires. Send it once per thing that happened, on
+   the result rather than the press where the two differ. Prefer a fixed list of values to free text.
+3. **Attribution.** Anything that sells uses the existing upgrade events and its own `trigger`.
+4. **Debugging.** A step that can fail sends its own failure, with a reason and the id of the attempt it
+   belongs to (imports: `importId`), so a customer's report can be traced without asking them.
+5. **Privacy.** Send no name, email or typed text. If it records something the
+   [privacy page](../app/privacy/page.tsx) doesn't describe, or sends data to a new service
+   (`SUBPROCESSORS` in `lib/legal.ts`), change the page in the same PR, with Amelia's approval.
+6. **Test** that it fires once, with the right properties. A fix to tracking gets a test like any fix.
+7. **Comparisons.** If an existing number will move, add the date to the table above and to
+   `DEFINITION_CHANGES`. A new report imports its definitions.
+8. **When a feature goes,** remove its event, or mark it "No longer sent" if a report still reads it.
+
+What holds this without anyone remembering:
+
+| If a change | This fails |
+|---|---|
+| adds an event with no description, a failure with no reason, or a free-text field nobody reviewed | `lib/analyticsRules.test.ts` |
+| turns on automatic click tracking, or changes what recordings hide | `lib/analyticsRules.test.ts` |
+| sends to PostHog around `lib/analytics.ts` | `lib/analyticsRules.test.ts` |
+| declares an event nothing sends | `lib/analyticsEvents.test.ts` |
+| sells without a `trigger`, or loses it on the way to payment | the event types, `lib/upgradeJourney.test.ts` |
+| loses the first source at sign-in, or mixes two people | `lib/analyticsFirstTouch.test.ts`, `lib/analyticsIdentity.test.ts` |
+| puts a print deck in an address | `lib/analyticsPrintLink.test.ts` |
+| gives a report its own definitions, or dates that differ from this page | `scripts/analytics-definitions.test.mjs`, `lib/analyticsRules.test.ts` |
+| stops events arriving, or lets sales and RevenueCat disagree, or emails in | the monitor's daily tracking check |
+
+The rest is judgment, for whoever writes and reviews the PR: whether the question is worth asking,
+whether the event fires at the right moment, and whether the privacy page still tells the truth.
