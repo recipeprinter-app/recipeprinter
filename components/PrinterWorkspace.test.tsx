@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { HomeKindProvider, HomeKindTabs } from "@/components/HomeKind";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
 import { rememberCookPilotSignedIn } from "@/lib/cookPilotSession";
 import { readMeta } from "@/lib/project";
@@ -37,6 +38,8 @@ beforeEach(() => {
   mocks.cookbooks.mockResolvedValue([]);
   URL.createObjectURL = vi.fn(() => "blob:photo");
   URL.revokeObjectURL = vi.fn();
+  // jsdom has none, and the tabs measure their underline with one.
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 });
 afterEach(cleanup);
 
@@ -79,63 +82,91 @@ it("is ready to go again after an import is refused, whatever was added", async 
   await waitFor(() => expect(mocks.refuse).toHaveBeenCalledTimes(3));
 });
 
-/* Someone with cookbooks usually comes back to add one more recipe to one, so
-   they are asked which. Nobody else is ever asked (Amelia, 2026-12-28). */
+/* "Which cookbook?" belongs to the Cookbook tab alone. It used to interrupt
+   people printing a recipe, because they happened to have a cookbook
+   (Amelia, 2026-12-30). */
 const BOOKS = [
   { id: "nana", kind: "cookbook", title: "Nana's Table", recipeCount: 12, coverThumbs: [], updatedAt: 2 },
   { id: "summer", kind: "cookbook", title: "Summer", recipeCount: 1, coverThumbs: [], updatedAt: 1 },
 ];
-const question = () => screen.queryByRole("dialog", { name: "Add to which cookbook?" });
-function pasteLink() {
-  render(<PrinterWorkspace />);
-  fireEvent.input(screen.getByPlaceholderText("Paste a recipe link"), { target: { value: LINK }, inputType: "insertFromPaste" });
+const question = () => screen.queryByRole("dialog", { name: "Which cookbook?" });
+
+it.each(["link", "text", "photo"])("never asks someone with cookbooks on the Print recipes tab: %s", async (source) => {
+  rememberCookPilotSignedIn(true);
+  mocks.cookbooks.mockResolvedValue(BOOKS);
+  const { container } = render(<PrinterWorkspace />);
+  if (source === "link") {
+    fireEvent.input(screen.getByPlaceholderText("Paste a recipe link"), { target: { value: LINK }, inputType: "insertFromPaste" });
+  } else if (source === "photo") {
+    fireEvent.click(screen.getByRole("button", { name: "Photo" }));
+    fireEvent.change(container.querySelector('input[type="file"]')!, {
+      target: { files: [new File(["photo"], "page.jpg", { type: "image/jpeg" })] },
+    });
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: "Text" }));
+    fireEvent.change(container.querySelector("textarea")!, { target: { value: "Soup\n1 onion\nBoil it." } });
+    fireEvent.submit(container.querySelector("form")!);
+  }
+  await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/print"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.stash).toHaveBeenCalledTimes(1);
+  expect(mocks.cookbooks).not.toHaveBeenCalled();
+});
+
+/** The Cookbook tab, with its one button pressed. */
+function startACookbook() {
+  render(
+    <HomeKindProvider>
+      <HomeKindTabs />
+      <PrinterWorkspace />
+    </HomeKindProvider>,
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Make a cookbook" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start a cookbook" }));
 }
 
 it.each([
   ["signed out", false, async () => BOOKS],
   ["signed in with no cookbooks", true, async () => []],
   ["signed in, when their cookbooks can't be read", true, async () => Promise.reject(new Error("offline"))],
-])("never asks for a cookbook: %s", async (_who, signedIn, cookbooks) => {
+])("starts a cookbook without asking: %s", async (_who, signedIn, cookbooks) => {
   rememberCookPilotSignedIn(signedIn);
   mocks.cookbooks.mockImplementation(cookbooks);
-  pasteLink();
+  startACookbook();
   await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/print"));
   expect(question()).toBeNull();
-  expect(mocks.stash.mock.calls).toEqual([[{ kind: "url", url: LINK }]]);
+  expect(readMeta().cookbookIntent).toBe(true);
   if (!signedIn) expect(mocks.cookbooks).not.toHaveBeenCalled();
 });
 
 it.each([
-  ["Create a new cookbook", { kind: "url", url: LINK }, "/print", true],
-  ["Summer", { kind: "url", url: LINK, intoProject: "summer" }, "/print?project=summer", false],
-  ["Print as a recipe card instead", { kind: "url", url: LINK }, "/print", false],
-])("asks a cook with cookbooks which one, and takes the recipe there: %s", async (row, payload, page, newBook) => {
+  ["Create a new cookbook", "/print", true],
+  ["Summer", "/print?project=summer", false],
+])("asks a cook with cookbooks which one on the Cookbook tab: %s", async (row, page, newBook) => {
   rememberCookPilotSignedIn(true);
   mocks.cookbooks.mockResolvedValue(BOOKS);
-  pasteLink();
+  startACookbook();
   await waitFor(() => expect(question()).not.toBeNull());
-  expect(mocks.stash).not.toHaveBeenCalled();
-  // A new one is offered first.
+  expect(mocks.push).not.toHaveBeenCalled();
   const rows = [...question()!.querySelectorAll("li")].map((li) => li.textContent);
   expect(rows[0]).toContain("Create a new cookbook");
   expect(rows).toHaveLength(BOOKS.length + 1);
 
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${row}`) }));
   await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(page));
-  expect(mocks.stash.mock.calls).toEqual([[payload]]);
+  // Opening a book they have adds nothing to it.
+  expect(mocks.stash.mock.calls).toEqual(newBook ? [[{ kind: "empty" }]] : []);
   expect(Boolean(readMeta().cookbookIntent)).toBe(newBook);
 });
 
-it("keeps the recipe in the box when the question is closed, ready to go again", async () => {
+it("is ready to go again after the question is closed", async () => {
   rememberCookPilotSignedIn(true);
   mocks.cookbooks.mockResolvedValue(BOOKS);
-  pasteLink();
+  startACookbook();
   await waitFor(() => expect(question()).not.toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   await waitFor(() => expect(question()).toBeNull());
   expect(mocks.push).not.toHaveBeenCalled();
-  const field = screen.getByPlaceholderText<HTMLInputElement>("Paste a recipe link");
-  expect(field.value).toBe(LINK);
-  fireEvent.submit(field.closest("form")!);
+  fireEvent.click(screen.getByRole("button", { name: "Start a cookbook" }));
   await waitFor(() => expect(question()).not.toBeNull());
 });
