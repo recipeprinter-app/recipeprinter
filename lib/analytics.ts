@@ -619,8 +619,9 @@ export type EventProps = {
      *  recipe), or `several` when more than one applied at once. */
     reason?: "theme" | "card_size" | "font_size" | "multi_recipe" | "several";
     /** Add more only: how many recipes this tab had printed one at a time
-     *  today when the dialog said so ("Print the rest all at once"). Absent
-     *  when it showed the general Add more (fewer than 2). */
+     *  today, from 2. It says who the cook is, not what they read: the dialog
+     *  has shown everyone "Add more recipes" since 2026-12-24. Before that,
+     *  a count meant it said "Print the rest all at once". */
     printed_one_at_a_time?: number;
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;

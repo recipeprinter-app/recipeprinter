@@ -146,8 +146,8 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     setProSignInCycle(undefined);
     const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
     setPrintedAtOpen(printed);
-    // Which Add more the cook saw, so the count variant can be compared
-    // with the general one. Only when the dialog says it (2 or more).
+    // The count is about the cook, not the words: every Add more opens under
+    // the same title (lib/soloPrintCount). Only from 2.
     paywallViewed({
       trigger,
       ...paywallOffer(opening),

@@ -126,6 +126,29 @@ From 2026-12-29 the header's Upgrade away from the print page (home, landing pag
 Pro and Studio equal buttons. Over recipe cards Pro still leads. `design` stays `pro_first`, so the
 reads above carry on; read the `topbar_button` door on its own if it moves.
 
+## Monetization audit (2026-12-30)
+
+What to read next, and how. This repo is public, so the figures behind it stay out: Amelia has them.
+
+**Printing one at a time** is the clearest sign someone would gain from Pro. Someone counts when they
+print or download a third different recipe, one at a time, in one day, before buying anything. Compare
+them with people who print one or two in a day. It says they have Pro's job, not that an offer
+would have sold it: people printing more may simply want it more.
+
+**Read what people did before they bought**, never after: buying causes imports and prints. Groups
+overlap, and none of them shows that an offer caused a sale.
+
+**Pro sales after 2026-12-12** can't be put down to one cause. Studio's launch, the plan shown first,
+the default period and December all changed together. The dates under "Pro first again" stand, and
+nothing else in those dialogs changes before then.
+
+| Read on | What | Act when |
+|---|---|---|
+| 2027-01-07 and 01-21 | "Pro first again" above | As its table says |
+| 2027-01-12 onward | The first Studio monthly renewals, `pricing-report 28` | Too few members for a rate: read each one that ends, and any reason given |
+| When `docs/import-packs.md` says | Import packs | As it says |
+| 28 days after an offer for people printing one at a time, if it's approved | Of those shown it: opened, bought, and still printed | Remove it if fewer keep printing. Keep it only if clearly more buy than did without it |
+
 ## Comparing the printing dialogs (built 2026-12-24, not started)
 
 Two ways to show the same plans to someone whose print stopped (4×6, a theme, customizations, several
