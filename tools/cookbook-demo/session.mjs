@@ -25,7 +25,7 @@ export async function openSignedIn(origin, name = "main", scale = 2) {
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   const member = await studioMember();
   await page.route("**/recipePrinterEmailCodeSend", (route) => route.fulfill({ status: 200, contentType: "application/json",
-    body: JSON.stringify({ result: { status: "sent", hasPassword: true } }) }));
+    body: JSON.stringify({ result: { status: "password" } }) }));
   await page.goto(`${origin}/`);
   const account = page.getByRole("button", { name: "Open account or sign in" });
   await account.waitFor();
@@ -35,7 +35,6 @@ export async function openSignedIn(origin, name = "main", scale = 2) {
   const email = page.locator('input[type="email"]').first();
   await email.fill(member.email);
   await email.press("Enter");
-  await page.getByRole("button", { name: "Use my password instead" }).click();
   await page.locator('input[type="password"]').fill(member.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("button", { name: "Open account menu" }).waitFor({ timeout: 20000 });

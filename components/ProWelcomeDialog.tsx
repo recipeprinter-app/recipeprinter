@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { Dialog } from "@/components/Dialog";
+import { emailNeedsConfirming } from "@/lib/accountPassword";
+import { currentFirebaseAuth } from "@/lib/firebase/client";
 import { CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
 
 const WELCOME = {
@@ -32,6 +34,11 @@ export function ProWelcomeDialog({
 }) {
   const words = WELCOME[plan];
   const router = useRouter();
+  // An address that has never been confirmed. What they just paid for lives
+  // under it, so a typo is worth catching now. Auth has started already: nobody
+  // buys or redeems signed out.
+  const user = currentFirebaseAuth()?.currentUser;
+  const unconfirmedEmail = user && emailNeedsConfirming(user) ? user.email : null;
   return (
     <Dialog
       onClose={onClose}
@@ -52,6 +59,12 @@ export function ProWelcomeDialog({
       <p className="text-cp-body text-ink-soft">
         {words.body}
       </p>
+      {unconfirmedEmail && (
+        <p className="text-cp-small text-ink-soft">
+          It&rsquo;s saved to <span className="break-all">{unconfirmedEmail}</span>. When you have a minute, confirm that
+          email in Settings so you can always get back in.
+        </p>
+      )}
       {gift ? (
         // Home on the far side of the dialog's own history pop, which would
         // otherwise cancel it (see `navigateAfterOverlayHistory`).
