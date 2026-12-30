@@ -115,7 +115,7 @@ describe("a gift's purchase events", () => {
 
     await waitFor(() => expect(vi.mocked(track)).toHaveBeenCalledWith("purchase_completed", expect.anything()));
     for (const name of ["purchase_started", "purchase_completed"] as const) {
-      expect(vi.mocked(track)).toHaveBeenCalledWith(name, { ...expected, gift: true, customerId: "alice" });
+      expect(vi.mocked(track)).toHaveBeenCalledWith(name, { ...expected, gift: true, trigger: "gift_page", customerId: "alice" });
     }
   });
 });

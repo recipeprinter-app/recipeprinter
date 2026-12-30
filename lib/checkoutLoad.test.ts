@@ -184,7 +184,7 @@ const afterSignIn = {
         onFreshPurchase: vi.fn(),
       }),
     );
-    return () => result.current.purchaseProAndContinue("annual", vi.fn());
+    return () => result.current.purchaseProAndContinue("annual", vi.fn(), { trigger: "font_size" });
   },
   cookbook: async (linkCustomer: () => Promise<null>) => {
     const { useCookbookPurchase } = await import("./useCookbookPurchase");

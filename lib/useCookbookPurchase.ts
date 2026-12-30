@@ -25,6 +25,7 @@ import {
 } from "@/lib/cookbookUnlocks";
 import { unlockPartnerCookbooks } from "@/lib/partner";
 import { claimAffiliateIfPending } from "@/lib/affiliate";
+import { COOKBOOK_UNLOCK_TRIGGER, transactionOf } from "@/lib/purchaseEvents";
 
 /** How long a book waits on RevenueCat to learn whether this is a partner, when the page opens. */
 const PARTNER_WAIT_MS = 4000;
@@ -373,6 +374,7 @@ export function useCookbookPurchase({
       await linkCustomer(customerId);
       track("purchase_started", {
         product: "cookbook",
+        trigger: COOKBOOK_UNLOCK_TRIGGER,
         customerId,
         ...discountProps,
         ...(linkCode ? { discount_code: linkCode } : {}),
@@ -389,6 +391,7 @@ export function useCookbookPurchase({
       if (result.cancelled) {
         track("purchase_cancelled", {
           product: "cookbook",
+          trigger: COOKBOOK_UNLOCK_TRIGGER,
           customerId,
           ...discountProps,
         });
@@ -397,9 +400,11 @@ export function useCookbookPurchase({
 
       track("purchase_completed", {
         product: "cookbook",
+        trigger: COOKBOOK_UNLOCK_TRIGGER,
         customerId,
         ...discountProps,
         ...(result.discountCode ? { discount_code: result.discountCode } : {}),
+        ...transactionOf(result),
       });
       // A code typed into checkout is only known now. If it's a partner's, they're credited
       // (lib/affiliate.ts; the server allows a purchase this recent). Background, never awaited.
@@ -435,6 +440,7 @@ export function useCookbookPurchase({
       // clears upstream and then throws here left no event at all.
       track("purchase_failed", {
         product: "cookbook",
+        trigger: COOKBOOK_UNLOCK_TRIGGER,
         reason: truncateReason(error),
         customerId,
         ...discountProps,
