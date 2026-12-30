@@ -125,6 +125,14 @@ persisted (Firestore documents, rules, localStorage or sessionStorage keys and s
 4. Purchases and entitlements are never deleted or downgraded by a code change. Rules and CookPilot
    functions deploys need Amelia's go-ahead.
 
+## Work is never lost to a failure
+
+Read [docs/keeping-work-safe.md](docs/keeping-work-safe.md) before changing how work is opened, saved,
+filed, deleted or uploaded, or what happens when a service fails. In short: new work never takes an
+open project's id; a failed read is never "not there"; the only copy is never dropped or filed over; a
+delete checks the version it read; a save that may pass is retried and can be found until it lands;
+every wait ends in a next step.
+
 ## The print page is a composition root, not a home for features
 
 `app/print/page.tsx` grew from 5,400 to 9,600 lines in three months because every feature's state
