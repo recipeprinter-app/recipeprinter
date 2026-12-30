@@ -7,7 +7,7 @@ import { localStore } from "@/lib/storage";
  * first press Print on cards (Amelia, 2026-12-21: before the print, so Pro can
  * put the rest of their recipes in it; it was after the print until then):
  * once per browser, and once per account wherever that account signs in (the
- * same shape as lib/proDeclineAsked.ts). Pro is never asked. Anyone who saw
+ * same shape as lib/proCancelAsked.ts). Pro is never asked. Anyone who saw
  * the after-print version already has their one showing.
  *
  * New keys on purpose, twice. 2026-10-26: it came back when the referral
