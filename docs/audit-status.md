@@ -52,7 +52,7 @@ The markup is out; the state and effects are not. `app/print/page.tsx` is ~5,840
 lines, up from the 3,197 recorded below. Since then, out of the page:
 `lib/printSave` (fingerprint, `PendingSave`), `lib/printSaveWrite` (the save write:
 in-flight latch, generation, deadline, one-deep queue), `lib/printAutosave` (the
-autosave and flush-on-hide decisions), `lib/useToast`, `lib/postPrintDialog`.
+autosave and flush-on-hide decisions), `lib/useToast`.
 
 Still in the page, and untested: the effects around the save path (account-change
 reset, sign-in-then-save replay, keep-automatically, conflict recovery) and their

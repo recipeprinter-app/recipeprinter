@@ -23,7 +23,6 @@ test("Print and Download never sell Pro while the recipe is still being read", a
     await route.fallback();
   });
   await page.addInitScript(() => {
-    localStorage.setItem("recipeprinter:another-recipe-prompt-seen:v1", "1");
     window.print = () => {};
   });
   const print = page

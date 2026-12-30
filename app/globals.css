@@ -918,8 +918,7 @@
   top: 1rem;
   right: 1rem;
 }
-/* Match the standard centered dialog (.print-success-dialog): a fixed 1.24rem
-   heading and a --cp-fs-body paragraph, not the welcome dialog's viewport-
+/* A fixed 1.24rem heading and a --cp-fs-body paragraph, not the welcome dialog's viewport-
    tracking marketing hero, so this reads as one of our normal dialogs. */
 .cookbook-ready__head h2 {
   margin: 0;
@@ -960,8 +959,8 @@
 
 /* Compact, single-column layout: a short header, the two format choices, then
    one line on how to actually print. No decorative book mockups. Padding (28px)
-   and section rhythm mirror .print-success-dialog so it reads as one of our
-   standard dialogs, just a touch wider to hold the format rows. */
+   and section rhythm match our standard dialogs, a touch wider to hold the
+   format rows. */
 .cookbook-ready__panel {
   display: grid;
   gap: 1.25rem;
