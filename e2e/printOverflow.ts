@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./guarded";
+import { pickTheme } from "./workspace";
 
 /**
  * A recipe long enough to need a back, opened straight onto /print from
@@ -36,6 +37,18 @@ export async function openPrint(
   }, JSON.stringify(queue));
   await page.goto(`/print?ids=r1&size=${size}&template=${template}`);
   await expect(page.locator("#recipe-page-deck .recipe-card").first()).toBeVisible();
+  await showTheme(page, template);
+}
+
+/**
+ * Puts the deck in this theme and makes sure of it. A Pro theme in the address
+ * goes back to Document once the purchase check answers (lib/useFreeThemeOnOpen),
+ * so a test that trusts the address measures Document under another theme's
+ * name (quality audit 2026-12-30). One picked on the page stays.
+ */
+export async function showTheme(page: Page, template: string) {
+  if (template !== "document") await pickTheme(page, template);
+  await expect(page.locator(`#recipe-page-deck .recipe-template--${template}`).first()).toBeVisible();
   await expect(page.locator(".recipe-print-shell--measuring")).toHaveCount(0);
 }
 

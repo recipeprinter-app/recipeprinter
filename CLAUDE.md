@@ -113,7 +113,9 @@ always lands"); `e2e/press-lands.spec.ts` checks them.
 | A book's contents, page numbers or lines | `e2e/export.spec.ts` |
 | Speed and memory with a large book | `e2e/perf.spec.ts` (`E2E_PERF=1`), against `docs/perf-baseline-2026-12` |
 
-The worst defect is a wrong amount that looks right. When measuring pages locally, leave
+The worst defect is a wrong amount that looks right. A Pro theme in `/print`'s address turns back into
+Document once the purchase check answers, so a test of a theme picks it (`showTheme`) or draws it on
+`/export`. When measuring pages locally, leave
 `E2E_UNOPTIMIZED_IMAGES` unset, or photos download at full size and look like a problem that
 production doesn't have.
 

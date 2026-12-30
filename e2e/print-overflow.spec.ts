@@ -1,6 +1,6 @@
 import { expect, test } from "./guarded";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
-import { deckFontScale, openPrint, overflowAsPrinted } from "./printOverflow";
+import { deckFontScale, openPrint, overflowAsPrinted, showTheme } from "./printOverflow";
 
 /**
  * A recipe long enough to need a back, and a second card, at the sizes people
@@ -49,8 +49,9 @@ for (const size of ["card-6x4", "letter"]) {
   test(`a word longer than its line breaks instead of running off a ${size} card, in every theme`, async ({ page }) => {
     test.slow();
     const spills: Record<string, string[]> = {};
+    await openPrint(page, size, longWords, "document");
     for (const { id } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
-      await openPrint(page, size, longWords, id);
+      await showTheme(page, id);
       const found = await overflowAsPrinted(page);
       if (found.length) spills[id] = found;
     }
