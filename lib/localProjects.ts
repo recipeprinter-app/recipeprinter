@@ -16,7 +16,8 @@ import { readPrintSettings } from "@/lib/printSettings";
 import { uid } from "@/lib/ids";
 import { lookupProjectId, projectContentKey, rememberProjectId } from "@/lib/projectIdentity";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
-import { unsavedEditsBase } from "@/lib/workingBase";
+import { saveOwed } from "@/lib/owedSaves";
+import { knownAccountRevision, unsavedEditsBase } from "@/lib/workingBase";
 
 /**
  * Cookbooks kept on this device.
@@ -123,6 +124,25 @@ function writeAll(map: LocalProjectMap): boolean {
   return stored;
 }
 
+/**
+ * Whether a filed copy holds something that exists nowhere else: a book
+ * somebody bought, edits the account never received (only those carry a
+ * revision), or a project whose first save hasn't landed. The last to be
+ * dropped, and never filed over.
+ */
+function holdsTheOnlyCopy(entry: PrintProject): boolean {
+  return isCookbookProjectUnlocked(entry.id) || Number(entry.revision ?? 0) > 0 || saveOwed(entry.id);
+}
+
+/** What goes first when the shelf needs room: ordinary copies, oldest first,
+    then the ones that exist nowhere else. Never the one being filed. */
+function dropOrder(map: LocalProjectMap, keepId: string): PrintProject[] {
+  return byNewest(Object.values(map))
+    .filter((entry) => entry.id !== keepId)
+    .reverse()
+    .sort((a, b) => Number(holdsTheOnlyCopy(a)) - Number(holdsTheOnlyCopy(b)));
+}
+
 /** Most recently updated first — the order `/projects` renders them in. */
 function byNewest(projects: PrintProject[]): PrintProject[] {
   return [...projects].sort(
@@ -162,14 +182,15 @@ export function saveLocalProject(project: PrintProject): boolean {
       ? { ...project, createdAt: firstFiled }
       : project;
 
-  const kept = byNewest(Object.values(map)).slice(0, MAX_LOCAL_PROJECTS);
-  const next: LocalProjectMap = {};
-  for (const entry of kept) next[entry.id] = entry;
-
-  // The book we were just asked to file must be one of the survivors — if the
-  // cap evicted it, it was already the oldest of MAX_LOCAL_PROJECTS, and saying
-  // "filed" would be a lie the caller then acts on by clearing the original.
-  if (!next[project.id]) return false;
+  const next: LocalProjectMap = { ...map };
+  const over = Object.keys(next).length - MAX_LOCAL_PROJECTS;
+  if (over > 0) {
+    // The book we were just asked to file must be one of the survivors. If it
+    // is the oldest here the cap is its to go by, and saying "filed" would be
+    // a lie the caller then acts on by clearing the original.
+    if (byNewest(Object.values(next)).at(-1)?.id === project.id) return false;
+    for (const entry of dropOrder(next, project.id).slice(0, over)) delete next[entry.id];
+  }
 
   if (writeAll(next)) return true;
   return writeWithRoomFor(project.id, next);
@@ -185,21 +206,14 @@ export function saveLocalProject(project: PrintProject): boolean {
  * (the homepage keeps what it can't file), and the next import landed in it
  * (2026-12-18). The cap above already drops the oldest copy to make room for
  * the newest, and a full device is the same choice. Copies holding something
- * that exists nowhere else go last: a book somebody bought, and edits the
- * account never received.
+ * that exists nowhere else go last (`holdsTheOnlyCopy`).
  *
  * Nothing is dropped unless a write succeeds: a failed write leaves the stored
  * shelf as it was. Still false when the project doesn't fit on its own.
  */
 function writeWithRoomFor(projectId: string, map: LocalProjectMap): boolean {
-  const precious = (entry: PrintProject) =>
-    isCookbookProjectUnlocked(entry.id) || Number(entry.revision ?? 0) > 0;
-  const droppable = byNewest(Object.values(map))
-    .filter((entry) => entry.id !== projectId)
-    .reverse()
-    .sort((a, b) => Number(precious(a)) - Number(precious(b)));
   const next: LocalProjectMap = { ...map };
-  for (const entry of droppable) {
+  for (const entry of dropOrder(map, projectId)) {
     delete next[entry.id];
     if (writeAll(next)) return true;
   }
@@ -337,6 +351,13 @@ export function pruneLocalProjects(accountProjects: ReadonlyArray<{ id: string; 
  * index is left alone (see `fileProjectLocally`, which skips recording it).
  * Filing a second document is a blemish in a library; either of the above is a
  * customer out of pocket.
+ *
+ * The index stops for the same reason wherever a document would lose its own
+ * identity. A working copy an account already holds, or has been promised,
+ * files as that project and no other: two saved projects can hold the same
+ * recipes, and an unsaved edit to the second, filed as the first, was gone
+ * from both (2026-12-30). And nothing files over a copy that exists nowhere
+ * else (`holdsTheOnlyCopy`).
  */
 function filingProjectId(contentKey: string | null, ownId: string | undefined): string {
   const indexed = lookupProjectId(contentKey);
@@ -344,6 +365,9 @@ function filingProjectId(contentKey: string | null, ownId: string | undefined): 
   if (isCookbookProjectUnlocked(ownId) || isCookbookProjectUnlocked(indexed)) {
     return ownId ?? uid();
   }
+  if (ownId && (knownAccountRevision(ownId) !== null || saveOwed(ownId))) return ownId;
+  const there = readAll()[indexed];
+  if (there && holdsTheOnlyCopy(there)) return ownId ?? uid();
   return indexed;
 }
 
@@ -353,10 +377,17 @@ function filedItems(items: QueueItem[]): QueueItem[] {
   return items.filter((item) => item.status === "ready" && (item.recipe || isBookPage(item)));
 }
 
+/** Whether there is something to file. That means a recipe (a book of blank
+    pages alone is not one), or a cookbook with work in it the account hasn't
+    received: a cover written before the first recipe went in. */
+function worthFiling(printable: QueueItem[], meta: ProjectMeta): boolean {
+  if (printable.some((item) => item.recipe)) return true;
+  return Boolean(meta.cookbookMode) && (unsavedEditsBase(meta.projectId) !== null || saveOwed(meta.projectId));
+}
+
 export function fileProjectLocally(items: QueueItem[], meta: ProjectMeta): string | null {
   const printable = filedItems(items);
-  // Something to file means a recipe: a book of blank pages alone is not one.
-  if (!printable.some((item) => item.recipe)) return null;
+  if (!worthFiling(printable, meta)) return null;
   const isBook = Boolean(meta.cookbookMode || meta.stashedCookbook);
   const contentKey = projectContentKey(printable, isBook);
   // The content's existing project if it has one, otherwise this working
@@ -381,7 +412,7 @@ export function fileProjectLocally(items: QueueItem[], meta: ProjectMeta): strin
  */
 export function workingCopyAsProject(items: QueueItem[], meta: ProjectMeta): PrintProject | null {
   const printable = filedItems(items);
-  if (!printable.some((item) => item.recipe) || !meta.projectId) return null;
+  if (!worthFiling(printable, meta) || !meta.projectId) return null;
   return assembleWorkingCopy(printable, meta, meta.projectId);
 }
 
@@ -457,6 +488,9 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
  * would hide the thing the money bought. It stays listed until the account
  * holds it.
  *
+ * So does a project the account was already being given when its save failed
+ * (`owedIds`, lib/owedSaves): recipe cards too, until the save lands.
+ *
  * Nothing here deletes: the shelf is untouched on disk, and a draft you didn't
  * save simply stops presenting itself as filed.
  */
@@ -468,11 +502,11 @@ export function listableLocalProjects<T extends { id: string; kind?: PrintProjec
   localProjects: readonly T[],
   accountProjectIds: ReadonlySet<string>,
   isPaidCookbook: (projectId: string) => boolean,
+  owedIds: ReadonlySet<string> = new Set(),
 ): T[] {
   return localProjects.filter(
     (project) =>
       !accountProjectIds.has(project.id) &&
-      project.kind !== "printProject" &&
-      isPaidCookbook(project.id),
+      (owedIds.has(project.id) || (project.kind !== "printProject" && isPaidCookbook(project.id))),
   );
 }

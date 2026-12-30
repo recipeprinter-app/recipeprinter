@@ -28,6 +28,7 @@ vi.mock("firebase/firestore", () => ({
     body: (transaction: {
       get: (ref: string) => Promise<{ exists: () => boolean; data: () => unknown }>;
       set: (ref: string, data: Record<string, unknown>) => void;
+      delete: (ref: string) => void;
     }) => Promise<unknown>,
   ) =>
     body({
@@ -39,10 +40,8 @@ vi.mock("firebase/firestore", () => ({
         writes.push(ref);
         store.set(ref, data);
       },
+      delete: (ref: string) => void store.delete(ref),
     }),
-  deleteDoc: async (ref: string) => {
-    store.delete(ref);
-  },
   getDoc: (ref: string) =>
     slow.on
       ? never()

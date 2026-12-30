@@ -1,5 +1,6 @@
 "use client";
 
+import { owedSaveIds } from "@/lib/owedSaves";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { loadLocalProjects } from "@/lib/localProjects";
 import { loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
@@ -22,5 +23,6 @@ export async function loadMyCookbooks(): Promise<PrintProjectSummary[]> {
   return libraryProjects({
     accountProjects,
     localProjects: loadLocalProjects().map(summarizePrintProject),
+    owedIds: owedSaveIds(user.uid),
   }).filter((project) => project.kind !== "printProject");
 }

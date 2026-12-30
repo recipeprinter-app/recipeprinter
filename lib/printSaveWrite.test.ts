@@ -472,7 +472,7 @@ describe("a write that fails", () => {
     expect(h.ctx.materializePhotos).not.toHaveBeenCalled();
     expect(h.adoptProject).not.toHaveBeenCalled();
     expect(h.statuses).toEqual(["saving", "error"]);
-    expect(reportSaveFailure).toHaveBeenCalledWith(expect.objectContaining({ reason: "too_large" }));
+    expect(reportSaveFailure).toHaveBeenCalledWith(expect.objectContaining({ reason: "too_large" }), false);
     expect(h.refs.saveInFlight.current).toBe(false);
 
     // A book under the limit saves as it always did, photos still to upload

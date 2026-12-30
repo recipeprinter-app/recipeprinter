@@ -18,7 +18,9 @@ import { promoteSharedBookWords } from "@/lib/book/promoteBookWords";
 import { savedProjectOpensAsCookbook, metaFromProject, loadPrintProject, loadPrintProjectHead } from "@/lib/printProjects";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
 import { newerLocalCopy, refusedLocalCopy } from "@/lib/unsavedLocalCopy";
-import { markWorkingCopyEdited, reattachRevision, rememberWorkingBase } from "@/lib/workingBase";
+import { forgetWorkingBase, knownAccountRevision, markWorkingCopyEdited, reattachRevision, rememberWorkingBase } from "@/lib/workingBase";
+import { saveOwed } from "@/lib/owedSaves";
+import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { importsKnownUnlimited } from "@/lib/importMeter";
 import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
@@ -155,6 +157,11 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
      *    is the point. Opening a shelved book while signed in files it to the
      *    account, which is the product's rule for cookbooks.
      */
+    // The copy only this device holds. This tab's own, when it has the project
+    // open: it goes on past the filed one with every edit, and a reload of the
+    // link used to put the filed one back over them (2026-12-30).
+    const onDevice = shelved && (workingCopy ?? shelved);
+
     const applyProject = (saved: PrintProject, source: "account" | "shelf" | "recovered", account?: PrintProject) => {
         // A heading or label most recipes changed one by one becomes the
         // book's (lib/book/promoteBookWords.ts). Nothing printed changes; it
@@ -207,8 +214,8 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     // right one. Only when the shelf has nothing either is "sign in" the honest
     // thing to say.
     if (!cookPilotUser) {
-      if (shelved) {
-        applyProject(shelved, "shelf");
+      if (onDevice) {
+        applyProject(onDevice, "shelf");
         setProjectLoading(false);
         setProjectAccess(null);
         return;
@@ -242,8 +249,8 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
           applyProject(refused ?? project, refused ? "recovered" : "account", refused ? { ...project, revision: refused.revision } : undefined);
           return;
         }
-        if (shelved) {
-          applyProject(shelved, "shelf");
+        if (onDevice) {
+          applyProject(onDevice, "shelf");
           return;
         }
         setProjectAccess("missing");
@@ -317,7 +324,19 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     // used to call `loadPrintProject`, which meant fetching the entire book to
     // read two numbers and throw the rest away, on every signed-in load of the
     // app's main screen.
-    loadPrintProjectHead(cookPilotUser.uid, cookbookProjectId)
+    //
+    // A read that fails is no answer, not "no such book". For a copy this
+    // device knows is saved, the version it was last in step with stands in:
+    // the next save must still find exactly that, so a book that has moved on
+    // is refused, never written over. Taking the failure for a no left a saved
+    // book on "Finish saving to your account" for good, its edits going
+    // nowhere (2026-12-30).
+    loadPrintProjectHead(account, cookbookProjectId)
+      .catch((error) => {
+        const revision = knownAccountRevision(cookbookProjectId);
+        if (revision === null) throw error;
+        return { id: cookbookProjectId, revision, updatedAt: undefined };
+      })
       .then((head) => {
         if (cancelled || !head) return;
         // This device still holds edits the account never got: a save failed
@@ -525,7 +544,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // told apart by what this browser last knew (`captureImportStartsFresh`).
       // Without that, every import a Pro member sent from a landing page
       // wiped the recipes they had paid to print together.
-      const startsFresh = captureImportStartsFresh({
+      const replaces = captureImportStartsFresh({
         customerInfo: effectiveCustomerInfo.customerInfo,
         cookbookMode,
         template,
@@ -534,11 +553,28 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         entitlementLoaded: customerInfoStatus === "ok",
         rememberedPro: importsKnownUnlimited(),
       });
-      if (startsFresh) queue.clear();
+      const heldBefore = heldCardSize(workingProjectId());
+      let startsFresh = replaces;
+      // Replacing the open recipe means a new project, not new contents for the
+      // open one: with the project left as it was, the new recipe opened as
+      // "Saved" and its first edit was written over the saved project's own
+      // recipe (2026-12-30). The open one is filed first, like leaving does,
+      // and if it can't be, both stay. A cookbook just begun is already its own.
+      if (startsFresh && intoNewBook) queue.clear();
+      else if (startsFresh) {
+        startsFresh = startInPlaceOfWorkingProject(queue.items, projectMeta.meta, queue.clear, () => {
+          const attached = identity.attachedId();
+          if (cookPilotUser && attached) identity.detach(cookPilotUser.uid, attached);
+          forgetWorkingBase();
+          lastSavedFingerprintRef.current = null;
+          lastAttemptedFingerprintRef.current = null;
+          setSaveStatus(null);
+          projectMeta.startNewProject();
+        });
+      }
       // A new job opens as the page that sent it promised, or at this
       // browser's own size. Recipes already here are never resized.
       if (!intoNewBook && !cookbookMode && (startsFresh || recipeCountNow === 0)) {
-        const heldBefore = heldCardSize(workingProjectId());
         arriveAs(pending.opensAs, workingProjectId());
         const held = heldCardSize(workingProjectId());
         if (held || heldBefore) setCardSize(held ?? initialPrintCardSize(readPrintSettings()?.cardSize ?? null));
@@ -548,7 +584,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // A library pick of several was allowed by the page it was made on,
       // which had already read the account as Pro (see `pickedAsMulti`).
       else if (pending.kind === "ready")
-        queue.addReadyRecipes(pending.recipes, { ...importOptions, pickedAsMulti: pending.recipes.length > 1 });
+        queue.addReadyRecipes(pending.recipes, { ...importOptions, pickedAsMulti: pending.recipes.length > 1 || replaces !== startsFresh });
       // Files, not data URLs: the decode now happens HERE, inside `runParse`,
       // so the placeholder row goes up first and the photo is worked on in
       // front of the cook instead of behind a spinner on the page they left.
@@ -651,7 +687,10 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     cookbookMode,
     recipeCount: items?.length ?? 0,
     cardsFromCookbook: projectMeta.meta.cardsFromCookbook,
-    askedToKeep: everKeptProjectId !== null && everKeptProjectId === cookbookProjectId,
+    // Kept here before, or a first save of it that never landed (lib/owedSaves).
+    askedToKeep:
+      (everKeptProjectId !== null && everKeptProjectId === cookbookProjectId) ||
+      saveOwed(cookbookProjectId, cookPilotUser?.uid ?? ""),
     untouchedBook,
   });
   useEffect(() => {

@@ -373,7 +373,7 @@ async function renderPdf(request: RenderRequest, access: CookbookDownloadAccess 
     }
     // Signed in, the sign-in dialog doesn't open, so never offer its button.
     const needsAuth = Boolean(body.needsAuth) && !idToken;
-    throw new CookbookPdfError(body.error ?? "The cookbook couldn't be exported.", {
+    throw new CookbookPdfError(body.error ?? "The cookbook couldn't be exported. Try again.", {
       stage: body.needsAuth ? "sign_in" : "server",
       status: response.status,
       needsAuth,
