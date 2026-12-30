@@ -21,17 +21,17 @@ import { nextPaint } from "@/lib/nextPaint";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
-import type { AddToCookbookChoice } from "@/components/AddToCookbookDialog";
+import type { CookbookChoice } from "@/components/WhichCookbookDialog";
 import type { ImportMethod, ImportTab, PrintProjectSummary, QueueItem } from "@/types/recipe";
 import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
 
-const AddToCookbookDialog = dynamic(
-  () => retryChunkLoad(() => import("@/components/AddToCookbookDialog")).then((m) => m.AddToCookbookDialog),
+const WhichCookbookDialog = dynamic(
+  () => retryChunkLoad(() => import("@/components/WhichCookbookDialog")).then((m) => m.WhichCookbookDialog),
   { ssr: false, loading: () => null },
 );
 
-/** How long an import waits to learn which cookbooks this cook has. Past it,
-    the recipe opens the way it does for everyone else. */
+/** How long Start a cookbook waits to learn which cookbooks this cook has.
+    Past it, a new one opens, the way it does for everyone else. */
 const COOKBOOKS_WAIT_MS = 4_000;
 
 /**
@@ -107,8 +107,8 @@ export function PrinterWorkspace({
   const warmedRef = useRef(false);
   /** A signed-in cook's cookbooks, being read (`myCookbooks`). */
   const cookbooksRef = useRef<Promise<PrintProjectSummary[]> | null>(null);
-  /** The recipe waiting on "Add to which cookbook?", and the books to list. */
-  const [choosing, setChoosing] = useState<{ payload: PendingImport; cookbooks: PrintProjectSummary[] } | null>(null);
+  /** The books listed in "Which cookbook?", while it is open. */
+  const [choosing, setChoosing] = useState<PrintProjectSummary[] | null>(null);
 
   /**
    * Coming home means you finished with what you were working on, so this page
@@ -211,10 +211,10 @@ export function PrinterWorkspace({
    * second for some of them is the wrong trade.
    */
   function warmWorkspace() {
+    if (importKind === "cookbook") void myCookbooks();
     if (warmedRef.current) return;
     warmedRef.current = true;
     router.prefetch("/print");
-    void myCookbooks();
   }
 
   /**
@@ -227,7 +227,7 @@ export function PrinterWorkspace({
       .then(({ loadMyCookbooks }) => loadMyCookbooks())
       .catch(() => [])
       .then((cookbooks) => {
-        // Read again for the next import, in case they've signed in since.
+        // Read again next time, in case they've signed in since.
         if (cookbooks.length === 0) cookbooksRef.current = null;
         return cookbooks;
       });
@@ -265,33 +265,38 @@ export function PrinterWorkspace({
     }
     setHandoffError(null);
     setOpening(true);
-    // Someone with cookbooks usually came back to add to one, so ask which
-    // (Amelia, 2026-12-28). Nobody else is asked anything.
-    if (kind !== "cookbook") {
-      const cookbooks = await myCookbooks();
-      if (cookbooks.length > 0) {
-        track("add_to_cookbook_shown", { cookbooks: cookbooks.length });
-        setChoosing({ payload, cookbooks });
-        return;
-      }
-    }
     await send(payload, kind);
   }
 
-  /** The answer to "Add to which cookbook?". Null when it was closed: they
-      stay here, with the recipe still in the box. */
-  function answerCookbook(choice: AddToCookbookChoice | null) {
+  /**
+   * Start a cookbook, on the Cookbook tab. Someone who already has cookbooks
+   * often came back to work on one, so they're asked which. The Print recipes
+   * tab never asks: they came to print (Amelia, 2026-12-30).
+   */
+  async function startCookbook() {
+    if (handingOffRef.current) return;
+    handingOffRef.current = true;
+    setHandoffError(null);
+    setOpening(true);
+    const cookbooks = await myCookbooks();
+    if (cookbooks.length === 0) {
+      await send({ kind: "empty" }, "cookbook");
+      return;
+    }
+    track("add_to_cookbook_shown", { cookbooks: cookbooks.length });
+    setChoosing(cookbooks);
+  }
+
+  /** The answer to "Which cookbook?". Null when it was closed: they stay here. */
+  function answerCookbook(choice: CookbookChoice | null) {
     if (!choosing) return;
-    const { payload, cookbooks } = choosing;
     setChoosing(null);
-    track("add_to_cookbook_chosen", { choice: choice?.to ?? "closed", cookbooks: cookbooks.length });
+    track("add_to_cookbook_chosen", { choice: choice?.to ?? "closed", cookbooks: choosing.length });
     if (!choice) {
       handingOffRef.current = false;
       setOpening(false);
-      return;
-    }
-    if (choice.to === "book") void send({ ...payload, intoProject: choice.projectId }, "cards");
-    else void send(payload, choice.to === "new" ? "cookbook" : "cards");
+    } else if (choice.to === "new") void send({ kind: "empty" }, "cookbook");
+    else void open(`/print?project=${encodeURIComponent(choice.projectId)}`);
   }
 
   /** Stashes the payload for /print and goes there. */
@@ -315,6 +320,11 @@ export function PrinterWorkspace({
     }
     // "empty" is a book started with nothing in it, not an import.
     if (payload.kind !== "empty") notePaprikaLeadImport(sourceOf(payload));
+    await open("/print");
+  }
+
+  /** Goes to `page`, with the button's spinner showing. */
+  async function open(page: string) {
     // Let the button's spinner reach the screen before the navigation takes the
     // thread. Measured on a production build: from this click to a recipe card
     // on /print, the browser painted ZERO frames — React committed, Next
@@ -324,7 +334,6 @@ export function PrinterWorkspace({
     // work happening. One frame is the whole fix, and one frame is what it
     // costs.
     await nextPaint();
-    const page = payload.intoProject ? `/print?project=${encodeURIComponent(payload.intoProject)}` : "/print";
     // After the dialog's own history entry is gone, or its pop would cancel this.
     navigateAfterOverlayHistory(() => router.push(page));
     // Deliberately not cleared. `router.push` is a client navigation, so this
@@ -401,9 +410,8 @@ export function PrinterWorkspace({
   return (
     <div className="rp-printer-workspace rp-printer-workspace--landing">
       {choosing && (
-        <AddToCookbookDialog
-          cookbooks={choosing.cookbooks}
-          several={choosing.payload.kind === "ready" && choosing.payload.recipes.length > 1}
+        <WhichCookbookDialog
+          cookbooks={choosing}
           onChoose={answerCookbook}
           onClose={() => answerCookbook(null)}
         />
@@ -414,10 +422,7 @@ export function PrinterWorkspace({
         <div onPointerDownCapture={warmWorkspace} onFocusCapture={warmWorkspace}>
           <CookbookIntro
             busy={opening}
-            onStart={() => {
-              if (opening) return;
-              void handoff({ kind: "empty" }, "cookbook");
-            }}
+            onStart={() => void startCookbook()}
           />
           {handoffError && (
             <p className="field-error mt-cp-3" role="alert">

@@ -433,11 +433,11 @@ export const PRO_DIALOG_IMAGES = {
     height: 2400,
   },
   themes: {
-    src: "/images/dialog-themes-flat.jpg",
+    src: "/images/dialog-themes-sharp.jpg",
     phoneSrc: "/images/dialog-themes-phone.jpg",
     alt: "One recipe printed as 4×6 cards in a grid of different themes",
-    width: 1600,
-    height: 2400,
+    width: 2560,
+    height: 3840,
   },
   several: {
     src: "/images/dialog-several-recipes-flat.jpg",
