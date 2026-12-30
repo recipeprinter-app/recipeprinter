@@ -794,7 +794,7 @@ export function ProUpgradeDialog({
                     <div>
                       <p className="flex items-baseline gap-cp-1">
                         {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                        <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
+                        <span className="text-cp-emphasis font-extrabold leading-tight text-ink">{amount}</span>
                         <span className="text-cp-small text-ink-soft">/mo</span>
                       </p>
                       {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
