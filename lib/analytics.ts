@@ -1401,7 +1401,6 @@ function bootPostHog(
     // Typed text is always masked, a contributor's page shows no words or
     // pictures, and no collection's private link gets out (lib/collectionPrivacy).
     session_recording: recordingPrivacy(window.location.pathname),
-    before_send: keepCollectionsPrivate,
     // We use no feature flags, and asking for them sends the page's address
     // straight from the browser, past `before_send`.
     advanced_disable_feature_flags: isCollectionPage(window.location.pathname),
@@ -1411,7 +1410,8 @@ function bootPostHog(
     // recordings by itself. Only that part goes. `disable_capture_url_hashes`
     // would also drop `#plan` and `#faq-…`, which say what a link opened.
     // It never drops an event, and it leaves what a recording shows alone.
-    before_send: withoutPrintDeck,
+    // Beside it, the collection links above (lib/collectionPrivacy).
+    before_send: (event) => withoutPrintDeck(keepCollectionsPrivate(event)),
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.
