@@ -149,6 +149,7 @@ function boldProMentions(text: string) {
 const STEP_COLUMNS: Record<number, string> = {
   2: "sm:grid-cols-2",
   3: "sm:grid-cols-3",
+  5: "sm:grid-cols-2 lg:grid-cols-5",
 };
 
 export function HowItWorks({ steps }: { steps: { name: string; text: string | ReactNode }[] }) {

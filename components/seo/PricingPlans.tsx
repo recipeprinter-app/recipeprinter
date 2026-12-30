@@ -7,7 +7,6 @@ import { track } from "@/lib/analytics";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { hasProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 type Request = { plan: PaidPlan; cycle: ProBillingCycle; n: number };
@@ -20,7 +19,8 @@ const loadCheckout = () => import("@/components/seo/PricingProCheckout").then((m
  * Studio under one Yearly / Monthly switch, each paid plan with its own
  * Get button that opens the upgrade dialog on that plan and period. The
  * checkout behind it (sign-in, App Check) loads on the first press, or on
- * arrival only when it has work to do.
+ * arrival for someone signed in. An upgrade that stopped for sign-in is
+ * carried on by `ResumeUpgradeHost`, as on every page.
  */
 export function PricingPlans() {
   const [cycle, setCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
@@ -34,7 +34,7 @@ export function PricingPlans() {
   }
 
   useEffect(() => {
-    if (readCookPilotWasSignedIn() || hasProUpgradeIntent()) load();
+    if (readCookPilotWasSignedIn()) load();
   }, []);
 
   return (

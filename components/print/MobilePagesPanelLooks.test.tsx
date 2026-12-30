@@ -153,7 +153,7 @@ describe("dragging a recipe in Pages", () => {
       <MobilePagesPanel
         {...panelProps({
           cookbookMode: true,
-          sections: [{ id: "all", title: "" }],
+          sections: [{ id: "all", title: "", items: [] }],
           sectionOfNav: () => "all",
           itemIdsForSection: () => ids,
           sheets: ids.map((id) => ({ id, slots: [{ kind: "recipe" }], backGroupNeeded: false })),

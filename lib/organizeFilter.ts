@@ -1,5 +1,6 @@
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { bookRecipeImage } from "@/lib/bookPhotos";
+import { inCategories, recipeCategories } from "@/lib/recipeCategories";
 import type { QueueItem, RecipePagePlacement } from "@/types/recipe";
 
 /**
@@ -98,7 +99,7 @@ function searchableText(context: OrganizeRecipeContext): string {
     recipe?.note,
     recipe?.cuisine,
     recipe?.course,
-    ...(recipe?.tags ?? []),
+    ...recipeCategories(recipe),
     ...(recipe?.ingredients ?? []).map((ingredient) => ingredientText(ingredient)),
     ...(recipe?.ingredients ?? []).map((ingredient) => ingredient.section),
     ...(recipe?.instructions ?? []).map((step) => step.text),
@@ -117,24 +118,30 @@ export function matchesSearch(query: string, context: OrganizeRecipeContext): bo
 }
 
 /** What the organizer is narrowed to: a search, plus any number of
-    readiness filters. */
+    readiness filters and categories. */
 export interface OrganizeView {
   query: string;
   filters: readonly OrganizeFilter[];
+  /** Category keys (lib/recipeCategories). */
+  categories: readonly string[];
 }
 
 /**
  * The filters are all one question, "what still needs work?", so ticking two
  * shows recipes with EITHER problem: "No photo" plus "No steps" is the list of
- * recipes to go and fix, not only the ones missing both. The search narrows
- * whatever that leaves.
+ * recipes to go and fix, not only the ones missing both. Categories are a
+ * second question asked the same way: ticking two shows recipes in either. A
+ * recipe has to pass both, so "Soups" plus "No photo" is the soups that need a
+ * photo. The search narrows whatever that leaves.
  */
 export function matchesOrganizeView(view: OrganizeView, context: OrganizeRecipeContext): boolean {
   const passesFilters =
     view.filters.length === 0 || view.filters.some((filter) => matchesFilter(filter, context));
-  return passesFilters && matchesSearch(view.query, context);
+  return (
+    passesFilters && inCategories(context.item.recipe, view.categories) && matchesSearch(view.query, context)
+  );
 }
 
 export function isOrganizeViewActive(view: OrganizeView): boolean {
-  return view.filters.length > 0 || view.query.trim() !== "";
+  return view.filters.length > 0 || view.categories.length > 0 || view.query.trim() !== "";
 }

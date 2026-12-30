@@ -11,6 +11,7 @@ import {
   waitForExtraImports,
 } from "@/lib/importMeter";
 import { IMPORT_PACK_SIZE } from "@/lib/importPackProduct";
+import { rememberImportPackIntent, takeImportPackIntent } from "@/lib/importPackIntent";
 import { localStore } from "@/lib/storage";
 
 /**
@@ -59,32 +60,6 @@ export function importPackPending(nowMs: number = Date.now()): boolean {
     return false;
   }
   return true;
-}
-
-/**
- * "I pressed it, then you asked me to sign in." On a phone sign-in is a
- * redirect that reloads the page (lib/proUpgradeIntent.ts says why), so the
- * press is kept in local storage, short-lived and one-shot, like Pro's plan
- * choice. Closing the dialog drops it.
- */
-const INTENT_KEY = "recipeprinter:import-pack-after-signin:v1";
-const INTENT_TTL_MS = 30 * 60_000;
-
-function rememberIntent(): void {
-  localStore.setJson(INTENT_KEY, { at: Date.now() });
-}
-
-/** Spends a pack press waiting on sign-in, if there is a fresh one. */
-export function takeImportPackIntent(nowMs: number = Date.now()): boolean {
-  const intent = localStore.getJson<{ at?: number }>(INTENT_KEY);
-  if (!intent) return false;
-  localStore.remove(INTENT_KEY);
-  return typeof intent.at === "number" && nowMs - intent.at <= INTENT_TTL_MS;
-}
-
-/** The dialog was closed: a press waiting on sign-in is dropped. */
-export function forgetImportPackIntent(): void {
-  localStore.remove(INTENT_KEY);
 }
 
 /** What the import limit dialog shows and does for the pack (`ProUpgradeDialog`'s `importPack`). */
@@ -209,7 +184,7 @@ export function useImportPackPurchase({
   const onBuy = useCallback(() => {
     track("import_pack_clicked", { trigger, signedIn: Boolean(uid), onAccount: extra.onAccount });
     if (!uid) {
-      rememberIntent();
+      rememberImportPackIntent();
       setWanted(true);
       return;
     }

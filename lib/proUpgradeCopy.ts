@@ -79,6 +79,10 @@ export interface ProLockDetail {
   /** Out of imports, signed in: Your recipes holds what they've imported
       before, to add again without an import (`openYourRecipes`). */
   reusable?: boolean;
+  /** Several recipes were picked at once and the free imports ran out partway:
+      how many were picked, and how many went in. The rest are held and go in
+      after upgrading (lib/heldImports). */
+  batch?: { found: number; kept: number };
   /** Out of imports in a cookbook with nothing to reuse: the example cookbook. */
   exampleBook?: boolean;
   /** The branding was pressed while something else in the job is Pro's, so
@@ -519,6 +523,24 @@ export interface ProUpgradeCopy {
   proLedPlans?: "both" | "pro";
 }
 
+/** The import limit reached partway through a pick (Amelia, 2026-12-30): what
+    went in first, then what upgrading does with the rest. */
+function batchLimitCopy(
+  { found, kept }: { found: number; kept: number },
+  limit: number,
+  back: string,
+): Pick<ProUpgradeCopy, "context" | "body"> & Partial<Pick<ProUpgradeCopy, "title" | "proLedTitle">> {
+  const rest = found - kept;
+  if (kept === 0) {
+    const context = `You've used all ${limit} free imports. Upgrade and we'll add the ${rest === 1 ? "recipe" : `${rest} recipes`} you picked.${back}`;
+    return { context, body: context };
+  }
+  const allFree = kept === limit;
+  const title = allFree ? `Your first ${kept} recipes are in` : `${kept} of your ${found} recipes ${kept === 1 ? "is" : "are"} in`;
+  const context = `${allFree ? `We added ${kept} of the ${found} you picked.` : `You've used all ${limit} free imports.`} Upgrade and we'll add the other ${rest === 1 ? "one" : rest}.${back}`;
+  return { title, proLedTitle: title, context, body: context };
+}
+
 export const GENERIC_COPY: ProUpgradeCopy = {
   // What Pro is for (PLAN_TAGLINE.pro, "faster, personalized printing"), as
   // what the cook gets to do (Amelia, 2026-12-15).
@@ -583,6 +605,14 @@ export function proUpgradeCopy(
     const back = importUsage?.nextFreeAt
       ? ` They reset ${formatImportReturnDate(importUsage.nextFreeAt)}.`
       : "";
+    const batch =
+      detail.batch &&
+      batchLimitCopy(
+        detail.batch,
+        importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW,
+        // "They" would be the recipes here.
+        importUsage?.nextFreeAt ? ` Your free imports reset ${formatImportReturnDate(importUsage.nextFreeAt)}.` : "",
+      );
     return {
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
@@ -600,7 +630,11 @@ export function proUpgradeCopy(
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
       body: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
-      ...(detail.reusable
+      // What went in and what's waiting. Closing it keeps what went in, so
+      // there's no other way on to offer.
+      ...(batch
+        ? batch
+        : detail.reusable
         ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported", sentence: "Add a recipe you've already imported" } }
         : detail.exampleBook
           ? { freeWay: { kind: "example", label: "Or see an example cookbook", sentence: "See an example cookbook" } }

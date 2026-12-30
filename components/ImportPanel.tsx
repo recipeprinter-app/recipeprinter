@@ -192,7 +192,6 @@ export function ImportPanel({
   items,
   workspace = false,
   homeSpacing = false,
-  mostSites = false,
   initialMode = "url",
   submitLabel = "Add",
   submitBusy = false,
@@ -213,7 +212,6 @@ export function ImportPanel({
   onSubmitted,
   libraryLocked = false,
   librarySingleSelect,
-  bookRoom = null,
   onStartEmpty,
   onLibraryLockedTap,
   primarySource,
@@ -225,10 +223,6 @@ export function ImportPanel({
       behaviour: the cookbook welcome shows the same importer and must match
       it to the pixel (Amelia, 2026-12-16). */
   homeSpacing?: boolean;
-  /** The landing pages' link box says "most recipe sites": a page about
-      one way in is read as a promise, and some sites refuse every reader.
-      The homepage keeps its open-ended line. */
-  mostSites?: boolean;
   initialMode?: ImportTab;
   submitLabel?: string;
   /** Restricts which sources the toggle offers — the workspace rail and the
@@ -295,10 +289,6 @@ export function ImportPanel({
       pass a real boolean when the caller already knows its own entitlement
       precisely, which always wins. */
   librarySingleSelect?: boolean;
-  /** How many more recipes an unbought cookbook's free preview can take
-      (lib/cookbookFreeSize), or null when nothing caps it. A Paprika library
-      bigger than that says so before anything is ticked. */
-  bookRoom?: number | null;
   /** Start with nothing. When given, submitting an EMPTY form (or the library
       picker with nothing selected) calls this instead of asking for input —
       the Cookbook tab uses it so a book can begin with no recipes. Something
@@ -795,7 +785,6 @@ export function ImportPanel({
             locked={libraryLocked}
             singleSelect={guest ? false : librarySingleSelect}
             pickLimit={guest?.room ?? null}
-            bookRoom={bookRoom}
             onCommitEmpty={onStartEmpty}
             /* With the submit hidden, the parent's own button finishes the
                job, so it commits the library's selection too and the library
@@ -867,7 +856,7 @@ export function ImportPanel({
               /* Where the platform list lives, and deliberately not in the
                  placeholder. A placeholder is gone the moment anyone types, and
                  at 327px on a phone this one was cut off at "TikTok, Pint" —
-                 losing "any recipe site", which is the half that answers the
+                 losing "recipe websites", which is the half that answers the
                  question a list provokes. Here it wraps, and it stays.
 
                  The social names are worth saying because nobody assumes a
@@ -890,18 +879,18 @@ export function ImportPanel({
                   {workspace ? (
                     <>
                       Works with{" "}
-                      {SOURCE_GUIDES.map(({ name, href }) => (
+                      {SOURCE_GUIDES.map(({ name, href }, index) => (
                         <Fragment key={href}>
                           <Link href={href} className="text-current underline-offset-2 focus-visible:underline">
                             {name}
                           </Link>
-                          {", "}
+                          {index < SOURCE_GUIDES.length - 1 ? ", " : " "}
                         </Fragment>
                       ))}
-                      {mostSites ? "and most recipe sites." : "and any recipe site."}
+                      and recipe websites.
                     </>
                   ) : (
-                    `Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and ${mostSites ? "most recipe sites" : "any recipe site"}.`
+                    "Works with Instagram, TikTok, Pinterest, Facebook, YouTube and recipe websites."
                   )}
                 </p>
               )}

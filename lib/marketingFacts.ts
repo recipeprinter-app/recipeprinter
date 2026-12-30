@@ -63,6 +63,12 @@ export const SIMPLER_PLANS_TITLE = "A simpler way to use RecipePrinter";
  * paragraphs: Studio, with monthly's promise.
  */
 export const COOKBOOK_COST_SENTENCE = `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts${whenCollecting(", a link to collect recipes from everyone")} and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_NOTE}`;
+/**
+ * The end of the "Preview your cookbook for free" step on every cookbook page:
+ * what's free, then what Studio costs, said before the design step that needs
+ * it (Amelia, 2026-12-29).
+ */
+export const COOKBOOK_PREVIEW_STEP = `Your first ${FREE_IMPORTS_PER_WINDOW} imports are free. When you're ready to design it, RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month, only for as long as you need it.`;
 /** The same, short, for a table cell or a heading's neighbour. */
 export const COOKBOOK_COST_SHORT = `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`;
 

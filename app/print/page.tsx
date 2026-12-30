@@ -147,9 +147,9 @@ function PrintPage() {
   const idsParam = params.get("ids") ?? "";
   const accountProjectId = params.get("project");
   const shouldPrint = params.get("print") === "1";
-  /** `?add=paprika` from the Paprika cookbook page: the new book's welcome
-      ends on its recipes step with the Paprika export ready. Read once, and
-      spent by the first book scaffolded on this visit. */
+  /** `?add=paprika` from the Paprika cookbook page: Add recipes
+      opens on the Paprika import from the new book on (lib/paprikaLead).
+      Read once, and spent by the first book scaffolded on this visit. */
   const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
@@ -843,7 +843,7 @@ function PrintPage() {
       setShowCookPilotLogin(true);
     },
   });
-  const { defaultCover, beginCookbookBuild } = useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource, cookbookPrice });
+  const { defaultCover, beginCookbookBuild } = useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource });
   const { coverForSide, setCoverForSide, coverSideFromNavItem, missingBookPages, addBookPage } = useCoverPages({ defaultCover, allowCover: () => studioGate.ask("cover") });
 
 
@@ -1001,7 +1001,7 @@ function PrintPage() {
   const printSpinner = proBusy || cookbookPurchaseBusy || printPending || printAwaitingBrowser;
 
   const moveProjectItem = projectMeta.moveItem;
-  const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, importArriving, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
+  const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, importArriving, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, cookbookAccessStatus, handleSaveProject, currentLayoutSettings });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
   const { switchToStudio, studioWelcome, studioAddonOffered } = studioGate.bind({ access, cookbookMode, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject });
@@ -1481,7 +1481,7 @@ function PrintPage() {
         onConfirmDeleteRecipe={() => { changeRecipeTip.noteDelete(pendingDelete); confirmDelete(); }}
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
-      <CookbookWelcomePane {...{ cookbookPrice, partner: isPartner && !partnerAllowanceUsed, studio: studioWelcome, cookbookMode, cookbookProjectId }} />
+      <CookbookWelcomePane {...{ owned, authReady: cookPilotAuthReady, uid: cookPilotUser?.uid ?? null, customerInfoStatus, profileSettledUid, cookbookPrice, partner: isPartner && !partnerAllowanceUsed, studio: studioWelcome, cookbookMode, cookbookProjectId }} />
       <ProUpgradePane {...{ showProUpgradeDialog, cookbookMode, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
@@ -1500,7 +1500,7 @@ function PrintPage() {
       />
       {cookbookInstead.dialogs}
       <CardsCookbookDialogs {...{ cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }} />
-      <AddRecipePane {...{ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom }} />
+      <AddRecipePane {...{ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, access }} />
       <FeedbackDialog
         open={showFeedbackDialog}
         onClose={() => setShowFeedbackDialog(false)}

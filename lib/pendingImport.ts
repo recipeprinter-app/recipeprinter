@@ -37,7 +37,14 @@ const pendingImages = idbStore("recipeprinter", 1, "pending-import");
 
 /** What the capture block asks the app to import on arrival. `ready` carries
     already-parsed recipes, whatever library they came from. */
-export type PendingImport =
+export type PendingImport = PendingPayload & {
+  /** The saved cookbook it was added to, picked on the homepage
+      (components/AddToCookbookDialog). /print opens that book first, and
+      drops an import meant for any other. */
+  intoProject?: string;
+};
+
+type PendingPayload =
   /** Nothing to import: a cookbook begun with no recipes in it. Carries only
       the choice already stamped on the project (`cookbookIntent`). */
   | { kind: "empty" }
@@ -70,7 +77,7 @@ export type PendingImport =
 
 // The sessionStorage descriptor never carries image bytes — for `images` it holds
 // only the label and defers the data-URLs to IndexedDB.
-type StoredDescriptor =
+type StoredDescriptor = { intoProject?: string } & (
   | { kind: "empty" }
   | { kind: "url"; url: string }
   | { kind: "text"; text: string }
@@ -78,7 +85,8 @@ type StoredDescriptor =
   // What "ready" was called when CookPilot was the only library source. A
   // descriptor written before a deploy can still be sitting in a tab after it.
   | { kind: "cookpilot"; recipes: QueueItem[] }
-  | { kind: "images"; label: string };
+  | { kind: "images"; label: string }
+);
 
 /** Whether IndexedDB handed back the files form or the legacy data-URL form. */
 function isFileList(value: unknown): value is File[] {
@@ -131,11 +139,16 @@ async function persist(payload: PendingImport): Promise<boolean> {
     // because IndexedDB stores a structured clone, not JSON.
     const bytes = payload.kind === "imageFiles" ? payload.files : payload.images;
     if (!(await pendingImages.put(IDB_IMAGES_KEY, bytes))) return false;
-    const descriptor: StoredDescriptor = { kind: "images", label: payload.label };
+    const descriptor: StoredDescriptor = { kind: "images", label: payload.label, ...into(payload) };
     return sessionStore.setJson(DESCRIPTOR_KEY, descriptor);
   }
 
   return sessionStore.setJson(DESCRIPTOR_KEY, payload);
+}
+
+/** Which cookbook it's for, carried only when one was picked. */
+function into({ intoProject }: { intoProject?: string }): { intoProject?: string } {
+  return intoProject ? { intoProject } : {};
 }
 
 /** Read the pending import exactly once, removing it (and any IndexedDB bytes). */
@@ -155,9 +168,9 @@ export async function takePendingImport(): Promise<PendingImport | null> {
     const stored = await pendingImages.get<string[] | File[]>(IDB_IMAGES_KEY);
     const files = isFileList(stored) ? await Promise.all(stored.map(readIntoMemory)) : null;
     void pendingImages.remove(IDB_IMAGES_KEY);
-    if (files) return { kind: "imageFiles", files, label: descriptor.label };
+    if (files) return { kind: "imageFiles", files, label: descriptor.label, ...into(descriptor) };
     if (!stored || stored.length === 0) return null;
-    return { kind: "images", images: stored as string[], label: descriptor.label };
+    return { kind: "images", images: stored as string[], label: descriptor.label, ...into(descriptor) };
   }
 
   if (descriptor.kind === "cookpilot") return { kind: "ready", recipes: descriptor.recipes };

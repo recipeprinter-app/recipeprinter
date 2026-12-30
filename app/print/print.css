@@ -422,17 +422,56 @@
   display: none;
 }
 
-/* A matching recipe while replacing: a tick box ahead of the card's own
-   content, and room under the title for the change it would get. */
-.recipe-print-shell--organizing .recipe-page-rail__item--replacing {
+/* The organizer's selection line: Select all, then what is selected and where
+   to move it. One height with and without a selection, so the recipes below
+   never jump. */
+.recipe-organize-bar__selection {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--cp-space-2);
+  min-height: 36px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.recipe-organize-bar__select-all {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  cursor: pointer;
+}
+.recipe-organize-bar__select-all::after {
+  position: absolute;
+  inset: var(--cp-hit-inset);
+  z-index: -1;
+  content: "";
+}
+
+/* A recipe's checkbox ahead of the card's own content: it selects the recipe,
+   or, while replacing, says whether Replace changes it. */
+.recipe-print-shell--organizing .recipe-page-rail__item--checkable {
   display: flex;
   align-items: center;
   gap: var(--cp-space-3);
 }
-.recipe-print-shell--organizing .recipe-page-rail__item--found .recipe-page-rail__item-main,
-.recipe-print-shell--organizing .recipe-page-rail__item--replacing .recipe-page-rail__item-main {
+/* Its whole end of the card takes the press, 44px of it. */
+.recipe-page-rail__select {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: stretch;
+  margin-inline: calc(-1 * var(--cp-space-3));
+  padding-inline: var(--cp-space-3) var(--cp-space-4);
+  cursor: pointer;
+}
+.recipe-print-shell--organizing .recipe-page-rail__item--checkable .recipe-page-rail__item-main {
   flex: 1 1 auto;
   min-width: 0;
+}
+/* Found by a search in the text: room under the title for the match. */
+.recipe-print-shell--organizing .recipe-page-rail__item--found .recipe-page-rail__item-main {
   height: auto;
   min-height: 56px;
   padding-block: var(--cp-space-2);
@@ -542,6 +581,19 @@
 }
 .recipe-organize-bar__filter-label {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A book can bring in dozens of categories: they scroll inside the menu. */
+.recipe-organize-bar__filter-menu {
+  max-height: min(60vh, 460px);
+}
+/* Clear stays in reach while they scroll. */
+.recipe-organize-bar__filter-menu .recipe-organize-bar__menu-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--cp-card);
 }
 .recipe-organize-bar__filter-count {
   color: var(--cp-ink-soft);
@@ -6259,10 +6311,27 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   flex: none;
   padding: 0 14px 6px;
 }
-.recipe-pages-view__hint {
+/* Organize's one line: what to do or what is selected, Select all, and the
+   category filter when the recipes came with categories. */
+.recipe-pages-view__organize {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: var(--cp-space-2);
+  min-height: 44px;
+  /* Room above for the filter's badge, clear of Done. */
+  padding: var(--cp-space-1) var(--cp-space-4);
+}
+.recipe-pages-view__select-all {
+  flex: none;
+  color: var(--cp-selected-text);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+}
+.recipe-pages-view__hint {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  padding: 0 16px 6px;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
 }
@@ -14698,6 +14767,11 @@ button.rp-project-title:hover {
   font-size: var(--cp-fs-small);
   line-height: 1.4;
   animation: rp-signin-hint-in 180ms ease-out;
+}
+/* The Pages view covers the account button this points at, so it waits
+   underneath rather than pointing at Done and covering the filter. */
+html[data-pages-view] .rp-signin-hint {
+  display: none;
 }
 .rp-signin-hint__arrow {
   position: absolute;

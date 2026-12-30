@@ -51,7 +51,9 @@ and then write to persuade.
 - **Put a limit where the decision is made.** The free import allowance belongs in "Is it free?" and
   the pricing page; the account requirement belongs in "Do I need an account?" and checkout; the
   cookbook price belongs in the cost FAQ. Don't repeat them in steps, headings, meta descriptions or
-  every paragraph that mentions a feature.
+  every paragraph that mentions a feature. The one exception: the "Preview your cookbook for free"
+  step on the cookbook pages names the free imports and Studio's price (`COOKBOOK_PREVIEW_STEP`), so
+  nobody reaches the design step surprised by it (Amelia, 2026-12-29).
 - **A qualifier is needed only when leaving it out would mislead** someone about what they'll get or
   pay. "Print a recipe free" is true. "Print your recipes free" beside a list of several recipes
   isn't.

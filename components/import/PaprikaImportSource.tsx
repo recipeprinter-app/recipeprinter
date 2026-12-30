@@ -27,7 +27,7 @@ import {
   setPaprikaLibrary,
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
-import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
+import { useImportsLeft } from "@/components/ImportUsageBadge";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
 import {
   RecipeSourceList,
@@ -153,7 +153,6 @@ export function PaprikaImportSource({
   replaceError,
   locked = false,
   singleSelect = false,
-  bookRoom = null,
   pickLimit = null,
   onLockedTap,
 }: {
@@ -186,10 +185,8 @@ export function PaprikaImportSource({
       swaps the first out rather than piling up a selection nothing can ever
       commit in full. */
   singleSelect?: boolean;
-  /** See `ImportPanel`'s own `bookRoom` doc. */
-  bookRoom?: number | null;
   /** The most that can be ticked at once, or null for no limit (see
-      `ImportPanel`'s `guest`). Unlike `bookRoom`, a tick past it is refused. */
+      `ImportPanel`'s `guest`). A tick past it is refused. */
   pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
@@ -227,6 +224,8 @@ export function PaprikaImportSource({
     () => new Map(rows.map((row, index) => [row.queueId, entries[index]!] as const)),
     [rows, entries],
   );
+  const importsLeft = useImportsLeft();
+  const toAdd = rows.filter((row) => !addedIds.has(row.queueId)).length;
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
   const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
 
@@ -399,15 +398,13 @@ export function PaprikaImportSource({
         </li>
       </ol>
 
-      {/* An unbought book takes only its free preview, and a whole library
-          picked at once used to find that out after Add (BookCapDialog). */}
-      {bookRoom !== null && entries.length > bookRoom && (
-        <p className="text-cp-caption text-ink-soft">
-          {bookRoom === 0
-            ? "Your free preview is full. You can add these once you get the cookbook."
-            : bookRoom === FREE_COOKBOOK_RECIPES
-              ? `A free preview holds ${FREE_COOKBOOK_RECIPES} recipes. You can add the rest once you get the cookbook.`
-              : `Your free preview has room for ${bookRoom} more. You can add the rest once you get the cookbook.`}
+      {/* A whole library picked at once used to find out after Add that the
+          free imports ran out partway. */}
+      {importsLeft !== null && !singleSelect && toAdd > importsLeft && (
+        <p className="text-cp-caption text-ink-soft" data-imports-left={importsLeft}>
+          {importsLeft === 0
+            ? "You've used all your free imports. You can add these when you upgrade."
+            : `You have ${importsLeft} ${importsLeft === 1 ? "import" : "imports"} left. You can add the rest when you upgrade.`}
         </p>
       )}
 

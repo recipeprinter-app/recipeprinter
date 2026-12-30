@@ -88,9 +88,9 @@ export interface DeckPaneProps {
   openChapterPhoneMenu: (point: { x: number; y: number; }, id: string) => void;
   sectionForNavItem: (navItem: NavItem | null) => { id: string; index: number; } | null;
   renameSectionEverywhere: (sectionId: string, value: string) => void;
-  removeRecipesFromChapter: (ids: string[]) => void;
-  moveRecipesToSection: (ids: string[], sectionId: string) => void;
-  makeSectionFromSelection: (selection?: ReadonlySet<string>, options?: { editOnPage?: boolean; }) => void;
+  removeRecipesFromChapter: (ids: string[]) => boolean;
+  moveRecipesToSection: (ids: string[], sectionId: string) => boolean;
+  makeSectionFromSelection: (selection?: ReadonlySet<string>, options?: { editOnPage?: boolean; }) => boolean;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
   addStructureSection: () => void;
   moveRecipeToSection: (recipeId: string, sectionId: string) => void;

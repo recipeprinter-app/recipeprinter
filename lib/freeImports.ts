@@ -56,15 +56,18 @@ export function importAllowanceLine(
 ): ImportAllowanceLine {
   const extra = Math.max(0, extraLeft);
   if ((!usage || usage.used <= 0) && extra === 0) return { lead: FREE_IMPORTS_LINE };
-  const left = freeLeft(usage) + extra;
+  const left = importsLeftOf(usage, extra);
   return {
     lead: left === 0 ? "No imports left." : `${left} ${left === 1 ? "import" : "imports"} left.`,
     ...(usage?.nextFreeAt != null ? { detail: `Free imports reset ${formatImportReturnDate(usage.nextFreeAt)}.` } : {}),
   };
 }
 
-function freeLeft(usage: { used: number; limit: number } | null): number {
-  return usage ? Math.max(0, usage.limit - Math.min(usage.used, usage.limit)) : FREE_IMPORTS_PER_WINDOW;
+/** Imports left in all: free ones, and any bought. All of the free ones when
+    there's no count yet. */
+export function importsLeftOf(usage: { used: number; limit: number } | null, extraLeft: number = 0): number {
+  const free = usage ? Math.max(0, usage.limit - usage.used) : FREE_IMPORTS_PER_WINDOW;
+  return free + Math.max(0, extraLeft);
 }
 
 /**

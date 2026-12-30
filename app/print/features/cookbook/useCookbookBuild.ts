@@ -10,6 +10,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, namedSectionCount, type ProjectMeta } from "@/lib/project";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { DEFAULT_COOKBOOK_PRESET_ID } from "@/lib/cookbookPresets";
+import { startPaprikaLead } from "@/lib/paprikaLead";
 import { track } from "@/lib/analytics";
 import { reportCookbookCreated } from "@/lib/adTags";
 import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
@@ -23,12 +24,11 @@ export interface CookbookBuildDeps {
   activeNavIndexResetRef: MutableRefObject<((index: number) => void) | null>;
   setBookHiddenUntilBuilt: Dispatch<SetStateAction<boolean>>;
   arrivalAddSource: MutableRefObject<"paprika" | null>;
-  cookbookPrice: string;
 }
 
-export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource, cookbookPrice }: CookbookBuildDeps) {
+export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource }: CookbookBuildDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { setShowCookbookOfferDialog, setWelcomeAddSource } = usePageDialogsStore();
+  const { setShowCookbookOfferDialog } = usePageDialogsStore();
   const { followImportAfterScaffoldRef, setFollowImportTick, setPendingFocusNavId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { template, cardSize, setCardSize, setShowPhoto, setTemplate, setThemeLooks } = useBookSettingsStore();
@@ -212,7 +212,8 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
       // 2026-11-17), the homepage's Cookbook tab included. That tab used to
       // count as the welcome and skip this, so a book started there opened
       // with no onboarding at all. Reopening a book never shows it: only a
-      // new one passes `offerAfter`.
+      // new one passes `offerAfter`. Someone on Studio gets the Add dialog in
+      // its place (CookbookWelcomePane).
       if (!offerAfter) {
         setBookHiddenUntilBuilt(false);
         return;
@@ -226,11 +227,10 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
         void untilBookSettled().then(() => {
           // A Paprika arrival gets the same welcome as everyone (Amelia,
           // 2026-12-18; it used to skip it and open Add). Its Add
-          // dialog opens on the Paprika import. Spent by this
-          // book: a later one on the visit gets the usual import tabs.
-          setWelcomeAddSource(arrivalAddSource.current);
+          // dialog opens on the Paprika import, and keeps doing so until a
+          // recipe comes in some other way (lib/paprikaLead).
+          if (arrivalAddSource.current === "paprika") startPaprikaLead();
           arrivalAddSource.current = null;
-          track("cookbook_welcome_shown", { version: "one_screen", price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
           setBookHiddenUntilBuilt(false);
           setShowCookbookOfferDialog(true);
         });

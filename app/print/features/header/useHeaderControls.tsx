@@ -74,11 +74,11 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     return cookbookMode
       ? {
           title: "Sign in to save your cookbook",
-          body: "We'll keep it in Projects and save every change after that, so you can open it again on any device.",
+          body: "Open it again on any device.",
         }
       : {
           title: "Sign in to save your recipe cards",
-          body: "We'll keep them in Projects and save every change after that, so you can open them again on any device.",
+          body: "Open them again on any device.",
         };
   }
   /**

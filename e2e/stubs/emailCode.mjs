@@ -8,6 +8,10 @@
 //   - an address with no account gets one, verified, when its code is checked;
 //   - an existing account is marked verified;
 //   - `hasPassword` says whether "Use my password instead" applies;
+//   - with `passwordFirst`, a new address or a password account is told so and
+//     mailed nothing;
+//   - a code replaces an unconfirmed password with one nobody knows, unless it's entered from inside
+//     that account (every account here is newer than password sign-up);
 //   - five wrong tries spend a code, and a code lasts 10 minutes.
 
 const TTL_MS = 10 * 60 * 1000;
@@ -41,19 +45,27 @@ export function emailCodeStandIn({ authHost, projectId }) {
     })}.`;
   }
 
+  /** Who is calling, from the emulator's unsigned ID token. */
+  function signedInUid(authorization) {
+    const payload = authorization?.replace(/^Bearer /, "").split(".")[1];
+    return payload ? JSON.parse(Buffer.from(payload, "base64url").toString()).user_id : null;
+  }
+
   async function sendCode(data) {
     const email = String(data.email ?? "").trim().toLowerCase();
     const user = await lookup(email);
     const providers = (user?.providerUserInfo ?? []).map((p) => p.providerId);
     const hasPassword = providers.includes("password") || Boolean(user?.passwordHash);
     if (!hasPassword && providers.includes("google.com")) return { status: "use_provider", provider: "google" };
+    if (data.passwordFirst && !user) return { status: "new" };
+    if (data.passwordFirst && hasPassword) return { status: "password" };
     const code = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
     codes.set(email, { code, tries: 0, sentAtMs: Date.now() });
     console.log(`sign-in code for ${email}: ${code}`);
     return { status: "sent", hasPassword };
   }
 
-  async function verifyCode(data) {
+  async function verifyCode(data, signedInAs) {
     const email = String(data.email ?? "").trim().toLowerCase();
     const entry = codes.get(email);
     if (!entry || Date.now() - entry.sentAtMs > TTL_MS) return { status: "expired" };
@@ -65,20 +77,25 @@ export function emailCodeStandIn({ authHost, projectId }) {
     codes.delete(email);
     let user = await lookup(email);
     const created = !user;
+    const passwordRemoved = Boolean(user?.passwordHash) && !user.emailVerified && user.localId !== signedInAs;
     if (!user) {
       await admin("accounts", { email, emailVerified: true });
       user = await lookup(email);
     } else if (!user.emailVerified) {
-      await admin("accounts:update", { localId: user.localId, emailVerified: true });
+      await admin("accounts:update", {
+        localId: user.localId,
+        emailVerified: true,
+        ...(passwordRemoved ? { password: crypto.randomUUID() } : {}),
+      });
     }
-    return { status: "ok", token: customToken(user.localId), created };
+    return { status: "ok", token: customToken(user.localId), created, passwordRemoved };
   }
 
   return {
     /** The callable's answer, or null when `url` isn't one of these callables. */
-    async handle(url, data) {
+    async handle(url, data, authorization) {
       if (url.endsWith("/recipePrinterEmailCodeSend")) return sendCode(data);
-      if (url.endsWith("/recipePrinterEmailCodeVerify")) return verifyCode(data);
+      if (url.endsWith("/recipePrinterEmailCodeVerify")) return verifyCode(data, signedInUid(authorization));
       return null;
     },
     lastCode(email) {

@@ -104,6 +104,7 @@ export function ProUpgradeDialog({
   plan = "pro",
   offer = { plans: [plan], start: plan, layout: "single" },
   general = false,
+  onCards = false,
   signInPlan,
   initialCycle,
   onSwitchPlan,
@@ -161,6 +162,8 @@ export function ProUpgradeDialog({
   /** No one feature opened it (the header's Upgrade, Settings): the title
       names both plans and the picture follows the plan selected. */
   general?: boolean;
+  /** Opened on the print page over recipe cards, not a cookbook. */
+  onCards?: boolean;
   /** The plan `signInFor` was chosen on. */
   signInPlan?: PaidPlan;
   /** The period to open on, when the door already chose one (/pricing's
@@ -401,6 +404,7 @@ export function ProUpgradeDialog({
     return (
       <CookPilotLoginDialog
         onClose={handleClose}
+        offerPassword={false}
         onAuthenticated={() => {
           if (signInForPack) {
             // Back to the dialog, signed in: the pack's hook starts checkout,
@@ -417,22 +421,17 @@ export function ProUpgradeDialog({
               ? { title: "Sign in to use your extra imports", body: "They're kept with your account." }
               : { title: "Sign in to get more imports", body: "Extra imports stay with your account on every device." }
             : {
-                title: `Sign in to get ${PLAN_NAME[pendingPlan]}`,
-                body: `${PLAN_NAME[pendingPlan]} stays with your account on every device.`,
+                title: `Continue to ${PLAN_NAME[pendingPlan]}`,
+                body: `Save your recipes and access your ${PLAN_NAME[pendingPlan]} benefits on any device.`,
               }
         }
-        footer={
-          <button
-            type="button"
-            className="btn-ghost btn-compact w-full"
-            onClick={() => {
-              setSignInForPack(false);
-              setStep("plan");
-            }}
-          >
-            Back to plans
-          </button>
-        }
+        back={{
+          label: "Back to plans",
+          onClick: () => {
+            setSignInForPack(false);
+            setStep("plan");
+          },
+        }}
       />
     );
   }
@@ -549,7 +548,7 @@ export function ProUpgradeDialog({
       >
         <button
           type="button"
-          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
+          className="icon-close-btn absolute right-3 top-3 z-10"
           aria-label="Close"
           disabled={closeDisabled}
           onClick={handleClose}
@@ -592,9 +591,10 @@ export function ProUpgradeDialog({
             setCycles({ pro: cycle, studio: cycle });
             track("pro_plan_selected", { cycle, plan: plansOnOffer(offer) });
           }}
-          // In a book the two stay equal; elsewhere the plan the door leads
-          // with has the primary button (Amelia, 2026-12-24).
-          lead={offer.inBook ? undefined : offer.start}
+          // Pro has the primary button only over recipe cards (Amelia,
+          // 2026-12-24). In a book, or with nothing open to say what they're
+          // making (the home page), the two are equal (Amelia, 2026-12-29).
+          lead={onCards && !offer.inBook ? offer.start : undefined}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />
         {/* Free beside Pro and Studio, and every feature, is on /pricing. A

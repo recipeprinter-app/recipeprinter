@@ -114,6 +114,10 @@ yearly share of Pro sales, and refunds and early cancellations of yearly plans i
 yearly should never be something a cook finds on their card and didn't expect. Christmas falls in
 the first week, so compare rates, not counts.
 
+From 2026-12-29 the header's Upgrade away from the print page (home, landing pages, Settings) gives
+Pro and Studio equal buttons. Over recipe cards Pro still leads. `design` stays `pro_first`, so the
+reads above carry on; read the `topbar_button` door on its own if it moves.
+
 ## Comparing the printing dialogs (built 2026-12-24, not started)
 
 Two ways to show the same plans to someone whose print stopped (4×6, a theme, customizations, several

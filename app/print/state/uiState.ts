@@ -42,10 +42,6 @@ export function useAddDialogState() {
 export function usePageDialogsState() {
   const [showDonateDialog, setShowDonateDialog] = useState(false);
   const [showCookbookOfferDialog, setShowCookbookOfferDialog] = useState(false);
-  /** The Add dialog, from the welcome, opens on this app's export (see the page's
-      `arrivalAddSource`); null for the usual import tabs. Set with each new
-      book's welcome. */
-  const [welcomeAddSource, setWelcomeAddSource] = useState<"paprika" | null>(null);
   const [showCookbookPrintDialog, setShowCookbookPrintDialog] = useState(false);
   // True only when the cookbook print dialog was reached via a fresh purchase
   // (not a re-export), so it can lead with a one-time "your cookbook is ready"
@@ -85,8 +81,6 @@ export function usePageDialogsState() {
     setShowDonateDialog,
     showCookbookOfferDialog,
     setShowCookbookOfferDialog,
-    welcomeAddSource,
-    setWelcomeAddSource,
     showCookbookPrintDialog,
     setShowCookbookPrintDialog,
     cookbookJustPurchased,

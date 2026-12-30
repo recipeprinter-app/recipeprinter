@@ -22,9 +22,9 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  * prices (Amelia, 2026-12-10), on a phone too (2026-12-18). The two cards look alike, neither greyed out,
  * except inside a cookbook, where Studio's card is marked "Recommended" with
  * a quiet blue edge (Amelia, 2026-12-14): the one we'd suggest for what
- * they're making, without the gold that was off-brand and jarring. Outside
- * one, the plan the door leads with has the primary button and the other a
- * secondary one (Amelia, 2026-12-24).
+ * they're making, without the gold that was off-brand and jarring. Over
+ * recipe cards on /print, Pro has the primary button and Studio a secondary
+ * one (Amelia, 2026-12-24); everywhere else both are primary (2026-12-29).
  */
 export function PlanChoiceCards({
   plans,

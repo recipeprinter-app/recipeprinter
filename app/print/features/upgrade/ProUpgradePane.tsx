@@ -11,7 +11,8 @@ import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction, useCallback } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
 import { usePageDialogsStore, useToastStore } from "@/app/print/state/stores";
-import { forgetImportPackIntent, useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import { forgetImportPackIntent } from "@/lib/importPackIntent";
+import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
@@ -85,6 +86,7 @@ export function ProUpgradePane({ showProUpgradeDialog, cookbookMode, proBusy, co
           offer={upgradeOffer}
           trigger={proUpgradeTrigger}
           general={upgradeGeneral}
+          onCards={!upgradeOffer.inBook}
           // Shown only while Studio is the plan selected (a Pro member).
           onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}
           onAddStudio={studioAddonOffered ? () => continueProCheckout("monthly", proUpgradeTrigger, "studio_addon") : undefined}

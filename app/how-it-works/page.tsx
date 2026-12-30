@@ -31,7 +31,7 @@ const FAQS = [
   {
     question: "How does it tell the recipe from the story?",
     answer:
-      "On a recipe site, it doesn't have to guess. Most sites keep a tidy copy of the recipe for search engines, with the ingredients, steps, times and servings, and RecipePrinter reads that copy. The story, ads and comments stay on the page where you found it.",
+      "It knows what a recipe looks like. RecipePrinter finds the ingredients, steps, times and servings, and leaves the story, ads and comments behind.",
   },
   {
     question: "Why do some recipe links not import?",
@@ -94,7 +94,7 @@ const SOURCES: OverviewItem[] = [
   {
     icon: LinkIcon,
     title: "A recipe link",
-    body: "From a recipe site, a food blog, or a supported social post.",
+    body: "From a recipe site, a food blog, Instagram, Facebook, TikTok, Pinterest or YouTube.",
   },
   {
     icon: ImageIcon,

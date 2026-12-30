@@ -38,7 +38,7 @@ export function ReasonQuestionDialog<R extends string>({
       panelClassName="sheet sheet--sm"
       portal
     >
-      <button type="button" className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
+      <button type="button" className="icon-close-btn absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
         <XIcon size={ICON_SIZE.md} />
       </button>
       <div className="pr-8">

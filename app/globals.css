@@ -2002,12 +2002,16 @@
     background: transparent;
     color: var(--cp-ink);
   }
-  /* The upgrade dialogs' X (Amelia, 2026-12-10): a faint white circle, so
-     it reads over the picture. It stays that circle on hover. */
+  /* The upgrade dialogs' X over their picture (Amelia, 2026-12-10): a faint
+     white circle, which it keeps on hover. The X on it is full ink: in the
+     usual soft grey it was lost on a dark photo, which shows through the
+     circle (Amelia, 2026-12-29; lib/closeButtonContrast.test.ts). A dialog
+     with no picture takes the bare X above. */
   .icon-close-btn.icon-close-btn--soft,
   .icon-close-btn.icon-close-btn--soft:hover:not(:disabled) {
     border-radius: 999px;
     background: color-mix(in srgb, var(--cp-card) 60%, transparent);
+    color: var(--cp-ink);
   }
   .icon-button.is-active {
     border-color: var(--cp-selected-border);
@@ -2900,7 +2904,8 @@
     background: transparent;
     color: transparent;
     caret-color: transparent;
-    font-size: var(--cp-fs-body-lg);
+    /* Never under 16px, or Safari zooms the page in. The boxes draw the digits. */
+    font-size: var(--cp-fs-prose);
     outline: none;
   }
   .code-field__input::selection {
@@ -3227,7 +3232,7 @@
      widths it replaced (400 to 820px) were each set by hand. Utilities beat
      these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
-       .sheet--sm     420px: one decision (sign in, welcome, a short choice).
+       .sheet--sm     420px: one decision (welcome, a short choice).
        .sheet--md     720px: a whole recipe to fill in.
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
@@ -3286,6 +3291,63 @@
   .sheet--split {
     @apply gap-0 p-0;
     @apply sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:flex-row sm:overflow-hidden sm:p-0;
+  }
+
+  /* Sign-in: a full page over whatever asked for it (CookPilotLoginDialog).
+     One column on the page's own colour, centred both ways. Its auto margins
+     do the centring: `align-items: center` would cut the top off a window
+     shorter than the form. The padding leaves room for Back above it.
+     Nothing for the keyboard: Safari pans to the field and Chrome shrinks the
+     window (checked on iOS 26.5, 2026-12-30). */
+  .sign-in-screen {
+    @apply fixed inset-0 z-[var(--z-dialog)] flex overflow-y-auto bg-page px-cp-5;
+    padding-top: calc(4rem + env(safe-area-inset-top));
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  .sign-in-screen__column {
+    @apply m-auto flex w-full max-w-[360px] flex-col gap-cp-6;
+  }
+  /* From 1024px the form takes the left half and a picture the right. */
+  .sign-in-screen__art {
+    @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] overflow-hidden rounded-xl lg:block;
+    background: var(--cp-surface-muted);
+  }
+  @media screen and (min-width: 1024px) {
+    .sign-in-screen {
+      padding-right: calc(50% + var(--cp-space-5));
+    }
+  }
+  /* In the corner, and it scrolls away with the page rather than over the form. */
+  .sign-in-screen__back {
+    @apply absolute left-2 text-cp-body font-semibold sm:left-3;
+    top: max(12px, env(safe-area-inset-top));
+  }
+  /* 40px buttons and fields: the app's 34px, made for rows of controls, looks
+     squeezed with this much room (Amelia, 2026-12-30). White on the page. */
+  .sign-in-screen__column {
+    --cp-control-h: 40px;
+  }
+  /* A password step's buttons: the way on at the right, the other way in at
+     the left. The way on comes first, for the keyboard. */
+  .sign-in-screen__actions {
+    @apply mt-cp-3 flex flex-row-reverse flex-wrap items-center justify-between gap-cp-2;
+  }
+  .sign-in-screen .field,
+  .sign-in-screen .code-field__slot {
+    background: var(--cp-card);
+  }
+  .sign-in-screen .field {
+    min-height: 40px;
+    padding-block: 0;
+  }
+  .sign-in-screen .btn-secondary {
+    border-color: var(--cp-line);
+    background: var(--cp-card);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sign-in-screen .btn-secondary:hover:not(:disabled) {
+      border-color: var(--cp-line-strong);
+    }
   }
 
   /* Eyebrow (mirrors .cp-eyebrow) */

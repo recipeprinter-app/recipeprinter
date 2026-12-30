@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ChangeEvent, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
 export interface DataTableColumn<T> {
   id: string;
@@ -193,7 +193,7 @@ export function TableCheckbox({
 }: {
   checked: boolean;
   indeterminate?: boolean;
-  onChange: () => void;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   label: string;
 }) {
   const ref = useRef<HTMLInputElement | null>(null);

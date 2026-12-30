@@ -212,6 +212,11 @@ export type EventProps = {
    * `recipe_import_started` remains the parse-side denominator.
    */
   recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  /** A signed-in cook with cookbooks added a recipe on the homepage and was
+      asked which one it goes in (components/AddToCookbookDialog). */
+  add_to_cookbook_shown: { cookbooks: number };
+  /** Their answer: a new cookbook, one they had, recipe cards, or closed. */
+  add_to_cookbook_chosen: { choice: "new" | "book" | "cards" | "closed"; cookbooks: number };
   /**
    * An import was accepted and parsing began. The denominator.
    *
@@ -666,9 +671,10 @@ export type EventProps = {
   auth_started_from_upgrade: { trigger: string };
   /** The email step got its answer. `outcome` is what the form did next, and the
    *  address itself is never sent. `error` carries the Firebase code. Since
-   *  sign-in codes: `code` is a code sent to an address with no password (new or
-   *  a code account; the server doesn't say which), `password` one sent to an
-   *  address that also has a password. The code is never sent either. */
+   *  2026-12-29: `new` was asked to create a password, `password` for the one
+   *  they have, `code` was mailed a code (an account with no password). Before
+   *  that everyone was mailed one: `password` meant the address also had a
+   *  password, and `code` was new addresses and code accounts together. */
   auth_email_checked: {
     outcome: "new" | "password" | "code" | "google_only" | "apple_only" | "rate_limited" | "error";
     errorCode?: string;
@@ -692,6 +698,9 @@ export type EventProps = {
     verifyMs?: number;
     signInMs?: number;
   };
+  /** A password was saved on an account: offered after signing in with a code,
+   *  or from Settings. */
+  account_password_saved: { from: "after_code" | "settings"; change: "added" | "changed" };
   /** A signed-in session on this page ended. `sign_out` is a Sign out button
    *  (in any tab); `firebase` is Firebase dropping the session by itself, which
    *  it does when the server says it was revoked or the account disabled.
@@ -992,7 +1001,8 @@ export type EventProps = {
     price?: string;
     recipeCount: number;
   };
-  /** "Start adding recipes" on the one-screen welcome. What came of it is
+  /** "Start adding recipes" on the one-screen welcome. Someone on Studio skips
+      the welcome, so neither event is sent for their new books. What came of it is
       `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
   cookbook_welcome_add_pressed: Record<string, never>;
   /** Entered the cookbook workspace (built the book). `recipeCount` = library

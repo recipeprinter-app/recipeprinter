@@ -121,7 +121,7 @@ const cssTargets = [
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
   ["app/globals.css", 75],
-  ["app/print/print.css", 65],
+  ["app/print/print.css", 62],
   ["components/photo-picker.css", 20],
 ]);
 const spacingLiteralCounts = new Map();
@@ -491,6 +491,8 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/print/BookDesigner.tsx", 1],
     ["components/print/PrintAsCardsDialog.tsx", 1],
   ]);
+  // Not a sheet: sign-in is a full page of its own (docs/design-system.md).
+  const fullPagePanel = /panelClassName="sign-in-screen__column"/;
   const nonSheetPanels = new Map();
   for (const directory of ["app", "components"]) {
     for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
@@ -505,7 +507,7 @@ for (const [file, limit] of spacingLiteralLimits) {
             report(file, index + 1, "pick a sheet size: sheet--sm (420px), sheet--md (720px, a whole recipe), sheet--lg (800px) or sheet--full (making something beside its preview)");
           }
         }
-        if (/panelClassName=/.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {
+        if (/panelClassName=/.test(line) && !fullPagePanel.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {
           const count = (nonSheetPanels.get(relative) ?? 0) + 1;
           nonSheetPanels.set(relative, count);
           if (count > (preSheetPanels.get(relative) ?? 0)) {

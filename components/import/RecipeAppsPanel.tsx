@@ -316,7 +316,7 @@ function PaprikaDropZone({
 
 export function RecipeAppsPanel({
   items,
-  onAddRecipes: addRecipes,
+  onAddRecipes,
   commitLabel,
   commitLeavesPage = false,
   onCommitEmpty,
@@ -324,7 +324,6 @@ export function RecipeAppsPanel({
   reselects = 0,
   locked = false,
   singleSelect,
-  bookRoom = null,
   pickLimit = null,
   onLockedTap,
   primarySource,
@@ -360,8 +359,6 @@ export function RecipeAppsPanel({
       PrinterWorkspace.tsx's own comment), so when it leaves this unset,
       `useSingleRecipeOnly` fills in for it. */
   singleSelect?: boolean;
-  /** See `ImportPanel`'s own `bookRoom` doc. */
-  bookRoom?: number | null;
   /** See `PaprikaImportSource`'s own `pickLimit` doc. */
   pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
@@ -382,14 +379,6 @@ export function RecipeAppsPanel({
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
   const savedRecipes = useSavedRecipesSource();
-  // What an unbought book's free size held back is waiting for its purchase
-  // (BookCapDialog), not turned away, so the pickers count it as added.
-  const holdingTheRest =
-    (add: (recipes: QueueItem[]) => number | Promise<number>) => async (recipes: QueueItem[]) => {
-      const landed = await add(recipes);
-      return bookRoom === null ? landed : recipes.length;
-    };
-  const onAddRecipes = holdingTheRest(addRecipes);
   // A Paprika-only panel never reopens CookPilot because it was last open
   // elsewhere; it reopens the Paprika file only if one is still loaded.
   const [source, setSource] = useState<SourceId | null>(() =>
@@ -609,7 +598,7 @@ export function RecipeAppsPanel({
         <SavedRecipesSource
           uid={user?.uid ?? null}
           currentProjectId={savedRecipes?.currentProjectId}
-          onAdd={savedRecipes ? holdingTheRest(savedRecipes.onAdd) : onAddRecipes}
+          onAdd={savedRecipes ? savedRecipes.onAdd : onAddRecipes}
           items={items}
           commitLabel={commitLabel}
           commitRef={commitRef}
@@ -667,7 +656,6 @@ export function RecipeAppsPanel({
             onLibraryChange={() => setLibraryNonce((value) => value + 1)}
             locked={locked}
             singleSelect={effectiveSingleSelect}
-            bookRoom={bookRoom}
             pickLimit={pickLimit}
             onLockedTap={onUpgradeTap}
           />

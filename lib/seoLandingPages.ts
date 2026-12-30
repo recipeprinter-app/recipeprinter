@@ -18,6 +18,7 @@ import {
   PRO_PRICE_SENTENCE,
   PRO_SHORT_PHRASE,
   GIFT_COOKBOOK_PRICE,
+  COOKBOOK_PREVIEW_STEP,
   STUDIO_ANY_SIZE_SENTENCE,
   STUDIO_COLLECT_ANSWER,
   STUDIO_COLLECT_SENTENCE,
@@ -244,6 +245,8 @@ export type SeoLandingPage = {
       cookbook page (components/seo/CookbookProof), for a page whose visitor
       arrives with a different starting point than links and photos. */
   proofFirstReason?: { title: string; text: string };
+  /** A short heading over the page's start button again, under the FAQ. */
+  closingCta?: string;
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
@@ -581,7 +584,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Which recipe websites does RecipePrinter work with?",
         answer:
-          "RecipePrinter works with most recipe websites and food blogs. You can also import recipes from Instagram, Facebook, TikTok, Pinterest and YouTube.",
+          "Paste a link from your favorite recipe website or food blog, big or small. You can also import recipes from Instagram, Facebook, TikTok, Pinterest and YouTube.",
       },
       {
         question: "How does RecipePrinter find the recipe on a website?",
@@ -1557,12 +1560,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "Print TikTok Recipes | RecipePrinter",
+    title: "Print Recipes from TikTok for Free | RecipePrinter",
     description:
-      "Paste a TikTok recipe link and turn the caption, what the creator says, or text added on screen in TikTok into an editable recipe you can print or save.",
-    h1: "Print TikTok recipes",
+      "Turn TikTok recipe links into printable recipe pages and PDFs. Keep your favorite recipes without having to replay cooking videos.",
+    h1: "Print recipes from TikTok",
+    anchor: "Print TikTok recipes",
     lede:
-      "Paste a TikTok recipe link and RecipePrinter looks for the recipe in the caption, in what the creator says, and in text added on screen in TikTok. Review the ingredients and instructions, then print it as a full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Turn your saved TikTok recipes into printable recipes. Paste a video link, review the ingredients and instructions, then print your recipe or save it as a PDF for free.",
     howToHeading: "How to print a recipe from TikTok",
     howTo: [
       {
@@ -1584,7 +1588,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Turn a TikTok recipe into something easier to cook from",
+        heading: "Cook without replaying TikTok videos",
         image: "counter-card",
         imageAlt:
           "A printed Buffalo Chicken Bake recipe card on a kitchen counter beside its ingredients.",
@@ -1600,18 +1604,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Some creators put the full recipe in the caption, while others explain it aloud or show ingredients and amounts on screen. RecipePrinter reads the caption first, then what the creator says and any text added on screen in TikTok.",
       },
       {
-        heading: "Keep TikTok recipes from getting lost in your saved videos",
+        heading: "Keep your favorite TikTok recipes",
         image: "card-in-box",
         imageAlt: "A printed Basil Pesto recipe card filed in a tabbed recipe box.",
         body:
           "Saving a TikTok recipe takes one tap. Finding the exact video again months later can be much harder. Print the recipes you want to keep so they have a permanent place in your recipe box, binder, or cookbook.",
       },
       {
-        heading: "What RecipePrinter can find varies by video",
+        heading: "Review and edit before printing",
         image: "inline-editing",
         imageAlt: "An imported recipe open for editing before it is printed.",
         body:
           "RecipePrinter reads the caption, what the creator says, and text added on screen in TikTok, and pulls whatever the video has into one recipe. Look it over before you print and add anything the creator left out.",
+        afterBody: "Having trouble importing a TikTok recipe? Upload screenshots of the ingredients and instructions instead.",
+        links: [{ phrase: "Upload screenshots", href: "/print-recipe-from-screenshot" }],
       },
     ],
     faqHeading: "TikTok recipe printing questions",
@@ -2404,8 +2410,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-binder",
-    copyReviewed: "2026-11-11",
+    copyReviewed: "2026-12-30",
     importSubmitLabel: "Start a recipe binder",
+    importHint: "Preview your recipe binder for free.",
     startsCookbook: true,
     layout: "capture-first",
     primaryKeyword: "how to make a recipe binder",
@@ -2427,136 +2434,113 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "output",
     intent: "Organization SEO",
     heroImage: "binder-cover",
-    title: "Make a Printable Recipe Binder | RecipePrinter",
+    title: "Printable Recipe Binder Maker | RecipePrinter",
     description:
-      "Turn recipes from websites, apps, photos, and handwritten cards into a printable recipe binder with section pages and a table of contents. No retyping.",
+      "Create your own recipe binder with matching printable recipe pages, a personalized cover and organized sections. Add your favorite recipes and print at home.",
     h1: "Make a printable recipe binder",
     breadcrumbLabel: "Recipe binder",
     anchor: "Make a recipe binder",
     lede:
-      "Bring in recipes from anywhere and sort them into sections. RecipePrinter lays them out as matching US Letter pages, with a cover, a table of contents, and page numbers, ready to print at home and put in a 3-ring binder.",
+      "Import your favorite recipes from websites, screenshots, handwritten cards and recipe apps. Create matching recipe pages, design a custom cover and organize your recipes into a binder you can keep adding to.",
+    // The illustrated features cover the reasons (Amelia, 2026-12-30).
+    proofQuoteOnly: true,
+    closingCta: "Ready to organize your favorite recipes?",
     howToHeading: "How to make a recipe binder",
     howTo: [
       {
-        name: "Add your recipes",
-        text: "Paste a recipe link, pick recipes from a recipe app, upload a photo or screenshot, or type the recipe in, and each one becomes a page you can edit.",
+        name: "Add your favorite recipes",
+        text: "Import recipes from websites, screenshots, handwritten cards and recipe apps. RecipePrinter automatically turns them into matching, printable pages.",
       },
       {
-        name: "Sort them into sections",
-        text: "Group the recipes the way you cook, such as breakfast, mains, and baking, and each section opens on its own page, like a tab divider.",
+        name: "Preview your recipe binder",
+        text: "See how your recipes look together, edit their details and try different designs for free.",
       },
       {
-        name: "Choose 3-ring when you download",
-        text: "Pick \"Spiral, comb or 3-ring\" and you get one US Letter PDF to send to your own printer.",
+        name: "Make it your own",
+        text: "Design your cover and organize recipes into sections with dividers and an automatically generated table of contents.",
       },
       {
-        name: "Slide the pages into sheet protectors",
-        text: "Sheet protectors keep splatters off the pages and mean you never need a hole punch. Prefer bare pages? Punch the stack instead.",
+        name: "Print and assemble your binder",
+        text: "Download your binder as a PDF, print it at home and place the pages in a standard three-ring binder.",
       },
     ],
+    // The price in one line under the steps, not inside one (Amelia, 2026-12-30).
+    howToAfter: {
+      text: `Start and preview your binder for free. Customize and download it with RecipePrinter Studio for ${STUDIO_MONTHLY_PRICE}/month.`,
+      links: [{ phrase: "RecipePrinter Studio", href: "/pricing" }],
+    },
     featureSections: [
       {
-        heading: "No template to fill in",
+        heading: "Turn your existing recipes into matching pages",
         body:
-          "Printable binder kits give you blank pages to write on or retype into. Here you bring the recipe in from its link, app, photo, or card, and the page is laid out for you, ingredients and steps already in place.",
-        afterBody: [
-          "A food blog, a recipe app, a screenshot from a group chat, a handwritten card: every recipe binder page comes out in the same layout and the same type, so the binder reads as one collection instead of a stack of printouts.",
-          "If your recipes are in Paprika, you can print them or make a cookbook from your export.",
-        ],
+          "Bring in recipes from your favorite websites, photos of handwritten recipe cards, screenshots and apps like Paprika. RecipePrinter automatically formats the ingredients, instructions and photos into matching printable pages. Handwriting becomes a typed recipe you can edit, and you can keep a photo of the original card beside it.",
         links: [
-          { phrase: "print them", href: "/print-paprika-recipes" },
-          { phrase: "make a cookbook from your export", href: "/paprika-to-cookbook" },
+          { phrase: "handwritten recipe cards", href: "/digitize-recipe-cards" },
+          { phrase: "Paprika", href: "/paprika-to-cookbook" },
         ],
         image: "addrecipes-cookbook",
-        imageAlt:
-          "The Add recipes dialog with its four sources: a recipe link, a recipe app, an image, or pasted text.",
       },
       {
-        heading: "Section pages that work like tab dividers",
+        heading: "Create a custom cover and section dividers",
         body:
-          "Sort recipes by meal, by season, or by the person they came from. Each section opens on its own page with the recipes it holds, the table of contents lists them all, and every page is numbered, so a recipe is easy to find and easy to put back.",
+          "Choose a design for your binder and organize your recipes into sections like Breakfast, Dinner and Desserts. RecipePrinter automatically creates your table of contents and page numbers.",
         image: "binder-section-page",
       },
       {
-        heading: "Print it at home, no hole punch needed",
+        heading: "Print your recipe binder at home",
+        // "Sized for", not "margins designed for": the 3-ring file is the
+        // spiral one, with an even half-inch margin and no extra room at the
+        // rings (lib/cookbookPresets.ts, us-letter).
         body:
-          "When the binder is ready, choose \"Spiral, comb or 3-ring\" when you download it. You get one US Letter PDF for a home printer, with the cover first and every page in order, so nothing needs sorting when it comes off the printer. Slide the pages into sheet protectors, back to back. They wipe clean and go straight onto the binder rings, and each photo faces its recipe the way it would in a cookbook.",
+          "Download your binder as a US Letter PDF, sized for a standard three-ring binder. Print the pages at home and slide them into sheet protectors or use a hole punch.",
         image: "binder-recipe",
       },
       {
-        heading: "A family recipe binder from handwritten cards",
+        heading: "Print matching pages as you find new recipes",
         body:
-          "Gather the cards from everyone in the family, snap a photo of each, and the handwriting becomes a typed recipe you can fix up. Give each cook their own section, add a photo of the original card beside the recipe if you like, and print a binder for everyone.",
-        image: "handwritten-to-printed",
-      },
-      {
-        heading: "Just want the recipe pages?",
-        body:
-          "If you don't need a cover, a table of contents, or section pages, skip the cookbook. On the homepage, pick Recipe cards, leave the size on Full page, and print each recipe free as you find it, no account needed. Printing several recipes in one go comes with RecipePrinter Pro.",
+          "Once you've made your binder, use RecipePrinter Pro to print new recipes in the same style. Add them to your binder without having to download and reprint the entire collection.",
         image: "souvlaki",
         imageAlt: "One printed full page holding the whole Chicken Tzatziki Bowls recipe, beside the finished bowl.",
-        links: [{ phrase: "Printing several recipes in one go", href: "/print-multiple-recipes" }],
       },
     ],
     faqHeading: "Recipe binder questions",
     faqs: [
       {
-        question: "How do I make a recipe binder with RecipePrinter?",
+        question: "How much does it cost to make a recipe binder?",
         answer:
-          "Start a recipe binder, add your recipes, and sort them into sections. RecipePrinter adds the cover, section pages, table of contents, and page numbers. When you download, choose \"Spiral, comb or 3-ring\" for a US Letter PDF you can print at home.",
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes custom covers, section dividers, personalized layouts and printable PDF downloads. Your first ${FREE_IMPORTS_PER_WINDOW} imports are free, and you can preview your binder before subscribing.`,
       },
       {
-        question: "How much does a recipe binder cost?",
+        question: "Can I use recipes I've already collected?",
         answer:
-          `RecipePrinter Studio designs the whole binder, with its cover and section pages, and downloads it ready to print, for ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} You can see your own recipes as binder pages before you subscribe. ${STUDIO_MONTHLY_NOTE}`,
+          "Yes! Import recipes from websites, screenshots, photos of handwritten cards, pasted text and recipe apps like Paprika. RecipePrinter automatically formats them into matching recipe pages you can edit.",
       },
       {
-        question: "Can I make a recipe binder for free?",
+        question: "Can I add new recipes to my binder later?",
         answer:
-          `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook on RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month.`,
+          "Absolutely. You can return to your binder anytime to add recipes, create new sections or rearrange existing ones. You can also print individual matching recipe pages without reprinting your entire collection.",
       },
       {
-        question: "Can I make a family recipe binder from handwritten cards?",
+        question: "Do I need to keep my Studio subscription?",
         answer:
-          "Yes. Upload a photo of each card and RecipePrinter types out the recipe for you to check. Sort the recipes into a section for each cook, and keep a photo of the original card beside its recipe if you want the handwriting in the binder too.",
+          "Once you've designed and printed your binder, you can switch to RecipePrinter Pro to continue printing new recipe pages in the same style. You can return to Studio whenever you want to update your cover, section dividers or download your complete binder again.",
       },
       {
-        question: "Do I have to include a cover and table of contents?",
+        question: "What size binder should I use?",
         answer:
-          "If you only want the recipe pages, pick Recipe cards on the homepage and leave the size on Full page. Each recipe prints on its own page, free and one at a time, and you put the binder together yourself.",
+          "A standard three-ring binder that fits US Letter (8.5 × 11 inch) paper works great. You can hole-punch your printed recipe pages or place them in sheet protectors to protect them from spills while cooking.",
       },
       {
-        question: "How do I add new recipes to my binder later?",
+        question: "How should I organize my recipe binder?",
         answer:
-          "Open the same binder, add the new recipes to the sections they belong in, and download an updated copy. The page numbers and table of contents update for you, so reprint from the first new recipe onward and the binder stays in order.",
-      },
-      {
-        question: "Should a recipe binder use cards or full pages?",
-        answer:
-          "Full pages are usually the simplest choice for a binder, because they fit standard sheet protectors and give longer recipes more room. 4×6 cards suit a recipe box, though binder sleeves made for that size work too. 4×6 recipe cards are available with RecipePrinter Pro.",
-      },
-      {
-        question: "Do I need a hole punch for a recipe binder?",
-        answer:
-          "No. Slide the pages into sheet protectors and the protectors go on the binder rings, so the pages stay whole and splatters wipe off. You can still hole-punch the pages if you'd rather file them bare.",
-      },
-      {
-        question: "What size binder is best for recipes?",
-        answer:
-          "A standard US Letter three-ring binder. RecipePrinter's binder pages are US Letter, so they fit common sheet protectors and tab dividers.",
-      },
-      {
-        question: "How should I organize recipes in a binder?",
-        answer:
-          "Start with broad sections you already use when deciding what to cook, such as breakfast, main dishes, sides, baking, and desserts. Add or split sections later as your collection grows.",
-        links: [
-          { href: "/organize-recipes", label: "More recipe organization ideas" },
-        ],
+          "Start with categories that reflect how you cook, such as breakfast, main dishes, sides and desserts. You can also organize recipes by season, occasion or family member. RecipePrinter automatically creates section dividers and a table of contents based on your organization.",
+        links: [{ href: "/organize-recipes", label: "More recipe organization ideas" }],
       },
     ],
     links: [
       { href: "/organize-recipes", label: "Organize recipes" },
       { href: "/make-your-own-cookbook", label: "Make your own cookbook" },
+      { href: "/cookbook-maker", label: "Online cookbook maker" },
       { href: "/print-multiple-recipes", label: "Print multiple recipes" },
       { href: "/recipe-card-printer", label: "Printable recipe cards" },
       { href: "/family-recipe-book", label: "How to make a family cookbook" },
@@ -2812,21 +2796,25 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         name: "Gather your family recipes",
         text: whenCollecting(
-          "Share one link and everyone can send in their favorites, no account needed. RecipePrinter automatically formats them from photos, links or whatever they type.",
-          "Ask your family to send their favorite recipes. RecipePrinter automatically imports and formats them from photos, screenshots and links.",
-        ),
+            "Share one link and everyone can send in their favorites, no account needed. RecipePrinter automatically formats them from photos, links or whatever they type.",
+            "Ask everyone for the dishes they're known for. A photo of a handwritten card, a screenshot or a link is all you need.",
+          ),
       },
       {
-        name: "Organize your recipes",
-        text: "Create chapters for different meals, holidays or family members. We'll take care of the table of contents and page numbers.",
+        name: "Import them into RecipePrinter",
+        text: "Upload the photos and paste the links. RecipePrinter types up each recipe and lays out its page for you.",
       },
       {
-        name: "Make it personal",
-        text: "Design your cover, add family photos and write a dedication to the people who inspired your cookbook.",
+        name: "Preview your cookbook for free",
+        text: `See your family's recipes as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
       },
       {
-        name: "Share with your family",
-        text: "Download your finished cookbook and print copies at home or through a professional printing service.",
+        name: "Design your family cookbook",
+        text: "Create your cover, add family photos and write a dedication. Make chapters for meals, holidays or family members, and the table of contents takes care of itself.",
+      },
+      {
+        name: "Choose how to print it",
+        text: "Download a print-ready PDF, then print copies for the family at home, at a print shop or through an online printer.",
       },
     ],
     featureSections: [
@@ -2923,23 +2911,27 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "How to make your own cookbook",
     lede:
       "Making your own cookbook is easier than you might think. Start with the recipes you've collected over the years and let RecipePrinter put your cookbook together for you, ready to personalize and print.",
-    howToHeading: "Make your cookbook in four steps",
+    howToHeading: "Make your cookbook in five steps",
     howTo: [
       {
         name: "Gather your recipes",
-        text: `Start with your favorite recipes from websites, handwritten cards, screenshots or recipe apps. RecipePrinter automatically imports and formats them for you.${whenCollecting(" You can also share one link and let friends and family add theirs.")}`,
+        text: `Start with your favorites from websites, handwritten cards, screenshots and recipe apps.${whenCollecting(" You can also share one link and let friends and family add theirs.")}`,
       },
       {
-        name: "Organize your cookbook",
-        text: "Group your recipes into chapters. RecipePrinter creates your table of contents and keeps your page numbers up to date.",
+        name: "Import them into RecipePrinter",
+        text: "Paste a link, upload a photo or bring in recipes from an app. RecipePrinter types up each one and lays out its page for you.",
       },
       {
-        name: "Make it personal",
-        text: "Choose a design, create your own cover and add personal photos, notes or a dedication.",
+        name: "Preview your cookbook for free",
+        text: `Page through your own recipes as a cookbook. ${COOKBOOK_PREVIEW_STEP}`,
       },
       {
-        name: "Get your cookbook printed",
-        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
+        name: "Design your cookbook",
+        text: "Choose a design, create your cover and group recipes into chapters. Add photos, notes or a dedication, and the page numbers keep up.",
+      },
+      {
+        name: "Choose how to print it",
+        text: "Download a print-ready PDF for your home printer, a local print shop or an online printer like Lulu or Blurb.",
       },
     ],
     featureSections: [
@@ -3098,20 +3090,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howToHeading: "How the cookbook maker works",
     howTo: [
       {
-        name: "Start with your favorite recipes",
-        text: "From Grandma's handwritten cards to recipes you saved on Instagram, add them as you find them and we'll handle the formatting.",
+        name: "Gather your recipes",
+        text: "Grandma's handwritten cards, the recipes you saved on Instagram, the food blog you always go back to. Pick the ones that belong in your book.",
       },
       {
-        name: "Bring it all together",
-        text: "Group your recipes into chapters, from everyday dinners to family favorites, and arrange them however you like.",
+        name: "Import them into RecipePrinter",
+        text: "Paste a link, upload a photo or screenshot, or bring in recipes from an app like Paprika. We'll handle the formatting.",
       },
       {
-        name: "Make it look like yours",
-        text: "Choose a design, create your cover and add personal photos and notes. We'll keep the page layouts and numbering in order.",
+        name: "Preview your cookbook for free",
+        text: `Page through your own recipes as a cookbook. ${COOKBOOK_PREVIEW_STEP}`,
       },
       {
-        name: "Get your cookbook in print",
-        text: "Download your cookbook as a print-ready PDF and make copies for yourself, your family or anyone you'd like to share it with.",
+        name: "Design your cookbook",
+        text: "Choose a design, create your cover, arrange your chapters and add personal photos and notes. We'll keep the page layouts and numbering in order.",
+      },
+      {
+        name: "Choose how to print it",
+        text: "Download a print-ready PDF for your home printer, a local print shop or an online printer like Lulu or Blurb.",
       },
     ],
     featureSections: [
@@ -3152,11 +3148,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     faqHeading: "Cookbook maker questions",
     faqs: [
-      {
-        question: "Can I create a cookbook online for free?",
-        answer:
-          `You can start a cookbook for free: add your recipes and see every page laid out, with a cover and a table of contents. To design your own cover and chapters, change the layout${whenCollecting(", collect recipes from everyone with one link")} and download your cookbook to print, you'll need RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month).`,
-      },
       {
         question: "How much does the cookbook maker cost?",
         answer:
@@ -3410,20 +3401,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howToHeading: "How to make a printable cookbook PDF",
     howTo: [
       {
-        name: "Add your recipes",
+        name: "Gather your recipes",
+        text: "Choose the recipes you want in your book, from websites, handwritten cards, screenshots or recipe apps.",
+      },
+      {
+        name: "Import them into RecipePrinter",
         text: "Paste recipe links, upload photos or screenshots, or import recipes from apps like Paprika.",
       },
       {
-        name: "Personalize your cookbook",
+        name: "Preview your cookbook for free",
+        text: `See your own recipes laid out as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
+      },
+      {
+        name: "Design your cookbook",
         text: "Choose your design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Download your PDF",
-        text: "Preview your cookbook for free and download your print-ready PDF with Studio.",
-      },
-      {
-        name: "Print your cookbook",
-        text: "Print at home or order copies through your preferred printing service.",
+        name: "Download your PDF and print it",
+        text: "Choose the PDF that fits how you're printing: at home, at a print shop or through an online printer like Lulu or Blurb.",
       },
     ],
     featureSections: [
@@ -3519,20 +3514,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howToHeading: "How to turn handwritten recipes into a cookbook",
     howTo: [
       {
-        name: "Photograph or scan",
+        name: "Photograph or scan your recipes",
         text: "Take clear photos of your handwritten cards, notebooks or old recipe pages.",
       },
       {
-        name: "Import your recipes",
+        name: "Import them into RecipePrinter",
         text: "Upload your photos and RecipePrinter automatically turns them into editable recipes you can review.",
       },
       {
-        name: "Personalize your cookbook",
+        name: "Preview your cookbook for free",
+        text: `See those handwritten recipes as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
+      },
+      {
+        name: "Design your cookbook",
         text: "Choose your design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Download and print",
-        text: "Download your finished cookbook as a PDF and print copies wherever you like.",
+        name: "Choose how to print it",
+        text: "Download a print-ready PDF and print copies at home, at a print shop or through an online printer.",
       },
     ],
     featureSections: [
@@ -3634,15 +3633,25 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Turn hundreds of Paprika recipes into your own personalized cookbook. RecipePrinter automatically imports your recipes and takes care of the page layouts for you.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
     howTo: [
-      { name: "Export your recipes", text: "Export your Paprika collection using the instructions below." },
-      { name: "Import into RecipePrinter", text: "Upload your file and choose which recipes to include in your cookbook." },
       {
-        name: "Personalize your cookbook",
+        name: "Export your recipes from Paprika",
+        text: "Export your Paprika collection using the instructions below.",
+      },
+      {
+        name: "Import them into RecipePrinter",
+        text: "Upload your file and choose which recipes to include in your cookbook.",
+      },
+      {
+        name: "Preview your cookbook for free",
+        text: `See your Paprika recipes as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
+      },
+      {
+        name: "Design your cookbook",
         text: "Choose a design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Download and print",
-        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
+        name: "Choose how to print it",
+        text: "Download a print-ready PDF and print it at home, at a print shop or through an online printer.",
       },
     ],
     // The steps are shared with the app's own "How to export" help and the
@@ -3798,20 +3807,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howToHeading: "How to make a personalized recipe book gift",
     howTo: [
       {
-        name: "Choose recipes they'll love",
-        text: "Gather favorite meals, recipes you've made together or dishes you know they'll enjoy.",
+        name: "Gather recipes they'll love",
+        text: "Think favorite meals, recipes you've made together or dishes you know they'll enjoy.",
       },
       {
-        name: "Add your recipes",
-        text: "Import links, photos, screenshots or handwritten cards, and we'll format them.",
+        name: "Import them into RecipePrinter",
+        text: "Add links, photos, screenshots or handwritten cards, and we'll format them.",
       },
       {
-        name: "Make it theirs",
-        text: "Choose a design, create a custom cover and add photos, dedications or memories.",
+        name: "Preview your gift for free",
+        text: `See the recipes you picked as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
       },
       {
-        name: "Print and give",
-        text: "Download your cookbook as a PDF, then print it, wrap it or share it digitally.",
+        name: "Design it for them",
+        text: "Choose a design, create a custom cover and add photos, a dedication or memories.",
+      },
+      {
+        name: "Choose how to print and give it",
+        text: "Download a print-ready PDF, print it at home or have it professionally printed, then wrap it up.",
       },
     ],
     giveWays: true,
@@ -3903,19 +3916,23 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Gather your favorite recipes",
-        text: `From handwritten recipe cards to online favorites, simply add links or photos and we'll handle the formatting.${whenCollecting(" Share one link and the whole family can add theirs.")}`,
+        text: `The cookies everyone asks for, the Christmas dinner sides, the handwritten card that comes out every December.${whenCollecting(" Share one link and the whole family can add theirs.")}`,
       },
       {
-        name: "Organize your recipes",
-        text: "Create chapters around favorite meals, holiday traditions or recipe types. Arrange your recipes however you like.",
+        name: "Import them into RecipePrinter",
+        text: "Add links or photos and we'll handle the formatting.",
       },
       {
-        name: "Give it a personal touch",
-        text: "Design your cover, write a dedication and add personal photos, handwritten notes or memories behind the recipes.",
+        name: "Preview your cookbook for free",
+        text: `See your recipes as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
+      },
+      {
+        name: "Design your Christmas cookbook",
+        text: "Create your cover, write a dedication and make chapters around holiday traditions. Add photos, notes or the memories behind the recipes.",
       },
       {
         name: "Print, wrap and give",
-        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
+        text: "Download a print-ready PDF, then print it at home or have it professionally printed.",
       },
     ],
     giveWays: true,
@@ -4014,19 +4031,23 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Collect a recipe from every guest",
-        text: `Ask guests to bring a favorite recipe on a card, printed sheet, or handwritten note. You can also have blank recipe cards ready at the shower${whenCollecting(", or put a link in the invitation so they can send theirs from their phone")}.`,
+        text: `Ask guests to bring a favorite recipe on a card, printed sheet or handwritten note. You can also have blank recipe cards ready at the shower${whenCollecting(", or put a link in the invitation so they can send theirs from their phone")}.`,
       },
       {
-        name: "Photograph the cards",
-        text: "Take a clear photo or scan of each recipe after the shower. RecipePrinter reads the handwriting and turns each card into ingredients and instructions you can review.",
+        name: "Import them into RecipePrinter",
+        text: "Take a clear photo of each card after the shower. RecipePrinter reads the handwriting and types up each recipe for you to review.",
       },
       {
-        name: "Build the book",
-        text: "Add each recipe to the cookbook, organize them into chapters, and make any edits you need. Add a cover with the couple's names, wedding date, or a short dedication.",
+        name: "Preview the book for free",
+        text: `See the guests' recipes as cookbook pages. ${COOKBOOK_PREVIEW_STEP}`,
       },
       {
-        name: "Print it and give it",
-        text: "Download the finished cookbook as a PDF with Studio and print it at home or with the printer of your choice. If more recipes come in later, add them and download it again.",
+        name: "Design it for the couple",
+        text: "Add a cover with their names and wedding date, write a short dedication and organize the recipes into chapters.",
+      },
+      {
+        name: "Choose how to print and give it",
+        text: "Download a print-ready PDF and print it at home or with the printer of your choice. If more recipes come in later, add them and download it again.",
       },
     ],
     featureSections: [
