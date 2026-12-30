@@ -7,6 +7,7 @@
  * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
  * of the page unchanged; its one effect only registers a window listener.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { isStudioTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type UpgradeOffer } from "@/lib/upgradeOffer";
 import type { PlanId } from "@/lib/access/plans";
@@ -41,6 +42,7 @@ export interface ProUpgradeDeps {
 }
 
 export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, designProChanges, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
+  const bookWords = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();
@@ -88,7 +90,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   const upgradeGeneral = isGeneralUpgradeTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways
       (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
-  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable" | "exampleBook">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable" | "exampleBook">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general, bookWords) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
+import { benefitIn } from "@/lib/studioUpgradeCopy";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { IconButton } from "@/components/Controls";
@@ -34,27 +36,29 @@ export function BookDesignerIntro({ className = "" }: { className?: string }) {
 
 function DesignCard({ className, getStudio }: { className: string; getStudio: () => void }) {
   const [example, setExample] = useState(false);
+  const words = useBookKindWords();
+  const { say } = words;
   const hasRecipes = useQueueStore().items.some((item) => isRecipeEntry(item) && item.status === "ready");
   return (
     <section className={`book-designer ${className}`} aria-labelledby="book-designer-title">
       <h2 id="book-designer-title" className="book-designer__title">
-        Design your cookbook
+        {say("Design your cookbook")}
       </h2>
       {hasRecipes ? (
         <>
-          <p className="book-designer__lede">Turn your recipe collection into a finished cookbook with Studio.</p>
+          <p className="book-designer__lede">{say("Turn your recipe collection into a finished cookbook with Studio.")}</p>
           <ul className="book-designer__parts">
             {STUDIO_BENEFITS.map((part) => (
               <li key={part}>
                 <CheckIcon size={ICON_SIZE.sm} />
-                {part}
+                {benefitIn(words)(part)}
               </li>
             ))}
           </ul>
         </>
       ) : (
         <p className="book-designer__lede">
-          Unlock Studio to personalize your design and download your finished cookbook.
+          {say("Unlock Studio to personalize your design and download your finished cookbook.")}
         </p>
       )}
       <div className="book-designer__actions">
