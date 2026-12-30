@@ -4,6 +4,7 @@ import { createElement, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
 import { resetPaywallSeenForTest } from "@/lib/paywallSeen";
+import { resetDraftSavedAtForTest } from "@/lib/workingDraft";
 import { markPostPrintDialogShownOnDevice, resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
@@ -401,6 +402,7 @@ beforeEach(() => {
   io.deletePrintProject.mockReset().mockResolvedValue(undefined);
   // Once per page by design; each test here is a fresh page.
   resetPostPrintDialogForTest();
+  resetDraftSavedAtForTest();
   analytics.events = [];
   io.materializeProjectPhotos
     .mockReset()
@@ -1755,5 +1757,45 @@ describe("identity changes the shadow model must agree with", () => {
     expect(io.savePrintProject).toHaveBeenCalledTimes(1);
     expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-b", revision: 3 });
     expect(anomalies()).toEqual([]);
+  });
+});
+
+describe("coming back to work left on an earlier day", () => {
+  const DAY = 86_400_000;
+  const returns = () => analytics.events.filter(([name]) => name.startsWith("saved_work_"));
+  /** What another tab left behind when it closed. */
+  function leaveDraft(savedAt: number) {
+    seedRecipes(2);
+    const queue = sessionStorage.getItem("recipeprinter:queue:v1");
+    sessionStorage.clear();
+    localStorage.setItem("recipeprinter:working-draft:v2", `{"v":2,"savedAt":${savedAt},"queue":${queue},"meta":null,"base":null}`);
+  }
+
+  it("counts recipes this browser still held, signed out, and the first edit to one", async () => {
+    leaveDraft(Date.now() - 3 * DAY);
+    await renderPrintPage();
+    await settle(5000);
+    expect(returns()).toEqual([["saved_work_reopened", { from: "browser", daysSinceSaved: 3, cookbook: false, recipes: 2 }]]);
+    await editASetting();
+    expect(returns()).toHaveLength(1);
+  });
+
+  it("doesn't count the same recipes minutes later", async () => {
+    leaveDraft(Date.now());
+    await renderPrintPage();
+    await settle(5000);
+    expect(returns()).toEqual([]);
+  });
+
+  it("counts a project opened from the account, once through a reload", async () => {
+    nav.search = "project=proj-old";
+    io.loadPrintProject.mockResolvedValue({ ...savedProject("proj-old", 6), updatedAt: Date.now() - 10 * DAY });
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    cleanup();
+    await renderPrintPage();
+    await settle(5000);
+    expect(returns()).toEqual([["saved_work_reopened", expect.objectContaining({ from: "account", daysSinceSaved: 10 })]]);
   });
 });

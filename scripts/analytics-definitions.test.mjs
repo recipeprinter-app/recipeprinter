@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { changesWithin, productOf, reconcile } from "./analytics-definitions.mjs";
+import { changesWithin, productOf, reconcile, returnedWithin30Days } from "./analytics-definitions.mjs";
 
 const at = Date.parse("2026-12-30T17:00:00Z");
 const sale = (over = {}) => ({ id: "t1", person: "a", product: "pro", at, ...over });
@@ -38,6 +38,11 @@ describe("the reports' definitions", () => {
     const now = Date.parse("2027-01-10");
     expect(changesWithin(7, now)).toEqual([]);
     expect(changesWithin(35, now).map(([date]) => date)).toContain("2026-12-12");
+  });
+
+  it("never count people who haven't had 30 days to come back", () => {
+    expect(() => returnedWithin30Days("now()", 30, 0)).toThrow();
+    expect(returnedWithin30Days("now()", 60, 30)).toContain("interval 60 day");
   });
 
   // Each report had its own "not us" filter, and Marketing HQ a wider one.

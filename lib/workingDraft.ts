@@ -65,6 +65,28 @@ interface Snapshot {
 
 let saveFailureWarned = false;
 
+/** When the snapshot on the device was written before this page began, until
+    `takeDraftSavedAt` takes it. Undefined: not read yet. */
+let savedBefore: number | null | undefined;
+
+function draftSavedAt(): number | null {
+  // The stamp is at the front of the record, so a big book isn't parsed for it.
+  const stamp = /^\{"v":2,"savedAt":(\d+)/.exec(localStore.get(WORKING_DRAFT_KEY)?.slice(0, 40) ?? "");
+  return stamp ? Number(stamp[1]) : null;
+}
+
+/** When the work this browser held was last stored before this visit, once
+    per page load: work put on the page after that is new (lib/savedWorkReturn). */
+export function takeDraftSavedAt(): number | null {
+  const savedAt = savedBefore === undefined ? draftSavedAt() : savedBefore;
+  savedBefore = null;
+  return savedAt;
+}
+
+export function resetDraftSavedAtForTest(): void {
+  savedBefore = undefined;
+}
+
 /**
  * Backs up this tab's working copy, all of it, in one write.
  *
@@ -78,6 +100,7 @@ let saveFailureWarned = false;
  * `JSON.stringify` per save.
  */
 export function saveWorkingDraft(): boolean {
+  if (savedBefore === undefined) savedBefore = draftSavedAt();
   const queue = sessionStore.get(QUEUE_SESSION_KEY) ?? "[]";
   const meta = sessionStore.get(META_SESSION_KEY) ?? "null";
   const base = sessionStore.get(BASE_SESSION_KEY) ?? "null";

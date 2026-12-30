@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { resetDraftSavedAtForTest, takeDraftSavedAt, WORKING_DRAFT_KEY } from "@/lib/workingDraft";
 import { afterEach, describe, expect, test } from "vitest";
 import type { PostHog } from "posthog-js";
 import { carriedAnalyticsBootstrap, setAnalyticsClientForTest } from "./analytics";
@@ -29,9 +30,13 @@ function arriveInSafari(link: string): void {
   const url = new URL(link.replace(/^x-safari-https:/, "https:"));
   window.sessionStorage.clear();
   window.localStorage.clear();
+  window.localStorage.setItem(WORKING_DRAFT_KEY, '{"v":2,"savedAt":1,"queue":[],"meta":null,"base":null}');
+  resetDraftSavedAtForTest();
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   setAnalyticsClientForTest(null);
   expect(seedPrintHandoff()).toBe(true);
+  // A deck just sent here isn't work left on an earlier day.
+  expect(takeDraftSavedAt()).toBeNull();
 }
 
 const items = [{ id: "r1" }] as unknown as QueueItem[];

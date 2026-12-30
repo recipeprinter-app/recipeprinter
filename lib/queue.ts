@@ -7,6 +7,7 @@ import { track, truncateReason, type ImportContextProps } from "@/lib/analytics"
 import { ImportError, parseImages, parseText, parseUrlAll, titleOnlyPaste } from "@/lib/parser";
 import { captureFailedImportImages, recordFailedImport } from "@/lib/failedImportCapture";
 import { noteImported, noteRecipeEdited } from "@/lib/importCorrections";
+import { noteReturnedRecipeEdited } from "@/lib/savedWorkReturn";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { prepareImageDataUrls } from "@/lib/imageImport";
@@ -855,6 +856,7 @@ export function useQueueState() {
     (id: string, recipe: Recipe) => {
       const nextRecipe = printableRecipe(recipe);
       noteRecipeEdited(id, nextRecipe);
+      noteReturnedRecipeEdited(id);
       const next = itemsRef.current.map((it) =>
         it.id === id
           ? { ...it, recipe: nextRecipe, title: nextRecipe.title || "Untitled recipe" }
