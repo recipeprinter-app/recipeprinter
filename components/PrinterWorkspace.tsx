@@ -185,7 +185,7 @@ export function PrinterWorkspace({
     // releases.
     // A book the account already holds as it is loses nothing by being
     // released, even when it is too big for the shelf.
-    const filedId = hasPrintable ? fileProjectLocally(items, meta) : null;
+    const filedId = fileProjectLocally(items, meta);
     if (hasPrintable && !filedId && !accountHoldsWorkingCopy(meta.projectId)) return;
     // A one-recipe card project set aside for a new import may be someone
     // replacing it by hand: if they delete it from Projects too, /print offers

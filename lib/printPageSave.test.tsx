@@ -3,9 +3,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
-import { resetPaywallSeenForTest } from "@/lib/paywallSeen";
 import { resetDraftSavedAtForTest } from "@/lib/workingDraft";
-import { markPostPrintDialogShownOnDevice, resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
    in jsdom. lib/printSaveWrite and lib/printAutosave cover the write and the
@@ -250,7 +248,7 @@ vi.mock("@/components/FeedbackButton", () => ({ FeedbackDialog: nullComponent })
     the way a cook deletes one, the deck's delete and then the dialog's confirm. */
 const surfaces = vi.hoisted(() => ({
   deck: {} as { onRequestDelete?: (navItem: { kind: string; recipeId: string }) => void },
-  dialogs: {} as { onConfirmDeleteRecipe?: () => void; onPrintThisRecipe: () => void; showDonateDialog?: boolean },
+  dialogs: {} as { onConfirmDeleteRecipe?: () => void },
 }));
 vi.mock("@/components/PrintDialogs", () => ({
   PrintDialogs: (props: typeof surfaces.dialogs) => {
@@ -401,7 +399,6 @@ beforeEach(() => {
   io.loadPrintProject.mockReset().mockResolvedValue(null);
   io.deletePrintProject.mockReset().mockResolvedValue(undefined);
   // Once per page by design; each test here is a fresh page.
-  resetPostPrintDialogForTest();
   resetDraftSavedAtForTest();
   analytics.events = [];
   io.materializeProjectPhotos
@@ -535,6 +532,45 @@ describe("autosaving edits", () => {
 
     await settle(60000);
     expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves again by itself once an outage passes, spaced out, reported once, from the first save on", async () => {
+    // Firestore unreachable while the browser still says it's online: no
+    // `online` event ever comes to retry on (2026-12-30).
+    const outage = () => Object.assign(new Error("backend down"), { code: "unavailable" });
+    const failures = () => analytics.events.filter(([name]) => name === "project_save_failed");
+    for (const firstSave of [true, false]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      io.adoptAnonymousProject.mockClear();
+      const write = firstSave ? io.adoptAnonymousProject : io.savePrintProject;
+      if (firstSave) {
+        seedRecipes(2);
+        signIn();
+        write.mockClear().mockRejectedValue(outage());
+        await renderPrintPage();
+        await settle(1600);
+      } else {
+        await renderKeptProject();
+        analytics.events = [];
+        write.mockClear().mockRejectedValue(outage());
+        await editASetting();
+        await settle(1600);
+      }
+      expect(write, firstSave ? "first save" : "autosave").toHaveBeenCalledTimes(1);
+      await settle(5 * 60_000);
+      expect(write.mock.calls.length).toBeGreaterThan(2);
+      expect(write.mock.calls.length).toBeLessThan(12);
+      expect(failures()).toHaveLength(1);
+
+      write.mockImplementation(async (...args: unknown[]) => ({ ...(args.at(firstSave ? 1 : 0) as object), revision: 9 }));
+      await settle(3 * 60_000);
+      expect(saveControlText()).toContain("Saved");
+      const landed = write.mock.calls.length;
+      await settle(5 * 60_000);
+      expect(write).toHaveBeenCalledTimes(landed);
+    }
   });
 
   it("retries when the cook presses the failed button", async () => {
@@ -699,6 +735,81 @@ describe("attaching to a book the account already holds", () => {
   });
 });
 
+describe("a first save that never lands", () => {
+  const shelf = () => localStorage.getItem("recipeprinter:local-projects:v1");
+
+  it("is owed to that account until it does, and opening it from Projects saves it, one card or many", async () => {
+    const { owedSaveIds } = await import("@/lib/owedSaves");
+    const { fileProjectLocally } = await import("@/lib/localProjects");
+    seedRecipes(2);
+    signIn();
+    io.adoptAnonymousProject.mockRejectedValue(Object.assign(new Error("down"), { code: "unavailable" }));
+    await renderPrintPage();
+    await settle(3000);
+    const id = io.adoptAnonymousProject.mock.calls[0][1].id as string;
+    expect([...owedSaveIds("alice")]).toEqual([id]);
+    expect([...owedSaveIds("bob")]).toEqual([]);
+    cleanup();
+
+    // Left, so filed on the device; here with one recipe, which keeps nothing by itself.
+    sessionStorage.clear();
+    fileProjectLocally([recipeItem("fx-1", "Fixture 1")] as never, { projectId: id, sections: [] } as never);
+    io.adoptAnonymousProject.mockReset().mockImplementation(async (_uid: string, project: object) => ({ ...project, revision: 1 }));
+    nav.search = `project=${id}`;
+    await renderPrintPage();
+    await settle(3000);
+    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
+    expect(io.adoptAnonymousProject.mock.calls[0][1].id).toBe(id);
+    expect([...owedSaveIds("alice")]).toEqual([]);
+  });
+
+  it("a reload of a project only this device holds keeps what was changed since it was filed", async () => {
+    const { fileProjectLocally } = await import("@/lib/localProjects");
+    for (const signedIn of [false, true]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      fileProjectLocally([recipeItem("fx-1", "Fixture 1")] as never, { projectId: "fx-shelf", sections: [] } as never);
+      expect(shelf()).toContain("fx-shelf");
+      seedRecipes(2);
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "fx-shelf", sections: [] }));
+      nav.search = "project=fx-shelf";
+      act(() => authStore.set({ user: signedIn ? users.alice : null }));
+      await renderPrintPage();
+      await settle(1000);
+      const queued = JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[];
+      expect(queued.map((item) => item.id)).toEqual(["fx-1", "fx-2"]);
+    }
+  });
+});
+
+describe("reloading while the account can't be read", () => {
+  it("still knows the saved book: says so, and saves later edits to it", async () => {
+    for (const unsaved of [false, true]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      io.savePrintProject.mockClear();
+      seedRecipes(2);
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "fx-saved", sections: [] }));
+      sessionStorage.setItem("recipeprinter:working-base:v1", JSON.stringify({ projectId: "fx-saved", revision: 4, unsaved }));
+      io.loadPrintProjectHead.mockRejectedValue(Object.assign(new Error("down"), { code: "unavailable" }));
+      signIn();
+      await renderPrintPage();
+      await settle(3000);
+      expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+      if (!unsaved) {
+        expect(io.savePrintProject).not.toHaveBeenCalled();
+        await editASetting();
+        await settle(1600);
+      }
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+      expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "fx-saved", revision: 4 });
+      expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe("reloading with edits the account never got", () => {
   // A save failed (offline, or a book too big for one document), then the page
   // reloaded. Reattaching used to mark the copy as in step with the account and
@@ -831,8 +942,6 @@ describe("Firestore's connection around a print", () => {
     vi.spyOn(window, "print").mockImplementation(() => {
       printNet.calls.push("print");
     });
-    // Past the one-time "Have more recipes to print?", which has its own test.
-    markPostPrintDialogShownOnDevice();
   });
 
   /** jsdom's `fireEvent.pointerDown` drops `button`, which `pressPrint` checks. */
@@ -901,7 +1010,6 @@ describe("Firestore's connection around a print", () => {
     });
     expect(document.title).toBe(pageTitle);
     await settle(1000);
-    expect(surfaces.dialogs.showDonateDialog).toBe(false);
 
     // A print the page didn't start (the cook's own Ctrl+P) is left alone.
     act(() => {
@@ -911,10 +1019,11 @@ describe("Firestore's connection around a print", () => {
     expect(document.title).toBe(pageTitle);
   });
 
-  it("the first press asks about more recipes, and Print this recipe prints inside its own click", async () => {
+  // Until 2026-12-30 the first press opened "Have more recipes to print?"
+  // instead of printing: about 100 people met it and nobody pressed its Pro
+  // button. Free printing isn't interrupted (docs/product-principles.md).
+  it("a free cook's very first press prints inside its own click, with nothing in front of it", async () => {
     localStorage.clear();
-    resetPostPrintDialogForTest();
-    resetPaywallSeenForTest();
     seedRecipes(1);
     await renderPrintPage();
     await settle(100);
@@ -923,49 +1032,8 @@ describe("Firestore's connection around a print", () => {
     act(() => {
       fireEvent.click(printButton());
     });
-    expect(printNet.calls).not.toContain("print");
-    expect(surfaces.dialogs.showDonateDialog).toBe(true);
-    // The press's spinner doesn't outlive the press that printed nothing.
-    expect(printButton().querySelector("svg.spin")).toBeNull();
-
-    // Synchronously, as the dialog's button calls it: print() inside that click.
-    act(() => {
-      surfaces.dialogs.onPrintThisRecipe();
-    });
     expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
-    expect(surfaces.dialogs.showDonateDialog).toBe(false);
-
-    // Asked once: the next press prints.
-    act(() => {
-      window.dispatchEvent(new Event("afterprint"));
-    });
-    printNet.calls = [];
-    act(() => {
-      fireEvent.click(printButton());
-    });
-    expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
-    expect(surfaces.dialogs.showDonateDialog).toBe(false);
-  });
-
-  // A cook who closed a paywall and pressed Print met one more upsell in front
-  // of the print dialog (Amelia, 2026-12-23).
-  it("after a paywall, the first press prints inside its own click and asks nothing", async () => {
-    localStorage.clear();
-    resetPostPrintDialogForTest();
-    resetPaywallSeenForTest();
-    seedRecipes(1);
-    await renderPrintPage();
-    await settle(100);
-
-    act(() => {
-      window.dispatchEvent(new Event(SALE_CLAIM_PRO_EVENT));
-    });
-    act(() => {
-      fireEvent.click(printButton());
-    });
-    expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
-    expect(surfaces.dialogs.showDonateDialog).toBe(false);
-    resetPaywallSeenForTest();
+    expect(analytics.events.map(([name]) => name)).not.toContain("pro_feature_encountered");
   });
 
   /** The spinner on the Print button, or null once it has stopped. */
@@ -1114,6 +1182,66 @@ describe("adding recipes", () => {
       await settle(0);
       expect(toastText() ?? "", cookbookMode ? "cookbook" : "cards").toContain("Bourbon Chicken");
     }
+  });
+});
+
+describe("an import from a landing page while a card is open", () => {
+  /** One open recipe, and a different one arriving from a landing page. */
+  function arriveFromLanding() {
+    seedRecipes(1);
+    sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "fx-first", sections: [] }));
+    sessionStorage.setItem(
+      "recipeprinter:pending-import:v1",
+      JSON.stringify({ kind: "ready", recipes: [recipeItem("lp-1", "From a landing page")] }),
+    );
+  }
+  const stored = (key: string) => JSON.parse(sessionStorage.getItem(key) ?? "null");
+  const queuedIds = () => (stored("recipeprinter:queue:v1") as { id: string }[]).map((item) => item.id);
+  const openProjectId = () => stored("recipeprinter:project-meta:v1").projectId as string;
+
+  it("starts a project of its own, and never writes over the open one, saved or not", async () => {
+    for (const saved of [true, false]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      io.savePrintProject.mockClear();
+      io.adoptAnonymousProject.mockClear();
+      arriveFromLanding();
+      if (saved) {
+        sessionStorage.setItem("recipeprinter:working-base:v1", JSON.stringify({ projectId: "fx-first", revision: 1 }));
+        io.loadPrintProjectHead.mockImplementation(async (_uid: string, id: string) =>
+          id === "fx-first" ? { id, revision: 1 } : null,
+        );
+        signIn();
+      } else {
+        act(() => authStore.set({ user: null }));
+      }
+      await renderPrintPage();
+      await settle(3000);
+      expect(queuedIds()).toEqual(["lp-1"]);
+      expect(openProjectId()).not.toBe("fx-first");
+      // Nothing claims the new recipe is saved, and the first is on the device.
+      expect(saveControlText()).not.toMatch(/^Saved/);
+      const shelf = JSON.parse(localStorage.getItem("recipeprinter:local-projects:v1") ?? "{}");
+      expect(Object.keys(shelf)).toEqual(["fx-first"]);
+
+      await editASetting();
+      await settle(3000);
+      expect(io.savePrintProject).not.toHaveBeenCalled();
+      for (const [, project] of io.adoptAnonymousProject.mock.calls) expect(project.id).not.toBe("fx-first");
+    }
+  });
+
+  it("keeps the open recipe beside the new one when it can't be set aside", async () => {
+    arriveFromLanding();
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === "recipeprinter:local-projects:v1") throw new DOMException("full", "QuotaExceededError");
+      return setItem.call(this, key, value);
+    });
+    await renderPrintPage();
+    await settle(3000);
+    expect(queuedIds().sort()).toEqual(["fx-1", "lp-1"]);
   });
 });
 
@@ -1710,6 +1838,25 @@ describe("identity changes the shadow model must agree with", () => {
     expect(io.deletePrintProject).toHaveBeenCalledTimes(1);
     expect(io.deletePrintProject.mock.calls[0].slice(0, 2)).toEqual(["alice", keptAs]);
     expect(anomalies()).toEqual([]);
+  });
+
+  it("an emptied card job another tab has saved since stays in the account, and this page starts afresh", async () => {
+    seedRecipes(2);
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    const keptAs = io.adoptAnonymousProject.mock.calls[0][1].id as string;
+    const { PrintProjectConflictError } = await import("@/lib/printProjects");
+    io.deletePrintProject.mockRejectedValue(new PrintProjectConflictError());
+    for (const recipeId of ["fx-1", "fx-2"]) {
+      await act(async () => surfaces.deck.onRequestDelete!({ kind: "recipe", recipeId }));
+      await act(async () => surfaces.dialogs.onConfirmDeleteRecipe!());
+    }
+    await settle(3000);
+    // Only the version this page last knew may go.
+    expect(io.deletePrintProject.mock.calls[0]).toEqual(["alice", keptAs, { onlyAtRevision: 1 }]);
+    expect(JSON.parse(sessionStorage.getItem("recipeprinter:project-meta:v1")!).projectId).not.toBe(keptAs);
+    expect(toastText()).toBeTruthy();
   });
 
   it("a link to a book this device has newer edits of opens them, and saves them to that book", async () => {

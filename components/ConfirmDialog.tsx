@@ -9,7 +9,7 @@ import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
  * The one dialog for "are you sure?".
  *
  * There were two. The print workspace had its own — same question, same two
- * buttons, built on the `.print-success-dialog` panel — and the two drifted
+ * buttons, built on a panel of its own — and the two drifted
  * exactly as far as you would expect: one centred its text and its buttons,
  * the other left-aligned the text and put the buttons on the right. Aligning
  * them by hand is what this replaces, because hand-alignment is how they came
@@ -28,6 +28,7 @@ export function ConfirmDialog({
   autoFocusConfirm = false,
   confirmLabel,
   busy = false,
+  error,
   tone = "danger",
   confirmIcon,
   cancelLabel = "Cancel",
@@ -46,6 +47,8 @@ export function ConfirmDialog({
   autoFocusConfirm?: boolean;
   confirmLabel: string;
   busy?: boolean;
+  /** Why the last try didn't work, said here, where the press was made. */
+  error?: string | null;
   tone?: "danger" | "primary";
   confirmIcon?: ReactNode;
   /** The left button's words. "Cancel" unless it does something else, such
@@ -94,6 +97,7 @@ export function ConfirmDialog({
       </h2>
       <div className="confirm-dialog__message mt-cp-3 text-cp-body leading-relaxed text-ink-soft">{description}</div>
       {children}
+      {error && <p role="alert" className="field-error mt-cp-3">{error}</p>}
       <div className="mt-cp-6 flex flex-wrap justify-end gap-cp-3">
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>
           {cancelLabel}

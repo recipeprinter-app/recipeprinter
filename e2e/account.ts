@@ -127,20 +127,6 @@ async function grantPlan(request: APIRequestContext, uid: string, entitlement: "
   expect(response.ok()).toBe(true);
 }
 
-/** The account has already been shown the one-time "Ready for another
-    recipe?" dialog (lib/postPrintDialog.ts), so it can't come up in the middle
-    of a test. */
-export async function feedbackAlreadySeen(request: APIRequestContext, uid: string) {
-  const response = await request.patch(
-    `${FIRESTORE}/${PRODUCT}/${uid}?updateMask.fieldPaths=anotherRecipePromptSeenAt`,
-    {
-      headers: AS_OWNER,
-      data: { fields: { anotherRecipePromptSeenAt: { timestampValue: new Date().toISOString() } } },
-    },
-  );
-  expect(response.ok()).toBe(true);
-}
-
 /** A saved project as the server holds it: the listed document and its
     recipes (`content/main`), as raw JSON text to search. */
 export async function savedProjectText(request: APIRequestContext, uid: string, projectId: string): Promise<string> {

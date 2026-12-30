@@ -8,7 +8,9 @@ import {
   loadLocalProjects,
   pruneLocalProjects,
   saveLocalProject,
+  workingCopyAsProject,
 } from "@/lib/localProjects";
+import { noteOwedSave } from "@/lib/owedSaves";
 import { markCookbookProjectUnlockedLocal } from "@/lib/cookbookUnlocks";
 import type { ProjectMeta } from "@/lib/project";
 import type { PrintProject, QueueItem } from "@/types/recipe";
@@ -26,13 +28,15 @@ class MemoryStorage {
 }
 
 const memory = new MemoryStorage();
+const session = new MemoryStorage();
 
 beforeEach(() => {
   memory.clear();
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: { localStorage: memory },
+    value: { localStorage: memory, sessionStorage: session },
   });
+  session.clear();
 });
 
 function recipeItem(id: string, title: string): QueueItem {
@@ -267,6 +271,60 @@ describe("filing the same recipes twice", () => {
     fileProjectLocally([recipeItem("r1", "Sourdough")], cards);
     fileProjectLocally([recipeItem("r2", "Focaccia")], { ...cards, projectId: "second-project" });
     expect(loadLocalProjects()).toHaveLength(2);
+  });
+});
+
+describe("a filed copy that exists nowhere else", () => {
+  const cards = { ...cookbookMeta(), cookbookMode: false, cover: undefined, stashedCookbook: undefined };
+  const items = [recipeItem("r1", "Sourdough")];
+  const basedOn = (projectId: string, revision: number, unsaved: boolean) =>
+    session.setItem("recipeprinter:working-base:v1", JSON.stringify({ projectId, revision, unsaved }));
+
+  // Two saved projects can hold the same recipes. An unsaved edit to the
+  // second was filed as the first, with no version on it, so reopening the
+  // second showed it without the edit (2026-12-30).
+  it("is filed as the account project it was edited from, whatever else holds its recipes", () => {
+    fileProjectLocally(items, { ...cards, projectId: "first" });
+    basedOn("second", 3, true);
+    expect(fileProjectLocally(items, { ...cards, projectId: "second" })).toBe("second");
+    expect(loadLocalProject("second")?.revision).toBe(3);
+    expect(loadLocalProject("first")).not.toBeNull();
+  });
+
+  it("is never filed over by another set of the same recipes: unsaved edits, or a save not landed yet", () => {
+    for (const how of ["edited", "owed"] as const) {
+      memory.clear();
+      session.clear();
+      if (how === "edited") basedOn("kept", 3, true);
+      else noteOwedSave("alice", "kept");
+      fileProjectLocally(items, { ...cards, projectId: "kept", projectTitle: "The kept one" });
+      session.clear();
+      expect(fileProjectLocally(items, { ...cards, projectId: "reprint" }), how).toBe("reprint");
+      expect(loadLocalProject("kept")?.title, how).toBe("The kept one");
+    }
+  });
+
+  it("is filed and reopened with no recipes in it yet, once the cook has worked on the book", () => {
+    // A new cookbook's cover, renamed while the account couldn't be reached.
+    const book = cookbookMeta({ sections: [] });
+    expect(fileProjectLocally([], book)).toBeNull();
+    basedOn("book-a", 2, true);
+    expect(workingCopyAsProject([], book)?.revision).toBe(2);
+    expect(fileProjectLocally([], book)).toBe("book-a");
+    session.clear();
+    memory.clear();
+    noteOwedSave("alice", "book-a");
+    expect(fileProjectLocally([], book)).toBe("book-a");
+  });
+
+  it("is the last thing the full shelf lets go of", () => {
+    noteOwedSave("alice", "owed");
+    markCookbookProjectUnlockedLocal("bought");
+    const only: Array<Partial<PrintProject> & { id: string }> = [{ id: "owed" }, { id: "bought" }, { id: "edited", revision: 2 }];
+    for (const entry of only) saveLocalProject(project({ ...entry, updatedAt: 1 }));
+    for (let i = 0; i < MAX_LOCAL_PROJECTS + 5; i++) saveLocalProject(project({ id: `print-${i}`, updatedAt: 100 + i }));
+    expect(loadLocalProjects()).toHaveLength(MAX_LOCAL_PROJECTS);
+    for (const { id } of only) expect(loadLocalProject(id), id).not.toBeNull();
   });
 });
 

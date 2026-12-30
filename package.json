@@ -28,6 +28,7 @@
     "seo:dates": "SEO_DATES=changed vitest run lib/pageDates.test.tsx",
     "seo:dates:minor": "SEO_DATES=minor vitest run lib/pageDates.test.tsx",
     "test:e2e": "playwright test",
+    "test:android": "playwright test -c playwright.android.config.ts",
     "test:layout": "E2E_LAYOUT=1 playwright test --project=layout",
     "pdf:dev": "node scripts/pdf-renderer-dev.mjs",
     "pdf:stress": "node scripts/pdf-export-stress.mjs",

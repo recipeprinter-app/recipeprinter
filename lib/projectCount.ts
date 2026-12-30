@@ -65,15 +65,16 @@ export function storeProjectCount(uid: string, count: number, now = Date.now()):
 
 /** The same merged count `/projects` shows, from the same rule. */
 const defaultLoader: ProjectCountLoader = async (uid) => {
-  const [{ loadPrintProjectSummaries, summarizePrintProject }, { loadLocalProjects }, { libraryProjects }] =
+  const [{ loadPrintProjectSummaries, summarizePrintProject }, { loadLocalProjects }, { libraryProjects }, { owedSaveIds }] =
     await Promise.all([
       import("@/lib/printProjects"),
       import("@/lib/localProjects"),
       import("@/lib/projectLibrary"),
+      import("@/lib/owedSaves"),
     ]);
   const accountProjects = await loadPrintProjectSummaries(uid);
   const localProjects = loadLocalProjects().map(summarizePrintProject);
-  return libraryProjects({ accountProjects, localProjects }).length;
+  return libraryProjects({ accountProjects, localProjects, owedIds: owedSaveIds(uid) }).length;
 };
 
 const inFlight = new Map<string, Promise<number | null>>();

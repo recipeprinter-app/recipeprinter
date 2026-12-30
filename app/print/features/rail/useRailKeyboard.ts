@@ -20,7 +20,7 @@ export interface RailKeyboardDeps {
 export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showAddRecipeDialog, addMenuOpen, addMenuRef, setAddMenuOpen } = useAddDialogStore();
-  const { showDonateDialog, showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
+  const { showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { pendingDelete } = usePendingDeleteStore();
   // Delete/Backspace on the selected recipe opens a confirm dialog rather
@@ -55,7 +55,6 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
       if (
         showAddRecipeDialog ||
         pendingDelete ||
-        showDonateDialog ||
         showFeedbackDialog ||
         showCookPilotLogin
       ) {
@@ -70,7 +69,6 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
     activeNavItem,
     showAddRecipeDialog,
     pendingDelete,
-    showDonateDialog,
     showFeedbackDialog,
     showCookPilotLogin,
     requestDeleteNavItem,
