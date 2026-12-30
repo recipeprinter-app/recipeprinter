@@ -6,7 +6,7 @@ import type { ImportMethod, QueueItem, Recipe } from "@/types/recipe";
 import { track, truncateReason, type ImportContextProps } from "@/lib/analytics";
 import { ImportError, parseImages, parseText, parseUrlAll, titleOnlyPaste } from "@/lib/parser";
 import { captureFailedImportImages, recordFailedImport } from "@/lib/failedImportCapture";
-import { noteImported, noteRecipeEdited } from "@/lib/importCorrections";
+import { importCorrections, savedWorkReturn } from "@/lib/countedLater";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { prepareImageDataUrls } from "@/lib/imageImport";
@@ -854,7 +854,8 @@ export function useQueueState() {
   const updateRecipe = useCallback(
     (id: string, recipe: Recipe) => {
       const nextRecipe = printableRecipe(recipe);
-      noteRecipeEdited(id, nextRecipe);
+      importCorrections((watch) => watch.noteRecipeEdited(id, nextRecipe));
+      savedWorkReturn((work) => work.noteReturnedRecipeEdited(id));
       const next = itemsRef.current.map((it) =>
         it.id === id
           ? { ...it, recipe: nextRecipe, title: nextRecipe.title || "Untitled recipe" }
@@ -1125,7 +1126,8 @@ export function useQueueState() {
         // Watch for the cook rewriting it, the sign this "success" read the
         // recipe wrong (lib/importCorrections). Against the printable form,
         // the same one their edits arrive in.
-        noteImported(id, origin.source, opts?.failedText ?? "", printableRecipe(first), parseTiming.fileKind ?? origin.fileKind);
+        const asRead = printableRecipe(first);
+        importCorrections((watch) => watch.noteImported(id, origin.source, opts?.failedText ?? "", asRead, parseTiming.fileKind ?? origin.fileKind));
         if (kept.length < allowed.length) {
           reportProjectFull(recipes.length, kept.length);
         } else if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {

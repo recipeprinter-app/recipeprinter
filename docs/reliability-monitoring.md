@@ -55,11 +55,14 @@ Internal sessions (`?internal`) are left out.
 
 ## Check-ins after shipping
 
+For risky releases only; which ones, and the day-by-day reads, are in
+[post-release-evaluation.md](post-release-evaluation.md). A routine release gets none.
+
 | When | Who | What |
 |---|---|---|
-| 2 hours after the deploy | Engineering session | `node scripts/reliability-report.mjs 1`: new events arriving at all (`card_download_started` keeps flowing; `$exception` with `uncaught` appears), no `invalid` / `needs_pro` card failures, no `permission` save failures |
-| Day 1 and day 3 | Engineering session | Same, plus triage uncaught errors into the ignore list |
-| Day 7 | Engineering session | The 7-day report against this baseline; set the uncaught-error normal; record it here |
+| Day 1 | Engineering session | `node scripts/reliability-report.mjs 1`: new events arriving at all (`card_download_started` keeps flowing; `$exception` with `uncaught` appears), no `invalid` / `needs_pro` card failures, no `permission` save failures |
+| Day 3, a big release | Engineering session | Same, plus triage uncaught errors into the ignore list |
+| Day 7, a big release | Engineering session | The 7-day report against this baseline; set the uncaught-error normal; record it here |
 | Every Sunday from then on | Growth Lead's data pass | One "Reliability" line in the weekly digest scoreboard (see below) |
 
 ## Rollback

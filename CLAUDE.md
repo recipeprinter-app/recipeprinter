@@ -130,6 +130,11 @@ closed 2026-12-10). The last step, saves reading `lib/book/identity.ts`, is Rele
 - **New state, effects and behaviour go in their owner, never the page.** If the owner doesn't
   exist yet, create it as the architecture doc describes, or put the new code in a hook or module of
   its own beside the page; don't add a `useState` or `useEffect` to the page.
+- **A dialog or panel a press opens is mounted with `loadOnDemand`** (`lib/loadOnDemand.tsx`), never
+  imported plainly: it stays out of `/print`'s first load and the press still lands at once.
+  `app/print/firstLoad.test.ts` fails otherwise. CI warns when a page has under 5 kB left; make room
+  then, as its own change, with `npm run audit:bundle-sources`, not by trimming whatever PR trips the
+  ceiling ("What /print loads up front" in the architecture doc).
 - **No new architecture work.** Don't propose further extraction, store rewrites or bundle targets
   for their own sake. The known leftovers (several writers of save status, raw settings setters,
   auth and access not being stores) are tidied only inside work that already has to change them.
@@ -230,13 +235,18 @@ baseline that later measurements compare against.
   accounts only, analytics opted out (`?optout`, and no PostHog request leaves), no customer data,
   no paid APIs (paste imports only, no link or photo imports, no purchases), and anything created
   is deleted in the same run. The production guard still asks Amelia first.
-- **After a release:** `node scripts/reliability-report.mjs 1` the next day, and a few hours after
-  a risky one, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
-  urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
+- **No reliability report after a routine release** (Amelia, 2026-12-30). `recipeprinter-monitor`
+  already checks production's failures hourly and daily and emails Amelia. Run
+  `node scripts/reliability-report.mjs 1` once, the next day, only when a release changes how saves
+  or stored data, purchases or plan checks, sign-in, imports, or printing and export work. Copy,
+  marketing, dialogs, styling, docs, tooling and small tested fixes get none, and don't mention one. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
-- **Analytics:** read [docs/analytics.md](docs/analytics.md) before adding or changing an event, a
-  report, attribution, recordings or anything that sells. It has the definitions, the dates that break
-  comparisons and what a new feature owes.
+- **Analytics, attribution, privacy and debugging are part of every change** (Amelia, 2026-12-30), not
+  something to audit later. When you build or change anything a cook does, buys or can fail at, work
+  through "What every change owes" in [docs/analytics.md](docs/analytics.md) and say in the PR what it
+  records, or that there is nothing to record. `lib/analyticsRules.test.ts` enforces what a test can:
+  when it fails, fix the change, don't loosen the rule. Automatic click tracking stays off, and
+  recordings keep showing what customers see; changing either needs Amelia.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.

@@ -1,12 +1,15 @@
 import { useRef } from "react";
-import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
-import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { track } from "@/lib/analytics";
 import { isBookPage } from "@/lib/bookPages";
 import type { CookbookDiscount } from "@/lib/cookbookProduct";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+
+// Opened by a press, so it isn't in the page's first load.
+const AddMoreChoiceDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/AddMoreChoiceDialog").then((m) => m.AddMoreChoiceDialog));
+const MakeCookbookDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/MakeCookbookDialog").then((m) => m.MakeCookbookDialog));
 
 /**
  * A cookbook instead of Pro, on recipe cards: the ⋯ menu's "Make a cookbook"

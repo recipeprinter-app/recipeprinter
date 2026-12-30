@@ -15538,6 +15538,17 @@ button.rp-project-title:hover {
   line-height: 1.4;
   animation: rp-signin-hint-in 180ms ease-out;
 }
+/* On a phone it stands above the top bar (71) and under everything that opens
+   over the page: the bottom bar and every sheet, which start at 75. On the
+   menu's layer it covered an open sheet's title and Close. It hangs below the
+   page toolbar, which rests under the top bar on every page: any higher and it
+   took the taps for the toolbar's buttons. */
+@media (max-width: 820px) and (pointer: fine), (max-width: 820px) and (pointer: none), (pointer: coarse) and (max-width: 819.98px), (pointer: coarse) and (max-device-width: 999px), (pointer: coarse) and (max-device-height: 999px) {
+  .rp-signin-hint {
+    z-index: 72;
+    margin-top: 48px;
+  }
+}
 /* The Pages view covers the account button this points at, so it waits
    underneath rather than pointing at Done and covering the filter. */
 html[data-pages-view] .rp-signin-hint {

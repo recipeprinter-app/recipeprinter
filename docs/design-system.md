@@ -151,8 +151,8 @@ are about the shared pieces:
 - **Nothing moves under a press.** The deck stops while a finger or mouse button
   is down in it, and finishes its glide afterwards (`useDeckScroller`). Move it
   only through that hook.
-- **A dialog a press opens** loads with `retryChunkLoad` and
-  `loading: OpeningStatus`, so a dropped download is asked for again and a slow
+- **A dialog a press opens** loads with `loadOnDemand` (or, if few visits open it,
+  `next/dynamic` with `retryChunkLoad` and `loading: OpeningStatus`), so a dropped download is asked for again and a slow
   one says "Opening…". Never `catch` a load and carry on in silence.
 - **Before the page is ready**, `lib/earlyPress.ts` holds a press on a button and
   makes it once React has the page. Use a real `<button>` (or `role="button"`,
