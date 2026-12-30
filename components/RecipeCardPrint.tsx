@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
@@ -2716,6 +2717,7 @@ export const DividerFace = memo(function DividerFace({
   /** The book starts its optional lines with sample text (see CoverFace). */
   sampleLines?: boolean;
 }) {
+  const { say } = useBookKindWords();
   const el = useElements();
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
@@ -3012,7 +3014,7 @@ export const DividerFace = memo(function DividerFace({
             rows={1}
             className="recipe-card__inline-textarea recipe-card__divider-title"
             value={inlineEdit.titleValue}
-            aria-label="Chapter title"
+            aria-label={say("Chapter title")}
             // Blur closes it, like every other field on the page. It used to
             // stay open through a blur because it WAS the page's edit mode, and
             // clicking the photo picker would otherwise have ended it; now
@@ -3079,7 +3081,7 @@ export const DividerFace = memo(function DividerFace({
           // app's chrome: a control in here would be drawn at the card's print
           // scale, which is a third of a legible size.
           placeholder: introRemoved ? "Add description" : derivedIntro,
-          ariaLabel: "Chapter description",
+          ariaLabel: say("Chapter description"),
           className: "recipe-card__chapter-intro",
           // Two rows, unlike the lines above it: `field-sizing: content` grows
           // the box to the text (or the prompt) where it is supported and
@@ -3816,6 +3818,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
 }) {
   const el = useElements();
   const bookWords = useBookWords();
+  const { say } = useBookKindWords();
   const canEdit = Boolean(inlineEdit);
   // Which of the two headings is open, if any — local for the same reason a
   // cover's is: they write straight through `onKickerChange`/`onTitleChange`,
@@ -3915,7 +3918,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
           // Screen only: a book with nothing in it yet still shows where its
           // contents go. Never printed, so an empty book prints a clean page.
           <p className="recipe-card__toc-empty no-print">
-            Your recipes and chapters will be listed here as you add them.
+            {say("Your recipes and chapters will be listed here as you add them.")}
           </p>
         )}
         {/* The entries are generated, so there is nothing to type here, but

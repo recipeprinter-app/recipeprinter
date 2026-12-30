@@ -123,3 +123,16 @@ test("an AI outage is counted but never written to the debug inbox; a failure ab
     reset();
   }
 });
+
+/** docs/analytics.md: a failure carries the id of the attempt it belongs to. */
+test("a failed import says which attempt failed", async () => {
+  for (const [path, run] of IMPORTS) {
+    await importFailing(run, INPUT_FAILURE);
+    const started = track.mock.calls.find(([event]) => event === "recipe_import_started")?.[1];
+    expect(started.importId, path).toBeTruthy();
+    expect(failures()[0].importId, path).toBe(started.importId);
+    // The address stays on the start alone: the id joins them.
+    expect(failures()[0], path).not.toHaveProperty("url");
+    reset();
+  }
+});

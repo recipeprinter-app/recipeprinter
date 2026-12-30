@@ -229,6 +229,7 @@ export const BOOK_SETTING_KEYS = [
   "recipeHeadings",
   "printedWords",
   "sampleLines",
+  "bookKind",
   "quietTheme",
   "optionalLinesExplicit",
   "railSortMode",

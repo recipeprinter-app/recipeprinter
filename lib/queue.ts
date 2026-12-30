@@ -1249,6 +1249,8 @@ export function useQueueState() {
         }
         track("recipe_import_failed", {
           ...outcome,
+          ...context,
+          importId: id,
           reason,
           // Its own bucket, so a placeholder is never counted among the
           // not_found and unknown failures that describe the real parser.

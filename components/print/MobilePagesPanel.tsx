@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BookIcon, CheckIcon, MoveToSectionIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
+import { useBookKindWords } from "@/lib/bookKind";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
@@ -197,6 +198,7 @@ export function MobilePagesPanel({
   /** A ticked chapter's Delete: the confirm the chapter menu's Delete asks. */
   onDeleteChapter: (sectionId: string) => void;
 }) {
+  const { say } = useBookKindWords();
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);
@@ -882,7 +884,7 @@ export function MobilePagesPanel({
   const renderChapterCards = (chapterGroups: Group[]) => (
     <div key={`chapters-${chapterGroups[0]!.key}`} className="recipe-pages-view__group">
       <div className="recipe-pages-view__heading">
-        <h3>Chapters</h3>
+        <h3>{say("Chapters")}</h3>
       </div>
       <ol className="recipe-pages-view__boards" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {chapterGroups.map((group) => {
@@ -974,8 +976,8 @@ export function MobilePagesPanel({
                     data-chapter-name-input={group.sectionId}
                     className="recipe-pages-view__chapter-name"
                     value={sections.find((section) => section.id === group.sectionId)?.title ?? ""}
-                    placeholder="Chapter name"
-                    aria-label="Chapter name"
+                    placeholder={say("Chapter name")}
+                    aria-label={say("Chapter name")}
                     onRename={(value) => onRenameChapter(group.sectionId!, value)}
                   />
                 ) : (
@@ -1152,7 +1154,7 @@ export function MobilePagesPanel({
                 ? countLabel(listedIds.length)
                 : boards && !openGroup
                   ? "Drag to reorder, or select one to delete it."
-                  : "Drag to reorder, or select to move into a chapter."}
+                  : say("Drag to reorder, or select to move into a chapter.")}
           </p>
           {(listedIds.length > 0 || selected.length > 0) && (
             <button type="button" className="btn-ghost recipe-pages-view__select-all" onClick={toggleAllListed}>
@@ -1194,8 +1196,8 @@ export function MobilePagesPanel({
                 data-chapter-name-input={openGroup.sectionId!}
                 className="recipe-pages-view__chapter-title"
                 value={sections.find((section) => section.id === openGroup.sectionId)?.title ?? ""}
-                placeholder="Chapter name"
-                aria-label="Chapter name"
+                placeholder={say("Chapter name")}
+                aria-label={say("Chapter name")}
                 onRename={(value) => onRenameChapter(openGroup.sectionId!, value)}
               />
               <span className="recipe-pages-view__board-count">{recipeCountLabel(openGroup)}</span>
@@ -1230,7 +1232,7 @@ export function MobilePagesPanel({
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
-                aria-label="Delete chapter"
+                aria-label={say("Delete chapter")}
                 onClick={() => {
                   onDeleteChapter(selectedChapter);
                   setSelectedChapter(null);
