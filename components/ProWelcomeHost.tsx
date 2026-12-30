@@ -10,7 +10,7 @@ const ProWelcomeDialog = dynamic(() => retryChunkLoad(() => import("@/components
 });
 
 /**
- * Shows "You're on Pro" once a purchase announces it. Mounted in the root
+ * Shows "Welcome to Pro!" once a purchase announces it. Mounted in the root
  * layout on every route, so it loads nothing until then.
  */
 export function ProWelcomeHost() {

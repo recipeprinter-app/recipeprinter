@@ -12,9 +12,9 @@ RevenueCat is what they paid. If a report and this page disagree, the report is 
 | Is the tracking itself working? | `recipeprinter-monitor`, daily; red emails Amelia | yes |
 
 PostHog's "RecipePrinter Custom Dashboard" is for a glance. Its "Recipe Users" are people who STARTED
-an import, so they run above importers here. Its return rates are the share of a period's importers who
-weren't new in it, which falls when more new people arrive. For whether people come back, use the
-return rate below.
+an import, so they run above importers here. Its 7-day and 30-day return rates use the definition below,
+for people who began in the four weeks to each date and have had all their days. Until 2026-12-30 they
+were the share of a period's importers who weren't new in it, which falls when more new people arrive.
 
 The scripts read PostHog's query API and never load the site. Never open the live site in an automated
 browser to check tracking: it creates people and events. Check the live JavaScript with curl.
@@ -63,6 +63,7 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
 | 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
 | 2026-12-30 | `saved_work_reopened` and `saved_work_edited` start |
+| 2026-12-30 | "Not upgrading today?" is gone, and `pro_decline_asked` and `pro_decline_answered` with it. New Pro and Studio members are asked what almost stopped them instead; their answers are with the feedback in Firestore |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.
@@ -81,14 +82,15 @@ the sign-in redirect. It is an id, never the words on screen. The dialog counts 
 `purchase_completed` also carries the payment's `transactionId`, which RevenueCat's event has as
 `transaction_id`.
 
-**Privacy.** Recordings and recipe addresses are how we find and fix what customers hit, so they stay
-([privacy page](../app/privacy/page.tsx)). What doesn't belong in PostHog: emails, names, passwords,
-payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). The PostHog
-transformation "Blank customer email and name on RevenueCat events" keeps those two off sales events
-and must stay on. Recordings are kept 30 days. Free text in an
-event is a reason code or a trimmed error, never what a cook typed, except the answer they give when we
-ask why they didn't upgrade or are cancelling. Automatic click tracking stays off (Amelia, 2026-12-30). A change that would record less
-of what customers see needs Amelia first; so does one that records more about who they are.
+**Privacy.** Recordings and recipe addresses are how we find and fix what customers hit, so they
+stay ([privacy page](../app/privacy/page.tsx)). What doesn't belong in PostHog: emails, names,
+passwords, payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). The
+PostHog transformation "Blank customer email and name on RevenueCat events" keeps those two off
+sales events and must stay on. Recordings are kept 30 days. Free text in an event is a reason code
+or a trimmed error, never what a cook typed, except the answer they give when we ask why they are
+cancelling. PostHog keeps the IP address on each event, and the privacy page says so. Automatic
+click tracking stays off (Amelia, 2026-12-30). A change that would record less of what customers see
+needs Amelia first; so does one that records more about who they are.
 
 ## What every change owes
 

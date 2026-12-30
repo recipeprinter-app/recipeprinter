@@ -119,11 +119,8 @@ describe("every event", () => {
 
   it("sends free text only in the fields reviewed here", () => {
     expect([...new Set(events.flatMap((event) => event.text))].sort()).toEqual(Object.keys(TEXT_FIELDS).sort());
-    // `detail` is a cook's own words, for these two questions only.
-    expect(events.filter((event) => event.text.includes("detail")).map((event) => event.name).sort()).toEqual([
-      "pro_cancel_reason_answered",
-      "pro_decline_answered",
-    ]);
+    // `detail` is a cook's own words, for this question only.
+    expect(events.filter((event) => event.text.includes("detail")).map((event) => event.name)).toEqual(["pro_cancel_reason_answered"]);
   });
 
   it("that reports a failure says why", () => {
