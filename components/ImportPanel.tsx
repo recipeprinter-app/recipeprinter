@@ -609,6 +609,9 @@ export function ImportPanel({
 
   /** Shows why the entry was refused, and reports it as not handed off. */
   function fail(message: string): false {
+    // Already says so: a second press takes the cook to the box it's about,
+    // or nothing on the page would change (A press always lands).
+    if (message === error) (mode === "url" ? urlRef : mode === "text" ? textRef : null)?.current?.focus();
     setError(message);
     return false;
   }

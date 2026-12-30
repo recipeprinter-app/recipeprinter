@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ track }));
-import { watchPresses } from "@/lib/pressWatch";
+import { controlName, watchPresses } from "@/lib/pressWatch";
 
 /** The presses worth a report, and the ones that aren't. */
 let stop = () => {};
@@ -22,8 +22,8 @@ afterEach(() => {
 });
 
 const go = () => document.querySelector<HTMLElement>(".go")!;
-const point = (el: Element, type: string, x = 5) =>
-  el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 5 }));
+const point = (el: Element, type: string, x = 5, more: object = {}) =>
+  el.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 5 }), more));
 /** A script can't make a trusted event, so a person's click goes straight to
     the listener. */
 let onClick: (event: MouseEvent) => void = () => {};
@@ -59,10 +59,69 @@ it("reports a click nothing answered, but not one on what's already chosen", asy
   expect(kinds()).toEqual(["no_response"]);
 });
 
-it("stops at five a page", async () => {
-  for (let i = 0; i < 8; i += 1) {
+it("counts one control once a page, however often it's pressed, and five controls at most", async () => {
+  for (let i = 0; i < 3; i += 1) {
     click(go());
     await vi.advanceTimersByTimeAsync(3_000);
   }
+  expect(track).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 8; i += 1) {
+    const other = document.body.appendChild(document.createElement("button"));
+    other.className = `rp-other-${i}`;
+    click(other);
+    await vi.advanceTimersByTimeAsync(3_000);
+  }
   expect(track).toHaveBeenCalledTimes(5);
+});
+
+const slip = (down: object = {}) => {
+  point(go(), "pointerdown", 5, down);
+  point(document.body, "pointerup");
+};
+const EXPECTED: Array<[string, () => void]> = [
+  ["a button that acts on the way down, like the text toolbar's", () => {
+    go().addEventListener("mousedown", (event) => event.preventDefault());
+    point(go(), "pointerdown");
+    point(go(), "mousedown");
+    point(document.body, "pointerup");
+  }],
+  ["a finger stopping a page it had set scrolling", () => {
+    window.dispatchEvent(new Event("scroll"));
+    slip({ pointerType: "touch" });
+  }],
+  ["the second finger of a pinch", () => slip({ isPrimary: false })],
+  ["a pinch that began on a button", () => {
+    point(go(), "pointerdown");
+    point(document.body, "pointerdown", 60, { isPrimary: false });
+    point(document.body, "pointerup");
+  }],
+  ["the browser's own file window", () => {
+    const input = document.body.appendChild(Object.assign(document.createElement("input"), { type: "file" }));
+    click(go());
+    onClick({ isTrusted: false, target: input } as unknown as MouseEvent);
+  }],
+  ["a print window", () => {
+    click(go());
+    window.dispatchEvent(new Event("beforeprint"));
+  }],
+  ["an impatient tap lib/earlyPress.ts has already answered", () =>
+    onClick({ isTrusted: true, defaultPrevented: true, target: go() } as unknown as MouseEvent)],
+];
+it.each(EXPECTED)("leaves alone %s", async (_name, press) => {
+  press();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(kinds()).toEqual([]);
+});
+
+it("still counts a press lost while the app itself was moving the page", async () => {
+  document.body.insertAdjacentHTML("beforeend", "<div data-deck-moving></div>");
+  window.dispatchEvent(new Event("scroll"));
+  slip({ pointerType: "touch" });
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(kinds()).toEqual(["slipped"]);
+});
+
+it("names the app's own class before a shared one, so a report says which button", () => {
+  expect(controlName(Object.assign(document.createElement("button"), { className: "btn btn-primary rp-import-submit mt-cp-2" }))).toBe("rp-import-submit");
+  expect(controlName(go())).toBe("btn.go");
 });
