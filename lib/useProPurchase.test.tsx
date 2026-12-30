@@ -16,7 +16,8 @@ import { useProPurchase } from "./useProPurchase";
  */
 
 // `vi.mock` is hoisted above the imports, so the spy has to be too.
-const { purchaseRecipePrinterPro, purchaseRecipePrinterStudio } = vi.hoisted(() => ({
+const { purchaseRecipePrinterPro, purchaseRecipePrinterStudio, track } = vi.hoisted(() => ({
+  track: vi.fn(),
   purchaseRecipePrinterPro: vi.fn(),
   purchaseRecipePrinterStudio: vi.fn(),
 }));
@@ -25,7 +26,7 @@ vi.mock("@/lib/recipePrinterPurchases", async (importOriginal) => ({
   purchaseRecipePrinterPro,
   purchaseRecipePrinterStudio,
 }));
-vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
+vi.mock("@/lib/analytics", () => ({ track, truncateReason: (e: unknown) => String(e) }));
 
 function customer(proActive: boolean): CustomerInfo {
   const pro = { identifier: "pro", isActive: true, willRenew: false, productIdentifier: "pro_monthly", expirationDate: null };
@@ -48,15 +49,24 @@ function setup(proActive: boolean) {
 }
 
 afterEach(() => {
+  track.mockClear();
   purchaseRecipePrinterPro.mockReset();
   purchaseRecipePrinterStudio.mockReset();
 });
 
 describe("useProPurchase", () => {
+  test("a sale names the prompt it came from and the payment it was, so it can be matched to RevenueCat", async () => {
+    purchaseRecipePrinterPro.mockResolvedValue({ customerInfo: customer(true), cancelled: false, paid: { transactionId: "txn-1", amountMicros: null, currency: null } });
+    const { result } = setup(false);
+    await act(() => result.current.purchaseProAndContinue("monthly", vi.fn(), { trigger: "font_size" }));
+    expect(track).toHaveBeenCalledWith("purchase_started", expect.objectContaining({ trigger: "font_size" }));
+    expect(track).toHaveBeenCalledWith("purchase_completed", expect.objectContaining({ trigger: "font_size", transactionId: "txn-1" }));
+  });
+
   test("never starts a second checkout while Pro is active", async () => {
     const { result } = setup(true);
     const onSettled = vi.fn();
-    await act(() => result.current.purchaseProAndContinue("monthly", onSettled));
+    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { trigger: "font_size" }));
     expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
     expect(onSettled).toHaveBeenCalledWith("already-active");
   });
@@ -65,7 +75,7 @@ describe("useProPurchase", () => {
     purchaseRecipePrinterPro.mockResolvedValue({ customerInfo: customer(true), cancelled: false });
     const { result } = setup(false);
     const onSettled = vi.fn();
-    await act(() => result.current.purchaseProAndContinue("annual", onSettled));
+    await act(() => result.current.purchaseProAndContinue("annual", onSettled, { trigger: "font_size" }));
     expect(purchaseRecipePrinterPro).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", cycle: "annual" }));
     expect(onSettled).toHaveBeenCalledWith("purchased");
   });
@@ -85,8 +95,8 @@ describe("useProPurchase", () => {
     let pending!: Promise<void>;
     act(() => {
       // Same tick, same render: neither caller can see the other's busy state.
-      pending = result.current.purchaseProAndContinue("monthly", first);
-      void result.current.purchaseProAndContinue("monthly", second);
+      pending = result.current.purchaseProAndContinue("monthly", first, { trigger: "font_size" });
+      void result.current.purchaseProAndContinue("monthly", second, { trigger: "font_size" });
     });
     await act(async () => {
       finish({ customerInfo: customer(true), cancelled: false });
@@ -100,7 +110,7 @@ describe("useProPurchase", () => {
 
     // Once the first checkout settles, a new one can start.
     purchaseRecipePrinterPro.mockResolvedValue({ customerInfo: customer(true), cancelled: false });
-    await act(() => result.current.purchaseProAndContinue("annual", vi.fn(), { allowWhileActive: true }));
+    await act(() => result.current.purchaseProAndContinue("annual", vi.fn(), { allowWhileActive: true, trigger: "account_menu" }));
     expect(purchaseRecipePrinterPro).toHaveBeenCalledTimes(2);
   });
 
@@ -108,7 +118,7 @@ describe("useProPurchase", () => {
     purchaseRecipePrinterPro.mockResolvedValue({ customerInfo: customer(true), cancelled: false });
     const { result } = setup(true);
     const onSettled = vi.fn();
-    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { allowWhileActive: true }));
+    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { allowWhileActive: true, trigger: "account_menu" }));
     expect(purchaseRecipePrinterPro).toHaveBeenCalledTimes(1);
     expect(onSettled).toHaveBeenCalledWith("purchased");
   });
@@ -146,7 +156,7 @@ describe("useProPurchase as a signed-in account", () => {
     purchaseRecipePrinterPro.mockResolvedValue({ customerInfo: customer(true), cancelled: false });
     const unlinked = setupLinking(customer(false));
     const onSettled = vi.fn();
-    await act(() => unlinked.result.current.purchaseProAndContinue("monthly", onSettled));
+    await act(() => unlinked.result.current.purchaseProAndContinue("monthly", onSettled, { trigger: "font_size" }));
     expect(unlinked.linkCustomer).toHaveBeenCalledWith("uid-1");
     expect(purchaseRecipePrinterPro).toHaveBeenCalledWith(expect.objectContaining({ userId: "uid-1" }));
     expect(onSettled).toHaveBeenCalledWith("purchased");
@@ -154,7 +164,7 @@ describe("useProPurchase as a signed-in account", () => {
     purchaseRecipePrinterPro.mockClear();
     const alreadyPro = setupLinking(customer(true));
     const onSettledAgain = vi.fn();
-    await act(() => alreadyPro.result.current.purchaseProAndContinue("monthly", onSettledAgain));
+    await act(() => alreadyPro.result.current.purchaseProAndContinue("monthly", onSettledAgain, { trigger: "font_size" }));
     expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
     expect(onSettledAgain).toHaveBeenCalledWith("already-active");
   });
@@ -198,7 +208,7 @@ describe("useProPurchase, Studio", () => {
   ] as const)("never opens Studio checkout for %s", async (_who, info, outcome) => {
     const { result } = setupWith(info);
     const onSettled = vi.fn();
-    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { plan: "studio" }));
+    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { plan: "studio", trigger: "studio_page" }));
     expect(purchaseRecipePrinterStudio).not.toHaveBeenCalled();
     expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
     expect(onSettled).toHaveBeenCalledWith(outcome);
@@ -212,7 +222,7 @@ describe("useProPurchase, Studio", () => {
     purchaseRecipePrinterStudio.mockResolvedValue({ customerInfo: holding({ id: "studio" }), cancelled: false });
     const { result } = setupWith(info);
     const onSettled = vi.fn();
-    await act(() => result.current.purchaseProAndContinue("annual", onSettled, { plan: "studio" }));
+    await act(() => result.current.purchaseProAndContinue("annual", onSettled, { plan: "studio", trigger: "studio_page" }));
     expect(purchaseRecipePrinterStudio).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", cycle: "annual" }));
     expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
     expect(onSettled).toHaveBeenCalledWith("purchased");
@@ -221,7 +231,7 @@ describe("useProPurchase, Studio", () => {
   test("a Studio member choosing Pro is already covered: Studio includes Pro", async () => {
     const { result } = setupWith(holding({ id: "studio" }));
     const onSettled = vi.fn();
-    await act(() => result.current.purchaseProAndContinue("monthly", onSettled));
+    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { trigger: "font_size" }));
     expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
     expect(onSettled).toHaveBeenCalledWith("already-active");
   });

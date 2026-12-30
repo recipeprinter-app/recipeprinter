@@ -20,6 +20,7 @@ function open({ addStudio = true, from = "cover" }: { addStudio?: boolean; from?
   const onSwitchPlan = vi.fn();
   render(
     <ProUpgradeDialog
+      trigger="account_menu"
       // Settings passes no copy, so the dialog's default (Pro's) title.
       {...(from === "cover" ? studioUpgradeCopy(STUDIO_TRIGGERS.cover) : {})}
       onClose={() => {}}

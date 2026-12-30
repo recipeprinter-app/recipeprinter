@@ -21,6 +21,7 @@ import { forgetDiscountCode, rememberedDiscountCode } from "@/lib/discountCode";
 import { announceProWelcome } from "@/lib/proWelcome";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { holdsPlan, type PlanId } from "@/lib/access/plans";
+import { transactionOf } from "@/lib/purchaseEvents";
 
 interface UseProPurchaseOptions {
   /** Links the account to RevenueCat before checkout when the page's own link
@@ -114,8 +115,8 @@ export function useProPurchase({
       /** The upgrade door it was bought from (`paywall_viewed`'s trigger), on
           every purchase event, so a sale can be credited to the paywall that
           made it (import packs, docs/import-packs.md). */
-      trigger?: string;
-    } = {},
+      trigger: string;
+    },
   ) {
     // The add-on is Studio on top of Pro Annual (lib/studioAddon.ts): held
     // once Studio is, and only ever sold to an account that may add it.
@@ -144,7 +145,7 @@ export function useProPurchase({
     // Monthly during the sale is the intro-priced product (lib/blackFriday.ts).
     const sale =
       plan === "pro" && cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" as const } : {};
-    const door = trigger ? { trigger } : {};
+    const door = { trigger };
     // Bought as the account's uid, linked first, never whatever id the page
     // held: nothing while sign-in's link was still out (or for good once it
     // failed), or the guest id when checkout fires straight after signing in
@@ -191,6 +192,7 @@ export function useProPurchase({
         cycle,
         customerId,
         ...sale, ...door,
+        ...transactionOf(result),
       });
 
       if (!holds(result.customerInfo)) {
