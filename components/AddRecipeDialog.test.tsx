@@ -39,7 +39,8 @@ describe("The Add dialog's button with nothing to add", () => {
       });
       expect(onClose, source).not.toHaveBeenCalled();
       expect(added, source).not.toHaveBeenCalled();
-      expect(screen.queryByRole("alert"), source).not.toBeNull();
+      // Photo opens the picker instead (components/ImportPanel.test.tsx).
+      if (source !== "image") expect(screen.queryByRole("alert"), source).not.toBeNull();
       cleanup();
     }
 
