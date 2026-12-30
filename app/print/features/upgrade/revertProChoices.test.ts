@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { cardJobLocks, cardLooksCustomized, proLockReasons } from "@/lib/access/cardJob";
 import type { ProjectMeta } from "@/lib/project";
-import { lookFor, type ThemeLooks } from "@/lib/themeLooks";
+import { lookFor, sizesAtScale, type ThemeLooks } from "@/lib/themeLooks";
 import type { PageLooks } from "@/types/recipe";
 import { revertProChoices } from "./revertProChoices";
 
@@ -78,6 +78,21 @@ describe("taking a card dialog's free action", () => {
     expect(lookFor(now.themeLooks, "document").background).toBe(background);
     expect(now.themeLooks.bistro).toEqual(PRO_LOOK);
     expect((now.pageLooks[RECIPE] as never as { elements: { title: unknown } }).elements.title).toEqual({ align: "center", textSize: undefined, partScale: undefined });
+  });
+
+  // Scale is free, so going back to free settings keeps the size the cook
+  // reads at, on the theme the deck ends on.
+  test.each([
+    ["with a Pro accent", "document", "letter", { fontScale: 1.2, ...sizesAtScale(1.2), accent: "#aa3344" }],
+    ["on a Pro theme", "bistro", "letter", { fontScale: 1.2, ...sizesAtScale(1.2) }],
+    ["with the photo sized on its own", "document", "letter", { fontScale: 1.2, ...sizesAtScale(1.2), photoScale: 0.9 }],
+    ["smaller, on 4×6", "document", "card-6x4", { fontScale: 0.85, ...sizesAtScale(0.85) }],
+  ] as [string, RecipePrintTemplate, PrintCardSize, never][])("Scale stays %s", (_name, template, cardSize, look) => {
+    const { now, locks, revert } = job({ template, cardSize, themeLooks: { [template]: look }, pageLooks: {} });
+    const { fontScale } = look as { fontScale: 1.2 };
+    revert();
+    expect(proLockReasons(locks())).toEqual([]);
+    expect(lookFor(now.themeLooks, now.template)).toMatchObject({ fontScale, photoScale: sizesAtScale(fontScale).photoScale });
   });
 
   test("it says it's ready to print only when a print was stopped, not in a cookbook", () => {

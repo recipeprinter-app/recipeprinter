@@ -1,9 +1,6 @@
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
-import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
-import { DEFAULT_ART_SCALE } from "@/lib/artScale";
-import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 import type { ProjectMeta } from "@/lib/project";
-import { withLook, type ThemeLooks } from "@/lib/themeLooks";
+import { lookFor, sizesAtScale, withLook, type ThemeLooks } from "@/lib/themeLooks";
 import type { ToastAction } from "@/lib/useToast";
 
 type ElementStyle = { textSize?: number; partScale?: number };
@@ -13,7 +10,7 @@ type ElementStyle = { textSize?: number; partScale?: number };
  * exactly the Pro choices that stopped Print or download, so the next press
  * goes through. A Pro theme becomes Document, 4×6 becomes Full page, and
  * Customize theme's Pro changes and any part's own text size go back to
- * normal; the theme's free background choice stays. Never recipes: more
+ * normal; Scale and the theme's background, which are free, stay. Never recipes: more
  * than one recipe gets no link (lib/proUpgradeCopy `lockRevertLabel`).
  *
  * It doesn't print by itself: on an iPhone Print only works inside the
@@ -61,10 +58,12 @@ export function revertProChoices({
       }
     }
   }
+  const { fontScale } = lookFor(themeLooks, template);
   const freeLook = {
-    fontScale: DEFAULT_FONT_SCALE,
-    photoScale: DEFAULT_PHOTO_SCALE,
-    artScale: DEFAULT_ART_SCALE,
+    // Scale is free, so the size they read at stays; a photo or art sized on
+    // its own goes back in step with it.
+    fontScale,
+    ...sizesAtScale(fontScale),
     accent: null,
     posterColor: null,
     utensil: null,
