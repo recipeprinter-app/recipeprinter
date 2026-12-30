@@ -10,7 +10,7 @@
 import { recordFinishedPrint } from "@/lib/soloPrintCount";
 import { type PreparedCookbookPages, CookbookPdfError, cookbookExportFailure, cookbookPdfFileName, downloadPreparedFile, prepareCookbookCover, prepareCookbookPages } from "@/lib/cookbookPdfExport";
 import type { CoverSheetSpec } from "@/types/export";
-import { bookKindOf } from "@/lib/bookKind";
+import { bookKindOf, wordsFor } from "@/lib/bookKind";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, PrintLayoutSettings, projectContentFromMeta } from "@/lib/printProjects";
@@ -235,7 +235,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       track("cookbook_export_failed", { preset: presetId, role: "pages", ...cookbookExportFailure(error) });
       dispatchExport({
         type: "export_failed",
-        error: error instanceof CookbookPdfError ? error.message : "The cookbook couldn't be exported. Try again.",
+        error: error instanceof CookbookPdfError ? error.message : wordsFor(bookKindOf(projectMeta.meta)).say("The cookbook couldn't be exported. Try again."),
         needsAuth: error instanceof CookbookPdfError && error.needsAuth,
         needsAccount: error instanceof CookbookPdfError && error.needsAccount,
       });

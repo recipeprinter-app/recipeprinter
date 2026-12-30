@@ -153,13 +153,14 @@ export function ThemeCustomizePanel({
   /** More of the book's layout, last: its headings and fields. */
   layoutExtras?: ReactNode;
 }) {
+  const { say } = useBookKindWords();
   const showAppearance = !section || section === "appearance";
   const showLayout = !section || section === "layout";
   const photoLabel = cookbook ? "Recipe photo size" : "Photo size";
   // Art that takes turns does so by chapter in a book (every recipe in a
   // chapter shares one) and by recipe on cards (`styleIndex` in
   // lib/usePrintSheets.tsx), so the choice says which.
-  const alternating = cookbook ? "Alternating by chapter" : "Alternating by recipe";
+  const alternating = cookbook ? say("Alternating by chapter") : "Alternating by recipe";
   // Where the photos go and how big: Recipe design's Photos section, or the
   // end of Layout where there are no sections.
   const photoRows = (

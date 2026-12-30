@@ -972,7 +972,7 @@ export function PageRail(props: PageRailProps) {
                   <span className="recipe-organize-bar__title">Organize recipes</span>
                   {/* The ways to move recipes, said where the moving happens. */}
                   <p className="recipe-organize-bar__hint">
-                    Drag recipes between chapters, or select several and move them together.
+                    {say("Drag recipes between chapters, or select several and move them together.")}
                   </p>
                 </div>
               </div>
@@ -1125,7 +1125,7 @@ export function PageRail(props: PageRailProps) {
                         </button>
                       ))}
                       <p className="recipe-organize-bar__sort-note">
-                        Within each chapter. Your chapters stay in the order you put them.
+                        {say("Within each chapter. Your chapters stay in the order you put them.")}
                       </p>
                     </AnchoredMenu>
                   )}
@@ -1487,7 +1487,7 @@ export function PageRail(props: PageRailProps) {
                     <div className="recipe-organize-start">
                       <p className="recipe-organize-start__title">Nothing to organize yet</p>
                       <p className="recipe-organize-start__body">
-                        Add recipes to your book, or set up chapters first and fill them as you go.
+                        {say("Add recipes to your book, or set up chapters first and fill them as you go.")}
                       </p>
                       <div className="recipe-organize-start__actions">
                         <button
@@ -1725,7 +1725,7 @@ export function PageRail(props: PageRailProps) {
                                       }}
                                     >
                                       <ChevronDownIcon size={ICON_SIZE.sm} className="rotate-180" />
-                                      Move chapter up
+                                      {say("Move chapter up")}
                                     </button>
                                     <button
                                       type="button"
@@ -1738,7 +1738,7 @@ export function PageRail(props: PageRailProps) {
                                       }}
                                     >
                                       <ChevronDownIcon size={ICON_SIZE.sm} />
-                                      Move chapter down
+                                      {say("Move chapter down")}
                                     </button>
                                   </>
                                 )}
@@ -1756,7 +1756,7 @@ export function PageRail(props: PageRailProps) {
                                   }}
                                 >
                                   <PencilIcon size={ICON_SIZE.sm} />
-                                  Rename chapter
+                                  {say("Rename chapter")}
                                 </button>
                                 <button
                                   type="button"
@@ -1768,7 +1768,7 @@ export function PageRail(props: PageRailProps) {
                                   }}
                                 >
                                   <TrashIcon size={ICON_SIZE.sm} />
-                                  Delete chapter
+                                  {say("Delete chapter")}
                                 </button>
                               </AnchoredMenu>
                             )}

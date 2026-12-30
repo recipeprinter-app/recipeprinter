@@ -2717,6 +2717,7 @@ export const DividerFace = memo(function DividerFace({
   /** The book starts its optional lines with sample text (see CoverFace). */
   sampleLines?: boolean;
 }) {
+  const { say } = useBookKindWords();
   const el = useElements();
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
@@ -3013,7 +3014,7 @@ export const DividerFace = memo(function DividerFace({
             rows={1}
             className="recipe-card__inline-textarea recipe-card__divider-title"
             value={inlineEdit.titleValue}
-            aria-label="Chapter title"
+            aria-label={say("Chapter title")}
             // Blur closes it, like every other field on the page. It used to
             // stay open through a blur because it WAS the page's edit mode, and
             // clicking the photo picker would otherwise have ended it; now
@@ -3080,7 +3081,7 @@ export const DividerFace = memo(function DividerFace({
           // app's chrome: a control in here would be drawn at the card's print
           // scale, which is a third of a legible size.
           placeholder: introRemoved ? "Add description" : derivedIntro,
-          ariaLabel: "Chapter description",
+          ariaLabel: say("Chapter description"),
           className: "recipe-card__chapter-intro",
           // Two rows, unlike the lines above it: `field-sizing: content` grows
           // the box to the text (or the prompt) where it is supported and

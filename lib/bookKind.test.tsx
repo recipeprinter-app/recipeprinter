@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CookbookReadyDialog } from "@/components/CookbookReadyDialog";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
@@ -93,4 +95,23 @@ describe("a binder's download screen", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Hardcover" }));
     expect(screen.queryByText(/sheet protectors/)).toBeNull();
   });
+});
+
+/** A screen that writes "chapter" straight into its markup stays a cookbook's
+    in a binder, usually in a menu nobody opened while checking. */
+it("the builder's own screens say chapter only through say()", () => {
+  const files = ["components/print", "app/print"].flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((name) => name.endsWith(".tsx") && !name.includes(".test.") && !name.includes("harness"))
+      .map((name) => join(dir, name)),
+  );
+  const fixed = files.flatMap((file) =>
+    readFileSync(file, "utf8")
+      .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")
+      .split("\n")
+      .filter((line) => /^\s*[A-Z][A-Za-z ,.']*\bchapters?\b[A-Za-z ,.']*$|(label|title|note|aria-label|placeholder|tooltip)(=|: )"[^"]*\b[Cc]hapters?\b/.test(line))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+  // The example video shows a cookbook, whatever is open.
+  expect(fixed.filter((line) => !line.includes("A recipe goes in, then a cover"))).toEqual([]);
 });

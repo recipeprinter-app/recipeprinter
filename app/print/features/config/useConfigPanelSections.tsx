@@ -412,7 +412,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
           toggles={[
             {
               id: "numbered",
-              label: "Number this chapter",
+              label: say("Number this chapter"),
               checked: Boolean(section.numberAsChapter),
               onChange: (on) => projectMeta.updateSection(section.id, { numberAsChapter: on || undefined }),
             },
@@ -449,7 +449,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
                   { id: "heading", label: "Heading", value: contentsLineText("title", projectMeta.meta.tocTitle), onCommit: (v) => projectMeta.setTocTitle(v) },
                 ]
           }
-          note="The list is made from your chapters and recipes, so it updates as you change them."
+          note={say("The list is made from your chapters and recipes, so it updates as you change them.")}
           remove={remove}
         />
       );

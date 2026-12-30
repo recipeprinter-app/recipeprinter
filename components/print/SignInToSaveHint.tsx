@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, XIcon } from "@/components/icons";
@@ -42,6 +43,7 @@ interface Placement {
  * it was dismissed.
  */
 export function SignInToSaveHint({ show }: { show: boolean }) {
+  const { say } = useBookKindWords();
   const [dismissed, setDismissed] = useState(true);
   const [placement, setPlacement] = useState<Placement | null>(null);
 
@@ -104,7 +106,7 @@ export function SignInToSaveHint({ show }: { show: boolean }) {
         style={{ right: `calc(${placement.arrowRight}px - 6px)` }}
       />
       <p className="rp-signin-hint__text">
-        <strong>Sign in to save your cookbook.</strong> Then you can pick it up on any device.
+        <strong>{say("Sign in to save your cookbook.")}</strong> Then you can pick it up on any device.
       </p>
       <button type="button" className="rp-signin-hint__close" aria-label="Dismiss" onClick={dismiss}>
         <XIcon size={ICON_SIZE.sm} />
