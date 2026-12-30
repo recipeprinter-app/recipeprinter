@@ -27,7 +27,7 @@ const CONTROLS = [
   ".recipe-mobile-toolbar__btn",
   "[role='switch']",
   ".tap-area",
-  ".menu-select__trigger:not(.recipe-customize__font-row *)",
+  ".menu-select__trigger:not(.recipe-design-row *, .recipe-customize__font-row *)",
   ".recipe-template-customize",
   ".recipe-template-seasonal-toggle",
   ".recipe-customize__back",

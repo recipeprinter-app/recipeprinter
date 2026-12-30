@@ -2993,8 +2993,8 @@
     position: absolute;
     inset: var(--cp-hit-inset);
   }
-  /* The font menus are stacked 6px apart: a grown area would take the next one's taps. */
-  .recipe-customize__font-row .menu-select__trigger::after {
+  /* A panel's menus are stacked a few px apart: a grown area would take the next one's taps. */
+  :is(.recipe-customize__font-row, .recipe-design-row) .menu-select__trigger::after {
     content: none;
   }
 }
