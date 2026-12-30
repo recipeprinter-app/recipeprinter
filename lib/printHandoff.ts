@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzlibSync, zlibSync } from "fflate";
 import { CURRENT_PRINT_JOB_STORAGE_KEY, QUEUE_STORAGE_KEY } from "@/lib/queue";
 import { PROJECT_META_STORAGE_KEY, type ProjectMeta } from "@/lib/project";
 import { PRINT_SETTINGS_STORAGE_KEY } from "@/lib/printSettings";
+import { PRINT_DECK_FRAGMENT } from "@/lib/printLinkAddress";
 import { localStore, sessionStore } from "@/lib/storage";
 import {
   analyticsIdentityToCarry,
@@ -41,7 +42,6 @@ import type { QueueItem } from "@/types/recipe";
 export const HANDOFF_PARAM = "handoff";
 /** Where an arriving tab keeps the print pass until it is checked. */
 const PRINT_PASS_STORAGE_KEY = "recipeprinter:print-pass:v1";
-const FRAGMENT_PREFIX = "#rp=";
 
 export interface PrintHandoff {
   v: 1;
@@ -112,7 +112,7 @@ export function packPrintHandoff(
 export function printHandoffUrl(handoff: PrintHandoff, origin: string): string {
   const host = new URL(origin).host;
   const packed = toBase64Url(zlibSync(strToU8(JSON.stringify(handoff)), { level: 9 }));
-  return `x-safari-https://${host}/print?print=1&${HANDOFF_PARAM}=1${FRAGMENT_PREFIX}${packed}`;
+  return `x-safari-https://${host}/print?print=1&${HANDOFF_PARAM}=1${PRINT_DECK_FRAGMENT}${packed}`;
 }
 
 /** Leaves for Safari. Its own function so a test can stand in for navigation. */
@@ -122,10 +122,10 @@ export function openInSafari(url: string): void {
 
 /** Reads a hand-off out of a link, or null for any other link. */
 export function readPrintHandoff(hash: string): PrintHandoff | null {
-  if (!hash.startsWith(FRAGMENT_PREFIX)) return null;
+  if (!hash.startsWith(PRINT_DECK_FRAGMENT)) return null;
   try {
     const parsed = JSON.parse(
-      strFromU8(unzlibSync(fromBase64Url(hash.slice(FRAGMENT_PREFIX.length)))),
+      strFromU8(unzlibSync(fromBase64Url(hash.slice(PRINT_DECK_FRAGMENT.length)))),
     ) as Partial<PrintHandoff>;
     if (parsed.v !== 1 || !Array.isArray(parsed.items) || !parsed.meta) return null;
     return parsed as PrintHandoff;
