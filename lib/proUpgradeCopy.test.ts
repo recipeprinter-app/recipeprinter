@@ -18,7 +18,7 @@ import {
   REMOVE_BRANDING_TRIGGER,
   proUpgradeCopy,
 } from "@/lib/proUpgradeCopy";
-import type { ProLockReason } from "@/lib/recipePrinterPurchases";
+import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 
 // Which pitch the dialog makes, not its words: copy changes freely.
 const REASONS: ProLockReason[] = ["multi_recipe", "card_size", "theme"];
@@ -153,6 +153,15 @@ describe("proUpgradeCopy", () => {
     expect(new Set([cta("add_more_recipes"), cta("print_button"), cta("download_button")]).size).toBe(3);
   });
 
+  // The line in Change recipe opens Add more's offer, whole.
+  test("Change recipe's line and Add more make the same offer", () => {
+    const detail = { printedOneAtATime: 3, swappable: true };
+    expect(proUpgradeCopy(["multi_recipe"], "change_recipe", null, null, detail)).toEqual(
+      proUpgradeCopy(["multi_recipe"], "add_more_recipes", null, null, detail),
+    );
+    expect(activeProLockReasons({ themeLocked: true, cardSizeLocked: true, fontScaleLocked: false, multiRecipeLocked: false }, "change_recipe")).toEqual(["multi_recipe"]);
+  });
+
   // Add more speaks to a cook who has printed recipes one at a time today,
   // from 2 (Amelia, 2026-12-15). Never for 0 or 1.
   test("Add more names the one-at-a-time count only from 2 prints", () => {
@@ -163,9 +172,12 @@ describe("proUpgradeCopy", () => {
       expect(addMore(count).title).toBe(general.title);
       expect(addMore(count).body).toBe(general.body);
     }
+    for (const count of [0, 1]) expect(addMore(count).proLedTitle).toBe(general.proLedTitle);
     for (const count of [2, 7]) {
       const copy = addMore(count);
       expect(copy.title).not.toBe(general.title);
+      // The title the dialog shows, not only the one behind it (2026-12-30).
+      expect(copy.proLedTitle).not.toBe(general.proLedTitle);
       expect(copy.body).toContain(String(count));
       // The free way on stays, as a link or in the body.
       expect(copy.freeWay?.kind).toBe("swap");

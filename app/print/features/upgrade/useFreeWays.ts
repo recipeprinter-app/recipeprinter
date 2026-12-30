@@ -15,7 +15,8 @@ import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import { openCookbookExample } from "@/components/print/BookDesigner";
 import { hasLocalHistory } from "@/lib/localRecipeHistory";
 import { IMPORT_LIMIT_TRIGGER, type ProFreeWay, type ProLockDetail, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import { useChangeRecipeTipStore, usePageDialogsStore, usePrintJobStore, useToastStore } from "@/app/print/state/stores";
+import { CHANGE_RECIPE_TRIGGER, isAddMoreTrigger } from "@/lib/addMoreTrigger";
+import { useAddDialogStore, useChangeRecipeTipStore, usePageDialogsStore, usePrintJobStore, useToastStore } from "@/app/print/state/stores";
 
 export function useFreeWays({
   changeRecipeRef,
@@ -58,6 +59,7 @@ export function useFreeWays({
   const changeRecipeTip = useChangeRecipeTipStore();
   const { setCookbookInsteadOpen } = usePageDialogsStore();
   const { showToast } = useToastStore();
+  const { showAddRecipeDialog } = useAddDialogStore();
 
   function takeFreeWay(way: ProFreeWay, from: string = trigger) {
     track("paywall_free_way_taken", { kind: way.kind, trigger: from });
@@ -81,6 +83,8 @@ export function useFreeWays({
     }
     // The picker is behind this dialog, its recipes still held.
     else if (way.kind === "add_one") return;
+    // Change recipe is still open underneath, with whatever they had typed.
+    else if (way.kind === "swap" && from === CHANGE_RECIPE_TRIGGER && showAddRecipeDialog) return;
     else if (way.kind === "swap") {
       changeRecipeTip.pressed("add_more_choice", items?.filter((item) => item.recipe).length ?? 0);
       swapRecipe();
@@ -94,7 +98,7 @@ export function useFreeWays({
 
   const failedId = imageLimitFailedIdRef.current;
   const proUpgradeDialogCopy = copyFor({
-    swappable: trigger === "add_more_recipes" && Boolean(items?.some((item) => item.status === "ready" && item.recipe)),
+    swappable: isAddMoreTrigger(trigger) && Boolean(items?.some((item) => item.status === "ready" && item.recipe)),
     // Only while this job is saved in Projects, so the rest stay findable.
     soloable: (trigger === "print_button" || trigger === "download_button") && signedIn && jobSaved && !cookbookMode,
     // While the stopped photo's failed card is still there to be replaced.

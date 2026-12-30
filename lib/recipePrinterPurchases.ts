@@ -1,3 +1,4 @@
+import { isAddMoreTrigger } from "@/lib/addMoreTrigger";
 import type {
   EntitlementInfo,
   CustomerInfo,
@@ -406,7 +407,7 @@ export function activeProLockReasons(
   locks: Pick<ProLocks, "themeLocked" | "cardSizeLocked" | "fontScaleLocked" | "multiRecipeLocked">,
   trigger: string,
 ): ProLockReason[] {
-  if (trigger === "add_more_recipes" || trigger === "multi_recipe_found") return ["multi_recipe"];
+  if (isAddMoreTrigger(trigger) || trigger === "multi_recipe_found") return ["multi_recipe"];
   return proLockReasons(locks);
 }
 

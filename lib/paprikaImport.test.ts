@@ -209,6 +209,23 @@ describe("adaptPaprikaRecipe", () => {
     ]);
   });
 
+  // Quality audit 2026-12-30: "2 - 3 cups of stock" printed as "3 cups of
+  // stock". A dash or colon with another number after it is an amount.
+  it("never takes the start of a range or a ratio for a step number, or closes up a decimal", () => {
+    const steps = [
+      "5 - 7 minutes before serving, add the herbs.",
+      "2 - 3 cups of stock go in now.",
+      "24: 1 is the ratio of water to salt.",
+      "Stir in .5 cup of oil.",
+    ];
+    const recipe = adaptPaprikaRecipe(record({
+      ingredients: "Olive oil .5 cup\nButter , softened",
+      directions: [...steps, "5 - Stir.", "6: Serve.", "7. 2 cups of stock go in."].join("\n"),
+    }));
+    expect(recipe?.instructions.map((step) => step.text)).toEqual([...steps, "Stir.", "Serve.", "2 cups of stock go in."]);
+    expect(recipe?.ingredients.map((line) => line.raw)).toEqual(["Olive oil .5 cup", "Butter, softened"]);
+  });
+
   // A Paprika recipe written as a list printed its dashes: "- Slice French
   // bread" (Amelia, 2026-11-29). Every list mark a cook might type, on steps
   // and ingredients alike; a minus that belongs to the text stays.
