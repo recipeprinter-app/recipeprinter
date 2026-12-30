@@ -46,8 +46,11 @@ for (const entitlement of ["pro", "studio"] as const) {
     for (const size of [{ width: 375, height: 160 }, { width: 800, height: 160 }]) {
       await page.setViewportSize(size);
       await page.waitForTimeout(300);
+      const panel = dialog.locator("> div").first();
+      // As it opens: the size before left it scrolled down to its button.
+      await panel.evaluate((el) => el.scrollTo(0, 0));
       // The role is on the full-window backdrop; the panel is its child.
-      const box = (await dialog.locator("> div").first().boundingBox())!;
+      const box = (await panel.boundingBox())!;
       const where = `at ${size.width}x${size.height}`;
       expect(box.y, `top of the dialog ${where}`).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height, `bottom of the dialog ${where}`).toBeLessThanOrEqual(size.height + 0.5);

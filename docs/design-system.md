@@ -71,8 +71,12 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
 `CookPilotLoginDialog` covers the window with a single centred 360px column
 (`.sign-in-screen` in globals.css). It is still a `Dialog` and not a route, so
 the page underneath keeps its place. Its buttons are the standard `.btn` size and its
-fields are 40px tall. From 1024px the form takes the left half and a product
-picture the right; narrower than that there is no picture.
+fields are 40px tall. From 1024px the form takes the left half and a picture
+of recipe cards in our themes the right; narrower than that there is no picture.
+
+**The close X** is `.icon-close-btn`, a bare soft-ink X on the panel's white. Over
+a picture, add `icon-close-btn--soft`: a faint white circle with a full-ink X.
+`lib/closeButtonContrast.test.ts` holds every X's circle to 3:1 over any photo.
 
 **Not on the sheet yet:** about fifteen older dialogs (confirmations, rename,
 the gift pages, the image picker, the add-recipe and found-recipes lists, the
