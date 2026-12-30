@@ -14,7 +14,7 @@ where it does. Every audit feeds this file instead of starting a new list.
 - **Release rules (Amelia, 2026-12-09):** no fixed cadence. The earlier rules (one print-page change
   at a time with a 24-hour wait, risky switches Monday to Wednesday mornings) were withdrawn as
   arbitrary. Each release is judged on what it changes: a staging rehearsal and Amelia's phone check
-  when it touches sign-in, purchases or print; the reliability report about 2 hours after; Vercel's
+  when it touches sign-in, purchases or print; a reliability report the next day for a risky release only (CLAUDE.md, Releasing); Vercel's
   one-click rollback as the safety net. Related PRs merge within minutes of each other so they make
   one deploy; a risky change goes alone, so a regression has one cause and one revert. Changes to
   stored data ship readers first and state their data rollback (CLAUDE.md).
