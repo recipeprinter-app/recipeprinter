@@ -71,7 +71,9 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
 `CookPilotLoginDialog` covers the window with a single centred 360px column
 (`.sign-in-screen` in globals.css). It is still a `Dialog` and not a route, so
 the page underneath keeps its place. Its buttons and fields
-are 40px tall. It has no X: Back is in the top left corner on every step. From 1024px the form takes the left half and a picture
+are 40px tall. It has no X: Back is in
+the top left corner and goes back one step. Each step has its own heading, and
+past the first one the email sits under it with Change. From 1024px the form takes the left half and a picture
 of recipe cards in our themes the right; narrower than that there is no picture.
 
 **The close X** is `.icon-close-btn`, a bare soft-ink X on the panel's white. Over

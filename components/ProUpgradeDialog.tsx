@@ -421,8 +421,8 @@ export function ProUpgradeDialog({
               ? { title: "Sign in to use your extra imports", body: "They're kept with your account." }
               : { title: "Sign in to get more imports", body: "Extra imports stay with your account on every device." }
             : {
-                title: `Sign in to get ${PLAN_NAME[pendingPlan]}`,
-                body: `${PLAN_NAME[pendingPlan]} stays with your account on every device.`,
+                title: `Continue to ${PLAN_NAME[pendingPlan]}`,
+                body: `Save your recipes and access your ${PLAN_NAME[pendingPlan]} benefits on any device.`,
               }
         }
         back={{

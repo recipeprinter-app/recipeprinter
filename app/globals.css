@@ -3231,6 +3231,11 @@
   .sign-in-screen__column {
     --cp-control-h: 40px;
   }
+  /* A password step's buttons: the way on at the right, the other way in at
+     the left. The way on comes first, for the keyboard. */
+  .sign-in-screen__actions {
+    @apply mt-cp-3 flex flex-row-reverse flex-wrap items-center justify-between gap-cp-2;
+  }
   .sign-in-screen .field,
   .sign-in-screen .code-field__slot {
     background: var(--cp-card);

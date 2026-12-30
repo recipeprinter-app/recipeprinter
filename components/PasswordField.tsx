@@ -7,6 +7,7 @@ import { EyeIcon, EyeOffIcon, ICON_SIZE } from "@/components/icons";
 export function PasswordField({
   id,
   label,
+  placeholder,
   value,
   onChange,
   kind,
@@ -16,6 +17,8 @@ export function PasswordField({
 }: {
   id: string;
   label: ReactNode;
+  /** Shown in the box instead of the label above it, which stays for screen readers. */
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   /** `new` asks the browser to suggest and save one, `current` to fill it in. */
@@ -27,7 +30,7 @@ export function PasswordField({
   const [shown, setShown] = useState(false);
   return (
     <div>
-      <label className="field-label" htmlFor={id}>
+      <label className={placeholder ? "sr-only" : "field-label"} htmlFor={id}>
         {label}
       </label>
       <div className="relative">
@@ -38,6 +41,7 @@ export function PasswordField({
           type={shown ? "text" : "password"}
           autoComplete={kind === "new" ? "new-password" : "current-password"}
           autoFocus={autoFocus}
+          placeholder={placeholder}
           value={value}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? `${id}-note` : undefined}
