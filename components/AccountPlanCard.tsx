@@ -13,7 +13,9 @@ const NO_EXTRA = { left: 0, onAccount: false };
  * imports left, when they reset), the right offers the way past it. Before
  * buying, the right half is the pack as a button; once they have extra
  * imports it shows those, and the pack moves under a rule as a link. No bar:
- * the numbers say it. The halves stack in the phone layout (Amelia,
+ * the numbers say it. The plan's name is an item under "Plans & purchases", so
+ * it is smaller than that heading, and the counts are facts like Status and
+ * Price on a paid plan's card (Amelia, 2026-12-30). The halves stack in the phone layout (Amelia,
  * 2026-12-21).
  */
 export function FreePlanSummary({
@@ -37,13 +39,13 @@ export function FreePlanSummary({
   return (
     <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5" data-free-plan="">
       <div className="flex items-center justify-between gap-cp-3">
-        <p className="text-cp-section-sm font-extrabold text-ink">Free plan</p>
+        <p className="text-cp-body font-extrabold text-ink">Free plan</p>
         <button type="button" className="btn btn-primary btn-compact shrink-0" disabled={busy} onClick={onUpgrade}>
           Upgrade
         </button>
       </div>
       <div className="mt-cp-4 border-t border-line pt-cp-4">
-        <p className="text-cp-body font-extrabold text-ink">Recipe imports</p>
+        <p className="text-cp-small font-bold text-ink">Recipe imports</p>
         <div className="mt-cp-3 grid grid-cols-1 gap-cp-4 expanded:grid-cols-2">
           <AccountImportAllowanceUsage inline />
           {hasExtra ? (
