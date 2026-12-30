@@ -105,7 +105,7 @@ export const POINTS: FeatureCard[] = [
     heading: "It takes the recipe, not the page",
     image: "before-after",
     body:
-      "Most recipe sites keep a tidy copy of the recipe for Google to read. RecipePrinter takes that one, so the story, the ads and the comments never come with it.",
+      "RecipePrinter goes straight to the recipe, so the story, the ads and the comments never come with it.",
   },
   {
     heading: "It lays it out to fit your card or page",
