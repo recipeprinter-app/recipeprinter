@@ -49,7 +49,7 @@ export function ZoomControl({
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   // The control rides whatever it zooms, so a scroll does not move it out from
   // under its own menu.
-  useMenuDismiss(menuRef, closeMenu, { enabled: menuOpen, closeOnScroll: false });
+  useMenuDismiss(menuRef, closeMenu, { enabled: menuOpen, attached: true });
 
   const percent = Math.round(value * 100);
   const canPick = Boolean(presets && onSet);

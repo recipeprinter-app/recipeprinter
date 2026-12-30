@@ -1,0 +1,99 @@
+# Analytics
+
+What we record, what each number means, and what a new feature owes. PostHog is what people did;
+RevenueCat is what they paid. If a report and this page disagree, the report is wrong.
+
+| Question | Run | Read-only |
+|---|---|---|
+| What earned money, and where did those buyers come from? | `node scripts/revenue-report.mjs 28` | yes |
+| How are the goals and core rates doing? | `node scripts/growth-report.mjs` | yes |
+| Which prompts and plans work? | `node scripts/pricing-report.mjs 28` | yes |
+| Is the product working? | `node scripts/reliability-report.mjs 7` | yes |
+| Is the tracking itself working? | `recipeprinter-monitor`, daily; red emails Amelia | yes |
+
+PostHog's "RecipePrinter Custom Dashboard" is for a glance. Its "Recipe Users" are people who STARTED
+an import, so they run above importers here, and its return rates count only people whose first
+import was before the window: someone who began and came back inside it is not a return there.
+
+The scripts read PostHog's query API and never load the site. Never open the live site in an automated
+browser to check tracking: it creates people and events. Check the live JavaScript with curl.
+
+## Definitions
+
+The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports import them.
+
+- **Person:** one browser until sign-in, then one account. The same cook signed out on two devices is
+  two people, so rates are floors.
+- **Us:** left out of everything: `?internal` sessions, people marked internal, and cohort 428910.
+- **Visitor:** a person with a `$pageview`. Leaves out people seen in a data-center town who never
+  used anything, which are link checkers and crawlers. Only visitor counts need this.
+- **Importer:** `recipe_imported`. **Printer:** `print_attempt` or `card_download_started`. Printing
+  from the browser's own menu isn't seen. **Builder opener:** `cookbook_workspace_entered`.
+- **Subscriber:** bought Pro or Studio for themselves, by the site's `purchase_completed` or
+  RevenueCat's event. Gifts and `rc_promo` grants aren't sales.
+- **Revenue:** RevenueCat's, in USD, before refunds, fees and tax. `rc_initial_purchase_event` and
+  `rc_non_subscription_purchase_event` are new; `rc_renewal_event` is renewal.
+- **First source:** who first sent that browser. It isn't proof of what made them buy.
+- **Prompt:** `trigger`, the id of what opened the upgrade.
+
+## Reading them
+
+- Show counts beside every rate. Under 30 people who could have done it, it's a list, not a rate.
+- Before and after a release is a correlation. Say what else changed: season, traffic, other releases.
+- Check the table below first. A comparison across one of these dates isn't like for like.
+
+| Date | What changed |
+|---|---|
+| 2026-10-09 to 10-12 | `print_attempt` replaces the older print events |
+| 2026-10-26 | Imports into a cookbook are labelled (`context`) |
+| 2026-11-05 | The import limit starts |
+| 2026-11-24 to 11-30 | Black Friday prices |
+| 2026-12-06 | RevenueCat's events start. Earlier sales are only the site's, with no amount |
+| 2026-12-12 | Studio replaces the one-time cookbook for new books; plans open on Monthly |
+| 2026-12-20 | Import packs; Pro, Studio and pack purchases carry `trigger` |
+| 2026-12-24, 12-29 | Upgrade dialogs redesigned |
+| 2026-12-27 | Imports start on their own, so submitted and started mean different things |
+| 2026-12-29 | Password sign-up changes the sign-in events |
+| 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
+| 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
+
+Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
+and add it to `DEFINITION_CHANGES` when a report compares across it.
+
+## Rules
+
+**Identity.** Signing in calls `identifyUser` with the Firebase uid, the same id RevenueCat uses, so
+sales join the browser's history. Signing out resets it. Never identify by email.
+
+**Attribution.** The first touch is saved once per browser and goes on every event (`first_*`). It is
+never worked out again from the current page.
+
+**The upgrade journey.** One `trigger` runs from `paywall_viewed` through `pro_continue_clicked`,
+`auth_started_from_upgrade` and `purchase_started` to `purchase_completed`, and is remembered across
+the sign-in redirect. It is an id, never the words on screen. The dialog counts its own press.
+`purchase_completed` also carries the payment's `transactionId`, which RevenueCat's event has as
+`transaction_id`.
+
+**Privacy.** Recordings and recipe addresses are how we find and fix what customers hit, so they stay
+([privacy page](../app/privacy/page.tsx)). What doesn't belong in PostHog: emails, names, passwords,
+payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). The PostHog
+transformation "Blank customer email and name on RevenueCat events" keeps those two off sales events
+and must stay on. Recordings are kept 30 days. Free text in an
+event is a reason code or a trimmed error, never what a cook typed. A change that would record less
+of what customers see needs Amelia first; so does one that records more about who they are.
+
+## A new feature or event
+
+1. Say the question it answers, in the PR. If nobody would act on the answer, don't add it.
+2. Declare it in `EventProps` with when it fires. Send it once per thing that happened, on the result
+   rather than the press where the two differ.
+3. A step that can fail sends its own failure, with a reason and the id of the attempt it belongs to
+   (imports: `importId`).
+4. Anything that sells uses the existing upgrade events and its own `trigger`.
+5. Test that it fires once, with the right properties. A fix to tracking gets a test like any fix.
+6. When a feature goes, remove its event, or mark it "No longer sent" if a report still reads it.
+
+What holds this: `lib/analyticsEvents.test.ts` (no event nothing sends), `lib/analyticsFirstTouch.test.ts`
+(first source survives sign-in), `lib/upgradeJourney.test.ts` and the event types (one `trigger`),
+`lib/analyticsPrintLink.test.ts` (no deck in an address), `scripts/analytics-definitions.test.mjs`
+(reports share definitions), and the monitor's daily tracking check.

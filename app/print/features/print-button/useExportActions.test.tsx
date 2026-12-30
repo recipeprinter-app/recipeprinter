@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_THEME_LOOK } from "@/lib/themeLooks";
 import type { QueueItem } from "@/types/recipe";
 
 const { prepareCookbookPages, downloadCards, setToastMessage, dispatchExport, job } = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/app/print/state/stores", () => ({
   usePrintOutputStore: () => ({ cardDownloadBusy: false, setCardDownloadBusy: vi.fn() }),
   useCookbookExportStore: () => ({ dispatchExport }),
+  useBookSettingsStore: () => ({ themeLook: DEFAULT_THEME_LOOK }),
   usePrintJobStore: () => ({ items: job.items }),
   useProjectMetaStore: () => ({
     meta: { sections: [], cover: { title: "Grandma's Kitchen" } },

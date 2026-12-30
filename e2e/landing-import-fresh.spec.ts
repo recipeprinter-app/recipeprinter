@@ -100,3 +100,54 @@ test.describe("an earlier card on the page", () => {
     expect(inView, "the deck shows the recipe being read").toBe(true);
   });
 });
+
+/**
+ * The recipe card page opened a full page, and the PDF page put Print on the
+ * button (customer experience audit, 2026-12-30). Each opens what it promised,
+ * for that job only: the next ordinary recipe is a full page with Print, and
+ * the browser's own settings never change.
+ */
+test("a landing page's recipe opens as the page promised, and the next one as usual", async ({ page }) => {
+  const card = page.locator("#recipe-page-deck .recipe-card").filter({ hasText: RECIPE_TITLE }).first();
+  const shape = async () => {
+    await expect(card).toBeVisible();
+    await deckSettled(page);
+    const box = (await card.boundingBox())!;
+    return box.width > box.height ? "card" : "page";
+  };
+  const settings = () =>
+    page.evaluate(() => [
+      JSON.parse(localStorage.getItem("recipeprinter:print-settings:v1") ?? "{}").cardSize ?? "letter",
+      localStorage.getItem("recipeprinter:print-primary-action:v1") ?? "print",
+    ]);
+  const main = (name: RegExp) => page.getByRole("button", { name }).filter({ visible: true }).first();
+
+  await page.goto("/recipe-card-printer");
+  await pasteOnFrontDoor(page);
+  await expect.poll(shape).toBe("card");
+  await page.reload();
+  await expect.poll(shape, "a reload keeps it").toBe("card");
+
+  await page.goto("/convert-recipe-to-pdf");
+  await pasteOnFrontDoor(page, SECOND_LINK);
+  await expect.poll(shape).toBe("page");
+  await expect(main(/^Download PDF$/)).toBeVisible();
+
+  await page.goto("/print-recipe-from-website");
+  await pasteOnFrontDoor(page, LINK);
+  await expect.poll(shape).toBe("page");
+  await expect(main(/^Print$/)).toBeVisible();
+  await expect(main(/^Download PDF$/)).toHaveCount(0);
+  expect(await settings()).toEqual(["letter", "print"]);
+});
+
+test("a cookbook page's empty book knows which page it came from", async ({ page }) => {
+  await page.goto("/bridal-shower-recipe-book");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Start a cookbook" }).filter({ visible: true }).first().click({ timeout: 2_000 });
+    await expect(page).toHaveURL(/\/print/, { timeout: 5_000 });
+  }).toPass();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("recipeprinter:arrival:v1") ?? "{}").opensAs))
+    .toBe("cookbook");
+});

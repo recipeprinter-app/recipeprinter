@@ -366,7 +366,6 @@ const CUSTOMIZED_PART: Record<string, string> = {
   "text size": "a custom text size",
   "photo size": "a custom photo size",
   "art size": "a custom art size",
-  scale: "a custom scale",
   "title font": "a custom title font",
   "body font": "a custom body font",
 };

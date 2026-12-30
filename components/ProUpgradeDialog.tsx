@@ -181,7 +181,7 @@ export function ProUpgradeDialog({
       `onSwitchPlan`, never as a second full plan. */
   onAddStudio?: () => void;
   /** What opened it (`paywall_viewed`'s trigger), for the events it sends. */
-  trigger?: string;
+  trigger: string;
 }) {
   // The plan selected: what the plan cards price and the button buys.
   const [selectedPlan, setSelectedPlan] = useState<PaidPlan>(() =>
@@ -243,7 +243,7 @@ export function ProUpgradeDialog({
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : body;
   /** How the plans were shown, on the events that end a look at them. */
   const presentation: { presentation?: PlanPresentation } =
-    trigger && comparesCardPlans(trigger, offer) ? { presentation: planCards ? "side_by_side" : "pro_first" } : {};
+    comparesCardPlans(trigger, offer) ? { presentation: planCards ? "side_by_side" : "pro_first" } : {};
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
     setSelectedPlan(next);
@@ -293,7 +293,7 @@ export function ProUpgradeDialog({
   }
 
   function handleContinue(cycle: ProBillingCycle, chosen: PaidPlan = selectedPlan) {
-    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start, design: UPGRADE_DESIGN, ...presentation, ...(trigger ? { trigger } : {}) });
+    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start, design: UPGRADE_DESIGN, ...presentation, trigger });
     setSelectedPlan(chosen);
     setPendingCycle(cycle);
     setPendingPlan(chosen);
@@ -301,7 +301,7 @@ export function ProUpgradeDialog({
       onChoose(cycle, chosen);
       return;
     }
-    track("auth_started_from_upgrade", { trigger: title });
+    track("auth_started_from_upgrade", { trigger });
     onSignInRequired?.(cycle, chosen);
     setStep("signin");
   }
@@ -312,14 +312,14 @@ export function ProUpgradeDialog({
   const continueLabel = switches ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel;
   function pressContinue() {
     if (!switches) return handleContinue(selectedCycle);
-    track("pro_continue_clicked", { cycle: selectedCycle, plan, switchPlan: true });
+    track("pro_continue_clicked", { cycle: selectedCycle, plan, switchPlan: true, trigger });
     switches();
   }
 
   function handleClose() {
     // A no, before Continue: with `paywall_viewed` it says how long each
     // dialog was looked at. A free way taken has its own event.
-    if (step === "plan" && !pendingCycle && !busy && trigger) {
+    if (step === "plan" && !pendingCycle && !busy) {
       track("paywall_closed", { trigger, plan: selectedPlan, cycle: selectedCycle, seconds: Math.round((Date.now() - openedAt) / 1000), design: UPGRADE_DESIGN, ...presentation });
     }
     const mayAsk =
@@ -518,13 +518,13 @@ export function ProUpgradeDialog({
         closeDisabled={closeDisabled}
         onClose={handleClose}
         onAddStudio={() => {
-          track("pro_continue_clicked", { cycle: "monthly", plan: "studio_addon" });
+          track("pro_continue_clicked", { cycle: "monthly", plan: "studio_addon", trigger });
           onAddStudio();
         }}
         onSwitchYear={
           onSwitchPlan
             ? () => {
-                track("pro_continue_clicked", { cycle: "annual", plan: "studio", switchPlan: true });
+                track("pro_continue_clicked", { cycle: "annual", plan: "studio", switchPlan: true, trigger });
                 onSwitchPlan();
               }
             : undefined

@@ -161,7 +161,7 @@ export function AddMoreChoiceDialog({
               disabled={locked}
               aria-busy={proBusy || undefined}
               onClick={() => {
-                track("pro_continue_clicked", { cycle, plan: "pro" });
+                track("pro_continue_clicked", { cycle, plan: "pro", trigger: "add_more_recipes" });
                 onPro(cycle);
               }}
             >

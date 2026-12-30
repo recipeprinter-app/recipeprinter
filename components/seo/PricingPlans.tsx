@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
 import { PlanColumns } from "@/components/PlanColumns";
+import { OpeningStatus } from "@/components/OpeningStatus";
 import { track } from "@/lib/analytics";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import type { ProBillingCycle } from "@/lib/proProduct";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 type Request = { plan: PaidPlan; cycle: ProBillingCycle; n: number };
 type Checkout = ComponentType<{ request: Request | null }>;
 
-const loadCheckout = () => import("@/components/seo/PricingProCheckout").then((mod) => mod.default as Checkout);
+const loadCheckout = () =>
+  retryChunkLoad(() => import("@/components/seo/PricingProCheckout")).then((mod) => mod.default as Checkout);
 
 /**
  * /pricing's plans (Amelia, 2026-12-10): Free, Pro and
@@ -27,10 +30,18 @@ export function PricingPlans() {
   const [request, setRequest] = useState<Request | null>(null);
   const [Checkout, setCheckout] = useState<Checkout | null>(null);
 
+  const [failed, setFailed] = useState(false);
+  // Loading on arrival is quiet: only a press is owed an answer.
+  const [pressed, setPressed] = useState(false);
+
   function load() {
+    setFailed(false);
     loadCheckout()
       .then((component) => setCheckout(() => component))
-      .catch(() => setRequest(null));
+      .catch(() => {
+        setRequest(null);
+        setFailed(true);
+      });
   }
 
   useEffect(() => {
@@ -46,7 +57,8 @@ export function PricingPlans() {
           track("pro_plan_selected", { cycle: next, plan: "both" });
         }}
         onChoose={(plan, chosen) => {
-          track("pro_continue_clicked", { cycle: chosen, plan, surface: "pricing_page" });
+          track("pro_continue_clicked", { cycle: chosen, plan, surface: "pricing_page", trigger: "pricing_page" });
+          setPressed(true);
           setRequest((last) => ({ plan, cycle: chosen, n: (last?.n ?? 0) + 1 }));
           if (!Checkout) load();
         }}
@@ -57,6 +69,12 @@ export function PricingPlans() {
           </Link>
         }
       />
+      {request && !Checkout && <OpeningStatus />}
+      {failed && pressed && (
+        <p className="text-center text-cp-small text-ink-soft" role="alert">
+          We couldn&apos;t open that. Check your connection and try again.
+        </p>
+      )}
       {Checkout && <Checkout request={request} />}
     </div>
   );

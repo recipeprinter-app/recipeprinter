@@ -9,6 +9,7 @@
  */
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { track } from "@/lib/analytics";
 import type { PendingDelete } from "@/lib/book/deletion";
@@ -107,7 +108,7 @@ export function useChangeRecipeTip() {
   };
 }
 
-const ChangeRecipeTipCard = dynamic(() => import("./ChangeRecipeTipCard").then((m) => m.ChangeRecipeTipCard), { ssr: false });
+const ChangeRecipeTipCard = dynamic(() => retryChunkLoad(() => import("./ChangeRecipeTipCard")).then((m) => m.ChangeRecipeTipCard), { ssr: false });
 
 /** The tip, beside the Change recipe button it points at; its code loads only once it shows. */
 export function ChangeRecipeTip() {

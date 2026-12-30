@@ -23,6 +23,7 @@
 // a new tab loses it.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { OpensAs } from "@/lib/arrival";
 import { idbStore } from "@/lib/idb";
 import { sessionStore } from "@/lib/storage";
 import type { QueueItem } from "@/types/recipe";
@@ -42,6 +43,9 @@ export type PendingImport = PendingPayload & {
       drops an import meant for any other. Nothing writes it since
       2026-12-30; still read for tabs open on the release before. */
   intoProject?: string;
+  /** What the landing page's button promised (lib/arrival.ts). Absent from
+      anywhere else, and from a tab opened before 2026-12-31. */
+  opensAs?: OpensAs;
 };
 
 type PendingPayload =
@@ -77,7 +81,7 @@ type PendingPayload =
 
 // The sessionStorage descriptor never carries image bytes — for `images` it holds
 // only the label and defers the data-URLs to IndexedDB.
-type StoredDescriptor = { intoProject?: string } & (
+type StoredDescriptor = { intoProject?: string; opensAs?: OpensAs } & (
   | { kind: "empty" }
   | { kind: "url"; url: string }
   | { kind: "text"; text: string }
@@ -146,9 +150,9 @@ async function persist(payload: PendingImport): Promise<boolean> {
   return sessionStore.setJson(DESCRIPTOR_KEY, payload);
 }
 
-/** Which cookbook it's for, carried only when one was picked. */
-function into({ intoProject }: { intoProject?: string }): { intoProject?: string } {
-  return intoProject ? { intoProject } : {};
+/** Which cookbook it's for and what it opens as, carried only when known. */
+function into({ intoProject, opensAs }: Pick<PendingImport, "intoProject" | "opensAs">): Pick<PendingImport, "intoProject" | "opensAs"> {
+  return { ...(intoProject ? { intoProject } : {}), ...(opensAs ? { opensAs } : {}) };
 }
 
 /** Read the pending import exactly once, removing it (and any IndexedDB bytes). */

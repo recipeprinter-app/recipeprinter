@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 import { MoveToSectionMenu, type MoveToSectionOption } from "@/components/print/MoveToSectionMenu";
 
@@ -41,12 +41,14 @@ export function ChapterSelect({
   variant?: "field" | "inline";
 }) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const current = options.find((option) => option.id === value);
   const currentTitle = current ? current.title?.trim() || "Untitled chapter" : placeholder;
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className={
           variant === "inline" ? "menu-select__trigger" : "field field--compact recipe-page-chapter"
@@ -74,6 +76,7 @@ export function ChapterSelect({
           onMove={onSelect}
           onNewSection={onNewChapter}
           onClose={() => setMenuAt(null)}
+          triggerRef={triggerRef}
         />
       )}
     </>

@@ -13,6 +13,7 @@ import {
 import { IMPORT_PACK_SIZE } from "@/lib/importPackProduct";
 import { rememberImportPackIntent, takeImportPackIntent } from "@/lib/importPackIntent";
 import { localStore } from "@/lib/storage";
+import { transactionOf } from "@/lib/purchaseEvents";
 
 /**
  * Buying an import pack from the import limit dialog (docs/import-packs.md).
@@ -133,7 +134,7 @@ export function useImportPackPurchase({
         track("purchase_cancelled", door);
         return;
       }
-      track("purchase_completed", door);
+      track("purchase_completed", { ...door, ...transactionOf(result) });
       const atLeast = before.left + IMPORT_PACK_SIZE;
       localStore.set(PENDING_KEY, JSON.stringify({ at: Date.now(), atLeast } satisfies PendingPack));
       setPending(true);

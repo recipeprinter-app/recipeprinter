@@ -123,9 +123,9 @@ says why, where the cook is looking, and points at the next step (Amelia,
 - **Missing input** (an empty name, a code, an unanswered question): the press
   shows a `.field-error` under the field or question and moves focus there.
   Forms are `noValidate`; never the browser's own bubble.
-- **Nothing to act on** (nothing ticked, an empty deck): the press says what to
-  tick, or opens the step that fixes it (Print on an empty deck opens Add
-  recipe).
+- **Nothing to act on** (nothing ticked, an empty deck, no photo chosen): the
+  press opens the step that fixes it (Print on an empty deck opens Add recipe,
+  "Scan my photo" opens the photo picker), or says what to tick.
 - **A limit** (a full collage): the press says what the limit is and how to make
   room.
 
@@ -141,6 +141,36 @@ fine too.
 Never a control that is always disabled (show a label instead), and never a
 reason that only a hover tooltip gives: phones have no hover. An option that's
 never available is left out, not shown disabled.
+
+## A press always lands
+
+One press on a control that looks available does what it says, or says why it
+can't, whatever else the page is doing at that moment. Presses were being lost
+in six shared places (2026-12-30), never in a button's own code, so the rules
+are about the shared pieces:
+
+- **Menus** close through `useMenuDismiss` only, and only for a press outside,
+  Escape, or losing their button. Pass the button as `trigger`: the menu moves
+  with it, and a second press closes it. Never close on `scroll` or `resize`:
+  the deck glides and a phone's keyboard closes on their own.
+- **Nothing moves under a press.** The deck stops while a finger or mouse button
+  is down in it, and finishes its glide afterwards (`useDeckScroller`). Move it
+  only through that hook.
+- **A dialog a press opens** loads with `retryChunkLoad` and
+  `loading: OpeningStatus`, so a dropped download is asked for again and a slow
+  one says "Opening…". Never `catch` a load and carry on in silence.
+- **Before the page is ready**, `lib/earlyPress.ts` holds a press on a button and
+  makes it once React has the page. Use a real `<button>` (or `role="button"`,
+  `role="tab"`) and it's covered.
+- **Already there isn't nothing.** Choosing the page, tab or item already
+  selected still shows it, if something else is on screen (`bringBack`).
+- **Nothing covers a control** it doesn't belong to. A hint or status that floats
+  takes no presses (`pointer-events: none`) or stays clear of buttons.
+
+**Checked:** `e2e/press-lands.spec.ts` presses once, with a real pointer, at
+each of those bad moments. A test that needs a retry or a wait before a press
+works has found a lost press: fix the press, don't add the wait. In production,
+`press_unanswered` (`lib/pressWatch.ts`) counts the ones that got through.
 
 ## Spacing
 
