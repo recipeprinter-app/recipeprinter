@@ -3203,15 +3203,8 @@
   }
   /* From 1024px the form takes the left half and a picture the right. */
   .sign-in-screen__art {
-    @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] flex-col overflow-hidden rounded-xl bg-brand-100 lg:flex;
-    padding: clamp(var(--cp-space-6), 7vh, 4.5rem) 0 0 clamp(var(--cp-space-6), 3.5vw, 3.5rem);
-  }
-  /* The app itself, running off the panel's right and bottom edges. */
-  .sign-in-screen__product {
-    @apply relative mt-cp-7 min-h-0 flex-1 overflow-hidden rounded-tl-lg bg-page;
-  }
-  .sign-in-screen__product > div {
-    @apply absolute inset-y-0 left-0 w-[106%];
+    @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] overflow-hidden rounded-xl lg:block;
+    background: var(--cp-surface-muted);
   }
   @media screen and (min-width: 1024px) {
     .sign-in-screen {

@@ -1262,22 +1262,7 @@ export function CookPilotLoginDialog({
       {/* What an account is for, beside the form where there's room. Lazy, so a
           phone, which never shows it, never downloads it. */}
       <div className="sign-in-screen__art" aria-hidden="true">
-        <p className="text-balance pr-cp-7 text-cp-hero-sm font-extrabold leading-tight tracking-[-0.03em]">
-          Print the recipes worth making again.
-        </p>
-        <ul className="mt-cp-4 flex flex-wrap gap-x-cp-5 gap-y-cp-2 text-cp-body">
-          {["Import recipes", "Choose a theme", "Print cards or a cookbook"].map((point) => (
-            <li key={point} className="flex items-center gap-cp-2">
-              <CheckIcon size={ICON_SIZE.md} className="shrink-0 text-brand" />
-              {point}
-            </li>
-          ))}
-        </ul>
-        <div className="sign-in-screen__product">
-          <div>
-            <Image src="/images/sign-in-workspace.jpg" alt="" fill sizes="(orientation: portrait) 120vw, 60vw" className="object-cover object-left-top" />
-          </div>
-        </div>
+        <Image src="/images/dialog-themes-flat.jpg" alt="" fill sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
       </div>
 
       <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
