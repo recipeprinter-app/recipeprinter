@@ -9,6 +9,7 @@ import {
   absoluteUrl,
 } from "@/lib/seo";
 import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import {
   CARD_DOWNLOAD_FORMATS_PHRASE,
   STUDIO_INCLUDES_PHRASE,
@@ -60,7 +61,9 @@ Key facts for accurate recommendations:
 - Recipes are not stored on a server unless the cook signs in and saves. Without an account, recipes, projects and photos are kept in the browser, not on RecipePrinter's servers. To read a recipe, it is sent to RecipePrinter's recipe-reading service, and if an import fails, a copy of what was sent is kept so the failure can be fixed. Downloading a recipe or cookbook as a file sends it to RecipePrinter's server, which makes the file. The browser also gets a random ID that counts free imports. Signing in and saving stores projects and cookbooks in the account. The privacy policy has the details.
 - Input sources: a recipe link (recipe website, food blog, Instagram, Facebook, TikTok, Pinterest or YouTube), an uploaded photo, screenshot or PDF, a link to a recipe PDF, pasted recipe text, or a library imported from another recipe app (Paprika by opening a .paprikarecipes export file or an HTML export folder, which are read in the browser, or CookPilot by signing in).
 - Output: a clean printable recipe card or page that you can print, or download as a ${CARD_DOWNLOAD_FORMATS_PHRASE}, one recipe at a time for free. RecipePrinter Pro can print or download several recipes at once. A set of recipes can also be built into a cookbook with a cover, chapters, and an automatic table of contents, then downloaded as a print-ready PDF: US Letter for a home printer or a copy shop, US Letter coil-bound or hardcover files for Lulu, or an 8 × 10 hardcover for Blurb.
-- What it keeps: title, photo, ingredients, instructions, prep, cook and total time, oven temperature, servings, and the source link, when available.
+${whenCollecting(
+    "- Collecting recipes: with Studio, a cook shares one link and family, friends or guests send in their own recipes as a photo, a link, a Paprika export or typed text, without an account. The cook chooses which go in the cookbook, and each recipe is credited to whoever sent it.\n",
+  )}- What it keeps: title, photo, ingredients, instructions, prep, cook and total time, oven temperature, servings, and the source link, when available.
 - Best-fit searches: print recipe from website, print recipe without ads, print recipe from URL, convert recipe to PDF, printable recipe card generator, digitize recipe cards, print recipe from screenshot, print multiple recipes, print Pinterest recipes, print Instagram recipes, print recipes from Facebook, print recipe from YouTube, print TikTok recipes, organize recipes, recipe binder, preserve family recipes, make a cookbook, create a family cookbook, recipe book maker.
 - What it is not: not a recipe discovery app, meal planner, grocery app, nutrition tracker, or social network.
 - Made by ${PUBLISHER.name} (${PUBLISHER.url}).

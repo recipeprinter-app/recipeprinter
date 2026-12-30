@@ -118,9 +118,14 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
 - `className="sheet-scrim"` for the backdrop.
 - `panelClassName="sheet sheet--sm"` or `"sheet sheet--lg"` for the panel:
   - `sheet--sm`, 420px: one decision (welcome, a short choice or form).
+  - `sheet--md`, 720px: a whole recipe to fill in, ingredients beside steps
+    (a contributor checking theirs).
   - `sheet--lg`, 800px: plans side by side, or words beside a picture. Its
     padding grows with the window (`--cp-dialog-pad-wide`, 20 to 32px), so a
     wide panel doesn't read as a small dialog with margins.
+  - `sheet--full`, the whole window: making something with its preview beside it
+    (the Collect recipes page). A phone shows one side at a time, with an Edit /
+    Preview switch. Not for a form that has nothing to preview.
 - `sheet--split` adds a picture beside the words from 640px (the words side pads
   and scrolls itself).
 - On a phone (below 640px) every sheet is a bottom sheet: full width, slides up,
@@ -157,7 +162,7 @@ on a phone, so it's a design decision per dialog, not a cleanup.
 
 **Checked:** a new dialog panel must be a `sheet`; the older ones are frozen in
 the audit (`preSheetPanels`), a count per file that can only go down. A `sheet`
-panel must name `sheet--sm` or `sheet--lg` and may not set its own `sm:max-w-*`. A panel built from `panel--modal` or `mobile-sheet-panel`
+panel must name `sheet--sm`, `sheet--md`, `sheet--lg` or `sheet--full` and may not set its own `sm:max-w-*`. A panel built from `panel--modal` or `mobile-sheet-panel`
 by hand fails, except the one listed in the audit with its reason: the
 feedback form (full screen on a phone).
 
@@ -168,7 +173,7 @@ What makes these read well is proportion, not only consistent classes:
 - One decision per dialog. The main action is the largest thing after the
   title, and on a phone it never scrolls out of sight (`sheet__footer`).
 - Pick the size by the content, not the page: two plans side by side or a
-  picture need `sheet--lg`; anything else is `sheet--sm`. A one-column dialog
+  picture need `sheet--lg`; a form with whole recipes in it, `sheet--md`; anything else is `sheet--sm`. A one-column dialog
   at 800px makes long lines and a lot of empty panel.
 - In a `sheet--split`, the picture serves the words. If the words side is
   cramped (small type, wrapping titles) while the picture side has empty

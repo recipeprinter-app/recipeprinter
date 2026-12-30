@@ -167,6 +167,8 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // A recipe collection's address is private: a page opened from it hears only our domain.
+      { source: "/c/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
       // A browser keeps the logo, theme art and other site images for a day. Files in public/
       // are otherwise rechecked on every page load, and each recheck is a metered request. Only a
       // day, because art is sometimes replaced under the same name: rename a file whose old copy

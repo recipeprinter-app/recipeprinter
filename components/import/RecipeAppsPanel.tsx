@@ -289,7 +289,6 @@ function PaprikaDropZone({
             onOpen={onChoose}
             busy={reading}
             more={onChooseFolder ? { label: CHOOSE_FOLDER, onSelect: onChooseFolder } : undefined}
-            variant="primary"
           />
         </div>
       </div>
@@ -325,6 +324,7 @@ export function RecipeAppsPanel({
   reselects = 0,
   locked = false,
   singleSelect,
+  pickLimit = null,
   onLockedTap,
   primarySource,
   openSaved = false,
@@ -359,6 +359,8 @@ export function RecipeAppsPanel({
       PrinterWorkspace.tsx's own comment), so when it leaves this unset,
       `useSingleRecipeOnly` fills in for it. */
   singleSelect?: boolean;
+  /** See `PaprikaImportSource`'s own `pickLimit` doc. */
+  pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
   /** Only this app, as a drop zone instead of the list of apps: for a page
@@ -654,6 +656,7 @@ export function RecipeAppsPanel({
             onLibraryChange={() => setLibraryNonce((value) => value + 1)}
             locked={locked}
             singleSelect={effectiveSingleSelect}
+            pickLimit={pickLimit}
             onLockedTap={onUpgradeTap}
           />
         )}

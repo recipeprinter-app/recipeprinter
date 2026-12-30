@@ -19,7 +19,7 @@ export function SplitOpenButton({
   onOpen,
   more,
   busy = false,
-  variant,
+  compact = false,
 }: {
   label: string;
   ariaLabel?: string;
@@ -27,11 +27,12 @@ export function SplitOpenButton({
   onOpen: () => void;
   more?: { label: string; onSelect: () => void };
   busy?: boolean;
-  variant: "primary" | "secondary";
+  /** The small one, in a row of text. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
-  const className = variant === "primary" ? "btn btn-primary" : "btn btn-secondary btn-compact";
+  const className = compact ? "btn btn-secondary btn-compact" : "btn btn-secondary";
   const main = (
     <button
       type="button"
@@ -41,7 +42,7 @@ export function SplitOpenButton({
       aria-label={ariaLabel}
       className={className}
     >
-      {busy ? <SpinnerIcon size={variant === "primary" ? ICON_SIZE.md : ICON_SIZE.sm} /> : icon}
+      {busy ? <SpinnerIcon size={compact ? ICON_SIZE.sm : ICON_SIZE.md} /> : icon}
       {label}
     </button>
   );
@@ -59,7 +60,7 @@ export function SplitOpenButton({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <ChevronDownIcon size={variant === "primary" ? ICON_SIZE.md : ICON_SIZE.sm} />
+        <ChevronDownIcon size={compact ? ICON_SIZE.sm : ICON_SIZE.md} />
       </button>
       {open && (
         <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label="Ways to open" align="end">

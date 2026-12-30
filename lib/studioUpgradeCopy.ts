@@ -6,8 +6,9 @@
  * DRAFT COPY, for Amelia's review before launch (the consolidated plan's copy
  * review): titles, benefit lines and the picture.
  */
-import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import { STUDIO_BENEFITS, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
+import { whenCollecting } from "@/lib/collectRecipesLive";
+import { type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -17,6 +18,7 @@ export const STUDIO_TRIGGERS = {
   layout: "studio_layout",
   download: "studio_download",
   largeBook: "studio_large_book",
+  collect: "studio_collect",
   /** A Studio upgrade with no one tool behind it (Settings, the header). */
   general: "studio_general",
 } as const;
@@ -39,12 +41,19 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
     (lib/planBenefits) that goes first there. */
 const DESIGN_LEAD = [STUDIO_DESIGN_BENEFIT];
 /** The button says what happens next, for what opened it (Amelia, 2026-12-11). */
-const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; cta: string }> = {
+const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; body?: string; lead: string[]; cta: string }> = {
   studio_cover: { title: "Design your cover with Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
   studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_LEAD, cta: "Get Studio and add chapters" },
   studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD, cta: "Get Studio and change the layout" },
   studio_download: { title: "Download your cookbook with Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
+  studio_collect: {
+    // The outcome, not the plan; what comes with Pro goes last (Amelia, 2026-12-29).
+    title: "Bring everyone's recipes together",
+    body: "Share a link with family and friends so they can contribute recipes to your cookbook. No account needed for contributors.",
+    lead: [STUDIO_COLLECT_BENEFIT, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT],
+    cta: "Get Studio and collect recipes",
+  },
   studio_general: { title: "Make cookbooks with Studio", lead: [], cta: "Get Studio" },
 };
 
@@ -53,6 +62,17 @@ const STUDIO_IMAGE = {
   // the close crop was too zoomed in).
   src: "/images/cookbook.jpeg",
   alt: "A printed RecipePrinter cookbook with its own cover",
+  width: 1600,
+  height: 2400,
+};
+
+/** Collect recipes' own picture: Grandma on the page Emma invited her to, and
+    under it, the recipes sent in being picked and given a chapter. On warm
+    cream, not the mockups' blue (Amelia, 2026-12-29). */
+const COLLECT_IMAGE: ProDialogImage = {
+  src: "/images/dialog-collect-invite-family.jpg",
+  backdrop: "#f4ecdf",
+  alt: "Emma's invitation to Our Family Cookbook, with Grandma sending her bruschetta, above four recipes: three picked for the Appetizers, Mains and Desserts chapters and one left out",
   width: 1600,
   height: 2400,
 };
@@ -66,7 +86,10 @@ const STUDIO_IMAGE = {
 export const STUDIO_ADDON_CARDS = {
   // Pro's own heading ("Print your recipes faster…") never sells Studio: a
   // Pro member already has it (Amelia, 2026-12-18).
-  title: "Get unlimited cookbooks and designs with Studio",
+  title: whenCollecting(
+    "Make cookbooks and collect everyone's recipes with Studio",
+    "Get unlimited cookbooks and designs with Studio",
+  ),
   addon: {
     name: "Studio monthly add-on",
     body: "Unlimited cookbooks with your existing Pro plan.",
@@ -91,15 +114,16 @@ export function studioAddonTitle(title: string): string {
 }
 
 export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
-  const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
+  const { title, body, lead, cta } = LEAD_BY_TRIGGER[trigger];
   return {
     title,
+    body,
     benefits: [...STUDIO_BENEFITS],
     highlights: [...STUDIO_BENEFITS],
     studioLed: studioBenefits(...lead),
     ctaLabel: cta,
     listHeading: "Studio includes",
-    images: [STUDIO_IMAGE],
+    images: [trigger === "studio_collect" ? COLLECT_IMAGE : STUDIO_IMAGE],
   };
 }
 
