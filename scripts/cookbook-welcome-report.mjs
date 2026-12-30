@@ -6,6 +6,7 @@
  *
  *   node scripts/cookbook-welcome-report.mjs
  */
+import { NOT_INTERNAL } from "./analytics-definitions.mjs";
 import { hogql, table } from "./posthog-query.mjs";
 import { RECIPE_DAYS, STUDIO_DAYS, welcomeFunnel } from "./cookbook-welcome-funnel.mjs";
 import { rate } from "./upgrade-funnel.mjs";
@@ -22,7 +23,7 @@ const rows = await hogql(`
   select toString(person_id), toUnixTimestamp(timestamp), event, toString(properties.version), toString(properties.recipeCount),
     toString(properties.via), toString(properties.product), toString(properties.product_id), toString(properties.gift)
   from events
-  where event in (${EVENTS.map((e) => `'${e}'`).join(", ")}) and coalesce(toString(properties.internal), '') != 'true'
+  where event in (${EVENTS.map((e) => `'${e}'`).join(", ")}) and ${NOT_INTERNAL}
     and (timestamp >= toDateTime('${START}', 'UTC') or event = 'recipe_imported')
     and person_id in (select person_id from events where timestamp >= toDateTime('${START}', 'UTC') and event = 'cookbook_welcome_shown')
   order by timestamp limit 50000`);

@@ -12,6 +12,7 @@
  *
  * People, not events, over the same three days from each one's first dialog.
  */
+import { NOT_INTERNAL } from "./analytics-definitions.mjs";
 import { hogql, table } from "./posthog-query.mjs";
 import { CONVERSION_DAYS, funnel, rate } from "./upgrade-funnel.mjs";
 
@@ -33,7 +34,7 @@ for (let from = Date.parse(`${START}T00:00:00Z`); from / 1000 < now; from += 7 *
     select toString(person_id), toUnixTimestamp(timestamp), event, ${FIELDS.map((f) => `toString(properties.${f})`).join(", ")}
     from events
     where timestamp >= '${day(from)}' and timestamp < '${day(from + 7 * 864e5)}'
-      and event in (${EVENTS.map((e) => `'${e}'`).join(", ")}) and coalesce(toString(properties.internal), '') != 'true'
+      and event in (${EVENTS.map((e) => `'${e}'`).join(", ")}) and ${NOT_INTERNAL}
     order by timestamp limit 50000`);
   for (const [person, t, event, ...values] of rows) {
     const read = Object.fromEntries(FIELDS.map((field, i) => [field, values[i] ?? undefined]));
