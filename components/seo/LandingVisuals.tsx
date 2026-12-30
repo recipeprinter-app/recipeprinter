@@ -159,7 +159,7 @@ export function HowItWorks({ steps }: { steps: { name: string; text: string | Re
         <li key={step.name} className="relative">
           <div className="flex items-center gap-cp-3">
             <span
-              className="grid h-10 w-10 flex-none place-items-center rounded-full border text-cp-small font-extrabold"
+              className="grid h-10 w-10 flex-none place-items-center rounded-full border text-cp-small font-black"
               style={stepCounter}
             >
               {index + 1}

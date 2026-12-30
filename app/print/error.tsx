@@ -151,7 +151,7 @@ export default function PrintError({
               <li key={title}>{title}</li>
             ))}
             {unnamed > 0 && (
-              <li className="font-normal text-ink-soft">
+              <li className="font-medium text-ink-soft">
                 and {unnamed} more {unnamed === 1 ? "recipe" : "recipes"}
               </li>
             )}

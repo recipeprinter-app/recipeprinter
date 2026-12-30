@@ -1196,7 +1196,7 @@ export function CookPilotLoginForm({
                 autoFocus={autoFocus}
                 error={error}
               />
-              <div className="mt-2 touch:mt-cp-3">
+              <div className="mt-2">
                 {resetSent ? (
                   /* Deliberately conditional — "if there's an account". The
                      project has email-enumeration protection on, and a flat

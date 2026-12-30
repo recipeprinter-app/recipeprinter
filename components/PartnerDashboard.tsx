@@ -137,7 +137,7 @@ export function PartnerDashboard({
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <div>
         <p className="text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">RecipePrinter partner</p>
-        <h1 className="mt-cp-2 text-cp-h2 font-extrabold leading-[1.1] tracking-[-0.035em]">
+        <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">
           {welcome ? "Thank you for partnering with us" : "Your partnership"}
         </h1>
       </div>
@@ -280,7 +280,7 @@ export function GiftDashboard({ partner }: { partner: Partner }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <div>
-        <h1 className="text-cp-h2 font-extrabold leading-[1.1] tracking-[-0.035em]">You&apos;re in</h1>
+        <h1 className="text-cp-h2 font-extrabold tracking-[-0.02em]">You&apos;re in</h1>
         <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">Your account&apos;s ready whenever you are.</p>
       </div>
       <Included rows={dealRows(partner)} />

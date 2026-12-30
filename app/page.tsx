@@ -75,7 +75,7 @@ export default function Home() {
                 desktop's larger body size, and 38rem left "seconds." alone on
                 a line of its own. The cap is here to keep a LONGER subhead
                 readable, not to break this one. */}
-            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body leading-relaxed [text-wrap:balance] sm:text-cp-body-lg">
+            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
               <HomeSubhead />
             </p>
           </div>

@@ -20,10 +20,10 @@ export default function NotFound() {
           The link may be old or have a typo. Your saved recipes and cookbooks are in Projects.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-cp-3">
-          <Link href="/" className="btn btn-large btn-primary">
+          <Link href="/" className="btn btn-primary">
             Print a recipe
           </Link>
-          <Link href="/projects" className="btn btn-large btn-secondary">
+          <Link href="/projects" className="btn btn-secondary">
             Go to Projects
           </Link>
         </div>

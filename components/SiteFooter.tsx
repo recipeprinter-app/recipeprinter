@@ -17,7 +17,7 @@ export function SiteFooter({ isHome = false }: { isHome?: boolean }) {
       <div className="max-w-content mx-auto w-full flex flex-col gap-cp-5">
         <nav
           aria-label="Footer"
-          className="link-row flex flex-wrap items-center gap-x-cp-6 gap-y-cp-3"
+          className="flex flex-wrap items-center gap-x-cp-6 gap-y-cp-3"
         >
           {NAV_LINKS.filter(
             (link) => link.inFooter !== false && !(isHome && link.inFooter === "off-home"),
@@ -66,7 +66,7 @@ export function SiteFooter({ isHome = false }: { isHome?: boolean }) {
           {/* Legal links ride with the copyright rather than in the nav row
               above: it is the line a reader already scans for them, and it
               keeps the row above about the pages we want people to read. */}
-          <span className="link-row flex flex-wrap items-center gap-x-cp-4 gap-y-cp-2">
+          <span className="flex flex-wrap items-center gap-x-cp-4 gap-y-cp-2">
             {LEGAL_LINKS.map(({ href, label }) => (
               <Link
                 key={href}

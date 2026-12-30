@@ -535,7 +535,10 @@ export function ImportPanel({
         // Validate through the same normalizer the queue and parser use, so the
         // client gate can't reject a URL the pipeline would happily import (it
         // was stricter here — case-sensitive scheme check, no whitespace strip).
-        new URL(normalizeImportURL(trimmed));
+        const { hostname } = new URL(normalizeImportURL(trimmed));
+        // A word typed in the box ("pecan") becomes https://pecan, a valid
+        // address no website has.
+        if (!hostname.includes(".")) throw new Error("no such website");
       } catch {
         return fail("That doesn't look like a link. Copy it again and paste it here.");
       }
@@ -956,7 +959,7 @@ export function ImportPanel({
                   {imageFiles.length === 0 && (
                     <>
                       <span className="text-cp-body">{copy?.uploadTitle ?? imageLabel(imageFiles)}</span>
-                      <span className="text-cp-caption font-normal text-ink-soft">
+                      <span className="text-cp-caption font-medium text-ink-soft">
                         {copy?.placeholder ??
                           "Snap a cookbook page or screenshot, or choose a PDF. If your recipe runs over a few pages, choose all the photos together."}
                       </span>

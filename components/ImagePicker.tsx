@@ -669,7 +669,7 @@ export function ImagePicker({
             <label className={`dropzone image-picker__dropzone ${dragging ? "is-dragging" : ""} ${uploading ? "is-busy" : ""}`}>
               <UploadIcon size={26} />
               <span className="text-cp-body">{uploading ? "Adding…" : "Choose or drop a photo"}</span>
-              <span className="text-cp-caption font-normal text-ink-soft">JPG or PNG from your phone or computer</span>
+              <span className="text-cp-caption font-medium text-ink-soft">JPG or PNG from your phone or computer</span>
               {uploadInput}
             </label>
           ) : (

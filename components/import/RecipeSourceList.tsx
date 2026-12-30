@@ -369,7 +369,7 @@ export function RecipeSourceList({
             <span className="text-cp-caption font-bold text-ink" role="status">
               {selectedCount} selected
               {alreadyAdded > 0 && (
-                <span className="font-normal text-ink-soft">
+                <span className="font-medium text-ink-soft">
                   {" "}
                   · {alreadyAdded} already added
                 </span>
