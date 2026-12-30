@@ -156,16 +156,36 @@ are about the shared pieces:
   one says "Opening…". Never `catch` a load and carry on in silence.
 - **Before the page is ready**, `lib/earlyPress.ts` holds a press on a button and
   makes it once React has the page. Use a real `<button>` (or `role="button"`,
-  `role="tab"`) and it's covered.
+  `role="tab"`) and it's covered. It is made once, and only if it's still what the
+  person wants: pressing, typing or Escape since, another page, or a button that
+  changed, went off or got covered all cancel it. A press that acts late is worse
+  than one that's lost, so a new reason to doubt it cancels it too.
+- **A press the page already answered still answers.** The second press on a
+  button whose message is already showing takes the person to what it's about.
 - **Already there isn't nothing.** Choosing the page, tab or item already
   selected still shows it, if something else is on screen (`bringBack`).
 - **Nothing covers a control** it doesn't belong to. A hint or status that floats
   takes no presses (`pointer-events: none`) or stays clear of buttons.
 
+**A tap that stops a scroll presses nothing**, and we leave it that way. After a
+swipe the page coasts for about a second, and a tap then means "stop here".
+Recorded in the iPhone simulator (iOS 18, 2026-12-30): Safari sends the page no
+event at all for that tap, so there is nothing to answer, and the page is visibly
+moving until its last 0.1 to 0.2 seconds; the first tap after it stops works.
+Android Chrome does send the page those taps (recorded on GitHub's emulator, Chrome
+124), and whatever it delivers is answered as usual.
+Making presses there would mean ending the coast early, which breaks scrolling
+and presses buttons people only meant to stop at. Don't add a workaround.
+
 **Checked:** `e2e/press-lands.spec.ts` presses once, with a real pointer, at
-each of those bad moments. A test that needs a retry or a wait before a press
+each of those bad moments; `e2e/early-press.spec.ts` tries to make a remembered
+press go wrong; `e2e/android` presses real Android Chrome (`docs/android-testing.md`). A test that needs a retry or a wait before a press
 works has found a lost press: fix the press, don't add the wait. In production,
-`press_unanswered` (`lib/pressWatch.ts`) counts the ones that got through.
+`press_unanswered` (`lib/pressWatch.ts`) counts the ones that got through: the
+daily monitor goes red on them and `scripts/reliability-report.mjs` names the
+controls ([reliability-monitoring.md](reliability-monitoring.md)). A new kind of
+control that rightly changes nothing gets a case in `lib/pressWatch.test.ts`, or it
+will be reported as broken.
 
 ## Spacing
 

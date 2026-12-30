@@ -91,7 +91,8 @@ Within a fix, don't add tests for the parts of the commit that weren't the fix.
 
 One press on an available control works, or says why not, whatever else the page
 is doing. The rules are in [docs/design-system.md](docs/design-system.md) ("A press
-always lands"); `e2e/press-lands.spec.ts` checks them.
+always lands"); `e2e/press-lands.spec.ts` and `e2e/early-press.spec.ts` check them, and
+`e2e/android` in real Android Chrome ([docs/android-testing.md](docs/android-testing.md)).
 
 - "The button does nothing" is almost never that button. First find out whether
   the press reached its handler: if not, something moved, covered it or hadn't
@@ -99,6 +100,11 @@ always lands"); `e2e/press-lands.spec.ts` checks them.
 - Menus use `useMenuDismiss` with `trigger`; dialogs opened by a press load with
   `retryChunkLoad` and `loading: OpeningStatus`; the deck moves only through
   `useDeckScroller`. No new `scroll` or `resize` listener that closes something.
+- A remembered press (`lib/earlyPress.ts`) is never made late, twice or on something that
+  changed. When in doubt, cancel it.
+- A press made on purpose to stop a coasting page isn't lost. Don't add a workaround for it.
+- After a release, the daily monitor reads `press_unanswered` by itself; when it goes red, run
+  `node scripts/reliability-report.mjs 1` for the control and page.
 - Don't make a test pass by waiting for the page to settle, retrying a press or
   using `force` or `element.click()`. Customers can't do any of those.
 
@@ -154,8 +160,9 @@ kept being wrong.
   Print, read the log. Add the result to `lib/printRecordings.ts` with where it came from.
 - **Where to record:** iPhone Safari in the iOS Simulator; iPhone app print bridges (Firefox,
   Chrome, DuckDuckGo, Brave, the Google app's broken one) with `tools/ios-print-harness/run.sh`;
-  Android Chrome, Samsung Internet and Firefox on the Pixel emulator (`~/Library/Android/sdk`, AVD
-  `rp-pixel`, Play Store signed in); Mac Safari and Chrome by asking Amelia to run the probe.
+  Android Chrome, Samsung Internet and Firefox on the Pixel emulator (AVD `rp-pixel`; no
+  Android SDK is installed on Amelia's Mac as of 2026-12-30, see
+  [docs/android-testing.md](docs/android-testing.md)); Mac Safari and Chrome by asking Amelia to run the probe.
   Closed-source app browsers only on a real phone, via `/print-check`.
 - **A Print change ships only when** `lib/printAttempt.test.ts` passes (it replays every recording)
   and the change has been pressed on the real `/print` page in the simulator and emulator. Load a
