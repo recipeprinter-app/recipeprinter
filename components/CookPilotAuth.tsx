@@ -1293,9 +1293,10 @@ export function CookPilotLoginDialog({
       panelClassName="sign-in-screen__column"
     >
       {/* What an account is for, beside the form where there's room. Lazy, so a
-          phone, which never shows it, never downloads it. */}
+          phone, which never shows it, never downloads it. Drawn large, and
+          squeezed less than usual: it's small print, which blurs first. */}
       <div className="sign-in-screen__art" aria-hidden="true">
-        <Image src="/images/dialog-themes-flat.jpg" alt="" fill sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
+        <Image src="/images/dialog-themes-sharp.jpg" alt="" fill quality={90} sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
       </div>
 
       <CookPilotLoginForm
