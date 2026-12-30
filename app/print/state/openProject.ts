@@ -22,7 +22,7 @@ import { markWorkingCopyEdited, reattachRevision, rememberWorkingBase } from "@/
 import { importsKnownUnlimited } from "@/lib/importMeter";
 import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
-import { noteWorkOnPage } from "@/lib/savedWorkReturn";
+import { noteWorkOnPage } from "@/lib/savedWork";
 import { takeDraftSavedAt } from "@/lib/workingDraft";
 import { readCurrentPrintJobIds } from "@/lib/queue";
 import type { PrintProject, PrintProjectSettings } from "@/types/recipe";

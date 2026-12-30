@@ -58,11 +58,11 @@ it("reads when the browser's work was stored before this visit's own saves, once
   expect(takeDraftSavedAt()).toBeNull();
 });
 
-it("hears an edit from the one place every recipe edit passes through", () => {
+it("hears an edit from the one place every recipe edit passes through", async () => {
   const recipe = { title: "Pie", ingredients: [], instructions: [] };
   sessionStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify([{ id: "a", status: "ready", title: "Pie", recipe }]));
   const { result } = renderHook(() => useQueue());
   noteWorkOnPage(left({ savedAt: Date.now() - 3 * 86_400_000 }));
   act(() => result.current.updateRecipe("a", { ...recipe, title: "Apple pie" } as never));
-  expect(sent.map(([name]) => name)).toContain("saved_work_edited");
+  await vi.waitFor(() => expect(sent.map(([name]) => name)).toContain("saved_work_edited"));
 });

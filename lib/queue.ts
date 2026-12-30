@@ -7,7 +7,7 @@ import { track, truncateReason, type ImportContextProps } from "@/lib/analytics"
 import { ImportError, parseImages, parseText, parseUrlAll, titleOnlyPaste } from "@/lib/parser";
 import { captureFailedImportImages, recordFailedImport } from "@/lib/failedImportCapture";
 import { noteImported, noteRecipeEdited } from "@/lib/importCorrections";
-import { noteReturnedRecipeEdited } from "@/lib/savedWorkReturn";
+import { noteReturnedRecipeEdited } from "@/lib/savedWork";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { prepareImageDataUrls } from "@/lib/imageImport";
