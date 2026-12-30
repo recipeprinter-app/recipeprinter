@@ -93,7 +93,7 @@ export function MakeCookbookDialog({
             it is at the top, the button at the bottom, and the price
             centred between them. */}
         <div>
-          <h2 id="make-cookbook-title" className="pr-8 text-cp-dialog-title font-extrabold tracking-tight">
+          <h2 id="make-cookbook-title" className="dialog-title pr-8">
             Make a cookbook from these recipes
           </h2>
           <ul className="mt-cp-3 flex flex-col gap-[4px]">
@@ -126,7 +126,7 @@ export function MakeCookbookDialog({
 
           <button
             type="button"
-            className="btn btn-primary w-full"
+            className="btn btn-large btn-primary w-full"
             disabled={busy}
             onClick={async () => {
               // Pressable with no recipes yet: say what's missing instead.

@@ -80,7 +80,7 @@ export function CookbookWelcomeDialog({
       <ProDialogArt images={ART} className="cookbook-welcome__art shrink-0 sm:w-[42%]" />
       <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6">
         <div>
-          <h2 id="cookbook-welcome-title" className="text-cp-dialog-title font-extrabold tracking-tight sm:pr-8">
+          <h2 id="cookbook-welcome-title" className="dialog-title sm:pr-8">
             Create your own cookbook
           </h2>
           <p className="mt-cp-2 text-cp-body leading-normal text-ink-soft">
@@ -106,10 +106,10 @@ export function CookbookWelcomeDialog({
           </div>
         )}
         <div className="cookbook-welcome__actions flex flex-col gap-cp-2 sm:mt-auto sm:flex-row-reverse">
-          <button type="button" className="btn btn-primary" onClick={onAddRecipes}>
+          <button type="button" className="btn btn-large btn-primary" onClick={onAddRecipes}>
             Start adding recipes
           </button>
-          <button type="button" className="btn btn-ghost" onClick={onLookAround}>
+          <button type="button" className="btn btn-large btn-ghost" onClick={onLookAround}>
             Look around first
           </button>
         </div>

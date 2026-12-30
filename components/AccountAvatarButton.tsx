@@ -46,7 +46,7 @@ import type { ReactNode } from "react";
 import { IconButton } from "@/components/Controls";
 
 const ROW_CLASS =
-  "flex w-full items-center gap-2 rounded-lg px-cp-2 py-1.5 text-left text-cp-small font-semibold text-ink hover:bg-page";
+  "flex w-full items-center gap-2 rounded-lg px-cp-2 py-1.5 min-h-[var(--cp-menu-row-h)] text-left text-cp-small font-semibold text-ink hover:bg-page";
 /**
  * Your initials on a soft tint of the accent, in the accent (Amelia,
  * 2026-11-30: softer than the solid fill). The same colours on the button and
@@ -536,7 +536,7 @@ function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
         plans sit side by side (Amelia, 2026-10-16). */}
     <Link
       href="/account#plan"
-      className="flex items-center gap-2 rounded-lg px-cp-2 py-1.5 text-cp-small hover:bg-page"
+      className="flex items-center gap-2 rounded-lg px-cp-2 py-1.5 min-h-[var(--cp-menu-row-h)] text-cp-small hover:bg-page"
       onClick={onNavigate}
     >
       {/* Once an import is used, the same ring as the avatar's badge, so the

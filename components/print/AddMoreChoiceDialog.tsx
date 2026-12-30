@@ -123,7 +123,7 @@ export function AddMoreChoiceDialog({
 
       {/* Their goal first, not the free plan's limit (Amelia, 2026-12-07). */}
       <div className="pr-10 sm:text-center sm:pr-0">
-        <h2 id="add-more-choice-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight">
+        <h2 id="add-more-choice-title" className="dialog-title dialog-title--offer">
           Add more recipes
         </h2>
         <p className="mt-cp-1 text-cp-body text-ink-soft">What are you making?</p>
@@ -157,7 +157,7 @@ export function AddMoreChoiceDialog({
             </ul>
             <button
               type="button"
-              className="btn btn-primary w-full mt-auto"
+              className="btn btn-large btn-primary w-full mt-auto"
               disabled={locked}
               aria-busy={proBusy || undefined}
               onClick={() => {
@@ -211,7 +211,7 @@ export function AddMoreChoiceDialog({
             </ul>
             <button
               type="button"
-              className="btn btn-primary w-full mt-auto"
+              className="btn btn-large btn-primary w-full mt-auto"
               disabled={locked}
               aria-busy={busy || undefined}
               onClick={async () => {

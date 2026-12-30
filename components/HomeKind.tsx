@@ -75,7 +75,7 @@ export function HomeSubhead() {
     : (
       <>
         Automatically import recipes from anywhere and have them ready to print in seconds.
-        <span className="block mt-cp-2 text-cp-small text-ink-soft/70">Free printing • No account needed</span>
+        <span className="block mt-cp-2 text-cp-small text-ink-soft">Free printing • No account needed</span>
       </>
     );
 }
@@ -194,13 +194,13 @@ export function HomeKindTabs({ variant = "hero" }: {
   }, []);
 
   const tabClass = (selected: boolean) =>
-    `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
+    `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold transition-colors duration-200 ease-out ${
       variant === "bar"
         /* Full height to tap; the label rides up by half the underline's
            drop so label and line together sit centred on the bar. */
         ? "h-full pb-[0.55em]"
         : compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
-    } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
+    } ${selected ? "text-ink" : "text-ink-soft hover:text-ink"}`;
 
   // In a top bar (compact), a tab also takes you back up to the hero: the
   // whole page changes with it, and what changes first is up there.

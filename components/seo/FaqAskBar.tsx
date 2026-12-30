@@ -102,7 +102,7 @@ function FaqAskDialog({ open, onClose }: { open: boolean; onClose: () => void })
       >
         <XIcon size={ICON_SIZE.md} />
       </button>
-      <h3 className="pr-cp-7 font-extrabold text-cp-dialog-title">Ask a question</h3>
+      <h3 className="dialog-title pr-cp-7">Ask a question</h3>
 
       {sent ? (
         <div className="state state--success" role="status">
@@ -158,7 +158,7 @@ function FaqAskDialog({ open, onClose }: { open: boolean; onClose: () => void })
           )}
 
           {error?.field === "send" && <p className="field-error" role="alert">{error.message}</p>}
-          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+          <button type="submit" className="btn btn-large btn-primary w-full" disabled={busy}>
             {busy && <SpinnerIcon size={ICON_SIZE.md} />}
             Send question
           </button>

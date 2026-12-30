@@ -45,7 +45,7 @@ export function LandingCta({
       /* In the header it leaves the bar entirely when it doesn't fit
          (HeaderActionsFit) rather than shrinking to a bare icon. */
       className={`btn ${variant === "primary" ? "btn-primary" : "btn-secondary"}${
-        compact ? " btn-header" : ""
+        compact ? " btn-header" : " btn-large"
       }`}
     >
       <PrintIcon size={ICON_SIZE.md} />
@@ -55,23 +55,19 @@ export function LandingCta({
 }
 
 /**
- * Section headings sat at `cp-h2-lg`, the same size and weight FeatureRows
+ * Section headings once sat at the row headings' size, the same size and weight FeatureRows
  * gives each row's own heading, so "What it does" and "Keep the recipe, leave
  * the web page behind" were indistinguishable and the reader had no way to
  * tell a section from a row inside one. There was also nothing between the
- * page h1 at `hero-lg` and both of them.
+ * page h1 and both of them.
  *
- * `hero-sm` fills that gap and puts a real step between the section and its
- * contents. It was labelled the article-page h1 size, which no page uses any
- * more now that the overview pages open on LandingHero.
+ * `section-title` fills that gap and puts a real step between the section and
+ * its contents. It is not the app's `page-title`: that one names a list or a
+ * form, this one is read while scrolling past.
  */
-export function SectionHeading({ children, compactOnPhone = false }: { children: ReactNode; compactOnPhone?: boolean }) {
-  // `compactOnPhone`: a reference page (FAQ, Pricing) on a phone, where a
-  // two-line heading at hero size is most of the screen (2026-11-30).
+export function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2
-      className={`${compactOnPhone ? "text-cp-page-title max-sm:leading-[1.2]" : "text-cp-hero-sm"} font-extrabold tracking-[-0.03em]`}
-    >
+    <h2 className="text-cp-section-title font-extrabold leading-[1.15] tracking-[-0.03em] [text-wrap:balance]">
       {children}
     </h2>
   );
@@ -87,19 +83,16 @@ export function LandingSection({
   heading,
   lede,
   children,
-  compactOnPhone = false,
 }: {
   id: string;
   heading: ReactNode;
   lede?: string;
   children: ReactNode;
-  /** See `SectionHeading`. */
-  compactOnPhone?: boolean;
 }) {
   return (
     <section aria-labelledby={id}>
       <div id={id}>
-        <SectionHeading compactOnPhone={compactOnPhone}>{heading}</SectionHeading>
+        <SectionHeading>{heading}</SectionHeading>
       </div>
       {lede && (
         <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">{lede}</p>
@@ -181,9 +174,9 @@ export function LandingHero({
   asideWidth?: "even" | "narrow" | "small-aside";
   /** Adds extra breathing room above unusually compact heroes. */
   verticalPadding?: "default" | "roomy";
-  /** A reference page (FAQ, Pricing): on a phone, a smaller h1 and lede and
-      less room above, so the content starts on the first screen
-      (2026-11-30). From 640px up it is the usual hero. */
+  /** A reference page (FAQ, Pricing): on a phone, less room above and under
+      its title, so the content starts on the first screen (2026-11-30). The
+      type is every marketing page's (2026-12-30). */
   compactOnPhone?: boolean;
 }) {
   const centered = align === "centered";
@@ -219,14 +212,14 @@ export function LandingHero({
         // Centred, the heading had the full 1240 to run into and set as a
         // banner across the page. Capped, it breaks into a block the eye
         // takes in at once, which is the only reason to centre it.
-        className={`${compactOnPhone ? "text-cp-landing-title" : "text-cp-hero-lg"} font-extrabold leading-[1.04] tracking-[-0.04em]${
+        className={`text-cp-display font-extrabold leading-[1.08] tracking-[-0.04em]${
           centered ? " max-w-[18ch]" : ""
         }`}
       >
         {h1}
       </h1>
       <p
-        className={`${compactOnPhone ? "mt-cp-3 text-cp-body sm:mt-cp-4 sm:text-cp-body-lg" : "mt-cp-4 text-cp-body-lg"} max-w-[40rem] leading-relaxed text-ink-soft${
+        className={`${compactOnPhone ? "mt-cp-3 sm:mt-cp-4" : "mt-cp-4"} text-cp-body-lg max-w-[40rem] leading-relaxed text-ink-soft${
           centered ? " mx-auto" : ""
         }`}
       >

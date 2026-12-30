@@ -143,7 +143,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
         </button>
 
         <div className="pr-cp-7">
-          <h3 className="font-extrabold text-cp-dialog-title">Give feedback</h3>
+          <h3 className="dialog-title">Give feedback</h3>
           <p className="mt-cp-1 text-cp-caption leading-relaxed text-ink-soft">
             You can also share feedback or ideas in our Reddit community,{" "}
             <a
@@ -225,7 +225,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
               </p>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+            <button type="submit" className="btn btn-large btn-primary w-full" disabled={busy}>
               {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
               Send feedback
             </button>

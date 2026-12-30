@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 
 /** Long enough for any name a cook would type, short enough that a list card stays a card. */
@@ -85,11 +84,11 @@ export function RenameProjectDialog({
       panelClassName="relative w-full max-w-md rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
       portal
     >
-      <IconButton className="absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onCancel}>
+      <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onCancel}>
         <XIcon size={ICON_SIZE.md} />
-      </IconButton>
+      </button>
       <form onSubmit={submit} noValidate>
-        <h2 id="rename-project-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">
+        <h2 id="rename-project-title" className="dialog-title pr-10">
           Rename project
         </h2>
         <label className="field-label mt-cp-4 block" htmlFor="rename-project-name">

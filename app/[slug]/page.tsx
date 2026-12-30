@@ -116,7 +116,7 @@ function CaptureBlock({ page }: { page: SeoLandingPage }) {
   return (
     <div id="rp-capture" className="scroll-mt-24">
       {page.cta ? (
-        <Link href={page.cta.href} className="btn btn-primary">
+        <Link href={page.cta.href} className="btn btn-large btn-primary">
           {page.cta.label}
         </Link>
       ) : page.startsCookbook ? (
@@ -355,7 +355,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
             // between it and the hero, so the link scrolled you to something
             // you could already see.
             page.cta ? (
-              <Link href={page.cta.href} className="btn btn-primary">
+              <Link href={page.cta.href} className="btn btn-large btn-primary">
                 {page.cta.label}
               </Link>
             ) : (
@@ -458,7 +458,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
           </div>
           {page.comparison.priceNote && (
             <div className="mt-cp-6 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6">
-              <p className="text-cp-offer-title font-extrabold tracking-[-0.02em] text-ink">
+              <p className="text-cp-emphasis font-extrabold tracking-[-0.02em] text-ink">
                 <PriceText>{page.comparison.priceNote.title}</PriceText>
               </p>
               <p className="mt-cp-2 text-cp-body-lg text-ink">{page.comparison.priceNote.body}</p>
@@ -566,7 +566,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <section className="border-y border-line py-[64px]" aria-labelledby="guide-capture-heading">
           <div className="grid gap-cp-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-center lg:gap-[88px]">
             <div>
-              <h2 id="guide-capture-heading" className="text-cp-h2-lg font-extrabold tracking-[-0.03em]">
+              <h2 id="guide-capture-heading" className="text-cp-emphasis font-extrabold tracking-[-0.03em]">
                 {page.captureHeading ?? "Start here"}
               </h2>
             </div>
@@ -710,7 +710,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
           the button, never a second hero. */}
       {page.closingCta && (
         <section aria-labelledby="closing-cta-heading" className="flex flex-col items-center text-center">
-          <h2 id="closing-cta-heading" className="text-cp-h2-lg font-extrabold tracking-[-0.03em]">
+          <h2 id="closing-cta-heading" className="text-cp-emphasis font-extrabold tracking-[-0.03em]">
             {page.closingCta}
           </h2>
           <div className="mt-cp-5">{startButton}</div>

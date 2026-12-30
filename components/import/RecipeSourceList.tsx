@@ -369,7 +369,7 @@ export function RecipeSourceList({
             <span className="text-cp-caption font-bold text-ink" role="status">
               {selectedCount} selected
               {alreadyAdded > 0 && (
-                <span className="font-medium text-ink-soft">
+                <span className="font-normal text-ink-soft">
                   {" "}
                   · {alreadyAdded} already added
                 </span>
@@ -491,7 +491,7 @@ export function RecipeSourceList({
           )}
           <button
             type="button"
-            className="btn btn-primary w-full"
+            className="btn btn-large btn-primary w-full"
             onClick={
               selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
             }

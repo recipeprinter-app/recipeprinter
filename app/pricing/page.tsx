@@ -128,7 +128,7 @@ export default function PricingPage() {
           .
         </p>
 
-        <LandingSection id="pricing-faq-heading" heading="Questions about pricing" compactOnPhone>
+        <LandingSection id="pricing-faq-heading" heading="Questions about pricing">
           <FaqCards
             items={FAQS.map((item) =>
               item.answer.includes("\n\n")

@@ -29,7 +29,7 @@ export function HomeLink({
   return (
     <Link
       href={href}
-      className="flex items-center gap-cp-3 group shrink-0"
+      className="tap-area flex items-center gap-cp-3 group shrink-0"
       aria-label="RecipePrinter home"
       onClick={(event) => {
         if (!onNavigateHome) return;

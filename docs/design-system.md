@@ -1,4 +1,4 @@
-# Design system: layout, dialogs and spacing
+# Design system: type, controls, layout, dialogs and spacing
 
 How RecipePrinter's screens adapt to the window, and the shared pieces new UI is
 built from. `scripts/design-system-audit.mjs` (run by `npm run verify`) enforces
@@ -26,6 +26,70 @@ and never name a device.
 
 Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
 (a grid going from one column to two), not for layouts.
+
+## Type
+
+One scale of named steps, `--cp-fs-*` in globals.css, `text-cp-*` in Tailwind.
+Pick the step by what the text does, not by the page it's on. The reading steps
+grow about a pixel on the `compact` layout; the titles grow with the window.
+
+| Step | Desktop | Phone layout | For |
+|---|---|---|---|
+| `label` | 12 | 13 | Tags, uppercase labels, a badge |
+| `caption` | 13 | 14 | Fine print, menu rows, helper text |
+| `small` | 14 | 15 | Secondary text, small buttons |
+| `body` | 15 | 16 | Text, buttons, fields. 16 on a phone, so iOS never zooms a field |
+| `body-lg` | 17 | 17 | A page's opening paragraph, articles |
+| `h2` | 18 | 18 | A heading inside a page, a card's title |
+| `dialog-title` | 20 | 20 | A dialog's title, through `.dialog-title` |
+| `emphasis` | 24 | 22 | A price, an offer, a feature's heading |
+| `page-title` | 32 | 24 | The title of an app page: Projects, Settings, Partner |
+| `section-title` | 36 | 26 | A section of a marketing page |
+| `display` | 48 | 34 | A marketing page's h1 |
+
+**Page titles and marketing section headings are two tokens on purpose**
+(2026-12-30). An app title names a list and gets out of its way; a section
+heading is read while scrolling past, under a display h1. They were one size by
+accident, and sharing a token would make each wait on the other.
+
+Four weights: `--cp-fw-regular` 400, `-medium` 600, `-bold` 700, `-display` 800
+(`font-normal`, `font-semibold`, `font-bold`, `font-extrabold`).
+
+The scale is for the app. **Printed cards and cookbook pages have their own
+sizes and never read it**, so changing a step can't change what prints.
+
+**Checked:** no `text-cp-*` that isn't a step (Tailwind emits nothing for one),
+no other weight, no UI type or control token inside printed artwork.
+
+## Controls
+
+Size and colour are separate choices. Any size takes any colour, and two buttons
+side by side are the same size whatever their colours.
+
+| | Desktop | Phone layout | For |
+|---|---|---|---|
+| `.btn-large` | 44 | 44 | The action a page or dialog is for. Beside it, a secondary is large too |
+| `.btn` | 36 | 40 | Everything else |
+| `.btn-compact`, `.btn-header` | 32 | 36 | Toolbars, rows, bars, inside a card |
+| `.field` | 44 | 48 | Text fields and selects |
+| `.btn-toggle` | 40 | 44 | A choice that decides the form under it (Link, Photo, Text, Apps) |
+| `.segmented-control` | its text | its text | Switches what's shown, and stays small |
+| `.cp-menu__item` | 36 | 44 | A row in a menu |
+| Dropdown in a settings row | 28 | 36 | `--cp-control-h-inline`, the workspace panel only |
+
+- Sizes aren't rationed. A screen has as many large buttons as it has main
+  actions, and one in the workspace is usually none: the page is the focus
+  there, so its Print button is the standard size.
+- **Tabs aren't one height.** The importer's choice is large because it's the
+  form's first question. Settings tabs and Monthly/Annual sit in a tight bar or
+  a card and are compact. The homepage's tabs are navigation, underlined.
+- A full-width button is as wide as the fields above it, so their edges line up.
+- Sign-in sets its own 40px for buttons and fields (Amelia, 2026-12-30), by
+  setting the tokens on its column. A screen with a reason does it that way,
+  never by giving one button a height.
+
+**Checked:** heights written in px on a button, field, tab or menu row are
+counted per file and only go down (`heightLiteralLimits`).
 
 ## Page gutters
 
@@ -76,6 +140,9 @@ are 40px tall. It has no X: Back is in
 the top left corner and goes back one step. Each step has its own heading, and
 past the first one the email sits under it with Change. From 1024px the form takes the left half and a picture
 of recipe cards in our themes the right; narrower than that there is no picture.
+
+**The title** is `.dialog-title`, 20px, the same in every dialog, sheet and drawer.
+`.dialog-title--offer` is a step up, for a dialog that sells something. **Checked.**
 
 **The close X** is `.icon-close-btn`, a bare soft-ink X on the panel's white. Over
 a picture, add `icon-close-btn--soft`: a faint white circle with a full-ink X.
@@ -157,7 +224,9 @@ asks you to lower the limit.
 ## Tap areas
 
 44px on touch (`touch`, whatever the layout), and neighbours' tap areas never
-overlap. Drawn controls keep their size; the tap area grows around them.
+overlap. Drawn controls keep their size; the tap area grows around them. Shared
+controls have it built in; a lone text link or glyph takes `.tap-area`, and a
+row of links takes `.link-row`. A link inside a sentence is left alone.
 `e2e/touch-targets.spec.ts` checks it.
 
 ## Toolbars

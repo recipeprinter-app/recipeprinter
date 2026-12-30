@@ -7,7 +7,6 @@ import type { Recipe } from "@/types/recipe";
 import type { RecipeChoice } from "@/lib/recipeChoice";
 import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
 import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/Controls";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { BookIcon, CrownIcon, ICON_SIZE, PlusIcon, SpinnerIcon, XIcon } from "@/components/icons";
@@ -296,10 +295,10 @@ export function FoundRecipesDialog({
       panelClassName="relative flex max-h-[min(44rem,90dvh)] w-full max-w-2xl flex-col overflow-y-auto rounded-2xl border border-line bg-card px-cp-6 pb-0 pt-cp-6 shadow-cp-lg"
       portal
     >
-      <IconButton className="absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onCancel}>
+      <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onCancel}>
         <XIcon size={ICON_SIZE.md} />
-      </IconButton>
-      <h2 id="found-recipes-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">
+      </button>
+      <h2 id="found-recipes-title" className="dialog-title pr-10">
         {titleText}
       </h2>
       <div className="mb-cp-4 mt-cp-2">{explanation}</div>

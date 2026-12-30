@@ -55,7 +55,7 @@ export function PrintAsCardsDialog({
       panelClassName="recipe-add-dialog__panel"
     >
       <div className="recipe-add-dialog__header">
-        <h2 id="print-as-cards-title">Print as recipe cards</h2>
+        <h2 id="print-as-cards-title" className="dialog-title">Print as recipe cards</h2>
         <button
           type="button"
           className="recipe-add-dialog__close icon-close-btn"
@@ -80,7 +80,7 @@ export function PrintAsCardsDialog({
         )}
         <button
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-large btn-primary w-full"
           disabled={busy}
           onClick={async () => {
             // Pressable with nothing ticked: say what to do instead of greying out.

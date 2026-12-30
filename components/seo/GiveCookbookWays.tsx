@@ -42,7 +42,7 @@ export function GiveCookbookWays({ images }: { images?: { make?: string; gift?: 
           }
           title="Make it for them"
           body="Create a personalized cookbook filled with their favorite recipes, ready to print and wrap."
-          price={`${STUDIO_MONTHLY_PRICE}/mo · Cancel anytime`}
+          price={`${STUDIO_MONTHLY_PRICE}/mo · Cancel any time`}
           action={<CookbookStartButton />}
         />
         <WayCard

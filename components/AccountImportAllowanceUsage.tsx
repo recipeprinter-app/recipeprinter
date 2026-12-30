@@ -71,7 +71,7 @@ export function AccountImportAllowanceUsage({ inline = false }: { inline?: boole
 export function ImportCount({ count, rest }: { count: number; rest: string }) {
   return (
     <p className="mt-cp-1 flex items-baseline gap-cp-2 text-ink">
-      <span className="text-cp-section-sm font-extrabold leading-none">{count}</span>
+      <span className="text-cp-emphasis font-extrabold leading-none">{count}</span>
       <span className="text-cp-small">{rest}</span>
     </p>
   );

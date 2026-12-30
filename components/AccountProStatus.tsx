@@ -251,7 +251,7 @@ export function AccountProStatus({ user }: { user: User }) {
             <p className="text-cp-small text-ink-soft">Plan</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-              <p className="text-cp-section-sm font-extrabold text-ink">{planName}</p>
+              <p className="text-cp-emphasis font-extrabold text-ink">{planName}</p>
               {isRealPartner && <Badge>Partner</Badge>}
             </div>
             {isPartner && <p className="mt-1 text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}

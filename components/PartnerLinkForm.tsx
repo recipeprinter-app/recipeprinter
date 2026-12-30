@@ -134,7 +134,7 @@ export function PartnerJoin({ suggested, onJoined }: { suggested: string | null;
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <div>
-        <h1 className="text-cp-h2 font-extrabold tracking-[-0.02em]">Share RecipePrinter and earn</h1>
+        <h1 className="text-cp-page-title font-extrabold leading-[1.1] tracking-[-0.035em]">Share RecipePrinter and earn</h1>
         <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">
           Get your own link, and earn when the cooks you send buy something.
         </p>

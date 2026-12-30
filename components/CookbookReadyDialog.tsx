@@ -185,7 +185,7 @@ export function CookbookReadyDialog({
 
       <div className="cookbook-ready__head">
         <span className="cookbook-ready__title">
-          <h2 id="cookbook-ready-title">
+          <h2 id="cookbook-ready-title" className="dialog-title">
             {exportingPreset
               ? "Creating your cookbook PDF"
               : awaitingCover

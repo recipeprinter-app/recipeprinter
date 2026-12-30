@@ -49,7 +49,7 @@ function report(file, line, message) {
 const allowedClayText = new Map([
   [
     '<span className="text-[var(--cp-accent-warm)]">worth making again.</span>',
-    "components/HomeKind.tsx — the homepage h1, 800 weight at 44px desktop / 28px mobile",
+    "components/HomeKind.tsx — the homepage h1, 800 weight at --cp-fs-display (34 to 48px)",
   ],
   [
     '<span className="text-[var(--cp-accent-warm)]">worth keeping.</span>',
@@ -57,7 +57,7 @@ const allowedClayText = new Map([
   ],
   [
     'Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}',
-    "components/ProUpgradeDialog.tsx — the sale title, 800 weight at --cp-fs-dialog-title (1.24rem, 19.8px)",
+    "components/ProUpgradeDialog.tsx — the sale title, 800 weight at --cp-fs-dialog-title (20px) or larger",
   ],
 ]);
 
@@ -122,7 +122,7 @@ const cssTargets = [
 // literal fails here, and moving one to a token fails until its limit is
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
-  ["app/globals.css", 75],
+  ["app/globals.css", 74],
   ["app/print/print.css", 77],
 ]);
 const spacingLiteralCounts = new Map();
@@ -548,6 +548,75 @@ for (const [file, limit] of spacingLiteralLimits) {
         report(path.join(root, file), index + 1, "this layout query is not one of lib/breakpoints.json's: copy it exactly");
       }
     });
+  }
+}
+
+/**
+ * Type and controls (docs/design-system.md, "Type" and "Controls").
+ *
+ * The scale names steps, not places, so a screen picks the step it needs and
+ * a new place never adds one. The variants are deliberate: any of these may be
+ * used anywhere. What fails is a size, weight or height nobody named.
+ */
+{
+  // 1. A text-cp-* class Tailwind doesn't know emits nothing, and the text
+  //    silently inherits its parent's size (a page title once shipped at body
+  //    size that way; so did `text-cp-h3`).
+  const config = stripJsComments(fs.readFileSync(path.join(root, "tailwind.config.ts"), "utf8"));
+  const typeSteps = new Set([...config.matchAll(/["'](cp-[\w-]+)["']:\s*\[?["']var\(--cp-fs-/g)].map((match) => match[1]));
+  if (typeSteps.size < 5) throw new Error("the text-cp-* steps were not found in tailwind.config.ts");
+  for (const directory of ["app", "components"]) {
+    for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
+      if (exemptTsx.has(path.relative(root, file))) continue;
+      scannableLines(file, fs.readFileSync(file, "utf8")).forEach((line, index) => {
+        for (const [, step] of line.matchAll(/\btext-(cp-[\w-]+)/g)) {
+          if (!typeSteps.has(step)) report(file, index + 1, `text-${step} is not a type step: Tailwind emits nothing for it`);
+        }
+        const weight = line.match(/\bfont-(?:thin|extralight|light|medium|black)\b/)?.[0];
+        if (weight) report(file, index + 1, `${weight} is not one of the four weights: font-normal, -semibold, -bold or -extrabold`);
+        if (/\btext-cp-dialog-title\b/.test(line)) report(file, index + 1, "a dialog's title is .dialog-title (or .dialog-title--offer)");
+        if (/\bbtn-large\b/.test(line) && /\bbtn-(?:compact|header)\b(?=[^"`]*["`])/.test(line) && !/\?/.test(line)) {
+          report(file, index + 1, "one button size at a time: btn-large, the plain .btn, or btn-compact");
+        }
+      });
+    }
+  }
+
+  // 2. Shared components take their weight and height from tokens. Heights are
+  //    counted like spacing: some are real one-offs (a sale banner, a video's
+  //    controls), so the count may only go down.
+  const control = /btn|button|field|option|trigger|toggle|menu__item|segmented|tab|search/;
+  const heightLiteralLimits = new Map([
+    ["app/globals.css", 20],
+    ["app/print/print.css", 32],
+  ]);
+  for (const [name, limit] of heightLiteralLimits) {
+    const file = path.join(root, name);
+    const text = stripCssComments(fs.readFileSync(file, "utf8"));
+    let count = 0;
+    for (const block of text.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      const selector = block[1].trim();
+      const line = text.slice(0, block.index + block[1].length).split("\n").length;
+      const art = /\.recipe-(?:card|template--|spread)(?![\w-]*(?:option|toggle|customize))/.test(selector);
+      if (!art && control.test(selector)) {
+        count += [...block[2].matchAll(/(?:^|[\s;])(?:min-)?height\s*:\s*(?:2[4-9]|3\d|4\d|5[0-2])px/g)].length;
+      }
+      if (name === "app/globals.css") {
+        const weight = block[2].match(/font-weight\s*:\s*(\d+)/)?.[1];
+        if (weight) report(file, line, `font-weight: ${weight} is not a token: use var(--cp-fw-*)`);
+      }
+      // 3. Printed artwork is sized for paper. If it read a UI token, a change
+      //    to the app's type or buttons would move what people print.
+      if (name === "app/print/print.css" && /\.recipe-(?:card__|template--)/.test(selector)) {
+        const token = block[2].match(/var\(\s*(--cp-(?:fs-(?!wordmark)|control-h|field-h|choice-h|menu-row-h)[\w-]*)/)?.[1];
+        if (token) report(file, line, `${selector.split("\n").pop().trim()} is printed artwork: it may not read ${token}`);
+      }
+    }
+    if (count !== limit) {
+      report(file, 0, count > limit
+        ? `${count} control heights written in px, over the limit of ${limit}: use --cp-control-h(-large/-small/-inline), --cp-field-h, --cp-choice-h or --cp-menu-row-h`
+        : `${count} control heights written in px, under the limit of ${limit}: lower heightLiteralLimits in scripts/design-system-audit.mjs to ${count}`);
+    }
   }
 }
 

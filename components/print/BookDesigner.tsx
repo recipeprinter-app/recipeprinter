@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { useStudioAccess } from "@/components/print/StudioFieldGate";
@@ -121,10 +120,10 @@ function BookDesignerExample({ onClose, onUnlock }: { onClose: () => void; onUnl
       panelClassName="relative w-full max-w-3xl rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
       portal
     >
-      <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={onClose}>
+      <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" onClick={onClose}>
         <XIcon size={ICON_SIZE.md} />
-      </IconButton>
-      <h2 id="book-designer-example-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">
+      </button>
+      <h2 id="book-designer-example-title" className="dialog-title pr-10">
         An example cookbook
       </h2>
       <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">

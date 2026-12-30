@@ -669,7 +669,7 @@ export function ImagePicker({
             <label className={`dropzone image-picker__dropzone ${dragging ? "is-dragging" : ""} ${uploading ? "is-busy" : ""}`}>
               <UploadIcon size={26} />
               <span className="text-cp-body">{uploading ? "Adding…" : "Choose or drop a photo"}</span>
-              <span className="text-cp-caption font-medium text-ink-soft">JPG or PNG from your phone or computer</span>
+              <span className="text-cp-caption font-normal text-ink-soft">JPG or PNG from your phone or computer</span>
               {uploadInput}
             </label>
           ) : (
@@ -950,11 +950,11 @@ export function ImagePicker({
                     <ArrowLeftIcon size={ICON_SIZE.md} />
                   </IconButton>
                 )}
-                <h2 id="image-picker-title">{headingTitle}</h2>
+                <h2 id="image-picker-title" className="dialog-title">{headingTitle}</h2>
               </div>
-              <IconButton className="image-picker__close" onClick={() => setOpen(false)} aria-label="Close">
+              <button type="button" className="icon-close-btn image-picker__close" onClick={() => setOpen(false)} aria-label="Close">
                 <XIcon size={ICON_SIZE.md} />
-              </IconButton>
+              </button>
             </div>
             {editorContent ?? pickerContent}
           </div>

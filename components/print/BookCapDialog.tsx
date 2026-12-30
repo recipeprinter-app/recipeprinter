@@ -3,7 +3,6 @@
 import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 
 /**
@@ -55,10 +54,10 @@ export function BookCapDialog({
       panelClassName="relative w-full max-w-md rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
       portal
     >
-      <IconButton className="absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onClose}>
+      <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onClose}>
         <XIcon size={ICON_SIZE.md} />
-      </IconButton>
-      <h2 id="book-cap-dialog-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">
+      </button>
+      <h2 id="book-cap-dialog-title" className="dialog-title pr-10">
         {title}
       </h2>
       <div className="mt-cp-3 flex flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
