@@ -3,6 +3,7 @@ import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { DEFAULT_THEME_LOOK } from "@/lib/themeLooks";
 import { holdsPlan } from "@/lib/access/plans";
 import { ownershipFromCustomerInfo } from "@/lib/recipePrinterPurchases";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
@@ -53,7 +54,7 @@ vi.mock("@/app/print/state/stores", () => ({
   useCookbookExportStore: () => ({ dispatchExport: vi.fn() }),
   useProjectMetaStore: () => ({ meta: {} }),
   usePrintJobStore: () => ({ items: [{ id: "r1", recipe: { title: "Soup" } }] }),
-  useBookSettingsStore: () => ({ template: "document", cardSize: "4x6", showPhoto: true, doubleSided: false, twoPerSheet: false }),
+  useBookSettingsStore: () => ({ themeLook: DEFAULT_THEME_LOOK, template: "document", cardSize: "4x6", showPhoto: true, doubleSided: false, twoPerSheet: false }),
   useToastStore: () => ({ setToastTone: vi.fn(), setToastMessage: deckReady, showErrorToast: vi.fn() }),
 }));
 

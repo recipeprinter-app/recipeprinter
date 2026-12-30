@@ -454,10 +454,12 @@ export interface QueueItem {
   /** Getting Pro would get past this failure, so its card may offer Pro. Only
       ever the hourly photo limit outside a cookbook (`ImportError.offersPro`). */
   offersPro?: boolean;
-  /** The Add tab that can bring this recipe in when the failure says where it
-      is instead (a screenshot of a video, the pasted caption of a post behind a
-      sign-in): `tryInsteadFor` in lib/importFailureReason.ts. */
-  tryInstead?: ImportTab;
+  /** The Add tabs this failure's sentence sends the cook to, the main one first
+      (a screenshot of a video, the pasted caption of a post behind a sign-in):
+      `otherWaysFor` in lib/importFailureReason.ts. */
+  otherWays?: readonly ImportTab[];
+  /** CookPilot's cause for the failure, when it named one. For analytics. */
+  errorReason?: string;
   /**
    * The page that was parsing this went away before the parse finished (a
    * reload, a sign-in redirect, a discarded tab), so there is no answer to wait

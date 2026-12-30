@@ -6,6 +6,8 @@
  */
 import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import dynamic from "next/dynamic";
+import { OpeningStatus } from "@/components/OpeningStatus";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { User } from "firebase/auth";
 import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction, useCallback } from "react";
@@ -20,7 +22,10 @@ import type { PlanChoice } from "@/lib/useProPurchase";
 
 // Fetched when it first opens, not with /print: most visits never see it
 // (bundle budget, 2026-12-19).
-const ProUpgradeDialog = dynamic(() => import("@/components/ProUpgradeDialog").then((m) => m.ProUpgradeDialog), { ssr: false });
+const ProUpgradeDialog = dynamic(
+  () => retryChunkLoad(() => import("@/components/ProUpgradeDialog")).then((m) => m.ProUpgradeDialog),
+  { ssr: false, loading: OpeningStatus },
+);
 
 export interface ProUpgradePaneProps {
   showProUpgradeDialog: boolean;

@@ -9,15 +9,14 @@
  *   node scripts/pricing-report.mjs 28     # the last 28 days against the 28 before
  *
  * RevenueCat's events reach PostHog only from 2026-12-06, so a window reaching
- * before that undercounts its "Before" column. Promo grants (rc_promo_*) are
+ * before that undercounts its "Before" column. Promo grants are
  * left out: they are partner and support gifts, not sales. Measures only;
  * no pricing decision is made from fewer than ~30 paywall-to-checkout people.
  */
+import { NOT_INTERNAL, NOT_PROMO } from "./analytics-definitions.mjs";
 import { daysArg, hogql, table } from "./posthog-query.mjs";
 
 const days = daysArg();
-const NOT_INTERNAL = "coalesce(toString(properties.internal), '') != 'true'";
-const NOT_PROMO = "coalesce(toString(properties.product_id), '') not like 'rc_promo_%'";
 const inWindow = `timestamp > now() - interval ${days} day`;
 
 async function counts(label, where) {

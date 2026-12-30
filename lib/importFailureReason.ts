@@ -74,22 +74,62 @@ export const CONNECTION_BLOCKED_COPY =
 const OUR_FAULT_REASONS = new Set(["ai-unavailable"]);
 
 /**
- * Where the cook can bring this recipe in instead, when CookPilot's sentence
- * already sends them there: the failed card's button opens that tab. A recipe
- * only in a video, or on photos, comes in as a screenshot; one behind a sign-in,
- * in the comments or sent by message comes in pasted.
+ * Where the cook can bring this recipe in instead, for every failure whose
+ * sentence sends them there: a button per way, the first the main one, opening
+ * that tab of the Add dialog. An error that recommends a next step has a button
+ * for it (docs/product-principles.md, 4). In the order the sentence gives them,
+ * and never more than two.
+ *
+ * By cause, never by looking for "paste" in the sentence: CookPilot's sentences
+ * change without a release here. A cause whose sentence only says to try again,
+ * or to copy the link again, isn't listed.
  */
-const TRY_INSTEAD: Record<string, ImportTab> = {
-  "recipe-in-video": "image",
-  "recipe-in-photos": "image",
-  "login-required": "text",
-  "recipe-in-comments": "text",
-  "recipe-by-message": "text",
+export type OtherWays = readonly [ImportTab] | readonly [ImportTab, ImportTab];
+
+const PASTE: OtherWays = ["text"];
+const SCREENSHOT: OtherWays = ["image"];
+const PASTE_OR_SCREENSHOT: OtherWays = ["text", "image"];
+
+const TRY_INSTEAD: Readonly<Record<string, OtherWays>> = {
+  "recipe-in-video": ["image", "text"],
+  "recipe-in-photos": SCREENSHOT,
+  "no-recipe-in-caption": PASTE_OR_SCREENSHOT,
+  "caption-unreadable": PASTE_OR_SCREENSHOT,
+  "post-has-no-caption": PASTE_OR_SCREENSHOT,
+  "recipe-in-comments": PASTE,
+  "recipe-by-message": PASTE,
+  "facebook-share-link-unresolved": PASTE,
+  "share-link-unresolved": PASTE,
+  "login-required": PASTE_OR_SCREENSHOT,
+  "facebook-login-required": PASTE_OR_SCREENSHOT,
+  paywall: PASTE_OR_SCREENSHOT,
+  "bot-challenge": PASTE_OR_SCREENSHOT,
+  "site-refused": PASTE_OR_SCREENSHOT,
+  "no-recipe-on-page": PASTE,
+  "not-a-web-page": PASTE,
+  "site-error": PASTE,
+  "site-unreachable": PASTE,
+  "pin-unavailable": PASTE_OR_SCREENSHOT,
+  "link-is-image": SCREENSHOT,
+  "pdf-not-supported": SCREENSHOT,
 };
 
-/** The Add tab a failure with this CookPilot reason sends the cook to, if it names one. */
-export function tryInsteadFor(reason: string | undefined): ImportTab | undefined {
-  return reason ? TRY_INSTEAD[reason] : undefined;
+/**
+ * The same for a link whose failure named no cause: our own sentences, by
+ * bucket (`BLOCKED_REMEDY`, the timeouts, the copy in /api/parse).
+ */
+const LINK_TRY_INSTEAD: Partial<Record<ImportFailureCode, OtherWays>> = {
+  blocked: PASTE_OR_SCREENSHOT,
+  timeout: PASTE,
+  no_recipe: PASTE,
+  backend_unavailable: PASTE_OR_SCREENSHOT,
+  unknown: PASTE_OR_SCREENSHOT,
+};
+
+/** The Add tabs a failure sends the cook to, the main one first. */
+export function otherWaysFor(failed: { reason?: string; code: ImportFailureCode; link: boolean }): OtherWays | undefined {
+  if (failed.reason) return Object.prototype.hasOwnProperty.call(TRY_INSTEAD, failed.reason) ? TRY_INSTEAD[failed.reason] : undefined;
+  return failed.link ? LINK_TRY_INSTEAD[failed.code] : undefined;
 }
 
 /** Reasons under `not-found` that mean the page itself is missing, not that it holds no recipe. */

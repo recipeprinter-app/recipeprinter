@@ -1,4 +1,5 @@
 import { track, type EventProps } from "@/lib/analytics";
+import { arrivalProps } from "@/lib/arrival";
 
 /**
  * How every paywall counts itself: `paywallViewed`, never `track` directly
@@ -14,6 +15,6 @@ import { track, type EventProps } from "@/lib/analytics";
 export const UPGRADE_DESIGN = "pro_first";
 
 /** An upgrade prompt is on screen. */
-export function paywallViewed(props: Omit<EventProps["paywall_viewed"], "design">): void {
-  track("paywall_viewed", { ...props, design: UPGRADE_DESIGN });
+export function paywallViewed(props: Omit<EventProps["paywall_viewed"], "design" | "opensAs">): void {
+  track("paywall_viewed", { ...props, ...arrivalProps(), design: UPGRADE_DESIGN });
 }

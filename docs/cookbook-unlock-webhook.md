@@ -259,10 +259,8 @@ cancellation and refund from RevenueCat's servers. No code in either repo.
   `rc_uncancellation_event`, `rc_billing_issue_event`,
   `rc_product_change_event`, `rc_subscription_paused_event`,
   `rc_purchase_redeemed`.
-- **To compare a date range:** count the sales events above in PostHog
-  by product id (UTC) and compare with RevenueCat's Transactions chart for
-  the same range, production only. Counts should match exactly. A gap means
-  the integration is off or erroring: check its status in RevenueCat's
-  Integrations page.
+- **To compare a date range:** `node scripts/revenue-report.mjs 28` lists any sale only one side
+  has, and the monitor checks daily. If RevenueCat's own Transactions chart shows a sale PostHog
+  doesn't have at all, the integration is off or erroring: check its status in RevenueCat.
 - Purchases before the integration was turned on exist in PostHog only as
   `purchase_completed`.

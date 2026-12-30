@@ -87,6 +87,21 @@ Never skip the test silently.
 
 Within a fix, don't add tests for the parts of the commit that weren't the fix.
 
+## A press always lands
+
+One press on an available control works, or says why not, whatever else the page
+is doing. The rules are in [docs/design-system.md](docs/design-system.md) ("A press
+always lands"); `e2e/press-lands.spec.ts` checks them.
+
+- "The button does nothing" is almost never that button. First find out whether
+  the press reached its handler: if not, something moved, covered it or hadn't
+  loaded; if so, something undid the result. Fix the shared piece.
+- Menus use `useMenuDismiss` with `trigger`; dialogs opened by a press load with
+  `retryChunkLoad` and `loading: OpeningStatus`; the deck moves only through
+  `useDeckScroller`. No new `scroll` or `resize` listener that closes something.
+- Don't make a test pass by waiting for the page to settle, retrying a press or
+  using `force` or `element.click()`. Customers can't do any of those.
+
 ## Changes to stored data ship readers first
 
 Code rolls back with a revert; data a release has already written does not. So any change to what is
@@ -219,6 +234,9 @@ baseline that later measurements compare against.
   a risky one, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
   urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
+- **Analytics:** read [docs/analytics.md](docs/analytics.md) before adding or changing an event, a
+  report, attribution, recordings or anything that sells. It has the definitions, the dates that break
+  comparisons and what a new feature owes.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.

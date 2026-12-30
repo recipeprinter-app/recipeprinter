@@ -11,9 +11,9 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
     name — see `item.error` below. */
 const GENERIC_MESSAGE = "We couldn't import that recipe. Check the source and try again.";
 
-/** The button, when the failure says where the recipe can come in from instead
-    (`QueueItem.tryInstead`): it opens that tab of the Add dialog. */
-const TRY_INSTEAD_LABEL: Partial<Record<ImportTab, string>> = {
+/** The buttons, when the failure says where the recipe can come in from instead
+    (`QueueItem.otherWays`): each opens that tab of the Add dialog. */
+const OTHER_WAY_LABEL: Partial<Record<ImportTab, string>> = {
   text: "Paste the recipe",
   image: "Import a screenshot",
 };
@@ -41,12 +41,13 @@ export function FailedImportCard({
   onUpgrade,
 }: {
   item: QueueItem;
-  onTryAnotherWay: () => void;
+  onTryAnotherWay: (way?: ImportTab) => void;
   /** Offered when a free account ran out of photo imports for the hour: Pro
       raises the allowance, so it is the one fix that works right now. The
       deck passes it only then; see `PrintDeck`. */
   onUpgrade?: () => void;
 }) {
+  const [mainWay, secondWay] = retriesSameLink(item) ? [] : (item.otherWays ?? []);
   return (
     <div className="recipe-page-failed__body" role="group" aria-label={`${item.source} didn't import`}>
       <p className="recipe-page-failed__heading">That recipe didn&apos;t import</p>
@@ -69,17 +70,22 @@ export function FailedImportCard({
         <button
           type="button"
           className={`btn ${onUpgrade ? "btn-secondary" : "btn-primary"} btn-compact`}
-          onClick={onTryAnotherWay}
+          onClick={() => onTryAnotherWay(mainWay)}
         >
           {retriesSameLink(item) ? (
             "Try again"
           ) : (
             <>
               <PlusIcon size={ICON_SIZE.md} />
-              {(item.tryInstead && TRY_INSTEAD_LABEL[item.tryInstead]) || "Try another way"}
+              {(mainWay && OTHER_WAY_LABEL[mainWay]) || "Try another way"}
             </>
           )}
         </button>
+        {secondWay && !onUpgrade && (
+          <button type="button" className="btn btn-secondary btn-compact" onClick={() => onTryAnotherWay(secondWay)}>
+            {OTHER_WAY_LABEL[secondWay]}
+          </button>
+        )}
       </div>
     </div>
   );

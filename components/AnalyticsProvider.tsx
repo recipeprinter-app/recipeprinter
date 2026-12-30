@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { capturePageleave, capturePageview, initAnalytics, track } from "@/lib/analytics";
 import { reportMetaPageView } from "@/lib/adTags";
+import { watchPresses } from "@/lib/pressWatch";
 import { screenshotShortcutFrom } from "@/lib/screenshotShortcut";
 import { rememberDiscountCodeFromUrl } from "@/lib/discountCode";
 import { installStaleBuildRecovery } from "@/lib/staleBuildRecovery";
@@ -23,6 +24,9 @@ function PageviewTracker() {
   // A tab open across a deploy: reload onto the new build at the first safe
   // moment (lib/staleBuildRecovery). Runs whether or not analytics loads.
   useEffect(() => installStaleBuildRecovery(), []);
+
+  // Presses that got no answer (lib/pressWatch).
+  useEffect(() => watchPresses(), []);
 
   useEffect(() => {
     function handleScreenshotShortcut(event: KeyboardEvent) {

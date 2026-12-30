@@ -26,7 +26,8 @@ import { withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { useEffect, useRef } from "react";
-import { useCookbookExportStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+import { printedScale } from "@/lib/themeLooks";
+import { useBookSettingsStore, useCookbookExportStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
   proLocked: boolean;
@@ -61,6 +62,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
   const { dispatchExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
+  const { themeLook } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { setToastTone, setToastMessage, showErrorToast } = useToastStore();
   /**
@@ -94,7 +96,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
         revenueCatUserId,
         browserHasPro,
       });
-      track("card_download_started", { output, recipeCount });
+      track("card_download_started", { output, recipeCount, scale: printedScale(themeLook) });
       // Counts toward Add more's "Print the rest all at once" (lib/soloPrintCount).
       recordFinishedPrint(items);
       if (skippedPhotos.length > 0) {

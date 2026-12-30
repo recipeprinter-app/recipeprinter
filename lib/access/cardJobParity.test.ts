@@ -5,7 +5,8 @@ import { recipePageAddress } from "@/lib/pageLookRules";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
 import { activeProLockReasons, computeProLocks } from "@/lib/recipePrinterPurchases";
 import { planCardExport } from "@/lib/server/cardExport";
-import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
+import { FONT_SCALES } from "@/lib/fontScale";
+import { lookFor, normalizeThemeLooks, sizesAtScale } from "@/lib/themeLooks";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 
 /* The browser decides a card job needs Pro (computeProLocks, then the
@@ -46,10 +47,16 @@ const OWNERSHIP: Owns[] = [
 const TEMPLATES: RecipePrintTemplate[] = ["document", "heirloom", "poster", "supper"];
 const ACCENT: Partial<Record<RecipePrintTemplate, string>> = { document: "navy", heirloom: "oxblood" };
 
-type Customization = { name: string; look?: Record<string, unknown>; pageLooks?: Record<string, unknown>; only?: RecipePrintTemplate };
+type Customization = { name: string; look?: Record<string, unknown>; pageLooks?: Record<string, unknown>; only?: RecipePrintTemplate;
+  /** Never a reason of its own, whoever is asking. */
+  free?: boolean };
 const CUSTOMIZATIONS: Customization[] = [
   { name: "nothing" },
   { name: "text size", look: { fontScale: 1.1 } },
+  ...FONT_SCALES.flatMap((fontScale) => [
+    { name: `Scale at ${fontScale}`, look: { fontScale, ...sizesAtScale(fontScale) }, free: true },
+    { name: `Scale at ${fontScale}, art at Normal`, look: { fontScale, photoScale: sizesAtScale(fontScale).photoScale }, free: true },
+  ]),
   { name: "photo size", look: { photoScale: 1.1 } },
   { name: "accent", look: { accent: "ACCENT" } },
   { name: "poster band colour", look: { posterColor: 1 }, only: "poster" },
@@ -119,6 +126,7 @@ describe("a card job needs Pro for the same reasons in the browser and on the se
               const browser = browserReasons(owns, settings, template, cardSize, ids);
               const server = serverReasons(owns, settings, ids);
               cases += 1;
+              if (custom.free) expect(server, `${owns.name} | ${template} | ${custom.name}`).not.toContain("font_size");
               if (server.length) locked += 1;
               if (JSON.stringify(browser) !== JSON.stringify(server)) {
                 disagreements.push(

@@ -6,7 +6,8 @@ import { ProBadge } from "@/components/ProBadge";
 import { ChevronLeftIcon, ICON_SIZE, SlidersIcon } from "@/components/icons";
 import { StepSizeControl, TextSizeControl } from "@/components/print/TextSizeControl";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
-import { scaleProChanges, sizesAtScale, type ProChange } from "@/lib/access/proChanges";
+import { scaleProChanges, type ProChange } from "@/lib/access/proChanges";
+import { sizesAtScale } from "@/lib/themeLooks";
 import { SidePanel, useSidePanel } from "@/components/print/SidePanel";
 import { DEFAULT_FONT_SCALE, FONT_SCALES, FONT_SCALE_LABELS, type FontScale } from "@/lib/fontScale";
 import {
@@ -290,7 +291,8 @@ export function ThemeCustomizePanel({
             if (own?.partScale !== undefined || own?.textSize !== undefined) setPartSize?.(part.address, part.element, undefined);
           }
         }}
-        // Crowned for a size in the panel it opens too, shut or not.
+        // Free at every step. Crowned only for a size in the panel it opens,
+        // shut or not.
         crowned={scaleProChanges(proChanged).length > 0}
         proTooltip="This size is Pro"
       />

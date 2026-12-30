@@ -23,6 +23,7 @@ export function CookbookStartButton({
   compact = false,
   variant = "button",
   query = "",
+  opensAs = "cookbook",
 }: {
   label?: string;
   /** The site header's control size (`.btn-header`), for the header slot. */
@@ -32,8 +33,10 @@ export function CookbookStartButton({
   /** Added to /print, e.g. `?code=FROMPAPRIKA` from a promo banner, for
       checkout to apply once it reads a link's `?code=`. */
   query?: string;
+  /** "binder" on the binder page (lib/arrival.ts). */
+  opensAs?: "cookbook" | "binder";
 }) {
-  const { opening, start } = useStartCookbook(query);
+  const { opening, start } = useStartCookbook(query, opensAs);
 
   if (variant === "link") {
     return (
@@ -76,7 +79,7 @@ export function CookbookStartButton({
  * Opens a new, empty cookbook on /print, the way the homepage's Cookbook tab
  * does with nothing added. Shared by this button and the sale banner.
  */
-export function useStartCookbook(query = "") {
+export function useStartCookbook(query = "", opensAs: "cookbook" | "binder" = "cookbook") {
   const router = useRouter();
   const { startNewProject } = useProjectMeta();
   const [opening, setOpening] = useState(false);
@@ -87,8 +90,8 @@ export function useStartCookbook(query = "") {
     // The `cookbookIntent` carrier /print scaffolds the book from (see
     // PrinterWorkspace's `handoff`).
     startNewProject({ cookbook: true });
-    track("recipe_import_submitted", { surface: "capture", source: "manual" });
-    await stashPendingImport({ kind: "empty" });
+    track("recipe_import_submitted", { surface: "capture", source: "manual", opensAs });
+    await stashPendingImport({ kind: "empty", opensAs });
     // One frame so the spinner shows before the navigation takes the thread.
     await nextPaint();
     router.push(`/print${query}`);
