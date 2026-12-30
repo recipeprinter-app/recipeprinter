@@ -62,8 +62,8 @@ export const GOVERNING_LAW = {
  * change on the same day forever.
  */
 export const PRIVACY_LAST_UPDATED = {
-  iso: "2026-12-23",
-  display: "December 23, 2026",
+  iso: "2026-12-30",
+  display: "December 30, 2026",
 } as const;
 
 export const TERMS_LAST_UPDATED = {
@@ -116,9 +116,9 @@ export const SUBPROCESSORS: Subprocessor[] = [
   },
   {
     name: "PostHog",
-    purpose: "Product analytics and session replay: which features are used, and where they fail.",
+    purpose: "Product analytics and session recordings: which features are used, and where they fail.",
     data:
-      "A random device identifier, page addresses on this site, the events listed above, coarse device and browser details, and your IP address (used to derive an approximate location, then discarded by PostHog).",
+      "A device or account identifier, page addresses on this site, the events listed above, addresses of recipe pages you import, session recordings, your purchases and renewals, device and browser details, and your IP address (used to estimate an approximate location).",
     policyUrl: "https://posthog.com/privacy",
   },
   {
