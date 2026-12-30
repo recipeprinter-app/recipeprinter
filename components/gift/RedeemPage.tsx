@@ -140,7 +140,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
       } else if (result.ok) {
         track("gift_redeemed", result.kind === "cookbook" ? { kind: result.kind } : { kind: result.kind, fulfillment: result.fulfillment });
         setOutcome(result);
-        // The same "You're on Pro" as a purchase, once the time is on the
+        // The same "Welcome to Pro!" as a purchase, once the time is on the
         // account (Amelia, 2026-12-02). Not while it's still being granted.
         if (result.kind !== "cookbook" && result.fulfillment !== "pending") announceProWelcome({ gift: true, plan: result.entitlement === "studio" ? "studio" : "pro" });
       } else {

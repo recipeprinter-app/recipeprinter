@@ -1,5 +1,5 @@
 /**
- * "You're on Pro" after a purchase in any of the Pro checkouts, announced from
+ * "Welcome to Pro!" after a purchase in any of the Pro checkouts, announced from
  * wherever it happened and shown once by `ProWelcomeHost` in the root layout.
  *
  * Also the one signal that Pro just changed, so pages holding a customerInfo

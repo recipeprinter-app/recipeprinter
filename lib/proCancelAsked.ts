@@ -2,9 +2,8 @@ import { recipePrinterUserPath } from "@/lib/firebase/recipePrinterPaths";
 import { localStore } from "@/lib/storage";
 
 /**
- * Whether "Why did you cancel?" has been asked (lib/proCancelReason.ts). Like
- * the Pro decline question (lib/proDeclineAsked.ts) it is remembered on the
- * browser and on the account, and every doubt reads as "already asked": a
+ * Whether "Why did you cancel?" has been asked (lib/proCancelReason.ts). It
+ * is remembered on the browser and on the account, and every doubt reads as "already asked": a
  * question we skip costs one answer, a question asked twice costs the promise.
  *
  * Kept apart from the rule so the root layout's host can read the browser's
