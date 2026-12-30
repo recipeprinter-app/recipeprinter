@@ -471,12 +471,11 @@ export function AccountProStatus({ user }: { user: User }) {
           onAddStudio={
             dialog === "upgrade" && addonOffered
               ? () => {
-                  void purchaseProAndContinue("monthly", () => setDialog(null), { plan: "studio_addon" });
+                  void purchaseProAndContinue("monthly", () => setDialog(null), { plan: "studio_addon", trigger: "account_menu" });
                 }
               : undefined
           }
           onChoose={(cycle, plan) => {
-            track("pro_continue_clicked", { cycle, plan });
             void purchaseProAndContinue(
               cycle,
               (outcome) => {
@@ -485,7 +484,7 @@ export function AccountProStatus({ user }: { user: User }) {
                 }
                 setDialog(null);
               },
-              { plan, allowWhileActive: dialog === "resubscribe" },
+              { plan, allowWhileActive: dialog === "resubscribe", trigger: "account_menu" },
             );
           }}
         />

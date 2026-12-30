@@ -945,7 +945,7 @@ export async function purchaseRecipePrinterPro({
   userId: string;
   email?: string | null;
   cycle: ProBillingCycle;
-}): Promise<{ customerInfo: CustomerInfo; cancelled: boolean }> {
+}): Promise<CheckoutResult> {
   loadStripeEarly();
   const purchases = await getPurchases(userId);
   const [rcPackage] = await Promise.all([

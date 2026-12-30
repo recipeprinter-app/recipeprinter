@@ -71,8 +71,8 @@ type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio" | "st
 interface PurchaseDoor {
   /** The upgrade door it was bought from, as `paywall_viewed`'s trigger
    *  ("import_limit" for the import limit dialog). Pro, Studio and import
-   *  packs; not sent before 2026-12-20. */
-  trigger?: string;
+   *  packs from 2026-12-20; everything, Settings included, from 2026-12-31. */
+  trigger: string;
   /** Import packs: how many this browser knows the account bought before this
    *  one (0 = a first pack, as far as it knows). */
   packsBefore?: number;
@@ -658,8 +658,9 @@ export type EventProps = {
     switchPlan?: boolean;
     led?: "pro" | "studio";
     surface?: "pricing_page";
-    /** The dialog's door and design, as in `paywall_viewed`. */
-    trigger?: string;
+    /** The dialog's door and design, as in `paywall_viewed`. Every press has
+     *  its door from 2026-12-31. */
+    trigger: string;
     design?: string;
     presentation?: "pro_first" | "side_by_side";
   };
@@ -668,7 +669,8 @@ export type EventProps = {
    *  "protect your purchase" use of the same dialog). Doubles as the
    *  drop-off checkpoint for signed-out buyers: compare this against
    *  `purchase_completed` (product: "pro") to see how many never finish
-   *  signing in. */
+   *  signing in. `trigger` is `paywall_viewed`'s from 2026-12-31; before, it
+   *  was usually the dialog's headline, which joins to nothing. */
   auth_started_from_upgrade: { trigger: string };
   /** The email step got its answer. `outcome` is what the form did next, and the
    *  address itself is never sent. `error` carries the Firebase code. Since
@@ -812,6 +814,10 @@ export type EventProps = {
     /** Bought as a gift for someone else (lib/giftProduct.ts). */
     gift?: true;
     customerId?: string;
+    /** The payment's id at the store, which RevenueCat's own event for the same
+     *  sale carries too, so the two are matched exactly. From 2026-12-31;
+     *  absent when checkout didn't report one. */
+    transactionId?: string;
   };
   purchase_cancelled: PurchaseDoor & {
     product: PurchasedProduct;
