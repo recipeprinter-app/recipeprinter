@@ -153,6 +153,8 @@ opens comes after it.
   kept state, the phone keyboard opening. Pressed sooner, it says "Opening…". `next/dynamic` with `retryChunkLoad` and `OpeningStatus` is still
   right for something few visits open (the upgrade dialog), because it downloads nothing until then.
   All of them share one file, `print-on-demand` (the `webpackChunkName` in each `import()`).
+- **Code that only counts or reports goes through `lib/countedLater.ts`**, which fetches it when there is
+  something to tell it.
 - **`app/print/firstLoad.test.ts` holds it.** It follows the page's imports and fails when a dialog is
   among them. Its short list of exceptions says why each is there.
 - **`scripts/bundle-budget.mjs` holds the size**: 3 kB per pull request, a ceiling per page, and a
