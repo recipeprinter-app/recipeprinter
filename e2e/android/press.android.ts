@@ -54,6 +54,8 @@ test.beforeAll(async ({}, info) => {
   // localhost, not the emulator's name for this machine: only a secure origin
   // gets the browser features the app uses.
   execFileSync("adb", ["reverse", `tcp:${port}`, `tcp:${port}`]);
+  // A new phone's Chrome opens by asking about notifications, over the page.
+  execFileSync("adb", ["shell", "pm", "grant", "com.android.chrome", "android.permission.POST_NOTIFICATIONS"]);
   [device] = await android.devices();
   if (!device) throw new Error("No Android phone or emulator is connected (adb devices)");
   chrome = await device.launchBrowser();
@@ -65,18 +67,21 @@ test.beforeAll(async ({}, info) => {
       window.addEventListener(type, (event) => seen.push({ type, on: (event.target as Element).closest?.("button")?.textContent ?? "", at: Math.round(performance.now()) }), true);
   });
   await page.goto(`http://localhost:${port}${deckLink({ projectId: "press-cards" })}`, { timeout: 90_000 });
-  await expect(page.getByRole("button", { name: "More", exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Add a line" }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
   size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   // One tap says where the page sits: the screen point is ours, the page point is the browser's.
   const at = page.evaluate(
     () => new Promise<{ x: number; y: number; scale: number }>((resolve) => window.addEventListener("pointerdown", (e) => resolve({ x: e.clientX, y: e.clientY, scale: devicePixelRatio }), { once: true, capture: true })),
   );
-  const [x, y] = [3, 900];
+  const [x, y] = [20, 1000];
   await page.waitForTimeout(200);
   input("tap", x, y);
   const point = await at;
   origin = { x: x - point.x * point.scale, y: y - point.y * point.scale, scale: point.scale };
   console.log(`Android Chrome ${chrome.browser()?.version() ?? ""}, ${device.model()}, page ${size.width}x${size.height}, starts at ${JSON.stringify(origin)}`);
+});
+test.afterEach(async ({}, info) => {
+  if (info.status !== info.expectedStatus) await info.attach("phone", { body: execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1e8 }), contentType: "image/png" });
 });
 test.afterAll(async () => {
   await chrome?.close();
@@ -87,7 +92,7 @@ test("a menu opened right after a swipe stays open", async () => {
   await atRest();
   flick();
   await atRest();
-  await tap("More");
+  await tap("Add a line");
   await page.waitForTimeout(700);
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -100,7 +105,7 @@ test("a menu opened from a text field survives the keyboard closing", async () =
   const tall = await page.evaluate(() => visualViewport!.height);
   input("tap", ...onScreen({ x: line.x + line.width / 2, y: line.y + line.height / 2 }));
   await expect.poll(() => page.evaluate(() => visualViewport!.height), { message: "the keyboard opens" }).toBeLessThan(tall - 100);
-  await tap(/^Add a line/);
+  await tap("Add a line");
   await page.waitForTimeout(700);
   await expect(page.getByRole("menu")).toBeVisible();
   // Android's own Back closes the keyboard first.
@@ -112,16 +117,16 @@ test("a menu opened from a text field survives the keyboard closing", async () =
 
 test("a tap that stops a coasting page presses nothing, and one after it lands", async () => {
   await atRest();
-  const more = onScreen(await middle("More"));
+  const button = onScreen(await middle("Add a line"));
   await page.evaluate(() => ((window as unknown as { __seen: Seen[] }).__seen.length = 0));
   // One shell, so the tap lands while the deck is still moving.
   const { width, height } = size;
   const [x1, y1, x2, y2] = [...onScreen({ x: width / 2, y: height * 0.6 }), ...onScreen({ x: width / 2, y: height * 0.25 })];
-  execFileSync("adb", ["shell", `input swipe ${x1} ${y1} ${x2} ${y2} 60; input tap ${more.join(" ")}`]);
+  execFileSync("adb", ["shell", `input swipe ${x1} ${y1} ${x2} ${y2} 60; input tap ${button.join(" ")}`]);
   await page.waitForTimeout(500);
   console.log("During a coast Android Chrome sent:", JSON.stringify(await seen()));
   await atRest();
   await page.keyboard.press("Escape");
-  await tap("More");
+  await tap("Add a line");
   await expect(page.getByRole("menu")).toBeVisible();
 });

@@ -11,5 +11,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   timeout: 120_000,
+  expect: { timeout: 10_000 },
+  // A second try takes minutes on a phone, and hides a press that only sometimes lands.
+  retries: 0,
   projects: [{ name: "android" }],
 });
