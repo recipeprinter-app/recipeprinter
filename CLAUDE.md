@@ -130,6 +130,11 @@ closed 2026-12-10). The last step, saves reading `lib/book/identity.ts`, is Rele
 - **New state, effects and behaviour go in their owner, never the page.** If the owner doesn't
   exist yet, create it as the architecture doc describes, or put the new code in a hook or module of
   its own beside the page; don't add a `useState` or `useEffect` to the page.
+- **A dialog or panel a press opens is mounted with `loadOnDemand`** (`lib/loadOnDemand.tsx`), never
+  imported plainly: it stays out of `/print`'s first load and the press still lands at once.
+  `app/print/firstLoad.test.ts` fails otherwise. CI warns when a page has under 5 kB left; make room
+  then, as its own change, with `npm run audit:bundle-sources`, not by trimming whatever PR trips the
+  ceiling ("What /print loads up front" in the architecture doc).
 - **No new architecture work.** Don't propose further extraction, store rewrites or bundle targets
   for their own sake. The known leftovers (several writers of save status, raw settings setters,
   auth and access not being stores) are tidied only inside work that already has to change them.
