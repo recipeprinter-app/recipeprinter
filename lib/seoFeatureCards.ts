@@ -65,7 +65,7 @@ export const YOURS_CARDS: FeatureCard[] = [
     heading: "Give your recipes a style of their own",
     image: "multi-themes",
     body:
-      "Create a collection of matching recipes with your favorite theme. With Pro, customize the colors, layout and text size.",
+      "Create a collection of matching recipes with your favorite theme. Make the text bigger for easy reading, or customize the colors, fonts and layout with Pro.",
   },
 ];
 

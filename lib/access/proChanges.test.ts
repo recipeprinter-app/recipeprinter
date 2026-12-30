@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cardLooksCustomized } from "@/lib/access/cardJob";
-import { layoutProChanges, proChanges, scaleProChanges, sizesAtScale, themeProChanges, type ProChange } from "@/lib/access/proChanges";
+import { layoutProChanges, proChanges, scaleProChanges, themeProChanges, type ProChange } from "@/lib/access/proChanges";
 import { FONT_SCALES } from "@/lib/fontScale";
 import { RECIPES_ADDRESS } from "@/lib/pageLookRules";
-import { DEFAULT_THEME_LOOK, type ResolvedThemeLook } from "@/lib/themeLooks";
+import { DEFAULT_THEME_LOOK, sizesAtScale, type ResolvedThemeLook } from "@/lib/themeLooks";
 import type { PageLooks } from "@/types/recipe";
 
 const sized = (address: string, partScale: number): PageLooks => ({ [address]: { elements: { steps: { partScale } } } });
@@ -33,10 +33,12 @@ const CASES: Array<{ look?: Partial<ResolvedThemeLook>; pageLooks?: PageLooks; c
   { pageLooks: sized("recipe:here", 1.2), changes: ["recipeTextSize"] },
   // Left behind by a deleted recipe.
   { pageLooks: sized("recipe:gone", 1.2), changes: [] },
-  // Every step of Scale is one change, with or without art.
-  ...FONT_SCALES.filter((scale) => scale !== 1).flatMap((fontScale) => [
-    { look: { fontScale, ...sizesAtScale(fontScale) }, changes: ["scale"] as ProChange[] },
-    { look: { fontScale, ...sizesAtScale(fontScale), artScale: 1 as const }, changes: ["scale"] as ProChange[] },
+  // Scale is free at every step (Amelia, 2026-12-30), with or without art.
+  ...FONT_SCALES.flatMap((fontScale) => [
+    { look: { fontScale, ...sizesAtScale(fontScale) }, changes: [] as ProChange[] },
+    { look: { fontScale, ...sizesAtScale(fontScale), artScale: 1 as const }, changes: [] as ProChange[] },
+    // Scale doesn't hide what else is Pro.
+    { look: { fontScale, ...sizesAtScale(fontScale), stacked: true }, changes: ["stacked"] as ProChange[] },
   ]),
 ];
 
@@ -52,7 +54,7 @@ describe("what makes a design Pro", () => {
 
   it("gives every change one home: the theme, Layout, or the recipe's own page", () => {
     const every = [...new Set(CASES.flatMap(({ changes }) => changes))];
-    expect(every).toHaveLength(13);
+    expect(every).toHaveLength(12);
     for (const change of every) {
       const homes = [themeProChanges([change]).length > 0, layoutProChanges([change]).length > 0, change === "recipeTextSize"];
       expect(homes.filter(Boolean), change).toHaveLength(1);

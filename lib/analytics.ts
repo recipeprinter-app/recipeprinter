@@ -25,6 +25,7 @@ import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
+import type { PrintedScale } from "@/lib/themeLooks";
 
 /**
  * Where an import's time went (audit F1, 2026-11-12): the meter's stages, the
@@ -525,6 +526,8 @@ export type EventProps = {
     /** 4x6 cards printed two to a Letter sheet (TwoUpPrintPages). */
     twoPerSheet: boolean;
     recipeCount: number;
+    /** See `printedScale`. Sent from 2026-12-30, when Scale became free. */
+    scale: PrintedScale;
     browserApp: BrowserApp;
     printIsNative: boolean;
     endedBy: PrintAttemptEnd;
@@ -891,7 +894,7 @@ export type EventProps = {
       the books that never got this far (see `ImportContextProps`). */
   cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
-  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number };
+  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };

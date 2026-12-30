@@ -8,11 +8,11 @@
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
-import { ART_SCALES, DEFAULT_ART_SCALE } from "@/lib/artScale";
-import { DEFAULT_FONT_SCALE, FONT_SCALES, type FontScale } from "@/lib/fontScale";
+import { DEFAULT_ART_SCALE } from "@/lib/artScale";
+import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { hasNonNormalTextSize, prunePageLooks, recipePageAddress, REPEATED_PART_ADDRESSES } from "@/lib/pageLookRules";
-import { DEFAULT_PHOTO_SCALE, PHOTO_SCALES } from "@/lib/photoScale";
-import type { ResolvedThemeLook } from "@/lib/themeLooks";
+import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
+import { sizedByScale, type ResolvedThemeLook } from "@/lib/themeLooks";
 import type { PageLooks } from "@/types/recipe";
 
 export type ProChange =
@@ -21,8 +21,6 @@ export type ProChange =
   | "utensil"
   | "titleFont"
   | "bodyFont"
-  /** Text, photo and art moved together by Scale. */
-  | "scale"
   | "textSize"
   | "artSize"
   /** A part's size for every recipe (Sizes, beside Scale). */
@@ -37,24 +35,9 @@ export type ProChange =
 const THEME_CHANGES: readonly ProChange[] = ["accent", "bandColor", "utensil", "titleFont", "bodyFont"];
 /** The settings on Layout. Not `recipeTextSize`: that is set on the recipe's
     own page, where the text bar carries the crown. */
-const LAYOUT_CHANGES: readonly ProChange[] = ["scale", "textSize", "artSize", "partSize", "stacked", "sideBySide", "photoSize"];
-/** What Scale and the Sizes panel it opens hold. */
-const SCALE_CHANGES: readonly ProChange[] = ["scale", "textSize", "artSize", "partSize"];
-
-/** `value` moved `by` steps along `steps`, stopping at either end. */
-function stepBy<T extends number>(steps: readonly T[], value: T, by: number): T {
-  const at = Math.max(0, steps.indexOf(value));
-  return steps[Math.min(steps.length - 1, Math.max(0, at + by))]!;
-}
-
-/** The photo and art sizes Scale sets along with the text at `fontScale`. */
-export function sizesAtScale(fontScale: FontScale) {
-  const fromNormal = FONT_SCALES.indexOf(fontScale) - FONT_SCALES.indexOf(DEFAULT_FONT_SCALE);
-  return {
-    photoScale: stepBy(PHOTO_SCALES, DEFAULT_PHOTO_SCALE, fromNormal),
-    artScale: stepBy(ART_SCALES, DEFAULT_ART_SCALE, fromNormal),
-  };
-}
+const LAYOUT_CHANGES: readonly ProChange[] = ["textSize", "artSize", "partSize", "stacked", "sideBySide", "photoSize"];
+/** The sizes in the panel Scale opens. Scale itself is free. */
+const SCALE_CHANGES: readonly ProChange[] = ["textSize", "artSize", "partSize"];
 
 /** Every setting that makes this design Pro, in the panel's order. */
 export function proChanges({
@@ -67,22 +50,15 @@ export function proChanges({
   recipeIds: readonly string[];
 }): ProChange[] {
   const sizedOn = (addresses: readonly string[]) => hasNonNormalTextSize(prunePageLooks(pageLooks, new Set(addresses)));
-  const textSized = look.fontScale !== DEFAULT_FONT_SCALE;
-  const together = sizesAtScale(look.fontScale);
-  // One press of Scale moves all three, so it's one change: Scale's, and not
-  // a crown on Photo size too. A theme without art keeps its art at Normal.
-  const scaled =
-    textSized &&
-    look.photoScale === together.photoScale &&
-    (look.artScale === together.artScale || look.artScale === DEFAULT_ART_SCALE);
+  // Text, photo and art moved together are Scale, which is free.
+  const scaled = sizedByScale(look);
   const changed: Record<ProChange, boolean> = {
     accent: look.accent !== null,
     bandColor: look.posterColor !== null,
     utensil: look.utensil !== null,
     titleFont: look.titleFont !== null,
     bodyFont: look.textFont !== null,
-    scale: scaled,
-    textSize: textSized && !scaled,
+    textSize: look.fontScale !== DEFAULT_FONT_SCALE && !scaled,
     artSize: look.artScale !== DEFAULT_ART_SCALE && !scaled,
     partSize: sizedOn(REPEATED_PART_ADDRESSES),
     recipeTextSize: sizedOn(recipeIds.map((id) => recipePageAddress(id))),
@@ -104,7 +80,6 @@ const LABELS: Record<ProChange, string> = {
   utensil: "utensil",
   titleFont: "title font",
   bodyFont: "body font",
-  scale: "scale",
   textSize: "text size",
   artSize: "art size",
   partSize: "text size",
