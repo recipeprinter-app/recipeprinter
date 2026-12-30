@@ -20,8 +20,10 @@
  * of those raises is in this file's git log.
  *
  * When a jump is really needed (a feature that has to be there on first load), first check it is
- * not a dialog or on-demand UI, which loads with `next/dynamic` (release F). Then add the branch
+ * not a dialog or on-demand UI, which loads with lib/loadOnDemand.tsx (release F). Then add the branch
  * to ALLOWED_JUMPS with the reason, and delete the entry once that PR has merged.
+ *
+ * What a page is made of, file by file: scripts/bundle-sources.mjs.
  *
  *   node scripts/bundle-budget.mjs                      # ceilings only (local; no production sizes)
  *   node scripts/bundle-budget.mjs --baseline <file>    # also the jump rule (CI)
@@ -35,9 +37,17 @@ import { checkBundle, routeSizes } from "./bundle-budget-rules.mjs";
 /** The most one pull request may add to one page, in gzipped kB. About one eager dialog. */
 const JUMP_KB = 3;
 
-/** Production on 2026-12-21 (/print 508.5, /projects 284.6, /account 284.1, / 237.6) plus about 25. */
+/** A page with less room than this gets a warning in CI, while its ceiling is still met. */
+const LOW_ROOM_KB = 5;
+
+/**
+ * Production on 2026-12-21 (/projects 284.6, /account 284.1, / 237.6) plus about 25.
+ * /print: 535 to 520 on 2026-12-30, when its dialogs moved out of first load (about 536 to 512).
+ * It had filled the old ceiling in nine days, no pull request adding more than JUMP_KB, so this
+ * leaves about 9: three full-size pull requests, with a warning on the way.
+ */
 const CEILINGS_KB = {
-  "/print/page": 535,
+  "/print/page": 520,
   "/projects/page": 310,
   "/account/page": 310,
   "/page": 263,
@@ -127,10 +137,16 @@ if (result.failures.length) {
   );
   console.error(
     `Bundle check failed:\n- ${lines.join("\n- ")}\n` +
-      "Find what grew (the build's route table, or its chunks in .next/static). A dialog or other on-demand UI " +
-      "loads with `next/dynamic`. If it truly belongs in first load, see ALLOWED_JUMPS in scripts/bundle-budget.mjs.",
+      "Find what grew with `npm run audit:bundle-sources`. A dialog or other on-demand UI " +
+      "loads with lib/loadOnDemand.tsx. If it truly belongs in first load, see ALLOWED_JUMPS in scripts/bundle-budget.mjs.",
   );
   process.exit(1);
+}
+for (const row of result.rows.filter((r) => r.ceiling - r.kb < LOW_ROOM_KB)) {
+  console.log(
+    `::warning::${name(row.route)} has ${kb(row.ceiling - row.kb)} kB left under its ${row.ceiling} kB ceiling. ` +
+      "Make room on purpose (npm run audit:bundle-sources) before a pull request that has nothing to do with it fails.",
+  );
 }
 const top = result.rows.slice(0, 3).map((row) => `${name(row.route)} ${kb(row.kb)} kB (ceiling ${row.ceiling})`);
 console.log(`Bundle check passed (${result.rows.length} pages). Largest: ${top.join("; ")}`);

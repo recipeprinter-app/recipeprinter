@@ -7,7 +7,6 @@
  */
 import type { ImportTab } from "@/types/recipe";
 import type { JSX } from "react";
-import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
 import { NOT_IN_A_CHAPTER } from "@/lib/recipeMoveDestinations";
 import { PrintDeck } from "@/components/print/PrintDeck";
 import { IMAGE_IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
@@ -26,6 +25,10 @@ import { CookbookExampleHost } from "@/components/print/BookDesigner";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { ChangeRecipeTip } from "./useChangeRecipeTip";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+
+// Opened by a press, so it isn't in the page's first load.
+const MobilePagesPanel = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/MobilePagesPanel").then((m) => m.MobilePagesPanel));
 
 export interface DeckPaneProps {
   renderPhoneSaveControl: (historyFolded: boolean) => JSX.Element;

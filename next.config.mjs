@@ -86,6 +86,17 @@ const nextConfig = {
   // normal local dev are unaffected.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
 
+  // For `npm run audit:bundle-sources`: which files each page's scripts came from. Never on Vercel.
+  productionBrowserSourceMaps: process.env.BUNDLE_SOURCES === "1" && !process.env.VERCEL,
+
+  // Next shares code between pages in at most 25 files each. The homepage reached that on
+  // 2026-12-30, and code it could no longer share was copied into it instead (3.6 kB twice).
+  webpack(config, { isServer, dev }) {
+    const split = config.optimization.splitChunks;
+    if (!isServer && !dev && split) split.maxInitialRequests = 30;
+    return config;
+  },
+
   // PostHog's ingest endpoints proxied under our own origin. Requests to
   // *.posthog.com are on every ad blocker's list, which would silently drop a
   // slice of real traffic — and skew it, since the people running blockers

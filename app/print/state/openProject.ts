@@ -24,6 +24,8 @@ import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { importsKnownUnlimited } from "@/lib/importMeter";
 import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
+import { savedWorkReturn } from "@/lib/countedLater";
+import { takeDraftSavedAt } from "@/lib/workingDraft";
 import { readCurrentPrintJobIds } from "@/lib/queue";
 import type { PrintProject, PrintProjectSettings } from "@/types/recipe";
 import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
@@ -171,6 +173,14 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         const loadedItems = project.sections.flatMap((section) => section.items);
         queue.replaceAll(loadedItems);
         replaceJob(loadedItems.map((item) => item.id));
+        takeDraftSavedAt(); // It was for the work this project replaces.
+        savedWorkReturn((work) => work.noteWorkOnPage({
+          id: accountProjectId,
+          from: source === "shelf" ? "browser" : "account",
+          savedAt: Number((account ?? project).updatedAt) || null,
+          cookbook: savedProjectOpensAsCookbook(project),
+          items: loadedItems,
+        }));
         // Every part of the saved book, read the way the save wrote it (see
         // `metaFromProject`, tested as a round trip with the save).
         projectMeta.replaceMeta(metaFromProject(project));
@@ -406,6 +416,15 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       return Boolean(it && it.status === "ready" && (it.recipe || isBookPage(it)));
     });
     replaceJob(printIds);
+    // With an import on its way in, they came to print something new.
+    const savedAt = takeDraftSavedAt();
+    savedWorkReturn((work) => work.noteWorkOnPage({
+      id: cookbookProjectId,
+      from: "browser",
+      savedAt: importInbound ? null : savedAt,
+      cookbook: cookbookMode,
+      items: printIds.map((id) => byId.get(id)!),
+    }));
     // queue.items is read as an intentional snapshot (see above), not a trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountProjectId, idsParam, queue.hydrated]);

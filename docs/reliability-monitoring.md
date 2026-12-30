@@ -33,6 +33,8 @@ site and creates no person, so it can't pollute production analytics.
 | `working_copy_unstored` by `part` | None yet (new) | 3+ people a week | The tab couldn't store its own copy of a big book (`queue` or `meta`), so a reload can't bring back what's on screen. Usually the same full storage as a backup failure; check the two together |
 | `$exception` with `uncaught` set | Unknown until the first week | After week one: a new message reaching 5+ people a day | Week one is mostly browser-extension and third-party noise. Add those messages to `IGNORED_UNCAUGHT` in `lib/analytics.ts`, then treat what's left as real |
 | `unsaved_edits_recovered` | ~1 a week | Over 5 a week | The reload fix makes device copies win more often when they hold real edits. A jump with no matching save failures would mean copies are being marked unsaved wrongly |
+| `press_unanswered`, kinds `slipped` and `no_response` (from 2026-12-31) | Unknown until the first week | 3+ people in a day (the monitor goes red), or one control for 3+ people in a week (the report) | A press on an available button did nothing. `slipped`: something moved or covered it, so its handler never ran. `no_response`: it ran and nothing on the page changed. Read the control and page in the report, then `docs/design-system.md`, "A press always lands". One person is a lead, not a finding |
+| `press_unanswered`, kind `before_ready` | Unknown until the first week | Half waiting over 5 seconds (page speed, not a broken button) | Pressed while the page was loading, and answered once it was ready. Never counted as a failure |
 | `print_attempt` | ~170 a week, ~55% phone or tablet | A fall of over 30% week on week that the season doesn't explain | Not changed by this release; watched because `/print` changed |
 
 ## Automatic alerts
@@ -45,7 +47,10 @@ numbers; change them there.
 | Checked | Raises on |
 |---|---|
 | Hourly (urgent) | Any `permission` save failure; any `book_identity_anomaly`; `cookbook_export_failed` (not `sign_in`) for 2+ people in 24 hours; `card_download_failed` over 10% of 5+ attempts with 2+ people failing |
-| Daily, 12:40 UTC | `too_large` save (1+ a week); `timeout`/`other` saves (5+ people a day); uncaught errors (5+ people a day); crash screens (3+ a day); `working_draft_backup_failed` or `working_copy_unstored` (3+ people a week each); `project_capacity_reached` (1+ a week); `print_attempt` ending `cap` or `threw`, Google app left out (4+ people a day); `import_meter_unavailable` (5+ a day); imports failing on our side, `backend_unavailable`/`timeout`/`unknown` (4+ a day); all import failures over 40% of 20+ started |
+| Daily, 12:40 UTC | `too_large` save (1+ a week); `timeout`/`other` saves (5+ people a day); uncaught errors (5+ people a day); crash screens (3+ a day); `working_draft_backup_failed` or `working_copy_unstored` (3+ people a week each); `project_capacity_reached` (1+ a week); `print_attempt` ending `cap` or `threw`, Google app left out (4+ people a day); `press_unanswered` failures (3+ people a day, a starting number); `import_meter_unavailable` (5+ a day); imports failing on our side, `backend_unavailable`/`timeout`/`unknown` (4+ a day); all import failures over 40% of 20+ started |
+
+So nobody has to remember the day after a release, or its first week: the daily run reads both, and
+turns red. The report is for finding out why.
 
 A signal only raises when one of its events arrived since the last run, so one old event never
 keeps it red. It needs the `POSTHOG_PERSONAL_API_KEY` repository secret; without it the run fails (it
@@ -55,11 +60,14 @@ Internal sessions (`?internal`) are left out.
 
 ## Check-ins after shipping
 
+For risky releases only; which ones, and the day-by-day reads, are in
+[post-release-evaluation.md](post-release-evaluation.md). A routine release gets none.
+
 | When | Who | What |
 |---|---|---|
-| 2 hours after the deploy | Engineering session | `node scripts/reliability-report.mjs 1`: new events arriving at all (`card_download_started` keeps flowing; `$exception` with `uncaught` appears), no `invalid` / `needs_pro` card failures, no `permission` save failures |
-| Day 1 and day 3 | Engineering session | Same, plus triage uncaught errors into the ignore list |
-| Day 7 | Engineering session | The 7-day report against this baseline; set the uncaught-error normal; record it here |
+| Day 1 | Engineering session | `node scripts/reliability-report.mjs 1`: new events arriving at all (`card_download_started` keeps flowing; `$exception` with `uncaught` appears), no `invalid` / `needs_pro` card failures, no `permission` save failures |
+| Day 3, a big release | Engineering session | Same, plus triage uncaught errors into the ignore list |
+| Day 7, a big release | Engineering session | The 7-day report against this baseline; set the uncaught-error normal; record it here |
 | Every Sunday from then on | Growth Lead's data pass | One "Reliability" line in the weekly digest scoreboard (see below) |
 
 ## Rollback
