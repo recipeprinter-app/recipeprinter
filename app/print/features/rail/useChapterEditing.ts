@@ -7,6 +7,7 @@
  * a chapter or a new one, and asking to delete a chapter. Moved out of the
  * page unchanged; its one effect keeps its place among the page's effects.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { sectionDisplayTitle } from "@/lib/project";
 import { Section } from "@/types/recipe";
@@ -25,6 +26,7 @@ export interface ChapterEditingDeps {
 }
 
 export function useChapterEditing({ sections, sectionTitleForId, setPendingDelete, itemIdsForSection, allowChapters = () => true }: ChapterEditingDeps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusNavId, setPendingRailChapterFocusId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -55,7 +57,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
     if (!allowChapters()) return;
     // To its page, behind the phone's pages panel, so that is what shows when
     // the panel closes. The panel names it itself.
-    setPendingFocusNavId(projectMeta.addSection("New chapter"));
+    setPendingFocusNavId(projectMeta.addSection(say("New chapter")));
   }
   // Bottom-sheet reorder/structure surface for phones — the touch-native
   // replacement for the drag-only desktop rail (hidden on mobile). Rendered
@@ -159,7 +161,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   }
   function addSectionDivider() {
     if (!allowChapters()) return;
-    const title = "New chapter";
+    const title = say("New chapter");
     const sectionId = projectMeta.addSection(title);
     setEditingSectionId(sectionId);
     setEditingSectionTitle(title);
@@ -198,10 +200,10 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   const moveRecipeToNewSection = useCallback(
     (recipeId: string) => {
       if (!allowChapters()) return;
-      const sectionId = projectMeta.addSection("New chapter");
+      const sectionId = projectMeta.addSection(say("New chapter"));
       projectMeta.moveItems([recipeId], sectionId, 0);
       setEditingSectionId(sectionId);
-      setEditingSectionTitle("New chapter");
+      setEditingSectionTitle(say("New chapter"));
       // To its page, name selected, like every other way of making one. The
       // toast that asked for a name is gone: the name is in front of them.
       setNewSectionTitleId(sectionId);

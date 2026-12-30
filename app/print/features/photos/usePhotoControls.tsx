@@ -8,6 +8,7 @@
  * and the tip that points a cook at "Every recipe". Moved out of the page
  * unchanged.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import type { DesignSheet } from "@/components/print/designSheet";
 import { Dispatch, MutableRefObject, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { ImagePicker } from "@/components/ImagePicker";
@@ -68,6 +69,7 @@ export interface PhotoControlsDeps {
 }
 
 export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout = () => true, allowCover = () => true }: PhotoControlsDeps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusRecipeId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -203,7 +205,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     const cardMode = resolveCardPhotoMode(section, photoStyle);
     return (
       <ImagePicker
-        title="Chapter photo"
+        title={say("Chapter photo")}
         // The same row as every page's: None hides the photos and keeps them.
         layoutChoice={{
           label: "Photo layout",
@@ -257,7 +259,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     const artMode = resolveArtPhotoMode(section, photoStyle);
     return (
       <ImagePicker
-        title="Chapter photo page"
+        title={say("Chapter photo page")}
         // The same row as every page's. None hides this page and keeps its
         // photos, as turning off "Photo page beside it" does.
         layoutChoice={{
