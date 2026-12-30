@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
+import { useBookWords } from "@/lib/bookKind";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 
@@ -33,7 +34,8 @@ export interface MoveToSectionOption {
  * it from. Grouping is a cookbook feature (the headings only render in
  * organize mode, which is cookbook-only), a cookbook has chapters, and
  * "section" was only ever the name the CODE uses. It still is; nothing a
- * reader sees says it.
+ * reader sees says it. A recipe binder is the exception: its chapters are
+ * called sections everywhere at once (lib/bookKind.tsx).
  */
 export function MoveToSectionMenu({
   anchor,
@@ -60,6 +62,7 @@ export function MoveToSectionMenu({
   onPrintAsCards?: () => void;
   onClose: () => void;
 }) {
+  const { say } = useBookWords();
   const ref = useRef<HTMLDivElement | null>(null);
 
   // It opens at a point, so near the right or bottom edge it has to come back
@@ -95,7 +98,7 @@ export function MoveToSectionMenu({
             onClose();
           }}
         >
-          {section.title?.trim() || "Untitled chapter"}
+          {section.title?.trim() || say("Untitled chapter")}
         </button>
       ))}
       {onNewSection && (
@@ -110,7 +113,7 @@ export function MoveToSectionMenu({
         >
           <PlusIcon size={ICON_SIZE.sm} />
           Add chapter
-          <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+          <StudioCrown tool="chapters" tooltip={say("Chapters are part of Studio")} />
         </button>
       )}
       {onPrintAsCards && (

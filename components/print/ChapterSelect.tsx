@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDownIcon, ICON_SIZE } from "@/components/icons";
+import { useBookWords } from "@/lib/bookKind";
 import { MoveToSectionMenu, type MoveToSectionOption } from "@/components/print/MoveToSectionMenu";
 
 /**
@@ -40,9 +41,10 @@ export function ChapterSelect({
       sits in a line of text, like the Add dialog's title. */
   variant?: "field" | "inline";
 }) {
+  const { say } = useBookWords();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const current = options.find((option) => option.id === value);
-  const currentTitle = current ? current.title?.trim() || "Untitled chapter" : placeholder;
+  const currentTitle = current ? current.title?.trim() || say("Untitled chapter") : say(placeholder);
 
   return (
     <>
