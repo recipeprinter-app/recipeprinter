@@ -1,4 +1,5 @@
 import { expect, test } from "./guarded";
+import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 import { deckFontScale, openPrint, overflowAsPrinted } from "./printOverflow";
 
 /**
@@ -29,4 +30,30 @@ for (const fontScale of [0.85, 1.2]) {
       expect(await overflowAsPrinted(page)).toEqual([]);
     });
   }
+}
+
+/**
+ * A web address in a step and a title that is one long word ran off the side of
+ * the card in every theme, and the printer cut them there (quality audit
+ * 2026-12-30). Every theme, since each sets its own type and margins.
+ */
+const unbroken = "abcdefghijklmnopqrstuvwxyz0123456789".repeat(3);
+const longWords = {
+  title: "Donaudampfschifffahrtsgesellschaftskapitänskuchen",
+  ingredients: [{ raw: `1 cup from https://example.com/${unbroken}` }],
+  instructions: [{ step: 1, text: `See https://example.com/${unbroken} for the photo.` }],
+  note: `https://example.com/${unbroken}`,
+};
+
+for (const size of ["card-6x4", "letter"]) {
+  test(`a word longer than its line breaks instead of running off a ${size} card, in every theme`, async ({ page }) => {
+    test.slow();
+    const spills: Record<string, string[]> = {};
+    for (const { id } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
+      await openPrint(page, size, longWords, id);
+      const found = await overflowAsPrinted(page);
+      if (found.length) spills[id] = found;
+    }
+    expect(spills).toEqual({});
+  });
 }

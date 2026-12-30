@@ -6914,6 +6914,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   background: var(--recipe-bg);
   color: var(--recipe-ink);
   overflow: visible;
+  /* A web address or one long word breaks at the edge of its line rather than
+     running off the paper, where the printer cuts it. `anywhere`, not
+     `break-word`: a step and a title sit in columns that otherwise refuse to
+     be narrower than their longest word. */
+  overflow-wrap: anywhere;
   /* On-screen the card looks like a physical card; print strips this. */
   border: 1px solid var(--recipe-line);
   border-radius: var(--recipe-radius);
