@@ -236,9 +236,12 @@ baseline that later measurements compare against.
   or stored data, purchases or plan checks, sign-in, imports, or printing and export work. Copy,
   marketing, dialogs, styling, docs, tooling and small tested fixes get none, and don't mention one. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
-- **Analytics:** read [docs/analytics.md](docs/analytics.md) before adding or changing an event, a
-  report, attribution, recordings or anything that sells. It has the definitions, the dates that break
-  comparisons and what a new feature owes.
+- **Analytics, attribution, privacy and debugging are part of every change** (Amelia, 2026-12-30), not
+  something to audit later. When you build or change anything a cook does, buys or can fail at, work
+  through "What every change owes" in [docs/analytics.md](docs/analytics.md) and say in the PR what it
+  records, or that there is nothing to record. `lib/analyticsRules.test.ts` enforces what a test can:
+  when it fails, fix the change, don't loosen the rule. Automatic click tracking stays off, and
+  recordings keep showing what customers see; changing either needs Amelia.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.
