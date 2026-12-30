@@ -6,7 +6,8 @@ prompt.
 
 1. **Free printing isn't interrupted by an upgrade offer nobody asked for.** A dialog in front of a
    print is right only when the job itself needs a plan (4×6, a premium theme, several recipes, a
-   customized design).
+   customized design). *Test:* `e2e/print-button.spec.ts`, which presses Print and expects the print
+   and no dialog.
 2. **A main button does what its words say.** If something is missing, the press opens the step that
    provides it. "Scan my photo" with no photo used to say "Please add an image to start", and 16
    people pressed it 35 times in a month. *Test:* `components/ImportPanel.test.tsx`, "the photo

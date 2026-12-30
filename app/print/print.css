@@ -12121,129 +12121,6 @@ img[data-photo-zoom] {
   color: var(--recipe-bg);
 }
 
-.print-success-dialog {
-  position: fixed;
-  inset: 0;
-  /* var(--z-dialog), not a local number: at the old z-index: 85 this sat
-     below the sticky header's z-index: 100, so the scrim dimmed the page
-     but left the header untouched. */
-  z-index: var(--z-dialog);
-  display: grid;
-  place-items: center;
-  padding: var(--cp-space-6);
-}
-
-.print-success-dialog__backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--cp-scrim);
-  backdrop-filter: var(--cp-scrim-blur);
-  animation: print-success-fade 180ms ease-out both;
-}
-
-.print-success-dialog__panel {
-  position: relative;
-  width: min(100%, 440px);
-  max-height: calc(100dvh - 48px);
-  padding: 28px;
-  overflow-y: auto;
-  border: 1px solid color-mix(in srgb, var(--cp-line) 72%, transparent);
-  /* Matches .panel's rounded-2xl (28px) so every centered modal shares the
-     same corner radius instead of each picking its own. */
-  border-radius: 28px;
-  background: var(--cp-card);
-  color: var(--cp-ink);
-  /* Left, like every other dialog in the app. Centred text is the shape of an
-     announcement; these are questions ("Delete this recipe?") and receipts,
-     and a centred one made the pair of dialogs that share this panel read as a
-     different species from the confirm dialogs they sit beside. */
-  text-align: left;
-  box-shadow: var(--cp-shadow-xl);
-  animation: print-success-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.print-success-dialog__close {
-  /* Visual style lives on the shared .icon-close-btn class; this override
-     only needs to position it inside the dialog panel. */
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-/* NOT full-screen on a phone. This panel is shared by the short confirmations —
-   "Delete X?", "Sent to your printer" — and a whole screen given over to one
-   sentence and two buttons reads as a page you have navigated to rather than a
-   question you can dismiss. It stays the same centred card it is on a desktop
-   at every width; only the long `.recipe-add-dialog` form earns the full
-   screen. The cap below is what a card needs instead: tall content scrolls
-   inside it rather than pushing off the viewport. */
-
-.print-success-dialog__icon {
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  /* Left with the text it heads, not centred over it. */
-  margin: 0 0 14px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--cp-accent) 16%, var(--cp-card));
-  animation: print-success-bounce 600ms ease-out 100ms both;
-}
-
-.print-success-dialog__logo {
-  width: 58px;
-  height: 58px;
-  object-fit: contain;
-}
-
-.print-success-dialog h2 {
-  margin: 0;
-  /* Clear the absolutely-positioned close button (top/right: 12px, 34px wide,
-     so it reaches ~46px in from the panel edge) — the title wraps a line
-     earlier instead of running under it. Right side only now the title is
-     left-aligned; the symmetric version was there to keep centred text
-     visually centred. */
-  padding: 0 28px 0 0;
-  /* Fixed, not the vw-based --cp-fs-h2-lg: this heading lives in a
-     fixed-width modal (390px max), not full page width, so it shouldn't
-     track viewport size. */
-  font-size: var(--cp-fs-dialog-title);
-  line-height: 1.18;
-  font-weight: 850;
-}
-
-.print-success-dialog p {
-  margin-top: 10px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-body);
-  line-height: 1.5;
-}
-
-.print-success-dialog__actions {
-  display: flex;
-  /* Right, with the commit action furthest right — the app's dialog order is
-     cancel-left / commit-right, and centring these put the two buttons
-     nowhere in particular. */
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  /* One row while they fit, stacked when they do not.
-     This was `nowrap` plus buttons free to shrink below their own content,
-     which kept them side by side by letting the LABELS out of the boxes: a
-     `.btn` is `white-space: nowrap`, so a narrowed button does not reflow its
-     text, it spills it past its own rounded edge. A long label on a phone was
-     sitting outside the button it belongs to. Wrapping is the part
-     worth giving up. */
-  flex-wrap: wrap;
-}
-.print-success-dialog__actions .btn {
-  /* No `min-width: 0`. That is what let a button be drawn narrower than the
-     words inside it. */
-  flex: 0 0 auto;
-  max-width: 100%;
-}
-
 /* Rows a long press opens a menu on (lib/useLongPress): iOS would otherwise
    put its own copy/select callout over that menu, and start a text
    selection under the finger. */
@@ -12251,23 +12128,6 @@ img[data-photo-zoom] {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-}
-
-/* "Have more recipes to print?" (PrintDialogs): title clear of the close
-   button, both actions full width. */
-.another-recipe__title {
-  /* Clear of the close button. */
-  padding-right: var(--cp-space-7);
-}
-.another-recipe__body {
-  margin-top: var(--cp-space-3);
-}
-.another-recipe__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cp-space-3);
-  margin-top: var(--cp-space-5);
 }
 
 @keyframes print-success-fade {
@@ -12290,19 +12150,7 @@ img[data-photo-zoom] {
   }
 }
 
-@keyframes print-success-bounce {
-  0% {
-    transform: scale(0.86);
-  }
-  58% {
-    transform: scale(1.07);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-/* Add-recipe dialog: same fixed/backdrop scaffold as .print-success-dialog,
+/* Add-recipe dialog: a fixed, scrimmed scaffold,
    just wider and taller since it hosts the full import form + queue grid
    instead of a couple lines of copy. */
 .recipe-add-dialog {

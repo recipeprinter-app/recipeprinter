@@ -40,7 +40,6 @@ export function useAddDialogState() {
 
 /** The dialogs that come after a print or a purchase, and the sign-in sheet. */
 export function usePageDialogsState() {
-  const [showDonateDialog, setShowDonateDialog] = useState(false);
   const [showCookbookOfferDialog, setShowCookbookOfferDialog] = useState(false);
   const [showCookbookPrintDialog, setShowCookbookPrintDialog] = useState(false);
   // True only when the cookbook print dialog was reached via a fresh purchase
@@ -77,8 +76,6 @@ export function usePageDialogsState() {
     setCookbookInsteadOpen,
     proSignInCycle,
     setProSignInCycle,
-    showDonateDialog,
-    setShowDonateDialog,
     showCookbookOfferDialog,
     setShowCookbookOfferDialog,
     showCookbookPrintDialog,

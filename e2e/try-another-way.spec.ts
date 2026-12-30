@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { feedbackAlreadySeen, firestoreRunning, grantPro, returningUser, signIn } from "./account";
+import { firestoreRunning, grantPro, returningUser, signIn } from "./account";
 import { deckSettled, pasteOnFrontDoor } from "./workspace";
 
 /**
@@ -35,10 +35,6 @@ async function addRecipe(page: Page, link: string) {
 test("a failed import's replacement lands in its place, and the deck stays there", async ({ page, request }) => {
   const { email, uid } = await returningUser(request);
   await grantPro(request, uid);
-  // The one-time feedback dialog comes up a moment after a second card import,
-  // whenever that lands, even under the Add dialog. It isn't what this is
-  // about, so it has already been seen.
-  await feedbackAlreadySeen(request, uid);
   await signIn(page, email);
   await pasteOnFrontDoor(page, GOOD);
   for (const n of [2, 3]) {
