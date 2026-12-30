@@ -34,16 +34,28 @@ const reactArrives = async (page: Page) => {
 };
 const go = (page: Page) => page.locator("#go").click();
 const change = (page: Page, how: (el: HTMLButtonElement) => void) => page.locator("#go").evaluate(how as never);
+/** Stops the page's clock that long after the remembered press is made, so how
+    slow the machine running this is doesn't matter. */
+const clockAfterPress = (page: Page, ms: number) =>
+  page.evaluate((later) => {
+    const seen = (window as unknown as Did).did;
+    const push = seen.push.bind(seen);
+    seen.push = (...what) => {
+      const then = Date.now();
+      Date.now = () => then + later;
+      return push(...what);
+    };
+  }, ms);
+const pressAgain = async (page: Page) => {
+  await page.waitForFunction(() => (window as unknown as Did).did.length > 0);
+  await go(page);
+};
 
 const CASES: Array<[name: string, before: (page: Page) => Promise<unknown>, expected: string[], after?: (page: Page) => Promise<unknown>]> = [
   ["one press", go, ["go"]],
   ["three impatient presses", async (page) => { await go(page); await go(page); await go(page); }, ["go"]],
-  ["another press just after it was made", go, ["go"], async (page) => {
-    await page.waitForFunction(() => (window as unknown as Did).did.length > 0);
-    // Straight away: the pointer is still over the button.
-    await page.mouse.down();
-    await page.mouse.up();
-  }],
+  ["another press just after it was made", (page) => go(page).then(() => clockAfterPress(page, 200)), ["go"], pressAgain],
+  ["another press a moment later, which is a new one", (page) => go(page).then(() => clockAfterPress(page, 900)), ["go", "go"], pressAgain],
   ["a form sent twice", async (page) => {
     await page.locator("#field").fill("soup");
     await page.locator("#send").click();

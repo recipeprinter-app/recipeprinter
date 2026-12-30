@@ -15,7 +15,8 @@
  * (e2e/early-press.spec.ts tries every way it could go wrong):
  *
  * - Pressing, typing or Escape since then takes its place, and so does leaving
- *   the page, or `GIVE_UP_MS` going by.
+ *   the page, or `GIVE_UP_MS` going by. So it is remembered at once, and only
+ *   then checked for React having answered it already.
  * - The button has to be the one that was pressed: still there to see, not
  *   covered, not switched off, and saying what it said.
  * - Another press on the same button within `SAME_PRESS_MS` of making it is an
@@ -41,6 +42,9 @@ function there(el){
 function hold(el,again){
   drop();
   var mine=pending={el:el,at:Date.now(),face:face(el),timer:0,pulse:null};
+  setTimeout(function(){
+  if(pending!==mine)return;
+  if(ready(el)){drop();return}
   try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)mine.pulse=el.animate([{opacity:1},{opacity:.6},{opacity:1}],{duration:1200,iterations:Infinity})}catch(e){}
   mine.timer=setInterval(function(){
     if(!el.isConnected||Date.now()-mine.at>${GIVE_UP_MS}){if(pending===mine)drop();return}
@@ -55,6 +59,7 @@ function hold(el,again){
       window.dispatchEvent(new CustomEvent("rp:early-press",{detail:{waitedMs:Date.now()-mine.at}}));
     },${SETTLE_MS});
   },50);
+  },0);
 }
 addEventListener("click",function(event){
   if(!event.isTrusted||!event.target||!event.target.closest)return;
@@ -62,13 +67,13 @@ addEventListener("click",function(event){
   if(el&&made&&Date.now()-made.at<${SAME_PRESS_MS}&&(made.el===el||made.el.contains(el))){event.preventDefault();event.stopPropagation();return}
   if(!el||ready(el)){drop();return}
   if(el.disabled)return;
-  setTimeout(function(){if(!ready(el))hold(el,function(){el.click()})},0);
+  hold(el,function(){el.click()});
 },true);
 addEventListener("submit",function(event){
   var form=event.target;
   if(!form||ready(form))return;
   event.preventDefault();
-  setTimeout(function(){hold(form,function(){form.requestSubmit()})},0);
+  hold(form,function(){form.requestSubmit()});
 },true);
 addEventListener("input",drop,true);
 addEventListener("pagehide",drop);
