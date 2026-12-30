@@ -17,7 +17,7 @@ import Link from "next/link";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import type { ImportTab } from "@/types/recipe";
 import type { QueueItem } from "@/types/recipe";
-import { track, type ImportFailureCode } from "@/lib/analytics";
+import { track, type ImportFailureCode, type PhotoPickerFrom } from "@/lib/analytics";
 import { normalizeImportURL } from "@/lib/cookpilot";
 import { warmImportMeter } from "@/lib/importMeter";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
@@ -494,8 +494,31 @@ export function ImportPanel({
       field?.focus({ preventScroll: true });
       if (nextMode !== "apps") revealAction(submitRef.current ?? field, field ?? submitRef.current);
     }
-    if (openPicker) photoInputRef.current?.click();
+    if (openPicker) openPhotoPicker("tab");
   }
+
+  /** What opened the picker, for `photo_picker`; a press on the box itself
+      reaches the input with nothing set. */
+  const pickerFromRef = useRef<PhotoPickerFrom>("box");
+  function openPhotoPicker(from: PhotoPickerFrom) {
+    pickerFromRef.current = from;
+    photoInputRef.current?.click();
+  }
+  function trackPicker(step: "opened" | "chosen" | "closed") {
+    track("photo_picker", { step, from: pickerFromRef.current });
+    if (step !== "opened") pickerFromRef.current = "box";
+  }
+  // React has no `cancel` for a file input, so it's listened for by hand.
+  const attachPhotoInput = useCallback((input: HTMLInputElement | null) => {
+    photoInputRef.current = input;
+    if (!input) return;
+    const closed = () => trackPicker("closed");
+    input.addEventListener("cancel", closed);
+    return () => {
+      input.removeEventListener("cancel", closed);
+      photoInputRef.current = null;
+    };
+  }, []);
 
   function resetError() {
     if (error) setError(null);
@@ -549,14 +572,16 @@ export function ImportPanel({
     if (mode === "image") {
       // These turn photos away before a queue item exists, so unlike every
       // other image failure the queue never gets to report them. Emit the
-      // started+failed pair ourselves so they don't vanish from the funnel
-      // (this is where "Choose at least one photo" was hiding).
+      // started+failed pair ourselves so they don't vanish from the funnel.
       // No empty start from here: a button that says "Scan my photo" asks for
       // one. A cookbook can still start empty from its other tabs and its own
       // start-empty link.
+      // Nothing chosen yet, so the press opens the picker, inside itself as
+      // the browser requires (docs/product-principles.md: a primary action
+      // opens the step that's missing).
       if (imageFiles.length === 0) {
-        trackImageFailure("no_files", "no usable photo selected");
-        return fail("Please add an image to start.");
+        openPhotoPicker("button");
+        return false;
       }
       const validationError = validateImageFiles(imageFiles);
       if (validationError) {
@@ -941,13 +966,15 @@ export function ImportPanel({
                   title={imageFiles.length > 0 ? "Add another photo" : undefined}
                 >
                   <input
-                    ref={photoInputRef}
+                    ref={attachPhotoInput}
                     type="file"
                     accept="image/*,application/pdf,.pdf"
                     multiple
                     aria-label={imageFiles.length > 0 ? "Add another photo" : "Choose recipe photos or a PDF"}
                     className="sr-only absolute h-px w-px overflow-hidden"
+                    onClick={() => trackPicker("opened")}
                     onChange={(e) => {
+                      trackPicker("chosen");
                       selectImageFiles(e.target.files);
                       // Clear the input so picking the SAME file again still fires
                       // onChange — otherwise a retry after an error is a silent

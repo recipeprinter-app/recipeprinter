@@ -118,9 +118,9 @@ says why, where the cook is looking, and points at the next step (Amelia,
 - **Missing input** (an empty name, a code, an unanswered question): the press
   shows a `.field-error` under the field or question and moves focus there.
   Forms are `noValidate`; never the browser's own bubble.
-- **Nothing to act on** (nothing ticked, an empty deck): the press says what to
-  tick, or opens the step that fixes it (Print on an empty deck opens Add
-  recipe).
+- **Nothing to act on** (nothing ticked, an empty deck, no photo chosen): the
+  press opens the step that fixes it (Print on an empty deck opens Add recipe,
+  "Scan my photo" opens the photo picker), or says what to tick.
 - **A limit** (a full collage): the press says what the limit is and how to make
   room.
 
