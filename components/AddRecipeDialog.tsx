@@ -271,7 +271,7 @@ export function AddRecipeDialog({
             line of its own under the header. */}
         <div className="recipe-add-dialog__heading">
         <div className="recipe-add-dialog__title">
-          <h2 id="recipe-add-dialog-title">
+          <h2 id="recipe-add-dialog-title" className="dialog-title">
             {title ?? (fromBook ? "Add existing recipes" : "Add recipes")}
             {chapterTarget ? " to" : ""}
           </h2>
@@ -368,7 +368,7 @@ export function AddRecipeDialog({
         )}
         <button
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-large btn-primary w-full"
           disabled={finishing}
           onClick={() => void submit()}
         >

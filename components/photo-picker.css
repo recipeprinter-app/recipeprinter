@@ -363,11 +363,6 @@
   font-family: inherit;
   color: var(--cp-ink);
 }
-.image-picker__heading h2 {
-  font-size: var(--cp-fs-dialog-title);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
 .image-picker__heading p {
   margin: 5px 0 0;
   color: var(--cp-ink-soft);
@@ -430,7 +425,7 @@
 }
 .image-picker__placement-label {
   font-size: var(--cp-fs-body);
-  font-weight: 750;
+  font-weight: var(--cp-fw-bold);
 }
 .image-picker__placement-note {
   margin: 18px 0 0;
@@ -519,7 +514,7 @@
   background: var(--cp-card);
   color: var(--cp-ink);
   font-size: var(--cp-fs-caption);
-  font-weight: 750;
+  font-weight: var(--cp-fw-bold);
   cursor: pointer;
 }
 .image-picker__multiselect:hover:not(.is-active) {
@@ -741,7 +736,7 @@ button.image-picker__photo.image-picker__photo--current:hover {
 /* Which layout's crop this is: says it before how to change it. */
 .photo-crop__note {
   color: var(--cp-ink);
-  font-weight: 650;
+  font-weight: var(--cp-fw-medium);
 }
 .photo-crop__zoom {
   display: flex;
@@ -777,7 +772,7 @@ button.image-picker__photo.image-picker__photo--current:hover {
 .image-picker__remove-label {
   color: var(--cp-error);
   font-size: var(--cp-fs-label);
-  font-weight: 750;
+  font-weight: var(--cp-fw-bold);
 }
 .image-picker__check {
   position: absolute;

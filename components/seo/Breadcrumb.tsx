@@ -20,7 +20,7 @@ export function Breadcrumb({ trail }: { trail: Crumb[] }) {
                 <ChevronRightIcon size={12} className="text-ink-soft/75" aria-hidden />
               )}
               {crumb.href && !isLast ? (
-                <Link href={crumb.href} className="hover:text-ink transition-colors">
+                <Link href={crumb.href} className="tap-area hover:text-ink transition-colors">
                   {crumb.name}
                 </Link>
               ) : (

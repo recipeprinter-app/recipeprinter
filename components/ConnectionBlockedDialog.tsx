@@ -16,7 +16,7 @@ export function ConnectionBlockedDialog({ onClose }: { onClose: () => void }) {
       <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" onClick={onClose}>
         <XIcon size={ICON_SIZE.md} />
       </button>
-      <h2 id="connection-blocked-title" className="pr-8 text-cp-dialog-title font-extrabold tracking-tight">
+      <h2 id="connection-blocked-title" className="dialog-title pr-8">
         Your connection is blocking RecipePrinter
       </h2>
       <p className="text-cp-body text-ink-soft">
@@ -24,7 +24,7 @@ export function ConnectionBlockedDialog({ onClose }: { onClose: () => void }) {
         firewall or content blocker usually causes this.
       </p>
       <p className="text-cp-body text-ink-soft">Turn it off or switch to another network, then reload the page.</p>
-      <button type="button" className="btn btn-primary w-full" onClick={() => window.location.reload()}>
+      <button type="button" className="btn btn-large btn-primary w-full" onClick={() => window.location.reload()}>
         Reload
       </button>
     </Dialog>

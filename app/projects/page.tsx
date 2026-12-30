@@ -577,12 +577,6 @@ export default function ProjectsPage() {
           no vertical padding at all, which is why the title sat against the
           sticky header and the last row of cards ran into the bottom edge. */}
       <main className="mx-auto w-full max-w-5xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
-        {/* Page header on the same scale as every other standalone page: an h1 at --cp-fs-hero-sm over
-            a --cp-fs-body-lg lede. This used to reach for `text-cp-page-title`
-            and `text-cp-section-title`, neither of which exists in the Tailwind
-            scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
-            took over, and the page title rendered at the same plain body size as
-            the card titles below it. */}
         {/* One wrapping row: the switch sits at the far right of the title's
             row whenever both fit, on a phone too, and drops onto its own line
             under the title only when they don't (a narrow phone, or larger
@@ -679,7 +673,7 @@ export default function ProjectsPage() {
             <div className="mb-cp-6 flex items-center gap-cp-2">
               <SearchField
                 className="flex-1"
-                placeholder="Search projects or the recipes in them"
+                placeholder="Search projects and recipes"
                 label="Search projects"
                 value={projectQuery}
                 onChange={setProjectQuery}

@@ -47,7 +47,7 @@ export function AddToCookbookDialog({
       >
         <XIcon size={ICON_SIZE.md} />
       </button>
-      <h2 id="add-to-cookbook-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-tight">
+      <h2 id="add-to-cookbook-title" className="dialog-title pr-10">
         Add to which cookbook?
       </h2>
       <ul className="flex flex-col gap-cp-2">

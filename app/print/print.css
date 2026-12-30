@@ -313,7 +313,7 @@
   color: var(--cp-ink-soft);
 }
 .recipe-organize-bar__title {
-  font-size: var(--cp-fs-h2-lg);
+  font-size: var(--cp-fs-emphasis);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -727,7 +727,7 @@
   align-items: center;
   gap: 2px;
   color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-micro);
+  font-size: var(--cp-fs-label);
   font-weight: 700;
 }
 .add-line-menu__rule {
@@ -2690,7 +2690,7 @@
 /* Fonts: a label and its font menu per line, the menus lined up on the right. */
 .recipe-customize__font-rows {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .recipe-customize__font-row {
   display: flex;
@@ -2706,7 +2706,7 @@
    page-tinted dialog trigger: one size of dropdown in this panel. */
 .recipe-customize__font-row .menu-select__trigger,
 .recipe-design-row .menu-select__trigger {
-  min-height: 28px;
+  min-height: var(--cp-control-h-inline);
   padding: 0 6px 0 9px;
   gap: 6px;
   border-color: var(--cp-line);
@@ -2716,7 +2716,7 @@
   font-size: var(--cp-fs-small);
 }
 .recipe-customize__part-row .recipe-text-toolbar__size {
-  height: 28px;
+  height: var(--cp-control-h-inline);
   min-width: 4.5em;
   justify-content: space-between;
   border: 1px solid var(--cp-line);
@@ -2762,7 +2762,7 @@
   padding: 8px 10px 4px;
   background: var(--cp-card);
   color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-micro, 10px);
+  font-size: var(--cp-fs-label);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2786,7 +2786,7 @@
 
 /* Each row previews itself: Heading in a heading's weight. */
 .line-kind-menu .line-kind-menu__item--body {
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
 }
 .line-kind-menu .line-kind-menu__item--heading {
   font-weight: 800;
@@ -3032,10 +3032,10 @@
 
   /* The workspace's own controls get the shared tap area (globals.css, "Tap
      areas"): 44px to tap, whatever size they're drawn. */
-  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn) {
+  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn, .recipe-mobile-topbar__logo, .recipe-accent-swatch, .recipe-template-seasonal-toggle, .recipe-template-customize, .recipe-customize__back, .recipe-customize__parts-toggle, .rp-signin-hint__close, .recipe-deck-page-count__button) {
     position: relative;
   }
-  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn)::after {
+  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn, .recipe-mobile-topbar__logo, .recipe-accent-swatch, .recipe-template-seasonal-toggle, .recipe-template-customize, .recipe-customize__back, .recipe-customize__parts-toggle, .rp-signin-hint__close, .recipe-deck-page-count__button)::after {
     content: "";
     position: absolute;
     inset: var(--cp-hit-inset);
@@ -3977,7 +3977,7 @@
 }
 .recipe-config-panel__tabs .segmented-control__option:not(.is-active) {
   color: var(--cp-ink-soft);
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
 }
 .recipe-config-panel__tabs .segmented-control__option:not(.is-active):hover {
   color: var(--cp-ink);
@@ -4716,6 +4716,25 @@ textarea.recipe-page-fields__input {
   background: var(--swatch);
   cursor: pointer;
 }
+/* The Scale row's options glyph sits right over the slider: room for its tap
+   area, and above the slider where they meet. */
+@media screen and (pointer: coarse) {
+  .recipe-text-size__head > .recipe-customize__parts-toggle {
+    z-index: 1;
+    /* Off the scroller's edge, which cuts a tap area short. */
+    margin-right: 3px;
+  }
+  .recipe-text-size__head:has(> .recipe-customize__parts-toggle) + .recipe-text-size__slider {
+    margin-top: var(--cp-space-2);
+  }
+}
+/* Side by side at 28px a tap area would cover its neighbour's edge, so on a
+   touch screen the swatches are a finger's width apart. */
+@media screen and (pointer: coarse) {
+  .recipe-accent-swatches {
+    gap: 16px;
+  }
+}
 .recipe-accent-swatch.is-selected {
   box-shadow: 0 0 0 2px var(--cp-card), 0 0 0 4px var(--cp-selected-border);
 }
@@ -4907,7 +4926,7 @@ textarea.recipe-page-fields__input {
 
 /* A question that can wait (updates from another project): regular weight. */
 .recipe-toast--quiet span {
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
 }
 .recipe-toast--quiet .recipe-toast__action {
   white-space: nowrap;
@@ -5216,7 +5235,7 @@ textarea.recipe-page-fields__input {
     border-radius: 14px;
     background: var(--cp-surface-strong);
     color: var(--cp-ink);
-    font-size: var(--cp-fs-caption);
+    font-size: var(--cp-fs-label);
     font-weight: 700;
     line-height: 1;
     scroll-snap-align: start;
@@ -5721,7 +5740,9 @@ textarea.recipe-page-fields__input {
     z-index: 75;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    /* 6px, not 8: the Print button is a finger-sized 40px, and the page above
+       keeps the room (2026-12-30). */
+    gap: 6px;
     /* One inset for the whole bar: the Print button's padding, the tile row's
        bleed and the scroll padding that keeps the row off it all read from
        here, so they cannot drift apart.
@@ -5731,7 +5752,7 @@ textarea.recipe-page-fields__input {
        number — the tile sat at 0 whatever this said. With the row resting
        where it is laid out, 16 is 16. */
     --rp-mobile-bar-inset: 16px;
-    padding: 8px var(--rp-mobile-bar-inset) max(8px, env(safe-area-inset-bottom));
+    padding: 6px var(--rp-mobile-bar-inset) max(8px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--cp-line);
     background: var(--cp-page);
   }
@@ -6454,13 +6475,13 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  font-size: var(--cp-fs-caption);
+  font-size: var(--cp-fs-label);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* Its own button over the page's top corner: the page goes to itself, the
-   tick selects. A 36px target around a 22px circle. */
+   tick selects. A 44px target from the corner, round a 22px circle. */
 .recipe-pages-view__check {
   position: absolute;
   top: 0;
@@ -6468,16 +6489,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  width: 44px;
+  height: 44px;
+  padding: 7px 7px 15px 15px;
   border: 0;
   background: transparent;
   color: var(--cp-on-accent);
 }
 .recipe-pages-view__check::before {
   position: absolute;
-  inset: 7px;
+  inset: 7px 7px 15px 15px;
   border: 1.5px solid var(--cp-line-strong);
   border-radius: 999px;
   background: var(--cp-card);
@@ -6534,7 +6555,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   border-radius: 6px;
   background: var(--cp-surface-soft);
   color: var(--cp-ink);
-  font-size: var(--cp-fs-caption);
+  font-size: var(--cp-fs-label);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -11416,12 +11437,6 @@ img[data-photo-zoom] {
      left-aligned; the symmetric version was there to keep centred text
      visually centred. */
   padding: 0 28px 0 0;
-  /* Fixed, not the vw-based --cp-fs-h2-lg: this heading lives in a
-     fixed-width modal (390px max), not full page width, so it shouldn't
-     track viewport size. */
-  font-size: var(--cp-fs-dialog-title);
-  line-height: 1.18;
-  font-weight: 850;
 }
 
 .print-success-dialog p {
@@ -11718,13 +11733,6 @@ img[data-photo-zoom] {
   gap: var(--cp-space-3);
   padding: 18px 56px 14px 20px;
   border-bottom: 1px solid var(--cp-line);
-}
-
-.recipe-add-dialog__header h2 {
-  margin: 0;
-  font-size: var(--cp-fs-dialog-title);
-  line-height: 1.18;
-  font-weight: 850;
 }
 
 .recipe-add-dialog__close {
@@ -14610,7 +14618,7 @@ button.rp-project-title:hover {
   background: var(--cp-surface-muted);
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -14767,6 +14775,14 @@ button.rp-project-title:hover {
   font-size: var(--cp-fs-small);
   line-height: 1.4;
   animation: rp-signin-hint-in 180ms ease-out;
+}
+/* On a phone it stands above the top bar (71) and under everything that opens
+   over the page: the bottom bar and every sheet, which start at 75. On the
+   menu's layer it covered an open sheet's title and Close. */
+@media (max-width: 820px) and (pointer: fine), (max-width: 820px) and (pointer: none), (pointer: coarse) and (max-width: 819.98px), (pointer: coarse) and (max-device-width: 999px), (pointer: coarse) and (max-device-height: 999px) {
+  .rp-signin-hint {
+    z-index: 72;
+  }
 }
 /* The Pages view covers the account button this points at, so it waits
    underneath rather than pointing at Done and covering the filter. */
@@ -15363,14 +15379,14 @@ html[data-pages-view] .rp-signin-hint {
 .recipe-design-panel .recipe-config-label {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
   letter-spacing: 0;
   text-transform: none;
 }
 .recipe-design-panel .recipe-text-size__name {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
 }
 .recipe-design-panel .recipe-config-section--customize {
   gap: 22px;
@@ -15721,7 +15737,7 @@ html[data-pages-view] .rp-signin-hint {
 .recipe-design-every__label {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
 }
 .recipe-design-every + .recipe-design-section,
 .recipe-design-section--lead {
@@ -15794,7 +15810,7 @@ span.recipe-design-words__eye {
   color: var(--cp-ink);
   /* A step under the Theme heading, so the button doesn't outweigh it. */
   font-size: var(--cp-fs-caption);
-  font-weight: 500;
+  font-weight: var(--cp-fw-regular);
   cursor: pointer;
 }
 .recipe-design-panel__customize:hover {

@@ -31,7 +31,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
       <section aria-label="Start a cookbook" className="flex flex-wrap items-center justify-center gap-cp-2 max-[820px]:flex-col max-[820px]:items-stretch max-[820px]:gap-cp-3">
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-large btn-primary"
           onClick={onStart}
           disabled={busy}
           aria-busy={busy || undefined}
@@ -60,7 +60,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
             >
               <XIcon size={ICON_SIZE.md} />
             </button>
-            <h2 id="rp-cookbook-demo-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-[-0.02em]">
+            <h2 id="rp-cookbook-demo-title" className="dialog-title pr-10">
               How a cookbook comes together
             </h2>
             <CookbookDemo autoPlay />

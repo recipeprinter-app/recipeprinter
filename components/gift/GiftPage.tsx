@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
-import { IconButton, SelectTile } from "@/components/Controls";
+import { SelectTile } from "@/components/Controls";
 import { Dialog } from "@/components/Dialog";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { CheckIcon, ICON_SIZE, InfoIcon, LinkIcon, PrintIcon, SpinnerIcon, XIcon } from "@/components/icons";
@@ -253,7 +253,7 @@ export function GiftPage() {
 
         <aside className="rp-gift-panel">
           <header className="pb-cp-3">
-            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">A gift for anyone who loves to cook</h1>
+            <h1 className="text-cp-page-title font-extrabold leading-[1.1] tracking-[-0.035em] [text-wrap:balance]">A gift for anyone who loves to cook</h1>
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg">
               Give someone a way to preserve family recipes, design their own cookbooks or create beautiful recipe cards.
             </p>
@@ -361,7 +361,7 @@ export function GiftPage() {
               {/* Pinned to the bottom of the screen while the form scrolls, as
                   /print's panel footer is (Amelia, 2026-12-01). */}
               <div className={`rp-gift-buybar flex flex-col gap-cp-3${buyBarStuck ? " is-stuck" : ""}`}>
-                <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
+                <button type="submit" className="btn btn-large btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {`${choice.buy} for ${price(choice.price)}`}
                 </button>
@@ -416,7 +416,7 @@ export function GiftPage() {
           portal
         >
           <SpinnerIcon size={ICON_SIZE.lg} />
-          <h2 id="gift-making-title" className="text-cp-dialog-title font-bold tracking-tight">Making your gift card</h2>
+          <h2 id="gift-making-title" className="dialog-title">Making your gift card</h2>
           <p className="text-cp-body leading-relaxed text-ink-soft">This takes a few seconds.</p>
         </Dialog>
       )}
@@ -430,16 +430,16 @@ export function GiftPage() {
           panelClassName="relative w-full max-w-lg rounded-2xl border border-line bg-card px-cp-5 pb-cp-5 pt-14 shadow-cp-lg sm:px-cp-6 sm:pb-cp-6"
           portal
         >
-          <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={startOver}>
+          <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" onClick={startOver}>
             <XIcon size={ICON_SIZE.md} />
-          </IconButton>
+          </button>
           <GiftCardActions
             gift={phase.gift}
             compact
             reveal
             heading={
               <>
-                <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">
+                <h2 id="gift-ready-title" className="dialog-title">
                   {/* Warm, about them (Amelia, 2026-12-02). */}
                   {readyTitle(phase.gift)}
                 </h2>
@@ -462,10 +462,10 @@ export function GiftPage() {
           panelClassName="relative w-full max-w-md rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
           portal
         >
-          <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={startOver}>
+          <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" onClick={startOver}>
             <XIcon size={ICON_SIZE.md} />
-          </IconButton>
-          <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is almost ready</h2>
+          </button>
+          <h2 id="gift-late-title" className="dialog-title pr-10">Your card is almost ready</h2>
           <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
             Give it a minute and it&rsquo;ll be in Purchased gifts at the bottom of this page.
           </p>
@@ -614,7 +614,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="your-gifts" className="mt-cp-8 scroll-mt-24 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
-      <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Purchased gifts</h2>
+      <h2 id="your-gifts-heading" className="text-cp-h2 font-extrabold">Purchased gifts</h2>
       <ul className="mt-cp-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-card">
         {gifts.map((gift) => (
           <li key={gift.code} className="p-cp-4">

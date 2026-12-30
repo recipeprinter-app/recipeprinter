@@ -140,7 +140,7 @@ export default function FaqPage() {
             return (
               <section key={id} aria-labelledby={`faq-${id}`}>
                 <div id={`faq-${id}`} className={ANCHOR_OFFSET}>
-                  <SectionHeading compactOnPhone>{heading}</SectionHeading>
+                  <SectionHeading>{heading}</SectionHeading>
                 </div>
                 <div className="mt-cp-6">
                   <Answers items={items} />

@@ -1,4 +1,4 @@
-import { devices, type Browser, type Page } from "@playwright/test";
+import { devices, type Browser, type Locator, type Page } from "@playwright/test";
 import { strToU8, zlibSync } from "fflate";
 import { expect, test } from "./guarded";
 
@@ -26,6 +26,15 @@ const CONTROLS = [
   ".recipe-page-toolbar__photo",
   ".recipe-mobile-toolbar__btn",
   "[role='switch']",
+  ".tap-area",
+  ".link-row a, .link-row button",
+  ".menu-select__trigger",
+  ".recipe-accent-swatch",
+  ".recipe-template-customize",
+  ".recipe-template-seasonal-toggle",
+  ".recipe-customize__back",
+  ".recipe-customize__parts-toggle",
+  ".recipe-pages-view__check",
 ].join(", ");
 
 const recipe = (id: string, title: string) => ({
@@ -80,17 +89,37 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
   const found: string[] = [];
   const ctx = await browser.newContext({ ...context, baseURL: test.info().project.use.baseURL });
   const page = await ctx.newPage();
-  const pages: [string, string][] = [
+  /** A screen behind a press: skipped where the layout doesn't have it. */
+  const press = async (...steps: Locator[]) => {
+    for (const step of steps) {
+      const target = step.filter({ visible: true }).first();
+      if (!(await target.isVisible())) return;
+      await target.click();
+      await page.waitForTimeout(400);
+    }
+  };
+  const footer = () => page.locator(".site-footer").scrollIntoViewIfNeeded();
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const pages: [string, string, (() => Promise<void>)?][] = [
     ["home", "/"],
+    ["footer", "/", footer],
+    ["article", "/terms"],
     ["account", "/account"],
+    ["sign-in", "/account", () => press(page.getByRole("main").getByRole("button", { name: "Sign in" }))],
     ["print cards", handoff(false)],
     ["print cookbook", handoff(true)],
+    ["themes", handoff(false), () => press(button("Theme"))],
+    ["theme settings", handoff(false), () => press(button("Theme"), page.locator(".recipe-template-customize"))],
+    ["layout", handoff(true), () => press(button("Layout"))],
+    ["pages", handoff(true), () => press(button("Pages"))],
+    ["organize", handoff(true), () => press(button("Pages"), button(/^Organize/))],
   ];
-  for (const [name, path] of pages) {
+  for (const [name, path, open] of pages) {
     await page.goto("/");
     await page.goto(path);
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(800);
+    await open?.();
     for (const miss of await misses(page)) found.push(`${device} ${name}: ${miss}`);
   }
   await ctx.close();
@@ -98,7 +127,7 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
 }
 
 test("every control has a 44px tap area that doesn't overlap its neighbours", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const found = [
     ...(await check(browser, "phone", devices["iPhone SE (3rd gen)"])),
     ...(await check(browser, "11-inch iPad", devices["iPad Pro 11"])),

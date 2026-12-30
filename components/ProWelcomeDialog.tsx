@@ -56,7 +56,7 @@ export function ProWelcomeDialog({
       </button>
       <div className="flex items-center gap-2 pr-8">
         <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-        <h2 id="pro-welcome-title" className="text-cp-dialog-title font-extrabold tracking-tight">
+        <h2 id="pro-welcome-title" className="dialog-title">
           {words.title}
         </h2>
       </div>
@@ -74,7 +74,7 @@ export function ProWelcomeDialog({
         // otherwise cancel it (see `navigateAfterOverlayHistory`).
         <button
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-large btn-primary w-full"
           onClick={() => {
             onClose();
             navigateAfterOverlayHistory(() => router.push("/"));
@@ -83,7 +83,7 @@ export function ProWelcomeDialog({
           Start adding recipes
         </button>
       ) : (
-        <button type="button" className="btn btn-primary w-full" onClick={onClose}>
+        <button type="button" className="btn btn-large btn-primary w-full" onClick={onClose}>
           Got it
         </button>
       )}

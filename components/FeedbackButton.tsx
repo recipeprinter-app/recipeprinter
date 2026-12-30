@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { submitPrinterFeedback, type FeedbackType } from "@/lib/feedback";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { Select } from "@/components/Select";
+import { isEmailAddress } from "@/lib/emailAddress";
 import { Dialog } from "@/components/Dialog";
 
 const FEEDBACK_OPTIONS: { value: FeedbackType; label: string }[] = [
@@ -57,6 +58,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const messageId = useId();
   const emailId = useId();
@@ -75,6 +77,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
 
     setSent(false);
     setError(null);
+    setEmailError(null);
     setType(initialType);
   }, [initialType, open]);
 
@@ -91,6 +94,10 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
     const trimmedEmail = email.trim();
     if (trimmedMessage.length < 5) {
       setError("Write a little more first.");
+      return;
+    }
+    if (trimmedEmail && !isEmailAddress(trimmedEmail)) {
+      setEmailError("Enter a full email address, or leave it empty.");
       return;
     }
 
@@ -136,7 +143,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
         </button>
 
         <div className="pr-cp-7">
-          <h3 className="font-extrabold text-cp-dialog-title">Give feedback</h3>
+          <h3 className="dialog-title">Give feedback</h3>
           <p className="mt-cp-1 text-cp-caption leading-relaxed text-ink-soft">
             You can also share feedback or ideas in our Reddit community,{" "}
             <a
@@ -157,7 +164,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
             <p>Thank you. This helps shape what gets improved next.</p>
           </div>
         ) : (
-          <form className="flex flex-col gap-cp-3" onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-cp-3" noValidate onSubmit={handleSubmit}>
             <div>
               <label className="field-label" htmlFor={typeId}>
                 Type
@@ -206,15 +213,19 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
                 type="email"
                 autoComplete="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (emailError) setEmailError(null);
+                }}
                 disabled={busy}
               />
+              {emailError && <p className="field-error" role="alert">{emailError}</p>}
               <p className="mt-2 text-cp-caption leading-relaxed text-ink-soft">
                 {EMAIL_HELP_TEXT[type]}
               </p>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+            <button type="submit" className="btn btn-large btn-primary w-full" disabled={busy}>
               {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
               Send feedback
             </button>

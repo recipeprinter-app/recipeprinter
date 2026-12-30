@@ -100,7 +100,7 @@ export function ComparisonTable({
         {mine ? "RecipePrinter: " : `${competitor}: `}
       </span>
       {plain && typeof v === "string" ? (
-        <span className="text-cp-small font-medium leading-snug text-ink">
+        <span className="text-cp-small font-normal leading-snug text-ink">
           {mine ? <PriceText>{v}</PriceText> : v}
         </span>
       ) : v === false ? (
@@ -115,7 +115,7 @@ export function ComparisonTable({
           </span>
           <span className="sr-only">Yes</span>
           {typeof v === "string" && (
-            <span className="text-cp-small font-medium leading-snug text-ink">
+            <span className="text-cp-small font-normal leading-snug text-ink">
               {/* Our column only: a competitor's price is theirs, in whatever
                   currency they quote it. */}
               {mine ? <PriceText>{v}</PriceText> : v}
@@ -205,7 +205,7 @@ export function ComparisonTable({
                 <tr key={row.feature} className="border-t border-line">
                   <th
                     scope="row"
-                    className={`${pad} ${FROZEN} ${FROZEN_EDGE} py-cp-4 text-cp-body font-medium max-sm:hyphens-auto leading-snug text-ink max-sm:text-cp-small max-sm:font-semibold`}
+                    className={`${pad} ${FROZEN} ${FROZEN_EDGE} py-cp-4 text-cp-body font-normal max-sm:hyphens-auto leading-snug text-ink max-sm:text-cp-small max-sm:font-semibold`}
                   >
                     {row.feature}
                   </th>

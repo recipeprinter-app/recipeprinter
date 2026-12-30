@@ -315,7 +315,7 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
             </ul>
             )}
             <div className="mt-cp-6 flex justify-center">
-              <button type="button" className="btn btn-primary" onClick={() => setShowLogin(true)}>
+              <button type="button" className="btn btn-large btn-primary" onClick={() => setShowLogin(true)}>
                 Sign in to claim
               </button>
             </div>
@@ -337,7 +337,7 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
             {view === "failed" ? (
               <button
                 type="button"
-                className="btn btn-primary mt-cp-5"
+                className="btn btn-large btn-primary mt-cp-5"
                 onClick={() => {
                   const code = inviteCode();
                   if (code) void claim(code);
@@ -347,7 +347,7 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
                 Try again
               </button>
             ) : view === "signed_out" ? (
-              <button type="button" className="btn btn-primary mt-cp-5" onClick={() => setShowLogin(true)}>
+              <button type="button" className="btn btn-large btn-primary mt-cp-5" onClick={() => setShowLogin(true)}>
                 Sign in
               </button>
             ) : null}

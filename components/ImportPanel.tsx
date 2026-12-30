@@ -899,7 +899,7 @@ export function ImportPanel({
                   ref={submitRef}
                   type="submit"
                   aria-busy={submitBusy || undefined}
-                  className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0`}
+                  className={`btn btn-large ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0`}
                 >
                   {submitFace}
                 </button>
@@ -983,7 +983,7 @@ export function ImportPanel({
                   {imageFiles.length === 0 && (
                     <>
                       <span className="text-cp-body">{copy?.uploadTitle ?? imageLabel(imageFiles)}</span>
-                      <span className="text-cp-caption font-medium text-ink-soft">
+                      <span className="text-cp-caption font-normal text-ink-soft">
                         {copy?.placeholder ??
                           "Snap a cookbook page or screenshot, or choose a PDF. If your recipe runs over a few pages, choose all the photos together."}
                       </span>
@@ -1026,7 +1026,7 @@ export function ImportPanel({
             ref={submitRef}
             type="submit"
             aria-busy={submitBusy || undefined}
-            className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit w-full`}
+            className={`btn btn-large ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit w-full`}
           >
             {submitFace}
           </button>

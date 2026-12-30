@@ -277,7 +277,7 @@ function PaprikaDropZone({
       >
         <PaprikaLogoIcon size={32} />
         <h3 className="text-cp-body font-extrabold">Open your Paprika export</h3>
-        <p className="text-cp-caption font-medium text-ink-soft">
+        <p className="text-cp-caption font-normal text-ink-soft">
           {onChooseFolder
             ? "Drop your .paprikarecipes file or HTML export folder here, or choose it from your computer."
             : "Choose your .paprikarecipes file to see its recipes."}

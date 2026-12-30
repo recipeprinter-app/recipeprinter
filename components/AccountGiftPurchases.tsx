@@ -4,7 +4,6 @@ import { giftTitle } from "@/lib/giftProduct";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { IconButton } from "@/components/Controls";
 import { Dialog } from "@/components/Dialog";
 import { ArrowRightIcon, GiftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { myGifts, type BoughtGift } from "@/lib/gift";
@@ -133,14 +132,14 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
           panelClassName="relative w-full max-w-lg rounded-2xl border border-line bg-card px-cp-5 pb-cp-5 pt-14 shadow-cp-lg sm:px-cp-6 sm:pb-cp-6"
           portal
         >
-          <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={() => setShowing(null)}>
+          <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" onClick={() => setShowing(null)}>
             <XIcon size={ICON_SIZE.md} />
-          </IconButton>
+          </button>
           <GiftCardActions
             gift={showing}
             compact
             heading={
-              <h2 id="purchased-gift-title" className="text-cp-dialog-title font-bold tracking-tight">
+              <h2 id="purchased-gift-title" className="dialog-title">
                 {giftTitle(showing.kind)}
                 {showing.toName ? ` for ${showing.toName}` : ""}
               </h2>

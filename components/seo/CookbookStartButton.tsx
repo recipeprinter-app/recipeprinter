@@ -51,7 +51,7 @@ export function CookbookStartButton({
   return (
     <button
       type="button"
-      className={`btn btn-primary${compact ? " btn-header" : ""}`}
+      className={`btn btn-primary${compact ? " btn-header" : " btn-large"}`}
       aria-label={compact ? label : undefined}
       aria-busy={opening || undefined}
       onClick={start}

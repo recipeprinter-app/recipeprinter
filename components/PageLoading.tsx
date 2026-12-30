@@ -9,7 +9,7 @@ import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
  */
 export function PageLoading({
   title,
-  titleSize = "text-cp-hero-sm",
+  titleSize = "text-cp-section-title",
 }: {
   title: string;
   /** The page's own heading size, so nothing jumps when the page arrives. */

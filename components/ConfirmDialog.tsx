@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 
 /**
@@ -74,20 +73,21 @@ export function ConfirmDialog({
       panelClassName="relative w-full max-w-md rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
       portal
     >
-      <IconButton
-        className="absolute right-3 top-3"
+      <button
+        type="button"
+        className="icon-close-btn absolute right-3 top-3"
         aria-label="Close"
         disabled={busy}
         onClick={onClose ?? onCancel}
       >
         <XIcon size={ICON_SIZE.md} />
-      </IconButton>
+      </button>
       {/* The heading names what's being deleted, and a name can be a link with
           no spaces to wrap at. It breaks anywhere and stops at two lines with
           an ellipsis; the whole name is its tooltip. */}
       <h2
         id="confirm-dialog-title"
-        className="confirm-dialog__title pr-10 text-cp-dialog-title font-bold tracking-tight"
+        className="dialog-title confirm-dialog__title pr-10"
         title={title}
       >
         {title}

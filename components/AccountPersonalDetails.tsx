@@ -120,7 +120,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
                 </p>
                 <button
                   type="button"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-soft transition-colors hover:bg-[var(--cp-surface-strong)] hover:text-ink"
+                  className="tap-area inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-soft transition-colors hover:bg-[var(--cp-surface-strong)] hover:text-ink"
                   aria-label="Edit name"
                   onClick={startEditingName}
                 >

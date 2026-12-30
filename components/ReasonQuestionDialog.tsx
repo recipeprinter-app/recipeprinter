@@ -42,7 +42,7 @@ export function ReasonQuestionDialog<R extends string>({
         <XIcon size={ICON_SIZE.md} />
       </button>
       <div className="pr-8">
-        <h2 id={titleId} className="text-cp-dialog-title font-extrabold tracking-tight">
+        <h2 id={titleId} className="dialog-title">
           {title}
         </h2>
         <p className="mt-1 text-cp-body text-ink-soft">Your feedback helps make RecipePrinter better.</p>
@@ -103,7 +103,7 @@ export function ReasonQuestionDialog<R extends string>({
                 Tell us a little about why, then press Send.
               </p>
             )}
-            <button type="submit" className="btn btn-primary w-full">
+            <button type="submit" className="btn btn-large btn-primary w-full">
               Send
             </button>
           </form>

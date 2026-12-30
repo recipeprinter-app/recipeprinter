@@ -556,7 +556,7 @@ export function ProUpgradeDialog({
           <XIcon size={ICON_SIZE.md} />
         </button>
         <div className="pr-10 sm:px-10 sm:text-center">
-          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:balance]">
+          <h2 id="pro-upgrade-title" className="dialog-title dialog-title--offer">
             {shownTitle}
           </h2>
           {/* The general dialog has no line under its title: the cards say
@@ -638,7 +638,7 @@ export function ProUpgradeDialog({
         <div className="flex flex-col gap-cp-4">
           {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
           <div className="flex flex-col gap-cp-1">
-            <h2 id="pro-upgrade-title" className="text-cp-offer-title pr-10 font-extrabold leading-tight tracking-tight [text-wrap:pretty] sm:pr-0">
+            <h2 id="pro-upgrade-title" className="dialog-title dialog-title--offer pr-10 sm:pr-0">
               {shownTitle}
             </h2>
             {shownContext && (
@@ -707,7 +707,7 @@ export function ProUpgradeDialog({
           {/* Pinned to the foot of the sheet on a phone, so the button is
               always in reach (`.sheet__footer`). */}
           <div className="sheet__footer">
-            <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={pressContinue}>
+            <button type="button" className="btn btn-large btn-primary w-full" disabled={busy} onClick={pressContinue}>
               {continueLabel}
             </button>
             {disclosureFor(studio, selectedCycle)}
@@ -751,7 +751,7 @@ export function ProUpgradeDialog({
               text; on a computer it's over the picture, and keeping room for
               it wrapped titles that fit (e2e/upgrade-dialog-title.spec.ts).
               Pretty, not balance: balance split a two-word overflow in half. */}
-          <h2 id="pro-upgrade-title" className="text-cp-offer-title pr-10 font-extrabold leading-tight tracking-tight [text-wrap:pretty] sm:pr-0">
+          <h2 id="pro-upgrade-title" className="dialog-title dialog-title--offer pr-10 sm:pr-0">
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
@@ -794,7 +794,7 @@ export function ProUpgradeDialog({
                     <div>
                       <p className="flex items-baseline gap-cp-1">
                         {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                        <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
+                        <span className="text-cp-emphasis font-extrabold leading-tight text-ink">{amount}</span>
                         <span className="text-cp-small text-ink-soft">/mo</span>
                       </p>
                       {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
@@ -815,7 +815,7 @@ export function ProUpgradeDialog({
           <div className="sheet__footer sm:mt-auto">
           <button
             type="button"
-            className="btn btn-primary w-full"
+            className="btn btn-large btn-primary w-full"
             disabled={busy}
             onClick={pressContinue}
           >

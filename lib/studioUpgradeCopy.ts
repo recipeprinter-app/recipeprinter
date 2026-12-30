@@ -156,7 +156,7 @@ export const PLAN_CANCEL_NOTE = {
 
 /** The fine print under an upgrade dialog's plan options (Amelia,
     2026-12-18, from her Add more mockup): one short line, either period. */
-export const PLAN_PICK_CANCEL_NOTE = "Cancel anytime in Settings.";
+export const PLAN_PICK_CANCEL_NOTE = "Cancel any time from Settings.";
 
 /** Studio's mark inside a book: the one we'd suggest, not the only way
     (Amelia, 2026-12-14). Pro keeps its own tagline beside it; telling a

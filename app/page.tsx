@@ -65,7 +65,7 @@ export default function Home() {
             {/* No max-width of its own: the column above is the measure, so a
                 headline long enough to wrap does it on the same edges the card
                 below ends on. */}
-            <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
+            <h1 className="text-cp-display font-extrabold tracking-[-0.04em] leading-[1.05]">
               <HomeHeadline />
             </h1>
             {/* Its own measure, narrower than the headline's: centred text is
@@ -75,7 +75,7 @@ export default function Home() {
                 desktop's larger body size, and 38rem left "seconds." alone on
                 a line of its own. The cap is here to keep a LONGER subhead
                 readable, not to break this one. */}
-            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
+            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body leading-relaxed [text-wrap:balance] sm:text-cp-body-lg">
               <HomeSubhead />
             </p>
           </div>

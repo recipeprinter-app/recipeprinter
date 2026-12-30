@@ -279,7 +279,7 @@ export function ContributorFlow({
               </div>
             ) : null}
             <p className="break-words text-cp-body text-ink-soft">{link.title}</p>
-            <h1 className="mt-cp-1 text-balance text-cp-h2-lg font-bold leading-tight">{notTaking(linkState, owner).title}</h1>
+            <h1 className="mt-cp-1 text-balance text-cp-emphasis font-bold leading-tight">{notTaking(linkState, owner).title}</h1>
             <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, owner).body}</p>
             {sent.length > 0 ? (
               <p className="mt-cp-3 text-cp-body">
@@ -314,7 +314,7 @@ export function ContributorFlow({
                       ? `${link.ownerName.trim()} invited you to contribute to`
                       : "You're invited to contribute to"}
                   </p>
-                  <h1 className="mt-cp-1 break-words text-cp-h2-lg font-bold leading-tight">{link.title}</h1>
+                  <h1 className="mt-cp-1 break-words text-cp-emphasis font-bold leading-tight">{link.title}</h1>
                 </div>
               </div>
               {link.message ? <p className="mt-cp-3 whitespace-pre-line text-cp-body">{link.message}</p> : null}
@@ -405,7 +405,7 @@ export function ContributorFlow({
                   ) : null}
                   <button
                     type="button"
-                    className="btn btn-primary w-full"
+                    className="btn btn-large btn-primary w-full"
                     aria-busy={sending || undefined}
                     onClick={() => void send()}
                   >

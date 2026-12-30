@@ -70,7 +70,7 @@ export function LegalPage({
 
         <div className="min-w-0">
           <header className="mb-cp-6">
-            <h1 className="mt-cp-2 text-cp-hero-sm font-extrabold tracking-[-0.04em] leading-[1.08]">
+            <h1 className="mt-cp-2 text-cp-section-title font-extrabold tracking-[-0.04em] leading-[1.08]">
               {title}
             </h1>
             <p className="mt-cp-4 text-ink-soft text-cp-body-lg leading-relaxed">{lede}</p>
@@ -83,7 +83,7 @@ export function LegalPage({
           </header>
 
           <details className="card px-cp-4 py-cp-3 lg:hidden">
-            <summary className="cursor-pointer text-cp-label font-bold uppercase tracking-[0.08em] text-ink-soft">
+            <summary className="tap-area cursor-pointer text-cp-label font-bold uppercase tracking-[0.08em] text-ink-soft">
               On this page
             </summary>
             <nav aria-label="On this page" className="mt-cp-3">

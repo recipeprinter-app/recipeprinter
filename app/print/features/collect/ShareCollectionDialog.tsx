@@ -47,7 +47,7 @@ export function ShareCollectionDialog({
     <Dialog onClose={onClose} labelledBy={titleId} className="sheet-scrim" panelClassName="sheet sheet--sm" portal>
       <div className="flex items-start justify-between gap-cp-3">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-cp-dialog-title font-bold">
+          <h2 id={titleId} className="dialog-title">
             {published ? "Your page is ready to share" : "Share your page"}
           </h2>
           <p className="mt-cp-1 text-cp-body text-ink-soft">
