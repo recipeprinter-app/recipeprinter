@@ -1,6 +1,6 @@
-import { DEFAULT_ART_SCALE, hasSizeableArt, normalizeArtScale, type ArtScale } from "@/lib/artScale";
-import { DEFAULT_FONT_SCALE, normalizeFontScale, type FontScale } from "@/lib/fontScale";
-import { DEFAULT_PHOTO_SCALE, legacyPhotoScale, normalizePhotoScale, type PhotoScale } from "@/lib/photoScale";
+import { ART_SCALES, DEFAULT_ART_SCALE, hasSizeableArt, normalizeArtScale, type ArtScale } from "@/lib/artScale";
+import { DEFAULT_FONT_SCALE, FONT_SCALES, normalizeFontScale, type FontScale } from "@/lib/fontScale";
+import { DEFAULT_PHOTO_SCALE, legacyPhotoScale, normalizePhotoScale, PHOTO_SCALES, type PhotoScale } from "@/lib/photoScale";
 import { hasThemeBackgroundColor, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import {
   normalizeAccent,
@@ -109,6 +109,36 @@ export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): Resol
   };
 }
 
+/** `value` moved `by` steps along `steps`, stopping at either end. */
+function stepBy<T extends number>(steps: readonly T[], value: T, by: number): T {
+  const at = Math.max(0, steps.indexOf(value));
+  return steps[Math.min(steps.length - 1, Math.max(0, at + by))]!;
+}
+
+/** The photo and art sizes Scale sets along with the text at `fontScale`. */
+export function sizesAtScale(fontScale: FontScale) {
+  const fromNormal = FONT_SCALES.indexOf(fontScale) - FONT_SCALES.indexOf(DEFAULT_FONT_SCALE);
+  return {
+    photoScale: stepBy(PHOTO_SCALES, DEFAULT_PHOTO_SCALE, fromNormal),
+    artScale: stepBy(ART_SCALES, DEFAULT_ART_SCALE, fromNormal),
+  };
+}
+
+/** Whether text, photo and art sit together at a step of Scale, Normal
+    included. A theme without art keeps its art at Normal, and so does one
+    whose layout was carried from such a theme (`carryLayout`). */
+export function sizedByScale(look: Pick<ResolvedThemeLook, "fontScale" | "photoScale" | "artScale">): boolean {
+  const together = sizesAtScale(look.fontScale);
+  return look.photoScale === together.photoScale && (look.artScale === together.artScale || look.artScale === DEFAULT_ART_SCALE);
+}
+
+/** The size a job is printed at, for analytics: Scale's step, or "custom"
+    when text, photo or art was sized on its own. */
+export type PrintedScale = FontScale | "custom";
+export function printedScale(look: ResolvedThemeLook): PrintedScale {
+  return sizedByScale(look) ? look.fontScale : "custom";
+}
+
 /** Whether the page shows the theme's background color: the cook's choice,
     or by default only in a cookbook. Recipe cards print on white unless asked
     (Amelia, 2026-11-29). Always true for a theme that's white anyway. */
@@ -118,19 +148,20 @@ export function showsBackground(look: ResolvedThemeLook, template: RecipePrintTe
 }
 
 /** Whether this theme differs from how it ships, so Reset has something to
-    undo. The background counts here but not for Pro (`isProCustomized`). */
+    undo and something to keep. Scale and the background count here but not
+    for Pro (`isProCustomized`). */
 export function isCustomized(look: ResolvedThemeLook): boolean {
-  return isProCustomized(look) || look.background !== null;
+  return isLayoutCustomized(look) || isAppearanceCustomized(look);
 }
 
 /** The changes that are Pro on a recipe card; this is what the lock reads.
     The background is free either way: white is a card's default, and the
-    theme's own color is how the theme was drawn. */
+    theme's own color is how the theme was drawn. So is Scale, at every step:
+    readable text never needs Pro (Amelia, 2026-12-30,
+    docs/product-principles.md). Text, photo or art sized on its own does. */
 export function isProCustomized(look: ResolvedThemeLook): boolean {
   return (
-    look.fontScale !== DEFAULT_FONT_SCALE ||
-    look.photoScale !== DEFAULT_PHOTO_SCALE ||
-    look.artScale !== DEFAULT_ART_SCALE ||
+    !sizedByScale(look) ||
     look.accent !== null ||
     look.posterColor !== null ||
     look.utensil !== null ||

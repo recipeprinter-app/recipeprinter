@@ -14,7 +14,8 @@ import {
  * The cook's text size for every recipe page, picked from a list of words
  * (Smallest … Largest), never a percentage: nobody knows what 92% looks like.
  *
- * Normal is free; every other size is Pro on recipe cards. Like a Pro theme or
+ * Scale (text, photo and art together) is free; text sized on its own is Pro
+ * on recipe cards. Like a Pro theme or
  * the 4×6 size, a free account can still pick and preview one: a crown by the
  * name marks it once picked, and only Print asks for Pro (`fontScaleLocked`).
  *

@@ -12,6 +12,7 @@
  * and what follows a print stay the page's, handed in.
  */
 import type { OpensAs } from "@/lib/arrival";
+import type { PrintedScale } from "@/lib/themeLooks";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { PointerEvent as ReactPointerEvent } from "react";
@@ -44,6 +45,7 @@ export interface PrintReport {
   twoPerSheet: boolean;
   recipeCount: number;
   opensAs?: OpensAs;
+  scale: PrintedScale;
   browserApp: BrowserApp;
   printIsNative: boolean;
 }

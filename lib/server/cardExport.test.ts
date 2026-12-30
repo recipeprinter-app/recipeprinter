@@ -34,7 +34,9 @@ describe("planCardExport", () => {
     expect(locks(request({ template: premium }), free)).toEqual(["theme"]);
     expect(locks(request({ cardSize: "card-6x4" }), free)).toEqual(["card_size"]);
     expect(locks(request({}, 2), free)).toEqual(["multi_recipe"]);
-    expect(locks(request({ fontScale: 1.2 }), free)).toEqual(["font_size"]);
+    expect(locks(request({ themeLooks: { document: { fontScale: 1.2 } } }), free)).toEqual(["font_size"]);
+    // Scale is free, and an older request's one size moved the photo with it.
+    expect(locks(request({ fontScale: 1.2 }), free)).toEqual([]);
     // Normal, or anything that isn't a step, is no lock: it prints at Normal.
     expect(locks(request({ fontScale: 1 }), free)).toEqual([]);
     expect(locks(request({ fontScale: 7 }), free)).toEqual([]);
