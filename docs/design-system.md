@@ -68,9 +68,10 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
   library picker's pinned Add. Used by the Pro upgrade and Make a cookbook.
 
 **Sign-in is a full page**, the one dialog that is (Amelia, 2026-12-29):
-`CookPilotLoginDialog` covers the window with a single centred 420px column
+`CookPilotLoginDialog` covers the window with a single centred 360px column
 (`.sign-in-screen` in globals.css). It is still a `Dialog` and not a route, so
-the page underneath keeps its place. Its buttons and fields are 48px tall.
+the page underneath keeps its place. Its buttons are the standard `.btn` size and its
+fields are 40px tall.
 
 **Not on the sheet yet:** about fifteen older dialogs (confirmations, rename,
 the gift pages, the image picker, the add-recipe and found-recipes lists, the

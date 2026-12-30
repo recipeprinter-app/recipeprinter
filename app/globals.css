@@ -3199,24 +3199,20 @@
     padding-bottom: max(var(--cp-space-7), env(safe-area-inset-bottom));
   }
   .sign-in-screen__column {
-    @apply mx-auto flex w-full max-w-[420px] flex-col gap-cp-6 self-start pt-cp-7 sm:my-auto sm:pt-0;
+    @apply mx-auto flex w-full max-w-[360px] flex-col gap-cp-6 self-start pt-cp-7 sm:my-auto sm:pt-0;
   }
   .sign-in-screen__close {
     @apply fixed right-3 sm:right-5;
     top: max(12px, env(safe-area-inset-top));
   }
-  /* The form is the whole page here, so its controls are all the field's
-     height, on white against the page. */
-  .sign-in-screen .btn {
-    min-height: 48px;
-    border-radius: var(--cp-radius-md);
-  }
+  /* Buttons are the app's own size. The field comes down to sit with them,
+     and both are white against the page. */
   .sign-in-screen .field,
   .sign-in-screen .code-field__slot {
-    border-radius: var(--cp-radius-md);
     background: var(--cp-card);
   }
   .sign-in-screen .field {
+    min-height: 40px;
     padding-block: 0;
   }
   .sign-in-screen .btn-secondary {

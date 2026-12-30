@@ -1032,11 +1032,11 @@ export function CookPilotLoginForm({
         ) : step === "email" ? (
           <form className="flex flex-col gap-cp-3" onSubmit={handleEmailContinue}>
             <button type="button" className="btn btn-secondary w-full" onClick={handleGoogle} disabled={busy}>
-              <GoogleIcon size={ICON_SIZE.lg} />
+              <GoogleIcon size={ICON_SIZE.md} />
               Continue with Google
             </button>
             <button type="button" className="btn btn-secondary w-full" onClick={handleApple} disabled={busy}>
-              <AppleIcon size={ICON_SIZE.lg} />
+              <AppleIcon size={ICON_SIZE.md} />
               Continue with Apple
             </button>
             <div className="my-cp-2 flex items-center gap-cp-3 text-cp-caption text-ink-soft">
