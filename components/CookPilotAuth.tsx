@@ -1254,16 +1254,20 @@ export function CookPilotLoginDialog({
 
       <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
         <LogoMark size={36} rounded={0} />
-        <h1 className="mt-cp-4 text-balance font-extrabold tracking-[-0.02em] text-cp-h2-lg leading-tight">
-          {title}
-        </h1>
-        <p className="mt-cp-2 text-balance text-cp-small text-ink-soft">
-          {intro
-            ? intro.body
-            : reason === "purchase"
-            ? "Open them again on any device."
-            : "Save your recipes and cookbooks and access them from any device."}
-        </p>
+        {/* As wide as the title and no wider: `w-0 min-w-full` keeps the line
+            under it out of that width. */}
+        <div className="mt-cp-4 w-fit">
+          <h1 className="text-balance font-extrabold tracking-[-0.02em] text-cp-h2-lg leading-tight">
+            {title}
+          </h1>
+          <p className="mt-cp-2 w-0 min-w-full text-cp-small text-ink-soft">
+            {intro
+              ? intro.body
+              : reason === "purchase"
+              ? "Open them again on any device."
+              : "Save your recipes and cookbooks and access them from any device."}
+          </p>
+        </div>
       </div>
 
       <CookPilotLoginForm
