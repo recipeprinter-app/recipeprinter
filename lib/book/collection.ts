@@ -12,8 +12,9 @@
  *   copy, and their note joins the recipe's notes only if the organizer ticks it.
  * - Approving is idempotent: a submission becomes one book item whose id is
  *   fixed when it arrives (`collectionItemId`), so adding it twice adds it once.
- *   The status is written after the item is in the book; `inboxOf` finds any
- *   pending submission already in the book so its lost status write is repaired.
+ *   "Approved" is recorded once the book holding the item is saved, by the
+ *   inbox (app/print/state/collectionInbox.ts): `inboxOf` finds every pending
+ *   submission already in the book, so a lost write is simply made next time.
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
@@ -161,7 +162,9 @@ export function approvedItem(submission: CollectionSubmission, recipe: Recipe, n
   };
 }
 
-export type ApproveOutcome = "added" | "already" | "failed";
+/** `decided`: another tab or device approved or declined it first, or its
+    collection is gone. Nothing was added here, and nothing is left to do. */
+export type ApproveOutcome = "added" | "already" | "decided" | "failed";
 
 export interface ApproveDeps {
   /** The organizer's own copies of its photos (`adoptPhotos`); null when refused. */
@@ -169,37 +172,37 @@ export interface ApproveDeps {
   /** Puts items in the book as the Add dialog's "Your recipes" does; answers how many landed. */
   addToBook: (items: QueueItem[]) => Promise<number>;
   bookHas: (itemId: string) => boolean;
-  /** Records the decision. A lost write is repaired by `inboxOf`. */
-  markApproved: (submissionId: string) => Promise<void>;
+  /** Still in the inbox to be decided on, as of now. */
+  stillWaiting: (submissionId: string) => boolean;
   now: () => number;
 }
 
 /**
  * Approving a submission: the organizer's own photo copies first (so the book
  * never points at a waiting photo, which goes with the collection), then the
- * recipe into the book under its fixed id, then the status. Each step is safe
- * to repeat, so a second press, a second tab or a retry after a failure adds
- * the recipe once.
+ * recipe into the book under its fixed id. Each step is safe to repeat, so a
+ * second press, a second tab or a retry after a failure adds the recipe once.
+ * The inbox records the approval when the book is saved.
  */
 export async function approveSubmission(
   submission: CollectionSubmission,
   options: { includeNote: boolean },
   deps: ApproveDeps,
 ): Promise<ApproveOutcome> {
-  if (deps.bookHas(submission.itemId)) {
-    await deps.markApproved(submission.id).catch(() => undefined);
-    return "already";
-  }
+  if (deps.bookHas(submission.itemId)) return "already";
+  // Several are added one after another, each waiting on its photos.
+  if (!deps.stillWaiting(submission.id)) return "decided";
   let photoUrls: string[] = [];
   if (submission.photoUrls.length > 0) {
     const adopted = await deps.adoptPhotos(submission.id).catch(() => null);
+    if (deps.bookHas(submission.itemId)) return "already";
+    if (!deps.stillWaiting(submission.id)) return "decided";
     if (!adopted) return "failed";
     photoUrls = adopted;
   }
   const recipe = recipeFromSubmission(submission, { includeNote: options.includeNote, photoUrls });
   const added = await deps.addToBook([approvedItem(submission, recipe, deps.now())]).catch(() => 0);
   if (added === 0) return deps.bookHas(submission.itemId) ? "already" : "failed";
-  await deps.markApproved(submission.id).catch(() => undefined);
   return "added";
 }
 
@@ -210,7 +213,7 @@ export interface Inbox {
   /** In the book: approved, or pending with its item already there. */
   added: CollectionSubmission[];
   /** Pending ones already in the book, whose approval was never recorded. */
-  toMarkApproved: string[];
+  toMarkApproved: CollectionSubmission[];
 }
 
 /** The inbox as the organizer sees it, from the submissions and the book's item ids. */
@@ -223,7 +226,7 @@ export function inboxOf(submissions: readonly CollectionSubmission[], bookItemId
     else if (submission.status === "declined") inbox.declined.push(submission);
     else if (inBook) {
       inbox.added.push(submission);
-      inbox.toMarkApproved.push(submission.id);
+      inbox.toMarkApproved.push(submission);
     } else inbox.waiting.push(submission);
   }
   return inbox;

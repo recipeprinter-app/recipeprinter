@@ -56,6 +56,8 @@ export function CollectionDialog({
   collection: current,
   onSaved,
   loaded,
+  failed = false,
+  onRetry,
   inside,
   view,
   setView,
@@ -78,6 +80,9 @@ export function CollectionDialog({
   /** Made or edited: shown until the live listener catches up with it. */
   onSaved: (collection: RecipeCollection) => void;
   loaded: boolean;
+  /** It couldn't be read: neither set up nor empty, as far as anyone knows. */
+  failed?: boolean;
+  onRetry?: () => void;
   /** Drawn as a page of the Add recipes window, not a window of its own. */
   inside: boolean;
   view: CollectionView;
@@ -178,7 +183,7 @@ export function CollectionDialog({
       );
     }
     // A moment, over Add recipes: it stays as it is until the answer comes.
-    if (inside) return null;
+    if (inside && !failed) return null;
   }
 
   const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
@@ -230,7 +235,16 @@ export function CollectionDialog({
         />
       ) : (
         <div className="recipe-add-dialog__body">
-          {!current ? (
+          {failed ? (
+            <div className="flex flex-col items-start gap-cp-3">
+              <p role="alert" className="text-cp-body">
+                We couldn&apos;t load your collected recipes. Check your connection and try again.
+              </p>
+              <button type="button" className="btn btn-secondary" onClick={onRetry}>
+                Try again
+              </button>
+            </div>
+          ) : !current || !loaded ? (
             <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
               <SpinnerIcon size={ICON_SIZE.lg} />
             </div>
@@ -265,7 +279,7 @@ export function CollectionDialog({
 
   return (
     <>
-      {inside ? (
+      {inside && current ? (
         page
       ) : (
         <Dialog
