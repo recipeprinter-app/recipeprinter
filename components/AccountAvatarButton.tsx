@@ -34,6 +34,7 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { loadLocalProjects } from "@/lib/localProjects";
 import { summarizePrintProject } from "@/lib/printProjects";
 import { useProjectCount } from "@/lib/projectCount";
+import { warmSignInArt } from "@/lib/signInArt";
 import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { hasLocalCookbookUnlocks } from "@/lib/cookbookUnlocks";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
@@ -191,6 +192,7 @@ export default function AccountAvatarButton({
     if (open && ready && !user) {
       void prewarmCookPilotAuth();
       prewarmProviderSignIn();
+      warmSignInArt();
     }
   }, [open, ready, user]);
 
