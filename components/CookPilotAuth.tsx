@@ -42,6 +42,7 @@ import {
 import { purgeAnonymousUser as purgeAnonymousUserFor } from "@/lib/anonymousSession";
 import { syncAnalyticsIdentity, track } from "@/lib/analytics";
 import { sessionEndCause } from "@/lib/sessionEnd";
+import { noteSignedIn } from "@/lib/workOwner";
 import { warmEmailCodeCheck, warmEmailCodeSignIn } from "@/lib/wakeFunctions";
 import { signInResolver, warmProviderSignIn } from "@/lib/signInResolver";
 import {
@@ -311,6 +312,7 @@ function startAuthSubscription(): void {
     // sign-out so the next person on a shared device isn't recorded as them.
     syncAnalyticsIdentity(nextUser?.uid ?? null);
     if (nextUser) {
+      noteSignedIn(nextUser.uid); // before anyone is told: their work is theirs to open again
       // Recipes imported on this browser while signed out move into this
       // account's Your recipes (lib/localRecipeHistory). Only when there are
       // some, and after the page has settled: it loads Firestore.

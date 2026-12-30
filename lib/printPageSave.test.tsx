@@ -873,47 +873,125 @@ describe("signing in to keep something", () => {
 });
 
 describe("a different account", () => {
-  it("never writes the first account's project into the second", async () => {
-    // Save identity lives in refs so a queued save can read it before React
-    // commits, and nothing used to reset them when the account changed: the
-    // next save wrote the first account's id and revision into the second
-    // account's library. The way to reach a save from here is to promise one
-    // while signed out, then sign in as somebody else.
-    await renderKeptProject();
+  /* Whose work the browser holds (lib/workOwner). Until 2026-12-30 signing out
+     left the account's book on screen and the next person to sign in was given
+     a copy of it in their own account. */
+  const recipesOnScreen = () =>
+    (JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[]).map((item) => item.id);
+  const shelfOf = async (uid: string | null) => {
+    const { loadLocalProjects } = await import("@/lib/localProjects");
+    return loadLocalProjects(uid).map((project) => project.id);
+  };
+  const pressSignOut = async () => {
+    const { noteSignedOut } = await import("@/lib/workOwner");
+    noteSignedOut("alice");
+    act(() => authStore.set({ user: null }));
+    await settle(500);
+  };
+  const sessionEnds = async () => {
     act(() => authStore.set({ user: null }));
     await settle(50);
-    await act(async () => {
-      (document.querySelector("button[aria-label='Sign in to save to Projects']") as HTMLButtonElement).click();
-    });
+  };
+  const reload = async () => {
+    cleanup();
+    await renderPrintPage();
     await settle(50);
-    const adoptsBefore = io.adoptAnonymousProject.mock.calls.length;
+  };
 
-    act(() => authStore.set({ user: users.bob }));
+  it("never gets the first account's work, however the first one left", async () => {
+    const ways: Record<string, () => Promise<void>> = {
+      "signed out": pressSignOut,
+      "signed out, then reloaded": async () => { await pressSignOut(); await reload(); },
+      "session ended by itself": sessionEnds,
+      "session ended, then reloaded": async () => { await sessionEnds(); await reload(); },
+      "session ended, then a new tab": async () => { await sessionEnds(); cleanup(); sessionStorage.clear(); await reload(); },
+      "switched straight over": async () => undefined,
+    };
+    for (const [way, leave] of Object.entries(ways)) {
+      for (const recipes of [1, 2]) {
+        for (const edited of [false, true]) {
+          const how = `${way}, ${recipes} recipes${edited ? ", with an unsaved edit" : ""}`;
+          cleanup();
+          sessionStorage.clear();
+          localStorage.clear();
+          io.savePrintProject.mockReset().mockRejectedValue(Object.assign(new Error("down"), { code: "unavailable" }));
+          io.adoptAnonymousProject.mockClear();
+          seedRecipes(recipes);
+          signIn();
+          await renderPrintPage();
+          await settle(5000);
+          if (edited) { await editASetting(); await settle(10); }
+          await leave();
+          io.adoptAnonymousProject.mockClear();
+          io.savePrintProject.mockClear();
+
+          signIn(users.bob);
+          await settle(5000);
+          expect(recipesOnScreen(), how).toEqual([]);
+          await editASetting();
+          await settle(5000);
+          expect(io.adoptAnonymousProject, how).not.toHaveBeenCalled();
+          expect(io.savePrintProject.mock.calls.filter(([project]) => project.ownerUid === "bob"), how).toEqual([]);
+          expect(await shelfOf("bob"), how).toEqual([]);
+          expect(await shelfOf(null), how).toEqual([]);
+          // Nothing of the first account's was dropped: it holds the project
+          // as it was, or this browser still has the copy, for that account.
+          if (edited || recipes === 1) expect((await shelfOf("alice")).length, how).toBe(1);
+        }
+      }
+    }
+  }, 60_000);
+
+  it("Sign out closes the book and goes home; a session that ends by itself keeps it for the same account", async () => {
+    await renderKeptProject();
+    nav.push.mockClear();
+    await sessionEnds();
+    expect(recipesOnScreen()).toHaveLength(2);
+    expect(nav.push).not.toHaveBeenCalled();
+    // What they change meanwhile is saved too, not called "Saved" and forgotten.
+    await editASetting();
+    await settle(500);
+    io.loadPrintProjectHead.mockImplementation(async (uid: string, id: string) => (uid === "alice" ? { id, revision: 1 } : null));
+    signIn();
+    await settle(500); // attaches; the save's timer starts in the next step
     await settle(5000);
+    // Carried on with the same saved project: no second copy.
+    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
 
-    // It goes to bob as a FIRST save (adoption), not as a write against alice's document.
-    expect(io.savePrintProject).not.toHaveBeenCalled();
-    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(adoptsBefore + 1);
-    const [uid, project] = io.adoptAnonymousProject.mock.calls[adoptsBefore];
-    expect(uid).toBe("bob");
-    expect(project.ownerUid).toBe("bob");
-    expect(project.revision ?? 0).toBe(0);
+    await pressSignOut();
+    expect(recipesOnScreen()).toEqual([]);
+    expect(nav.push).toHaveBeenCalledWith("/");
   });
 
-  it("writes nothing when one account switches straight to another, until the cook acts", async () => {
-    // Pinned as it is today, and worth a decision: the automatic keep fires once
-    // per project id, and the first account already spent it, so the second
-    // account's job is not kept on its own and does not autosave either.
+  it("Sign out waits for the last change to save, and says when it couldn't", async () => {
+    const { workIsSaved } = await import("@/lib/sessionEnd");
+    await import("@/lib/accountWork");
     await renderKeptProject();
-    const before = io.adoptAnonymousProject.mock.calls.length;
-
-    act(() => authStore.set({ user: users.bob }));
-    await settle(5000);
     await editASetting();
-    await settle(5000);
+    let answer: boolean | undefined;
+    void workIsSaved("alice").then((saved) => { answer = saved; });
+    await settle(1000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(answer).toBe(true);
 
-    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(before);
-    expect(io.savePrintProject).not.toHaveBeenCalled();
+    // Unreachable, or never answering: never "saved".
+    let giveUp = (_error: Error) => {};
+    for (const [setting, failure] of [
+      ["setShowSourceUrl", () => Promise.reject(Object.assign(new Error("down"), { code: "unavailable" }))],
+      ["setShowPhoto", () => new Promise<never>((_, reject) => { giveUp = reject; })],
+    ] as const) {
+      io.savePrintProject.mockImplementation(failure);
+      await editASetting(setting);
+      answer = undefined;
+      void workIsSaved("alice").then((saved) => { answer = saved; });
+      await settle(15_000);
+      expect(answer).toBe(false);
+    }
+    // Ended with the test, retry and all, or the page counts as busy in every test after.
+    io.savePrintProject.mockResolvedValue({ id: "x", revision: 9 });
+    giveUp(new Error("gave up"));
+    await settle(5000);
   });
 
   it("clears the previous account's Saved status", async () => {

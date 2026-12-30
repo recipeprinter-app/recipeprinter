@@ -1,7 +1,7 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, grantStudio, returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
-import { deckSettled, openRecipePage, selectedPage, openThemes, startCookbook } from "./workspace";
+import { deckSettled, openRecipePage, RECIPE_TITLE, selectedPage, openThemes, startCookbook } from "./workspace";
 
 /**
  * A cook's work is still there when they come back to it: after a reload,
@@ -390,3 +390,67 @@ const PHOTO_PNG =
   "eYtFi2ULqcWqxbqF3EJpobbYtNi22LXYtzi0OLY4tTi3uLS4tri1uLd4tHi2eLV4t/i0+Lb41avptOm26bUR2oht+m0GbYZt" +
   "Rm3GbSZtpm1mbeZtFm2WbaQ2qzbrNnIbpY3aZtNm22bXZt/m0ObY5tTm3ObS5trm1ube5tHm2ebV5t3m0+bb5lfvP/pzwQ+W" +
   "7BD1AAAAAElFTkSuQmCC";
+
+test("signing out saves the last edit, closes the book, and leaves the next person nothing of it", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const servings = async (value: string) => {
+    await openRecipePage(page);
+    await field(page, "Servings").fill(value);
+    await field(page, "Servings").press("Tab");
+  };
+  const pressSignOut = async () => {
+    await page.getByRole("button", { name: "Open account menu" }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  };
+  const book = await startCookbook(page, request);
+  const holds = async (value: string) =>
+    new RegExp(`"servings":\\s*\\{\\s*"(stringValue|integerValue)":\\s*"${value}"`).test(
+      await savedProjectText(request, book.uid, book.projectId),
+    );
+
+  // Pressed before autosave has had time to act.
+  await servings("6");
+  await pressSignOut();
+  await expect(page).toHaveURL(/\/$/);
+  expect(await holds("6"), "the last edit reached the account").toBe(true);
+
+  // Someone else, then the owner again, in the same browser.
+  const next = await returningUser(request);
+  await signIn(page, next.email);
+  await page.goto("/projects");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/print");
+  await page.waitForTimeout(3_000); // longer than autosave's pause: nothing is on its way
+  expect(await savedProjectIds(request, next.uid), "the next person's projects").toEqual([]);
+  // Nothing in the browser names it but this tab's list of its own past saves, kept under the owner's id.
+  const named = await page.evaluate(
+    ([id, title]) =>
+      [localStorage, sessionStorage].flatMap((store) =>
+        Object.entries(store).filter(([key, value]) => !key.startsWith("rp:ownSaves:") && (value.includes(id) || value.includes(title))).map(([key]) => key),
+      ),
+    [book.projectId, RECIPE_TITLE],
+  );
+  expect(named, "what still names the first cook's book").toEqual([]);
+  await page.goto("/");
+  await pressSignOut();
+  await expect(page.getByRole("button", { name: "Open account menu" })).toHaveCount(0);
+
+  // An edit that can't be saved is asked about, and is there on the way back.
+  await signIn(page, book.email);
+  await page.goto(`/print?project=${book.projectId}`);
+  await deckSettled(page);
+  await page.route(/127\.0\.0\.1:8180/, (route) => route.abort("internetdisconnected"));
+  await servings("8");
+  await pressSignOut();
+  await page.getByRole("button", { name: "Sign out anyway" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.unroute(/127\.0\.0\.1:8180/);
+  expect(await holds("8")).toBe(false);
+  await signIn(page, book.email);
+  await page.goto(`/print?project=${book.projectId}`);
+  await deckSettled(page);
+  await openRecipePage(page);
+  await expect(field(page, "Servings")).toHaveValue("8");
+  await expect.poll(() => holds("8")).toBe(true);
+  expect(await savedProjectIds(request, book.uid), "no second copy").toEqual([book.projectId]);
+});

@@ -885,8 +885,12 @@ export interface PrintProject {
   /** Which save wrote this revision: a fresh id per `savePrintProject` call,
       so a tab can tell its own landed write from another tab's. */
   saveId?: string;
-  /** Present only once the project has been saved to Firestore. */
+  /** The account it belongs to. On a browser's own copy (lib/localProjects),
+      empty for work made signed out. */
   ownerUid?: string;
+  /** Browser copies only: filed while the account held this exact version, so
+      nothing is lost when it is cleared away. */
+  heldByAccount?: boolean;
   /** What this project is CALLED — the name the library and the workspace bar
       show. Derived from the cover / first recipe unless `projectTitle` below
       says otherwise, so this stays the one field a list has to read. */

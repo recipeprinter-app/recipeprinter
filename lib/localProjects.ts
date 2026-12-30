@@ -16,8 +16,9 @@ import { readPrintSettings } from "@/lib/printSettings";
 import { uid } from "@/lib/ids";
 import { lookupProjectId, projectContentKey, rememberProjectId } from "@/lib/projectIdentity";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
-import { saveOwed } from "@/lib/owedSaves";
-import { knownAccountRevision, unsavedEditsBase } from "@/lib/workingBase";
+import { noteOwedSave, owedTo, saveOwed } from "@/lib/owedSaves";
+import { accountHoldsWorkingCopy, knownAccountRevision, unsavedEditsBase } from "@/lib/workingBase";
+import { mayUse, workingCopyOwner } from "@/lib/workOwner";
 
 /**
  * Cookbooks kept on this device.
@@ -134,6 +135,13 @@ function holdsTheOnlyCopy(entry: PrintProject): boolean {
   return isCookbookProjectUnlocked(entry.id) || Number(entry.revision ?? 0) > 0 || saveOwed(entry.id);
 }
 
+/** The account a filed copy belongs to, or null for one filed signed out
+    (lib/workOwner). A copy filed before owners were written down still says so
+    when its first save was promised to an account. */
+function shelfOwner(entry: PrintProject): string | null {
+  return entry.ownerUid || owedTo(entry.id);
+}
+
 /** What goes first when the shelf needs room: ordinary copies, oldest first,
     then the ones that exist nowhere else. Never the one being filed. */
 function dropOrder(map: LocalProjectMap, keepId: string): PrintProject[] {
@@ -220,8 +228,13 @@ function writeWithRoomFor(projectId: string, map: LocalProjectMap): boolean {
   return false;
 }
 
-export function loadLocalProjects(): PrintProject[] {
-  return byNewest(Object.values(readAll()));
+/**
+ * The filed projects `uid` (null when signed out) may see: its own, and those
+ * filed signed out. Whoever is asking has to be named, so no list can show one
+ * account's projects to another by leaving it out.
+ */
+export function loadLocalProjects(uid: string | null): PrintProject[] {
+  return byNewest(Object.values(readAll()).filter((entry) => mayUse(shelfOwner(entry), uid)));
 }
 
 /**
@@ -251,8 +264,27 @@ export function localProjectPhotoIds(): Set<string> {
   return ids;
 }
 
-export function loadLocalProject(projectId: string): PrintProject | null {
-  return readAll()[projectId] ?? null;
+/** One filed project, when `uid` may open it (see `loadLocalProjects`). */
+export function loadLocalProject(projectId: string, uid: string | null): PrintProject | null {
+  const entry = readAll()[projectId];
+  return entry && mayUse(shelfOwner(entry), uid) ? entry : null;
+}
+
+/** Whether this browser holds changes `uid`'s account doesn't: a first save
+    that never landed, or edits made after the last one that did. */
+export function shelfHoldsUnsaved(uid: string): boolean {
+  return Object.values(readAll()).some(
+    (entry) => shelfOwner(entry) === uid && (Number(entry.revision ?? 0) > 0 || saveOwed(entry.id, uid)),
+  );
+}
+
+/** `uid` signed out: its copies of projects the account holds as they are go.
+    The ones that exist nowhere else stay, for that account only. */
+export function clearShelfOf(uid: string): void {
+  const kept = Object.entries(readAll()).filter(
+    ([, entry]) => shelfOwner(entry) !== uid || !entry.heldByAccount || holdsTheOnlyCopy(entry),
+  );
+  if (kept.length !== Object.keys(readAll()).length) writeAll(Object.fromEntries(kept));
 }
 
 /**
@@ -292,12 +324,12 @@ export function deleteLocalProject(projectId: string): void {
  * has the book. Mirrors the reasoning in `loadCookbookProjectUnlock`: a network
  * failure must not be allowed to delete anything.
  */
-export function pruneLocalProjects(accountProjects: ReadonlyArray<{ id: string; revision?: number }>): void {
+export function pruneLocalProjects(accountProjects: ReadonlyArray<{ id: string; revision?: number }>, uid: string): void {
   const map = readAllForEdit();
   let changed = false;
   for (const { id, revision } of accountProjects) {
     const local = map[id];
-    if (!local) continue;
+    if (!local || !mayUse(shelfOwner(local), uid)) continue;
     // …except a copy holding edits the account never received: edited from the
     // revision the account still holds, it is that book plus edits, and the
     // only place they exist (the tab closed before autosave landed). Opening
@@ -367,7 +399,7 @@ function filingProjectId(contentKey: string | null, ownId: string | undefined): 
   }
   if (ownId && (knownAccountRevision(ownId) !== null || saveOwed(ownId))) return ownId;
   const there = readAll()[indexed];
-  if (there && holdsTheOnlyCopy(there)) return ownId ?? uid();
+  if (there && (holdsTheOnlyCopy(there) || !mayUse(shelfOwner(there), workingCopyOwner(ownId)))) return ownId ?? uid();
   return indexed;
 }
 
@@ -402,6 +434,21 @@ export function fileProjectLocally(items: QueueItem[], meta: ProjectMeta): strin
   // document that must not be written over by another book is the one somebody
   // bought. Leaving it unindexed costs a duplicate at worst.
   if (!isCookbookProjectUnlocked(project.id)) rememberProjectId(contentKey, project.id);
+  return project.id;
+}
+
+/**
+ * Files a copy whose save was refused ("Newer version found") as a project of
+ * its own. The account's version has moved past it, so under the same id it
+ * would count as out of date and be cleared away; owed to `uid`, it is listed
+ * in Projects beside the newer one when they sign in again.
+ */
+export function fileRefusedCopy(items: QueueItem[], meta: ProjectMeta, uidOwner: string): string | null {
+  const printable = filedItems(items);
+  if (!worthFiling(printable, meta)) return null;
+  const project = { ...assembleWorkingCopy(printable, meta, uid()), ownerUid: uidOwner };
+  if (!saveLocalProject(project)) return null;
+  noteOwedSave(uidOwner, project.id);
   return project.id;
 }
 
@@ -450,7 +497,7 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
   });
 
   const dated = datedCardsTitle(printable, meta.cookbookMode);
-  return assemblePrintProject({
+  const project = assemblePrintProject({
     ...fromMeta,
     id,
     // The account revision this copy was edited from, only while it holds
@@ -459,10 +506,9 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
     // keep it rather than clear it away (`pruneLocalProjects`). Filed under any
     // other id it describes nothing, so it is left out.
     revision: id === meta.projectId ? (unsavedEditsBase(id) ?? undefined) : undefined,
-    // No account behind this copy — that is the entire point of the shelf.
-    // Adopting it into an account later fills this in (see
-    // lib/anonymousProjectAdoption).
-    ownerUid: "",
+    // Whose work it is: empty when it was made signed out, for whoever signs
+    // in next to keep (lib/anonymousProjectAdoption). Never anyone else's.
+    ownerUid: workingCopyOwner(meta.projectId) ?? "",
     // A name the cook typed wins. Failing that, several cards go by their date
     // and one by its recipe, the same as in the workspace.
     title: projectDisplayTitle(
@@ -472,6 +518,8 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
     ),
     sections: buildSections(printable, meta),
   });
+  // Signing out clears away the copies the account holds as they are.
+  return id === meta.projectId && accountHoldsWorkingCopy(id) ? { ...project, heldByAccount: true } : project;
 }
 
 /**

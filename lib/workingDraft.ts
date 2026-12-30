@@ -38,6 +38,8 @@ import { localStore, sessionStore } from "@/lib/storage";
 export const QUEUE_SESSION_KEY = "recipeprinter:queue:v1";
 export const META_SESSION_KEY = "recipeprinter:project-meta:v1";
 export const BASE_SESSION_KEY = "recipeprinter:working-base:v1";
+/** Whose work it is (lib/workOwner). */
+export const OWNER_SESSION_KEY = "recipeprinter:working-owner:v1";
 
 /** The device's one snapshot of the last tab's working copy. */
 export const WORKING_DRAFT_KEY = "recipeprinter:working-draft:v2";
@@ -61,6 +63,9 @@ interface Snapshot {
   meta: string | null;
   /** JSON of the saved version the copy was edited from, or null. */
   base: string | null;
+  /** JSON of whose work it is, or null for work begun signed out. Kept by
+      releases from 2026-12-30; an older one ignores it. */
+  owner?: string | null;
 }
 
 let saveFailureWarned = false;
@@ -104,7 +109,8 @@ export function saveWorkingDraft(): boolean {
   const queue = sessionStore.get(QUEUE_SESSION_KEY) ?? "[]";
   const meta = sessionStore.get(META_SESSION_KEY) ?? "null";
   const base = sessionStore.get(BASE_SESSION_KEY) ?? "null";
-  const draft = `{"v":2,"savedAt":${Date.now()},"queue":${queue},"meta":${meta},"base":${base}}`;
+  const owner = sessionStore.get(OWNER_SESSION_KEY) ?? "null";
+  const draft = `{"v":2,"savedAt":${Date.now()},"queue":${queue},"meta":${meta},"base":${base},"owner":${owner}}`;
   const saved = localStore.set(WORKING_DRAFT_KEY, draft);
   if (saved) clearLegacyRecords();
   // The failure that matters is quota: the device shelf shares this origin, so
@@ -140,16 +146,42 @@ export function recoverWorkingDraft(): void {
   sessionStore.set(QUEUE_SESSION_KEY, snapshot.queue);
   if (snapshot.meta !== null) sessionStore.set(META_SESSION_KEY, snapshot.meta);
   if (snapshot.base !== null) sessionStore.set(BASE_SESSION_KEY, snapshot.base);
+  if (snapshot.owner) sessionStore.set(OWNER_SESSION_KEY, snapshot.owner);
+}
+
+/** Whose work the device's snapshot is, and whether their account is missing
+    some of it. `atAccount`: it holds this very version. Null for work begun
+    signed out, or no snapshot. */
+export function draftState(): { uid: string; unsaved: boolean; atAccount: boolean } | null {
+  const snapshot = storedSnapshot();
+  if (!snapshot?.owner) return null;
+  const owner = JSON.parse(snapshot.owner) as { projectId?: string; uid?: string };
+  const base = JSON.parse(snapshot.base ?? "null") as { projectId?: string; unsaved?: boolean } | null;
+  const meta = JSON.parse(snapshot.meta ?? "null") as { projectId?: string } | null;
+  if (!owner.uid || owner.projectId !== meta?.projectId) return null;
+  const known = base?.projectId === owner.projectId;
+  return { uid: owner.uid, unsaved: known && Boolean(base?.unsaved), atAccount: known && !base?.unsaved && !holdsLocalPhotos(snapshot.queue + snapshot.meta) };
+}
+
+/** Whether this JSON of a book points at a photo only this browser holds. */
+export function holdsLocalPhotos(json: string): boolean {
+  return /"(blob:|data:image\/)|"localPhotoId"/.test(json);
+}
+
+/** The account it belonged to signed out, and holds all of it. */
+export function forgetWorkingDraft(): void {
+  localStore.remove(WORKING_DRAFT_KEY);
 }
 
 function storedSnapshot(): Snapshot | null {
-  const draft = localStore.getJson<{ v?: unknown; queue?: unknown; meta?: unknown; base?: unknown }>(WORKING_DRAFT_KEY);
+  const draft = localStore.getJson<{ v?: unknown; queue?: unknown; meta?: unknown; base?: unknown; owner?: unknown }>(WORKING_DRAFT_KEY);
   if (!draft || draft.v !== 2 || !Array.isArray(draft.queue)) return null;
   const isRecord = (value: unknown) => value !== null && typeof value === "object" && !Array.isArray(value);
   return {
     queue: JSON.stringify(draft.queue),
     meta: isRecord(draft.meta) ? JSON.stringify(draft.meta) : null,
     base: isRecord(draft.base) ? JSON.stringify(draft.base) : null,
+    owner: isRecord(draft.owner) ? JSON.stringify(draft.owner) : null,
   };
 }
 

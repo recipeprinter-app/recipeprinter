@@ -4,12 +4,8 @@ import { useEffect, useRef } from "react";
 import { printProjectFingerprint } from "@/lib/printSave";
 import type { PrintLayoutSettings } from "@/lib/printProjects";
 import { normalizeProjectMeta, type ProjectMeta } from "@/lib/project";
-import { localStore } from "@/lib/storage";
+import { localStore, UNTOUCHED_BOOK_KEY } from "@/lib/storage";
 import type { QueueItem } from "@/types/recipe";
-
-/** The last new cookbook made in this browser, as it was made. On the device,
-    because the working copy comes back after a reload or in a new tab too. */
-const UNTOUCHED_BOOK_KEY = "recipeprinter:untouched-book:v1";
 
 interface NewBook {
   projectId: string;

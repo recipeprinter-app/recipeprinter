@@ -41,10 +41,41 @@ out), and why saving is offered.
 9. **The status is what happened.** "Saved" only after the write landed; a dialog that failed says so
    and stays open.
 
+10. **Work belongs to the account it was open under** (`lib/workOwner.ts`). The tab, the draft and the
+    shelf each carry whose it is, and nobody else lists it, opens it, files over it or saves it. Work
+    made signed out has no owner and goes to whoever signs in next, which is how a cook's first
+    project reaches their account. Every reader of the shelf has to say who is asking.
+11. **Signing out closes the project, after saving it** (`components/SignOut.tsx`,
+    `lib/sessionEnd.ts`). What can't be saved is asked about, and stays in this browser for that
+    account alone. What the account already holds is cleared. A session Firebase ends by itself is not
+    a sign-out: the work stays on screen for its owner to carry on, and closes if someone else signs in.
+12. **Two at once end as one answer.** The same save, delete, approval or upload may arrive twice, from
+    a second press, tab, device or retry. Each has an id or a revision that makes the second one the
+    same thing or a refusal, never a second copy or a silent overwrite. Something final (an approval,
+    a purchase, a delete) is recorded only once what it depends on has landed.
+
+## What holds each rule
+
+| Rule | Held by | Tests |
+|---|---|---|
+| Ownership, sign-out (10, 11) | The shelf's required account; `useAccountWork` above every effect that saves; adoption refusing another account's work | `lib/workOwner.test.ts`, "a different account" in `lib/printPageSave.test.tsx`, "signing out" in `e2e/work-survives.spec.ts` |
+| Opening, filing, eviction (1, 2, 3) | `lib/releaseWorkingProject.ts`, `lib/localProjects.ts`, `app/print/state/openProject.ts` | `lib/localProjects.test.ts`, `lib/releaseWorkingProject.test.ts`, `e2e/landing-import-fresh.spec.ts` |
+| Saving and trying again (5, 6, 7, 9) | `lib/printSaveWrite.ts`, `app/print/state/saveRetry.ts`, `lib/owedSaves.ts` | `lib/printPageSave.test.tsx`, `lib/printProjectOwnWrites.test.ts` |
+| Deleting and two at once (4, 12) | The revision, in the transaction and in `firestore.rules` | `lib/printProjectOwnWrites.test.ts`, `rules-tests/`, `e2e/conflict-*.spec.ts` |
+| One way in to each | Only `lib/printProjects.ts` writes an account's projects, only `lib/sessionEnd.ts` signs a cook out, only their own modules touch the browser's copies | `lib/keepingWorkSafe.test.ts` |
+
+**Known gap:** a tab left open can bring back a project deleted on another device. The plan is in
+[engineering-roadmap.md](engineering-roadmap.md), "Release B", B1.
+
+A failure is counted without its contents: `project_save_failed` by reason, whether a page was left
+unsaved and how many first saves are waiting (`book_session_performance`), and `unsaved_edits_recovered`.
+`recipeprinter-monitor` reads them daily ([reliability-monitoring.md](reliability-monitoring.md)).
+
 ## Before shipping a change here
 
 Try it with the service it needs refused, hanging, and answering after the tab gave up, then reload,
-close the tab, and open it from Projects. Two tabs on one book if it saves or deletes. Only on the
+close the tab, and open it from Projects. Two tabs on one book if it saves or deletes. Sign out, and in
+as someone else, if it keeps anything in the browser. Only on the
 local emulators or staging. The tests to extend: `lib/printPageSave.test.tsx` (the page's saves and
 opening), `lib/localProjects.test.ts` (the shelf), `lib/printProjectOwnWrites.test.ts` (account
 writes and deletes), `lib/signedOutPhotos.test.ts` (where photos go), and in a browser

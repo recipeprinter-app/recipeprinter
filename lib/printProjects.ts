@@ -719,6 +719,18 @@ export function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjec
   );
 }
 
+/**
+ * Starts downloading what the list is read with, before anyone has asked for it.
+ *
+ * The read can't begin until auth has answered, but its code (the largest thing
+ * the page loads) can arrive meanwhile. Fetched after auth instead, it was 2.6
+ * of the 6 seconds a first visit took on a slow connection (2026-12-30). No
+ * request is made and nothing is read.
+ */
+export function warmSavedProjectsRead(): void {
+  void Promise.all([import("firebase/firestore/lite"), import("@/lib/firebase/db")]).catch(() => undefined);
+}
+
 async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
   /**
    * A failed read is not an empty library. Resolving `[]` here made the two
