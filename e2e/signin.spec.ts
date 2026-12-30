@@ -31,7 +31,7 @@ const enterCode = async (page: Page, request: APIRequestContext, email: string) 
   await page.locator(".code-field__input").fill((await lastCode(request, email))!);
 };
 
-test("a new cook signs up with a password alone, confirms the email later, and changes the password", async ({ page, request }) => {
+test("a new cook signs up with a password alone, is never asked to confirm the email, and changes the password", async ({ page, request }) => {
   const email = `new-${crypto.randomUUID()}@example.test`;
   // From Settings, which takes its sign-in dialog away as soon as there's an account.
   await page.goto("/account");
@@ -45,14 +45,10 @@ test("a new cook signs up with a password alone, confirms the email later, and c
   await expect(signedIn(page)).toBeVisible();
   expect(await lastCode(request, email)).toBeNull();
 
-  await page.getByRole("button", { name: "Confirm email" }).click();
-  await page.getByRole("button", { name: "Send code" }).click();
-  await enterCode(page, request, email);
-  await expect(page.getByText("Email confirmed.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Confirm email" })).toHaveCount(0);
+  // Settings had a Confirm email row (Amelia, 2026-12-30: "we shouldn't have that").
+  await expect(page.getByRole("button", { name: "Change password" })).toBeVisible();
+  await expect(page.getByText(/confirm (your )?email/i)).toHaveCount(0);
 
-  // Confirming from inside the account left the password alone, so the
-  // current one still opens the change.
   await page.getByRole("button", { name: "Change password" }).click();
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="new-password"]').fill("another-good-password");

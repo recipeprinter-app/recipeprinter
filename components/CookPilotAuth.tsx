@@ -444,10 +444,9 @@ export type AcceptedCode = Extract<VerifyCodeResult, { status: "ok" }>;
 
 /**
  * The 6-digit code field and what goes with it: checking the code and sending a
- * new one. What a right code is for is the caller's: signing in, or (Settings)
- * confirming the address of someone already signed in.
+ * new one. What a right code is for is the caller's.
  */
-export function EmailCodeEntry({
+function EmailCodeEntry({
   email,
   sentAtMs,
   autoFocus,

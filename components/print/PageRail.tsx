@@ -1801,39 +1801,6 @@ export function PageRail(props: PageRailProps) {
                           : undefined
                       }
                   >
-                      {/* Selects the recipe; while replacing, chooses which
-                          recipes Replace changes instead. A sibling
-                          of the tile's button, not inside it: a control inside a
-                          button is neither valid nor reliably clickable. */}
-                      {recipeNav && replacing && replacePlans.has(recipeNav.recipeId) && (
-                        <input
-                          type="checkbox"
-                          className="table-check recipe-page-rail__replace-check"
-                          checked={!replaceSkipped.has(recipeNav.recipeId) && !replacePlans.get(recipeNav.recipeId)!.wouldEmpty}
-                          disabled={replacePlans.get(recipeNav.recipeId)!.wouldEmpty}
-                          aria-label={`Replace in ${unit.label}`}
-                          onChange={() =>
-                            setReplaceSkipped((current) => {
-                              const next = new Set(current);
-                              if (next.has(recipeNav.recipeId)) next.delete(recipeNav.recipeId);
-                              else next.add(recipeNav.recipeId);
-                              return next;
-                            })
-                          }
-                        />
-                      )}
-                      {recipeNav && organizeMode && !replacing && (
-                        <label className="recipe-page-rail__select">
-                          <TableCheckbox
-                            checked={effectiveRailSelection.has(recipeNav.recipeId)}
-                            onChange={(event) => {
-                              if ((event.nativeEvent as MouseEvent).shiftKey) selectRailRange(recipeNav.recipeId, shownRecipeIds);
-                              else toggleRailSelection(recipeNav.recipeId);
-                            }}
-                            label={`Select ${unit.label}`}
-                          />
-                        </label>
-                      )}
                       <button
                         type="button"
                         className="recipe-page-rail__item-main"
@@ -1960,6 +1927,39 @@ export function PageRail(props: PageRailProps) {
                           })()}
                         </span>
                       </button>
+                      {/* Selects the recipe; while replacing, chooses which
+                          recipes Replace changes instead. A sibling
+                          after the tile's button, not inside it: a control in a
+                          button is neither valid nor reliably clickable. */}
+                      {recipeNav && replacing && replacePlans.has(recipeNav.recipeId) && (
+                        <input
+                          type="checkbox"
+                          className="table-check recipe-page-rail__replace-check"
+                          checked={!replaceSkipped.has(recipeNav.recipeId) && !replacePlans.get(recipeNav.recipeId)!.wouldEmpty}
+                          disabled={replacePlans.get(recipeNav.recipeId)!.wouldEmpty}
+                          aria-label={`Replace in ${unit.label}`}
+                          onChange={() =>
+                            setReplaceSkipped((current) => {
+                              const next = new Set(current);
+                              if (next.has(recipeNav.recipeId)) next.delete(recipeNav.recipeId);
+                              else next.add(recipeNav.recipeId);
+                              return next;
+                            })
+                          }
+                        />
+                      )}
+                      {recipeNav && organizeMode && !replacing && (
+                        <label className="recipe-page-rail__select">
+                          <TableCheckbox
+                            checked={effectiveRailSelection.has(recipeNav.recipeId)}
+                            onChange={(event) => {
+                              if ((event.nativeEvent as MouseEvent).shiftKey) selectRailRange(recipeNav.recipeId, shownRecipeIds);
+                              else toggleRailSelection(recipeNav.recipeId);
+                            }}
+                            label={`Select ${unit.label}`}
+                          />
+                        </label>
+                      )}
                     </div>
                   </div>
                   {unitIdx === pendingAnchorUnitIdx && (
