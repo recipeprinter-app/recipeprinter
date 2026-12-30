@@ -15,10 +15,13 @@ vi.mock("firebase/storage", () => ({
   ref: () => ({}),
   uploadBytes,
   getDownloadURL: async () => "https://storage.example/photo.jpg",
+  getStorage: () => ({ maxUploadRetryTime: 600_000, maxOperationRetryTime: 120_000 }),
+  connectStorageEmulator: () => undefined,
 }));
 vi.mock("@/lib/firebase/storage", () => ({ getFirebaseStorage: () => ({}) }));
 vi.mock("@/lib/firebase/client", () => ({
   firebaseConfigured: () => true,
+  getFirebaseApp: () => ({}),
   getFirebaseAuth: () => ({ currentUser, authStateReady }),
 }));
 vi.mock("@/lib/coverPhoto", () => ({
@@ -79,5 +82,22 @@ describe("photos picked without an account", () => {
     const { storePickedPhotoFile } = await import("@/lib/photoStorage");
     expect(await storePickedPhotoFile(file())).toBe("https://storage.example/photo.jpg");
     expect(uploadBytes).toHaveBeenCalledTimes(1);
+  });
+
+  // 2026-12-30: with Storage out of reach the picker sat on "Adding…" for the
+  // SDK's ten minutes of retries, twice over, and then dropped the photo. It
+  // stops trying within seconds and keeps the photo here; the next save
+  // uploads it (lib/photoUploadRetry).
+  it("stay in the browser when an account's photo can't reach Storage", async () => {
+    currentUser = { uid: "u1", isAnonymous: false };
+    uploadBytes.mockRejectedValueOnce(Object.assign(new Error("gave up"), { code: "storage/retry-limit-exceeded" }));
+    const { storePickedPhotoFile } = await import("@/lib/photoStorage");
+    expect(await storePickedPhotoFile(file())).toBe("blob:http://localhost/kept");
+    expect(uploadBytes).toHaveBeenCalledTimes(1);
+
+    const { getFirebaseStorage } = await vi.importActual<typeof import("@/lib/firebase/storage")>("@/lib/firebase/storage");
+    const storage = getFirebaseStorage();
+    expect(storage.maxUploadRetryTime).toBeLessThanOrEqual(30_000);
+    expect(storage.maxOperationRetryTime).toBeLessThanOrEqual(30_000);
   });
 });

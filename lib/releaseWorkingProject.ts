@@ -31,7 +31,9 @@ export function releaseWorkingProject(
   clear: () => void,
 ): boolean {
   const hasPrintable = items.some((item) => item.status === "ready" && item.recipe);
-  if (hasPrintable && !fileProjectLocally(items, meta) && !accountHoldsWorkingCopy(meta.projectId)) return false;
+  // Asked either way: a cookbook with no recipes yet can still hold unsaved work.
+  const filed = fileProjectLocally(items, meta);
+  if (hasPrintable && !filed && !accountHoldsWorkingCopy(meta.projectId)) return false;
   if (items.length > 0) clear();
   return true;
 }

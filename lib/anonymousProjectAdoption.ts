@@ -280,7 +280,10 @@ export async function adoptAnonymousProject(
      * The caller already knows this error: it surfaces as "Newer version
      * found", with the choice between loading that version and overwriting it.
      */
-    if (existingDestination && !resumesOurOwnWrite && !options.overwriteExisting) {
+    // Or this tab wrote it itself: an earlier try landed and its reply, or the
+    // check after it, was lost. That attempt recorded `failed`, so only the
+    // document's own stamp says whose it is (2026-12-30).
+    if (existingDestination && !resumesOurOwnWrite && !existingDestination.ownSave && !options.overwriteExisting) {
       throw new PrintProjectConflictError();
     }
     const adopted = await rewriteAssets(

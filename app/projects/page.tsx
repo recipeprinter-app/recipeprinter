@@ -18,6 +18,7 @@ import {
   type LibraryRow,
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
+import { clearOwedSave, owedSaveIds } from "@/lib/owedSaves";
 import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
 import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
@@ -209,6 +210,7 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PrintProjectSummary | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [pendingRename, setPendingRename] = useState<PrintProjectSummary | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -291,8 +293,8 @@ export default function ProjectsPage() {
    * draft you didn't save simply stops pretending it is filed.
    */
   const projects = useMemo(
-    () => libraryProjects({ accountProjects, localProjects }),
-    [accountProjects, localProjects],
+    () => libraryProjects({ accountProjects, localProjects, owedIds: owedSaveIds(user?.uid) }),
+    [accountProjects, localProjects, user?.uid],
   );
 
   // This page holds the whole list, so it is the account menu's count too
@@ -494,6 +496,7 @@ export default function ProjectsPage() {
     // deleted, and the deletion would look like it had not worked.
     forgetProjectId(pendingDelete.id);
     noteDiscarded([pendingDelete.id], []);
+    clearOwedSave(pendingDelete.id);
     // A book that only exists on this device has no account document to delete
     // — drop it from the shelf and we're done. No sign-in required to remove
     // something that was never in an account.
@@ -505,12 +508,14 @@ export default function ProjectsPage() {
     }
     if (!user) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await deletePrintProject(user.uid, pendingDelete.id);
       setAccountProjects((current) => current.filter((project) => project.id !== pendingDelete.id));
       setPendingDelete(null);
     } catch {
-      setError("That project couldn’t be deleted. Try again.");
+      // In the dialog, which is still open over the page.
+      setDeleteError("We couldn’t delete that project. Check your connection and try again.");
     } finally {
       setDeleting(false);
     }
@@ -890,7 +895,11 @@ export default function ProjectsPage() {
         confirmLabel="Delete project"
         confirmIcon={<TrashIcon size={ICON_SIZE.sm} />}
         busy={deleting}
-        onCancel={() => setPendingDelete(null)}
+        error={deleteError}
+        onCancel={() => {
+          setDeleteError(null);
+          setPendingDelete(null);
+        }}
         onConfirm={() => void confirmDelete()}
       />
 

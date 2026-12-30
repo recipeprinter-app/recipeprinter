@@ -534,6 +534,45 @@ describe("autosaving edits", () => {
     expect(io.savePrintProject).toHaveBeenCalledTimes(1);
   });
 
+  it("saves again by itself once an outage passes, spaced out, reported once, from the first save on", async () => {
+    // Firestore unreachable while the browser still says it's online: no
+    // `online` event ever comes to retry on (2026-12-30).
+    const outage = () => Object.assign(new Error("backend down"), { code: "unavailable" });
+    const failures = () => analytics.events.filter(([name]) => name === "project_save_failed");
+    for (const firstSave of [true, false]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      io.adoptAnonymousProject.mockClear();
+      const write = firstSave ? io.adoptAnonymousProject : io.savePrintProject;
+      if (firstSave) {
+        seedRecipes(2);
+        signIn();
+        write.mockClear().mockRejectedValue(outage());
+        await renderPrintPage();
+        await settle(1600);
+      } else {
+        await renderKeptProject();
+        analytics.events = [];
+        write.mockClear().mockRejectedValue(outage());
+        await editASetting();
+        await settle(1600);
+      }
+      expect(write, firstSave ? "first save" : "autosave").toHaveBeenCalledTimes(1);
+      await settle(5 * 60_000);
+      expect(write.mock.calls.length).toBeGreaterThan(2);
+      expect(write.mock.calls.length).toBeLessThan(12);
+      expect(failures()).toHaveLength(1);
+
+      write.mockImplementation(async (...args: unknown[]) => ({ ...(args.at(firstSave ? 1 : 0) as object), revision: 9 }));
+      await settle(3 * 60_000);
+      expect(saveControlText()).toContain("Saved");
+      const landed = write.mock.calls.length;
+      await settle(5 * 60_000);
+      expect(write).toHaveBeenCalledTimes(landed);
+    }
+  });
+
   it("retries when the cook presses the failed button", async () => {
     await renderKeptProject();
     io.savePrintProject.mockRejectedValueOnce(new Error("network"));
@@ -693,6 +732,81 @@ describe("attaching to a book the account already holds", () => {
     expect(io.savePrintProject).toHaveBeenCalledTimes(1);
     expect(io.savePrintProject.mock.calls[0][0].id).toBe("proj-existing");
     expect(io.savePrintProject.mock.calls[0][0].revision).toBe(4);
+  });
+});
+
+describe("a first save that never lands", () => {
+  const shelf = () => localStorage.getItem("recipeprinter:local-projects:v1");
+
+  it("is owed to that account until it does, and opening it from Projects saves it, one card or many", async () => {
+    const { owedSaveIds } = await import("@/lib/owedSaves");
+    const { fileProjectLocally } = await import("@/lib/localProjects");
+    seedRecipes(2);
+    signIn();
+    io.adoptAnonymousProject.mockRejectedValue(Object.assign(new Error("down"), { code: "unavailable" }));
+    await renderPrintPage();
+    await settle(3000);
+    const id = io.adoptAnonymousProject.mock.calls[0][1].id as string;
+    expect([...owedSaveIds("alice")]).toEqual([id]);
+    expect([...owedSaveIds("bob")]).toEqual([]);
+    cleanup();
+
+    // Left, so filed on the device; here with one recipe, which keeps nothing by itself.
+    sessionStorage.clear();
+    fileProjectLocally([recipeItem("fx-1", "Fixture 1")] as never, { projectId: id, sections: [] } as never);
+    io.adoptAnonymousProject.mockReset().mockImplementation(async (_uid: string, project: object) => ({ ...project, revision: 1 }));
+    nav.search = `project=${id}`;
+    await renderPrintPage();
+    await settle(3000);
+    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
+    expect(io.adoptAnonymousProject.mock.calls[0][1].id).toBe(id);
+    expect([...owedSaveIds("alice")]).toEqual([]);
+  });
+
+  it("a reload of a project only this device holds keeps what was changed since it was filed", async () => {
+    const { fileProjectLocally } = await import("@/lib/localProjects");
+    for (const signedIn of [false, true]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      fileProjectLocally([recipeItem("fx-1", "Fixture 1")] as never, { projectId: "fx-shelf", sections: [] } as never);
+      expect(shelf()).toContain("fx-shelf");
+      seedRecipes(2);
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "fx-shelf", sections: [] }));
+      nav.search = "project=fx-shelf";
+      act(() => authStore.set({ user: signedIn ? users.alice : null }));
+      await renderPrintPage();
+      await settle(1000);
+      const queued = JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[];
+      expect(queued.map((item) => item.id)).toEqual(["fx-1", "fx-2"]);
+    }
+  });
+});
+
+describe("reloading while the account can't be read", () => {
+  it("still knows the saved book: says so, and saves later edits to it", async () => {
+    for (const unsaved of [false, true]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      io.savePrintProject.mockClear();
+      seedRecipes(2);
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "fx-saved", sections: [] }));
+      sessionStorage.setItem("recipeprinter:working-base:v1", JSON.stringify({ projectId: "fx-saved", revision: 4, unsaved }));
+      io.loadPrintProjectHead.mockRejectedValue(Object.assign(new Error("down"), { code: "unavailable" }));
+      signIn();
+      await renderPrintPage();
+      await settle(3000);
+      expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+      if (!unsaved) {
+        expect(io.savePrintProject).not.toHaveBeenCalled();
+        await editASetting();
+        await settle(1600);
+      }
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+      expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "fx-saved", revision: 4 });
+      expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+    }
   });
 });
 
@@ -1068,6 +1182,66 @@ describe("adding recipes", () => {
       await settle(0);
       expect(toastText() ?? "", cookbookMode ? "cookbook" : "cards").toContain("Bourbon Chicken");
     }
+  });
+});
+
+describe("an import from a landing page while a card is open", () => {
+  /** One open recipe, and a different one arriving from a landing page. */
+  function arriveFromLanding() {
+    seedRecipes(1);
+    sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "fx-first", sections: [] }));
+    sessionStorage.setItem(
+      "recipeprinter:pending-import:v1",
+      JSON.stringify({ kind: "ready", recipes: [recipeItem("lp-1", "From a landing page")] }),
+    );
+  }
+  const stored = (key: string) => JSON.parse(sessionStorage.getItem(key) ?? "null");
+  const queuedIds = () => (stored("recipeprinter:queue:v1") as { id: string }[]).map((item) => item.id);
+  const openProjectId = () => stored("recipeprinter:project-meta:v1").projectId as string;
+
+  it("starts a project of its own, and never writes over the open one, saved or not", async () => {
+    for (const saved of [true, false]) {
+      cleanup();
+      sessionStorage.clear();
+      localStorage.clear();
+      io.savePrintProject.mockClear();
+      io.adoptAnonymousProject.mockClear();
+      arriveFromLanding();
+      if (saved) {
+        sessionStorage.setItem("recipeprinter:working-base:v1", JSON.stringify({ projectId: "fx-first", revision: 1 }));
+        io.loadPrintProjectHead.mockImplementation(async (_uid: string, id: string) =>
+          id === "fx-first" ? { id, revision: 1 } : null,
+        );
+        signIn();
+      } else {
+        act(() => authStore.set({ user: null }));
+      }
+      await renderPrintPage();
+      await settle(3000);
+      expect(queuedIds()).toEqual(["lp-1"]);
+      expect(openProjectId()).not.toBe("fx-first");
+      // Nothing claims the new recipe is saved, and the first is on the device.
+      expect(saveControlText()).not.toMatch(/^Saved/);
+      const shelf = JSON.parse(localStorage.getItem("recipeprinter:local-projects:v1") ?? "{}");
+      expect(Object.keys(shelf)).toEqual(["fx-first"]);
+
+      await editASetting();
+      await settle(3000);
+      expect(io.savePrintProject).not.toHaveBeenCalled();
+      for (const [, project] of io.adoptAnonymousProject.mock.calls) expect(project.id).not.toBe("fx-first");
+    }
+  });
+
+  it("keeps the open recipe beside the new one when it can't be set aside", async () => {
+    arriveFromLanding();
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === "recipeprinter:local-projects:v1") throw new DOMException("full", "QuotaExceededError");
+      return setItem.call(this, key, value);
+    });
+    await renderPrintPage();
+    await settle(3000);
+    expect(queuedIds().sort()).toEqual(["fx-1", "lp-1"]);
   });
 });
 
@@ -1664,6 +1838,25 @@ describe("identity changes the shadow model must agree with", () => {
     expect(io.deletePrintProject).toHaveBeenCalledTimes(1);
     expect(io.deletePrintProject.mock.calls[0].slice(0, 2)).toEqual(["alice", keptAs]);
     expect(anomalies()).toEqual([]);
+  });
+
+  it("an emptied card job another tab has saved since stays in the account, and this page starts afresh", async () => {
+    seedRecipes(2);
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    const keptAs = io.adoptAnonymousProject.mock.calls[0][1].id as string;
+    const { PrintProjectConflictError } = await import("@/lib/printProjects");
+    io.deletePrintProject.mockRejectedValue(new PrintProjectConflictError());
+    for (const recipeId of ["fx-1", "fx-2"]) {
+      await act(async () => surfaces.deck.onRequestDelete!({ kind: "recipe", recipeId }));
+      await act(async () => surfaces.dialogs.onConfirmDeleteRecipe!());
+    }
+    await settle(3000);
+    // Only the version this page last knew may go.
+    expect(io.deletePrintProject.mock.calls[0]).toEqual(["alice", keptAs, { onlyAtRevision: 1 }]);
+    expect(JSON.parse(sessionStorage.getItem("recipeprinter:project-meta:v1")!).projectId).not.toBe(keptAs);
+    expect(toastText()).toBeTruthy();
   });
 
   it("a link to a book this device has newer edits of opens them, and saves them to that book", async () => {
