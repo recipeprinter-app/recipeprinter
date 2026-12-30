@@ -219,6 +219,9 @@ baseline that later measurements compare against.
   a risky one, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
   urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
+- **Analytics:** read [docs/analytics.md](docs/analytics.md) before adding or changing an event, a
+  report, attribution, recordings or anything that sells. It has the definitions, the dates that break
+  comparisons and what a new feature owes.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.
