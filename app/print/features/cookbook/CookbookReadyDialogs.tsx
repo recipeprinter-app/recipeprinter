@@ -16,7 +16,7 @@ import { useCookbookExportStore, usePageDialogsStore, usePrintJobStore } from "@
 import { loadOnDemand } from "@/lib/loadOnDemand";
 
 // Opened by a press, so it isn't in the page's first load.
-const CookbookReadyDialog = loadOnDemand(() => import("@/components/CookbookReadyDialog").then((m) => m.CookbookReadyDialog));
+const CookbookReadyDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/CookbookReadyDialog").then((m) => m.CookbookReadyDialog));
 
 export interface CookbookReadyDialogsProps {
   giftCreditPrompt: { credits: number; } | null;

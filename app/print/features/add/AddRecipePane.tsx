@@ -16,7 +16,7 @@ import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStor
 import { loadOnDemand } from "@/lib/loadOnDemand";
 
 // Opened by a press, so it isn't in the page's first load.
-const AddRecipeDialog = loadOnDemand(() => import("@/components/AddRecipeDialog").then((m) => m.AddRecipeDialog));
+const AddRecipeDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/AddRecipeDialog").then((m) => m.AddRecipeDialog));
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string | null; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;

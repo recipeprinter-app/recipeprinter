@@ -28,7 +28,7 @@ import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJob
 import { loadOnDemand } from "@/lib/loadOnDemand";
 
 // Opened by a press, so it isn't in the page's first load.
-const MobilePagesPanel = loadOnDemand(() => import("@/components/print/MobilePagesPanel").then((m) => m.MobilePagesPanel));
+const MobilePagesPanel = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/MobilePagesPanel").then((m) => m.MobilePagesPanel));
 
 export interface DeckPaneProps {
   renderPhoneSaveControl: (historyFolded: boolean) => JSX.Element;

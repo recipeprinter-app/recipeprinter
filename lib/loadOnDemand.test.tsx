@@ -24,29 +24,24 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
-let goIdle: () => void;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  const waiting: (() => void)[] = [];
-  vi.stubGlobal("requestIdleCallback", (run: () => void) => waiting.push(run));
-  vi.stubGlobal("cancelIdleCallback", (handle: number) => { waiting[handle - 1] = () => {}; });
-  goIdle = () => waiting.splice(0).forEach((run) => run());
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe("a dialog loaded on demand", () => {
-  it("waits for the page to be idle", async () => {
+  it("starts downloading before the page draws, and only once", async () => {
     const load = vi.fn(async (): Promise<ComponentType<{ open: boolean }>> => Dialog);
     const OnDemand = loadOnDemand(load);
-    render(<OnDemand open={false} />);
+    expect(load).toHaveBeenCalledTimes(1);
+    const { rerender } = render(<OnDemand open={false} />);
+    rerender(<OnDemand open />);
     await settle();
-    expect(load).not.toHaveBeenCalled();
-    goIdle();
+    expect(screen.getByLabelText("Link")).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(1);
   });
 
@@ -57,14 +52,13 @@ describe("a dialog loaded on demand", () => {
       return <><button onClick={() => setOpen(true)}>Add</button><OnDemand open={open} /></>;
     }
     render(<Page />);
-    goIdle();
     await settle();
     fireEvent.click(screen.getByText("Add"));
     // No await: an iPhone only opens the keyboard for a focus inside the press.
     expect(document.activeElement).toBe(screen.getByLabelText("Link"));
   });
 
-  it("pressed before the page is idle, loads at once and says it is opening", async () => {
+  it("pressed before it is here, says it is opening", async () => {
     let arrive: (component: typeof Dialog) => void = () => {};
     const OnDemand = loadOnDemand<{ open: boolean }>(() => new Promise((resolve) => { arrive = resolve; }));
     render(<OnDemand open />);
@@ -76,13 +70,12 @@ describe("a dialog loaded on demand", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("forgets a background download that failed, and loads it on the press", async () => {
+  it("forgets an early download that failed, and loads it on the press", async () => {
     const load = vi.fn<() => Promise<ComponentType<{ open: boolean }>>>()
       .mockRejectedValueOnce(new Error("Loading chunk 12 failed."))
       .mockResolvedValue(Dialog);
     const OnDemand = loadOnDemand(load);
     const { rerender } = render(<Boundary><OnDemand open={false} /></Boundary>);
-    goIdle();
     await settle();
     expect(screen.queryByText("error page")).toBeNull();
     rerender(<Boundary><OnDemand open /></Boundary>);

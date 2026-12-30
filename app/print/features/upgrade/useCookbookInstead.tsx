@@ -8,8 +8,8 @@ import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/ap
 import { loadOnDemand } from "@/lib/loadOnDemand";
 
 // Opened by a press, so it isn't in the page's first load.
-const AddMoreChoiceDialog = loadOnDemand(() => import("@/components/print/AddMoreChoiceDialog").then((m) => m.AddMoreChoiceDialog));
-const MakeCookbookDialog = loadOnDemand(() => import("@/components/print/MakeCookbookDialog").then((m) => m.MakeCookbookDialog));
+const AddMoreChoiceDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/AddMoreChoiceDialog").then((m) => m.AddMoreChoiceDialog));
+const MakeCookbookDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/MakeCookbookDialog").then((m) => m.MakeCookbookDialog));
 
 /**
  * A cookbook instead of Pro, on recipe cards: the ⋯ menu's "Make a cookbook"

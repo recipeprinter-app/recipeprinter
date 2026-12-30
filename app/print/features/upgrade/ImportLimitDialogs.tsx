@@ -15,8 +15,8 @@ import { useQueueStore, useRecipeChoiceStore } from "@/app/print/state/stores";
 import { loadOnDemand } from "@/lib/loadOnDemand";
 
 // Opened by a press, so it isn't in the page's first load.
-const FoundRecipesDialog = loadOnDemand(() => import("@/components/FoundRecipesDialog").then((m) => m.FoundRecipesDialog));
-const BookCapDialog = loadOnDemand(() => import("@/components/print/BookCapDialog").then((m) => m.BookCapDialog));
+const FoundRecipesDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/FoundRecipesDialog").then((m) => m.FoundRecipesDialog));
+const BookCapDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/BookCapDialog").then((m) => m.BookCapDialog));
 
 export interface ImportLimitDialogsProps {
   recipeChoiceAnchorPresent: boolean;

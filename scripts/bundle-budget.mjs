@@ -42,9 +42,9 @@ const LOW_ROOM_KB = 5;
 
 /**
  * Production on 2026-12-21 (/projects 284.6, /account 284.1, / 237.6) plus about 25.
- * /print: 535 to 520 on 2026-12-30, when its dialogs moved out of first load (about 534 to 508).
+ * /print: 535 to 520 on 2026-12-30, when its dialogs moved out of first load (about 536 to 512).
  * It had filled the old ceiling in nine days, no pull request adding more than JUMP_KB, so this
- * leaves about 12.
+ * leaves about 9: three full-size pull requests, with a warning on the way.
  */
 const CEILINGS_KB = {
   "/print/page": 520,

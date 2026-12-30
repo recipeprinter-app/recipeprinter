@@ -148,17 +148,20 @@ First load is what a cook needs to see their recipes, edit a line and press Prin
 opens comes after it.
 
 - **A dialog or panel a press opens is mounted with `loadOnDemand`** (`lib/loadOnDemand.tsx`), in the
-  file that mounts it. It downloads when the page goes idle and is then mounted closed, so the press
-  behaves as if it had been imported: the same instant, the same kept state, the phone keyboard opening.
-  Pressed sooner, it says "Opening…". `next/dynamic` with `retryChunkLoad` and `OpeningStatus` is still
+  file that mounts it. The download starts as the page's own script runs and holds nothing up, then the
+  dialog is mounted closed, so the press behaves as if it had been imported: the same instant, the same
+  kept state, the phone keyboard opening. Pressed sooner, it says "Opening…". `next/dynamic` with `retryChunkLoad` and `OpeningStatus` is still
   right for something few visits open (the upgrade dialog), because it downloads nothing until then.
+  All of them share one file, `print-on-demand` (the `webpackChunkName` in each `import()`).
 - **`app/print/firstLoad.test.ts` holds it.** It follows the page's imports and fails when a dialog is
   among them. Its short list of exceptions says why each is there.
 - **`scripts/bundle-budget.mjs` holds the size**: 3 kB per pull request, a ceiling per page, and a
   warning with under 5 kB left. The warning is the time to make room, not the failure.
 - **`npm run audit:bundle-sources` says what the size is**, file by file. Look before cutting.
 
-Measured 2026-12-30, gzipped, on one Mac (CI reads about 1.4 kB lower): 537.0 kB before, 510.5 after.
+Measured 2026-12-30, gzipped, on one Mac (CI reads about 1.4 kB lower): 536.0 kB before, 511.5 after.
+On a slow phone (4x CPU, 1.6 Mbps) the page is ready about 0.2 s sooner, and Add recipe pressed the moment
+it appears opens as fast as before.
 
 | What | kB | Why it is up front |
 | --- | ---: | --- |
