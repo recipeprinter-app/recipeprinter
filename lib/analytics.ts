@@ -426,7 +426,7 @@ export type EventProps = {
   recipe_import_failed: {
     source: ImportMethod;
     /** As on `recipe_import_started`, whose `url` it joins to. Absent on the
-        same imports. From 2026-12-31. */
+        same imports. From 2026-12-30. */
     importId?: string;
     hostname?: string;
     reason: string;
