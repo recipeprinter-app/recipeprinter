@@ -6,7 +6,6 @@ import { downloadSellsStudio } from "@/lib/studioProduct";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
-import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider } from "@/components/ImagePicker";
@@ -99,6 +98,7 @@ import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
 import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useFreeWays, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
+import { FeedbackDialog } from "@/app/print/features/feedback";
 
 
 /** This section's own recipe photos, in item order, capped for a collage. Scopes
