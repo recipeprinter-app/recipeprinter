@@ -799,7 +799,6 @@ export function ImportPanel({
             primarySource={primarySource}
             openSaved={wantSaved}
             onViewChange={primarySource ? onAppsViewChange : undefined}
-            onOtherWay={primarySource || enabledModes.length < MODES.length ? undefined : chooseMode}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>

@@ -3209,7 +3209,7 @@
   /* From 1024px the form takes the left half and a picture the right. */
   .sign-in-screen__art {
     @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] overflow-hidden rounded-xl lg:block;
-    background: var(--cp-surface-muted);
+    background: var(--cp-surface-muted) center / cover no-repeat;
   }
   @media screen and (min-width: 1024px) {
     .sign-in-screen {

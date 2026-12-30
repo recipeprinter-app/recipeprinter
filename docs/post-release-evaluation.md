@@ -244,7 +244,6 @@ them as directions, not rates.
 | Print prints | Do more importers print? | Importers with a `print_attempt` | 66% in the offer's first week, 70% the week before |
 | Landing pages | Does each page's visitor get what it promised? | `opensAs` on `recipe_import_submitted`, `print_attempt` and `paywall_viewed` | Recipe card page: 14 of 53 visitors imported, 90 days |
 | Failed imports | Do people recover? | `import_recovery_pressed`, and `recoveredFrom` on the next `recipe_import_started` | 93 of 146 people with a failure got a recipe |
-| Other apps | Is it used? | `other_app_way_pressed` | New |
 | Lighter `/print` (PR 768) | Does it feel at least as quick? | `$web_vitals` on `/print`, mobile LCP and FCP p75, 7 days either side | Read the 7 days before its release |
 | Binder | Do binder visitors go further? | `bookKind` on the cookbook events | New |
 
