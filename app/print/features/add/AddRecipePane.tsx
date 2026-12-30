@@ -5,7 +5,10 @@
  * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
+import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
+import { heldAmong } from "@/lib/heldImports";
 import { isRecipeEntry } from "@/lib/bookPages";
+import { Access } from "@/lib/access/plans";
 import { track } from "@/lib/analytics";
 import { endPaprikaLead, notePaprikaLeadImport, usePaprikaLeads } from "@/lib/paprikaLead";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
@@ -20,12 +23,10 @@ export interface AddRecipePaneProps {
   openProUpgradeDialog: (trigger: string) => void;
   addChapterTarget: { options: { id: string; label: string; }[]; value: string | null; onChange: (sectionId: string) => void; onNewChapter?: () => void; } | undefined;
   sections: Section[];
-  /** Recipes an unbought cookbook's free preview still has room for; null
-      when there's no cap (lib/cookbookFreeSize.ts). */
-  bookRoom: number | null;
+  access: Access;
 }
 
-export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom }: AddRecipePaneProps) {
+export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, access }: AddRecipePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -35,7 +36,7 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
   const queue = useQueueStore();
   const projectMeta = useProjectMetaStore();
   return (
-    <>
+    <ImportsUncountedHere.Provider value={access.can({ kind: "unlimited_imports" })}>
       {/* "Your recipes" in the Add dialog: signed in only (it reads the
           account's projects), and not for "Change recipe", which takes one. */}
       <SavedRecipesContext.Provider value={savedRecipesSource}>
@@ -80,13 +81,13 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
           const replacesId = swapRef.current?.oldId;
           const landed = await queue.addReadyRecipes(recipes, replacesId ? { replacesId } : undefined);
           if (landed > 0) notePaprikaLeadImport(recipes[0]!.method);
-          return landed;
+          // Held for the upgrade isn't turned away: the picker is done with them.
+          return landed + heldAmong(recipes);
         }}
         lastSource={projectMeta.meta.lastImportSource ?? "url"}
         onSourceUsed={projectMeta.setLastImportSource}
         libraryLocked={multiRecipeAddLocked && !swapDialogOpen}
         librarySingleSelect={swapDialogOpen || (singleRecipeOnly && !multiRecipeAddLocked)}
-        bookRoom={swapDialogOpen ? null : bookRoom}
         onLibraryLockedTap={() => {
           track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
           openProUpgradeDialog("add_more_recipes");
@@ -114,6 +115,6 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
         }
       />
       </SavedRecipesContext.Provider>
-    </>
+    </ImportsUncountedHere.Provider>
   );
 }

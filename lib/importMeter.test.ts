@@ -416,6 +416,58 @@ describe("a link or text already counted in the 30 days", () => {
   });
 });
 
+describe("several recipes picked at once with too few imports left", () => {
+  const ready = (id: string) =>
+    ({ id: `paprika:${id}`, method: "paprika", source: "Paprika", status: "ready", title: id, recipe: recipe(id), addedAt: 1 }) as never;
+  /** A server with this many imports left. */
+  function importsLeft(left: number) {
+    let used = 10 - left;
+    callCookPilotParser.mockImplementation(async (_name: string, data: { op: string }) => {
+      if (data.op !== "reserve") return { ok: true };
+      return used < 10 ? { ...RESERVED, used: used++ } : REFUSED;
+    });
+  }
+
+  // Until 2026-12-30 the rest were dropped, with nothing saying so.
+  test.each([
+    { left: 2, found: 3 },
+    { left: 1, found: 3 },
+    { left: 0, found: 3 },
+    { left: 0, found: 1 },
+  ])("$found picked, $left left: says what went in, and hands back the rest", async ({ left, found }) => {
+    importsLeft(left);
+    const onBatchAdded = vi.fn();
+    const hook = renderHook(() => useQueue());
+    act(() =>
+      hook.result.current.configureImportGates({ singleRecipeOnly: false, cookbookMode: true, onImportLimitReached, onBatchAdded }),
+    );
+    const picks = ["a", "b", "c"].slice(0, found).map(ready) as Array<{ id: string }>;
+    await act(async () => {
+      expect(await hook.result.current.addReadyRecipes(picks as never)).toBe(left);
+    });
+    expect(hook.result.current.items.map((it) => it.id)).toEqual(picks.slice(0, left).map((it) => it.id));
+    expect(onImportLimitReached).toHaveBeenCalledTimes(1);
+    expect(onImportLimitReached).toHaveBeenCalledWith(
+      expect.objectContaining({ batch: { found, kept: left, withheld: picks.slice(left) } }),
+    );
+    // Said once: the limit dialog already counts them.
+    expect(onBatchAdded).not.toHaveBeenCalled();
+  });
+
+  test("a bought book's picks use no imports", async () => {
+    importsLeft(0);
+    const hook = renderHook(() => useQueue());
+    act(() =>
+      hook.result.current.configureImportGates({ singleRecipeOnly: false, cookbookMode: true, bookBought: true, onImportLimitReached }),
+    );
+    await act(async () => {
+      expect(await hook.result.current.addReadyRecipes([ready("a"), ready("b")])).toBe(2);
+    });
+    expect(meterOps()).toEqual([]);
+    expect(onImportLimitReached).not.toHaveBeenCalled();
+  });
+});
+
 describe("an unbought cookbook's free size", () => {
   const onBookCapReached = vi.fn();
   function book(bookCap: number | null) {

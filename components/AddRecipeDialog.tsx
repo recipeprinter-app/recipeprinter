@@ -31,7 +31,6 @@ export function AddRecipeDialog({
   onSourceUsed,
   libraryLocked = false,
   librarySingleSelect = false,
-  bookRoom = null,
   onLibraryLockedTap,
   chapterTarget,
   bookRecipes,
@@ -59,8 +58,6 @@ export function AddRecipeDialog({
   libraryLocked?: boolean;
   /** See `ImportPanel`'s own `librarySingleSelect` doc. */
   librarySingleSelect?: boolean;
-  /** See `ImportPanel`'s own `bookRoom` doc. */
-  bookRoom?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `libraryLocked`. */
   onLibraryLockedTap?: () => void;
   /**
@@ -315,7 +312,6 @@ export function AddRecipeDialog({
           }}
           libraryLocked={libraryLocked}
           librarySingleSelect={librarySingleSelect}
-          bookRoom={bookRoom}
           onLibraryLockedTap={onLibraryLockedTap}
         />
         )}
