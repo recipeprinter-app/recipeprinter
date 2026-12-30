@@ -3201,9 +3201,29 @@
   .sign-in-screen__column {
     @apply mx-auto flex w-full max-w-[360px] flex-col gap-cp-6 self-start pt-cp-7 sm:my-auto sm:pt-0;
   }
+  /* From 1024px the form takes the left half and a picture the right. */
+  .sign-in-screen__art {
+    @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] overflow-hidden rounded-xl lg:block;
+    background: var(--cp-surface-muted);
+  }
+  @media screen and (min-width: 1024px) {
+    .sign-in-screen {
+      padding-right: calc(50% + var(--cp-space-5));
+    }
+  }
   .sign-in-screen__close {
-    @apply fixed right-3 sm:right-5;
+    @apply fixed z-[1] right-3 sm:right-5;
     top: max(12px, env(safe-area-inset-top));
+  }
+  /* Over the picture it needs a ground of its own to be seen. */
+  @media screen and (min-width: 1024px) {
+    .sign-in-screen .sign-in-screen__close,
+    .sign-in-screen .sign-in-screen__close:hover:not(:disabled) {
+      top: var(--cp-space-6);
+      right: var(--cp-space-6);
+      border-radius: 999px;
+      background: var(--cp-card);
+    }
   }
   /* Buttons are the app's own size. The field comes down to sit with them,
      and both are white against the page. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { claimAffiliateIfPending } from "@/lib/affiliate";
+import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   GoogleAuthProvider,
@@ -1258,7 +1259,13 @@ export function CookPilotLoginDialog({
         <XIcon size={ICON_SIZE.lg} />
       </button>
 
-      <div className="flex flex-col items-center text-center">
+      {/* What an account is for, beside the form where there's room. Lazy, so a
+          phone, which never shows it, never downloads it. */}
+      <div className="sign-in-screen__art" aria-hidden="true">
+        <Image src="/images/dialog-themes-flat.jpg" alt="" fill sizes="50vw" className="object-cover" />
+      </div>
+
+      <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
         <LogoMark size={48} rounded={0} />
         <h1 className="mt-cp-4 text-balance font-extrabold tracking-[-0.02em] text-cp-h2-lg leading-tight">
           {title}
