@@ -14,7 +14,7 @@ import {
   SpinnerIcon,
   XIcon,
 } from "@/components/icons";
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import type { PrinterOption } from "@/lib/cookbookPresets";
 import { getCookbookPreset } from "@/lib/cookbookPresets";
 import { coverSizeIsFixed } from "@/lib/coverWrap";
@@ -110,7 +110,7 @@ export function CookbookReadyDialog({
 }) {
   // Both optional: somebody can say how it is bound without saying where it goes.
   const [destinationId, setDestinationId] = useState<PrintDestinationId | null>(null);
-  const { kind, say } = useBookWords();
+  const { kind, say } = useBookKindWords();
   const [picked, setChoice] = useState<BookChoice>(NO_BOOK_CHOICE);
   // A binder is US Letter pages in rings unless they say otherwise.
   const choice: BookChoice = kind === "binder" && !picked.kind ? { ...picked, kind: "flat" } : picked;
@@ -336,7 +336,7 @@ function PagesProgress({ presetId, recipeCount }: { presetId: CookbookPresetId; 
 
   const recipes = recipeCount === 1 ? "1 recipe" : `${recipeCount.toLocaleString()} recipes`;
   const preset = getCookbookPreset(presetId);
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   const steps = PAGE_STAGES.map((stage) => ({ ...stage, detail: say(stage.detail(recipes)) }));
   const currentIndex = pageStageIndex;
 
@@ -469,7 +469,7 @@ function ChooseBook({
   onExport: (presetId: CookbookPresetId, photoFinish: BookPhotos, singleFile: boolean) => void;
   onPrinterClick: (printer: string, url: string) => void;
 }) {
-  const binder = useBookWords().kind === "binder";
+  const binder = useBookKindWords().kind === "binder";
   const preset = presetForChoice(choice, destination ? destinationPresets(destination) : undefined);
   const singleFile = exportsAsOneFile(destination);
   const busy = exportingPreset !== null;

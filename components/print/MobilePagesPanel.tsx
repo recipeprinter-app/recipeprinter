@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BookIcon, CheckIcon, MoveToSectionIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
@@ -198,7 +198,7 @@ export function MobilePagesPanel({
   /** A ticked chapter's Delete: the confirm the chapter menu's Delete asks. */
   onDeleteChapter: (sectionId: string) => void;
 }) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);

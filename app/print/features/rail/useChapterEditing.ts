@@ -7,7 +7,7 @@
  * a chapter or a new one, and asking to delete a chapter. Moved out of the
  * page unchanged; its one effect keeps its place among the page's effects.
  */
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { sectionDisplayTitle } from "@/lib/project";
 import { Section } from "@/types/recipe";
@@ -26,7 +26,7 @@ export interface ChapterEditingDeps {
 }
 
 export function useChapterEditing({ sections, sectionTitleForId, setPendingDelete, itemIdsForSection, allowChapters = () => true }: ChapterEditingDeps) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusNavId, setPendingRailChapterFocusId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

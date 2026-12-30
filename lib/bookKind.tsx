@@ -46,4 +46,4 @@ export function BookWordsProvider({ kind, children }: { kind: BookKind; children
   return <BookWordsContext.Provider value={WORDS[kind]}>{children}</BookWordsContext.Provider>;
 }
 
-export const useBookWords = (): BookWords => useContext(BookWordsContext);
+export const useBookKindWords = (): BookWords => useContext(BookWordsContext);

@@ -7,7 +7,7 @@
  * and in the organizer's grid; and the rail scrolling a new import or chapter
  * into view. Moved out of the page unchanged.
  */
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "react";
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
@@ -37,7 +37,7 @@ export interface RailDragAndDropDeps {
 }
 
 export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems, allowReorder = () => true }: RailDragAndDropDeps) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { markCustomOrder } = useBookSortStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

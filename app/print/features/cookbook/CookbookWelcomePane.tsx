@@ -11,7 +11,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CookbookWelcomeDialog, type StudioWelcome } from "@/components/CookbookWelcomeDialog";
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { downloadsEveryBook, type Ownership } from "@/lib/access/plans";
 import { track } from "@/lib/analytics";
@@ -51,7 +51,7 @@ export function CookbookWelcomePane({ owned, authReady, uid, customerInfoStatus,
   const { showCookbookOfferDialog, setShowCookbookOfferDialog } = usePageDialogsStore();
   const { setShowAddRecipeDialog, setAddDialogFrom, setSwapDialogOpen, setAddDialogWelcome } = useAddDialogStore();
   const queue = useQueueStore();
-  const { kind: bookKind } = useBookWords();
+  const { kind: bookKind } = useBookKindWords();
   // The book whose welcome opened the Add dialog in this visit, for the milestones.
   const reachedAddFor = useRef<string | null | undefined>(undefined);
   useCookbookMilestones({

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
@@ -3816,6 +3817,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
 }) {
   const el = useElements();
   const bookWords = useBookWords();
+  const { say } = useBookKindWords();
   const canEdit = Boolean(inlineEdit);
   // Which of the two headings is open, if any — local for the same reason a
   // cover's is: they write straight through `onKickerChange`/`onTitleChange`,
@@ -3915,7 +3917,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
           // Screen only: a book with nothing in it yet still shows where its
           // contents go. Never printed, so an empty book prints a clean page.
           <p className="recipe-card__toc-empty no-print">
-            Your recipes and chapters will be listed here as you add them.
+            {say("Your recipes and chapters will be listed here as you add them.")}
           </p>
         )}
         {/* The entries are generated, so there is nothing to type here, but

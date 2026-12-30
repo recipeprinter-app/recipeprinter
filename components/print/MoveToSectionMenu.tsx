@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 
@@ -62,7 +62,7 @@ export function MoveToSectionMenu({
   onPrintAsCards?: () => void;
   onClose: () => void;
 }) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   const ref = useRef<HTMLDivElement | null>(null);
 
   // It opens at a point, so near the right or bottom edge it has to come back

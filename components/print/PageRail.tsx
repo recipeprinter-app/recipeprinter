@@ -38,7 +38,7 @@ import {
   XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge"; import { AddChapterLabel } from "@/components/print/AddChapterLabel"; import { useBookWords } from "@/lib/bookKind"; import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { ProBadge } from "@/components/ProBadge"; import { AddChapterLabel } from "@/components/print/AddChapterLabel"; import { useBookKindWords } from "@/lib/bookKind"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { PendingImportRows } from "@/components/print/PendingImportRows";
 import { BACK_COVER_NAV_ID, pendingAnchorIndex, sectionDrawsNestingLine } from "@/lib/railPending";
@@ -283,7 +283,7 @@ interface PageRailProps {
 // mini two-page thumbnails, pointer-drag reorder + multi-select) and the flat
 // card view (single-page thumbnails, HTML5 drag-and-drop).
 export function PageRail(props: PageRailProps) {
-  const { say } = useBookWords(); const {
+  const { say } = useBookKindWords(); const {
     hasRecipes,
     bookHeader,
     bookCapReached = false,

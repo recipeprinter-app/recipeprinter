@@ -8,7 +8,7 @@
  * unchanged. The effect that opens Add on arrival stays in the page, where
  * it runs before the deck's effects, as it always has.
  */
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import type { ImportTab } from "@/types/recipe";
 import { NOT_IN_A_CHAPTER_LABEL } from "@/components/print/PageRail";
 import { type NavItem } from "@/lib/usePrintSheets";
@@ -61,7 +61,7 @@ export interface AddFlowDeps {
 }
 
 export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();

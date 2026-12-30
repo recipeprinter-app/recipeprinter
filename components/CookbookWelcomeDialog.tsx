@@ -4,7 +4,7 @@ import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ICON_SIZE, XIcon } from "@/components/icons";
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
@@ -34,7 +34,7 @@ const ART: ProDialogImage[] = [
 const BINDER_ART: ProDialogImage[] = [
   {
     src: "/images/binder/binder-welcome.jpg",
-    phoneSrc: "/images/binder/binder-recipe-wide.jpg",
+    phoneSrc: "/images/binder/binder-welcome-phone.jpg",
     alt: "A finished recipe binder with its printed cover",
     width: 1220,
     height: 1500,
@@ -71,7 +71,7 @@ export function CookbookWelcomeDialog({
   onClose: () => void;
 }) {
   const { label: local } = useVisitorPrices();
-  const { kind, say } = useBookWords();
+  const { kind, say } = useBookKindWords();
   if (!open) return null;
   const included = studio?.mode === "included";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
@@ -613,6 +614,7 @@ function FineTuneSizes({
   /** Text, photo and art sizes, each on its own: above the parts. */
   children: ReactNode;
 }) {
+  const { say } = useBookKindWords();
   const styleOf = (part: (typeof REPEATED_PARTS)[number]) => ownPageElements(sizes, part.address)?.[part.element];
   const sizeOf = (part: (typeof REPEATED_PARTS)[number]) => styleOf(part)?.partScale ?? styleOf(part)?.textSize;
   // Some size is already off its default: the switch shows it, so it's never
@@ -661,11 +663,11 @@ function FineTuneSizes({
             {parts.map((part) => (
               <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
                 <span className="recipe-setting-name">
-                  <span className="recipe-customize__part-label">{part.label}</span>
+                  <span className="recipe-customize__part-label">{say(part.label)}</span>
                   {crownParts && (sizeOf(part) ?? 1) !== 1 && <ProBadge variant="inline" tooltip="This text size is Pro" />}
                 </span>
                 <SizeDropdown
-                  partLabel={part.label}
+                  partLabel={say(part.label)}
                   partHeading={false}
                   getNode={() => drawn(part)}
                   style={styleOf(part)}

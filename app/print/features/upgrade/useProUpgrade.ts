@@ -7,7 +7,7 @@
  * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
  * of the page unchanged; its one effect only registers a window listener.
  */
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { isStudioTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type UpgradeOffer } from "@/lib/upgradeOffer";
 import type { PlanId } from "@/lib/access/plans";
@@ -42,7 +42,7 @@ export interface ProUpgradeDeps {
 }
 
 export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, designProChanges, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
-  const bookWords = useBookWords();
+  const bookWords = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();

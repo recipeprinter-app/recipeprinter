@@ -93,7 +93,7 @@ export function studioAddonTitle(title: string): string {
 
 /** Studio's list in a binder's words. "Create unlimited cookbooks" is what the
     plan includes, whatever this book is called, so it stays. */
-const benefitIn = (words: BookWords) => (benefit: string) => (benefit === STUDIO_BOOKS_BENEFIT ? benefit : words.say(benefit));
+export const benefitIn = (words: BookWords) => (benefit: string) => (benefit === STUDIO_BOOKS_BENEFIT ? benefit : words.say(benefit));
 
 export function studioUpgradeCopy(trigger: StudioTrigger, words: BookWords = wordsFor("cookbook")): ProUpgradeCopy {
   const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];

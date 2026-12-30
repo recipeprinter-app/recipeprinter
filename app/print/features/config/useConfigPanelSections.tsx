@@ -6,6 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { PageNumbersField } from "@/app/print/features/config/PageNumbersField";
 import { chapterSubtitleField } from "@/app/print/features/config/chapterSubtitleField";
 import { contentsLineText } from "@/lib/book/contentsHeading";
@@ -74,6 +75,7 @@ export interface ConfigPanelSectionsDeps {
 }
 
 export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
@@ -374,7 +376,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
       return (
         <PageSettings
           page={page}
-          name="Chapter"
+          name={say("Chapter")}
           title={sectionDisplayTitle(section) || section.title}
           look={{
             label: "Look",

@@ -6,7 +6,7 @@
  * cards' photos, and the print format.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import type { JSX } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
 import { MobileBookSheet, MobileStructureSheet, PHOTOS_SHEET_NOTE } from "@/components/print/MobileStructureSheet";
@@ -49,7 +49,7 @@ export interface MobileSheetsProps {
 }
 
 export function MobileSheets({ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }: MobileSheetsProps) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const { showSourceUrl, cardSize, setCardSize } = useBookSettingsStore();

@@ -39,7 +39,7 @@ import { ScaledPage } from "@/components/print/ScaledPage";
 import { TwoUpPrintPages } from "@/components/print/TwoUpPrintPages";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { gutterSideForRole } from "@/lib/cookbookPresets";
-import { useBookWords } from "@/lib/bookKind";
+import { useBookKindWords } from "@/lib/bookKind";
 import { recipeNamesIntro } from "@/lib/chapterIntro";
 import {
   RECIPE_FIELDS,
@@ -439,7 +439,7 @@ function focusFirstMissingField() {
 }
 
 export function PrintDeck(props: PrintDeckProps) {
-  const { say } = useBookWords();
+  const { say } = useBookKindWords();
   // Where the shared move menu should open, or null when it is closed. The
   // menu closes itself on an outside press, Escape, a scroll or a resize.
   const [moveMenuAt, setMoveMenuAt] = useState<{ x: number; y: number } | null>(null);
