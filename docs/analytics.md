@@ -11,7 +11,11 @@ RevenueCat is what they paid. If a report and this page disagree, the report is 
 | Is the product working? | `node scripts/reliability-report.mjs 7` | yes |
 | Is the tracking itself working? | `recipeprinter-monitor`, daily; red emails Amelia | yes |
 
-They read PostHog's query API and never load the site. Never open the live site in an automated
+PostHog's "RecipePrinter Custom Dashboard" is for a glance. Its "Recipe Users" are people who STARTED
+an import, so they run above importers here, and its return rates count only people whose first
+import was before the window: someone who began and came back inside it is not a return there.
+
+The scripts read PostHog's query API and never load the site. Never open the live site in an automated
 browser to check tracking: it creates people and events. Check the live JavaScript with curl.
 
 ## Definitions
@@ -50,7 +54,7 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-24, 12-29 | Upgrade dialogs redesigned |
 | 2026-12-27 | Imports start on their own, so submitted and started mean different things |
 | 2026-12-29 | Password sign-up changes the sign-in events |
-| 2026-12-31 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
+| 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.
@@ -71,7 +75,9 @@ the sign-in redirect. It is an id, never the words on screen. The dialog counts 
 
 **Privacy.** Recordings and recipe addresses are how we find and fix what customers hit, so they stay
 ([privacy page](../app/privacy/page.tsx)). What doesn't belong in PostHog: emails, names, passwords,
-payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). Free text in an
+payment details, and a whole print deck in an address (`lib/printLinkAddress.ts`). The PostHog
+transformation "Blank customer email and name on RevenueCat events" keeps those two off sales events
+and must stay on. Recordings are kept 30 days. Free text in an
 event is a reason code or a trimmed error, never what a cook typed. A change that would record less
 of what customers see needs Amelia first; so does one that records more about who they are.
 

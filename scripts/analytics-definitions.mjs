@@ -68,7 +68,7 @@ export const DEFINITION_CHANGES = [
   ["2026-10-26", "Imports into a cookbook are labelled (`context`); before, they count as card imports."],
   ["2026-12-06", "RevenueCat's sales, renewals and losses start arriving in PostHog."],
   ["2026-12-12", "Studio goes on sale and replaces the one-time cookbook for new books."],
-  ["2026-12-31", "Every upgrade event carries its prompt; Continue in Settings stops counting twice."],
+  ["2026-12-30", "Every upgrade event carries its prompt; Continue in Settings stops counting twice."],
 ];
 
 /** The changes that fall inside a window of `days` days (twice, when it is
