@@ -19,11 +19,10 @@
  * from the dialog. Revenue is RevenueCat's (USD, before refunds); refunds are
  * listed separately.
  */
+import { NOT_INTERNAL, NOT_PROMO } from "./analytics-definitions.mjs";
 import { daysArg, hogql, table } from "./posthog-query.mjs";
 
 const days = daysArg(process.argv[2] ?? 28);
-const NOT_INTERNAL = "coalesce(toString(properties.internal), '') != 'true'";
-const NOT_PROMO = "coalesce(toString(properties.product_id), '') not like 'rc_promo_%'";
 const PACK_PRODUCT = "import_pack_25";
 const PAID = "('rc_initial_purchase_event', 'rc_renewal_event', 'rc_non_subscription_purchase_event', 'rc_product_change_event')";
 

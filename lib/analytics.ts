@@ -1021,8 +1021,6 @@ export type EventProps = {
   /** An export held back because photo placeholders were still empty
       (books of the cook's own photos). Not a fault: the cook is told which. */
   cookbook_export_cleared_empty_photos: { preset: CookbookPresetId; count: number };
-  /** A failed cover was prepared without rendering the safe interior again. */
-  cookbook_cover_retry_succeeded: { preset: CookbookPresetId };
   /** A signed-out cookbook owner clicked a "back up your purchase with a free
       account" nudge. `source` distinguishes where the nudge lived (persistent
       editor banner today) so we can see which surface converts guests. */
@@ -1097,7 +1095,8 @@ export type EventProps = {
       (every cookbook buyer had at least 10). `recipeStep` when this visit's
       welcome showed its last step for this book. */
   cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
-  /** The welcome's last step, with Studio live: Get Studio pressed. */
+  /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
+      old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode
       is (build one, then bail?). `recipeCount` for consistent segmentation. */
@@ -1420,6 +1419,9 @@ function bootPostHog(
   const optOut = urlFlag(params, "optout");
   if (optOut === true) client.opt_out_capturing();
   if (optOut === false) client.opt_in_capturing();
+  // Written once and never updated since the referral program went, so a Pro
+  // member's old browser still said "free" on every event.
+  client.unregister("membership_status");
 
   /**
    * `?internal` tags this SESSION, not this browser forever.
