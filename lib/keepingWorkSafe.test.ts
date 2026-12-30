@@ -27,12 +27,13 @@ const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\
 const sources = ["app", "components", "lib"].flatMap((dir) =>
   readdirSync(dir, { recursive: true, encoding: "utf8" })
     .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-    .map((file) => join(dir, file)),
+    .map((file) => ({ file: join(dir, file), text: readFileSync(join(dir, file), "utf8") })),
 );
 
 it("a cook's work is changed only through the modules that keep it safe", () => {
   for (const { what, pattern, only } of ONE_WAY_IN) {
-    const found = sources.filter((file) => pattern.test(code(readFileSync(file, "utf8"))));
+    // Comments are only worth taking out of a file that matches with them in.
+    const found = sources.filter(({ text }) => pattern.test(text) && pattern.test(code(text))).map(({ file }) => file);
     expect(found.filter((file) => !only.includes(file)), what).toEqual([]);
     expect(found.length, `${what}: the check still matches something`).toBeGreaterThan(0);
   }
