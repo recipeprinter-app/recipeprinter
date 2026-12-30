@@ -8680,6 +8680,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   font-family: inherit;
   color: var(--cp-ink);
 }
+.image-picker__heading h2 {
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
 .image-picker__heading p {
   margin: 5px 0 0;
   color: var(--cp-ink-soft);
