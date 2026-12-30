@@ -182,6 +182,8 @@ interface UseDeckScrollerOptions {
 // One pending "restore snapping" cleanup per deck, so back-to-back programmatic
 // scrolls don't pile up listeners/timers.
 const pendingSnapRestore = new WeakMap<HTMLElement, () => void>();
+/** Where a glide still under way is heading. */
+const glideTarget = new WeakMap<HTMLElement, ScrollToOptions>();
 
 export function scrollDeckTo(deck: HTMLDivElement, options: ScrollToOptions) {
   if (options.behavior === "smooth") {
@@ -217,6 +219,7 @@ export function scrollDeckTo(deck: HTMLDivElement, options: ScrollToOptions) {
       deck.removeEventListener("scrollend", restore);
       window.cancelAnimationFrame(frame);
       pendingSnapRestore.delete(deck);
+      glideTarget.delete(deck);
     };
     const watch = () => {
       const now = deck.scrollTop;
@@ -230,6 +233,7 @@ export function scrollDeckTo(deck: HTMLDivElement, options: ScrollToOptions) {
       frame = window.requestAnimationFrame(watch);
     };
     pendingSnapRestore.set(deck, restore);
+    glideTarget.set(deck, options);
     deck.addEventListener("scrollend", restore, { once: true });
     frame = window.requestAnimationFrame(watch);
   }
@@ -301,6 +305,8 @@ export function useDeckScroller({
     setDeckNode(node);
   }, []);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const activeNavIndexRef = useRef(activeNavIndex);
+  activeNavIndexRef.current = activeNavIndex;
   // While we scroll the deck programmatically (after a click), ignore the
   // scroll-driven selection so it doesn't yank the outline back to whichever
   // page is momentarily centred mid-animation.
@@ -1119,6 +1125,84 @@ export function useDeckScroller({
     };
   }, [deckNode, navItemsLength, setActiveNavIndex, measureSlideCenters]);
 
+  // A press holds the deck still. Its pages carry their own buttons, and one
+  // sliding under the finger put the press down on one thing and up on another,
+  // which a browser answers with no click at all (e2e/press-lands.spec.ts).
+  // Once the press is over the deck finishes what it was doing, unless the
+  // press sent it somewhere else.
+  useEffect(() => {
+    const el = deckNode;
+    if (!el) return;
+    let lastScrollAt = 0;
+    let letGo: ((carryOn: boolean) => void) | null = null;
+    let timer = 0;
+    const noteScroll = () => {
+      lastScrollAt = performance.now();
+    };
+    const blockWheel = (event: Event) => event.preventDefault();
+
+    const onDown = (event: PointerEvent) => {
+      letGo?.(false);
+      const glide = glideTarget.get(el);
+      const snaps = getComputedStyle(el).scrollSnapType !== "none";
+      // A finger already stops its own scroll. A mouse doesn't stop a wheel's.
+      const coasting =
+        !glide && snaps && event.pointerType === "mouse" && performance.now() - lastScrollAt < 80;
+      if (!glide && !coasting) return;
+      const height = el.scrollHeight;
+      pendingSnapRestore.get(el)?.();
+      window.clearTimeout(scrollSyncTimerRef.current);
+      suppressScrollSyncRef.current = true;
+      el.style.scrollSnapType = "none";
+      // A field opened by this press mustn't pull the deck to itself either.
+      el.dataset.deckMoving = "true";
+      el.scrollTo({ top: el.scrollTop, left: el.scrollLeft, behavior: "instant" });
+      if (coasting) el.addEventListener("wheel", blockWheel, { passive: false });
+
+      letGo = (carryOn) => {
+        letGo = null;
+        window.clearTimeout(timer);
+        el.removeEventListener("wheel", blockWheel);
+        suppressScrollSyncRef.current = false;
+        // The press sent the deck somewhere, and that glide owns it now.
+        if (glideTarget.has(el)) {
+          suppressScrollSync("smooth");
+          return;
+        }
+        if (carryOn) {
+          suppressScrollSync("smooth");
+          if (glide && el.scrollHeight === height) scrollDeckTo(el, glide);
+          else centerSlide(activeNavIndexRef.current, "smooth");
+        }
+        // Snapping comes back when the glide lands. Back on before it starts,
+        // the browser would jump to a page first.
+        if (glideTarget.has(el)) return;
+        el.style.scrollSnapType = "";
+        delete el.dataset.deckMoving;
+      };
+    };
+    // After the click, which follows the release.
+    const onUp = () => {
+      if (!letGo) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => letGo?.(true), 60);
+    };
+    // The press became a pan: the finger has the deck.
+    const onCancel = () => letGo?.(false);
+
+    el.addEventListener("scroll", noteScroll, { passive: true });
+    el.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onCancel, true);
+    return () => {
+      letGo?.(false);
+      el.removeEventListener("scroll", noteScroll);
+      el.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onCancel, true);
+    };
+  }, [deckNode, centerSlide, suppressScrollSync]);
+
   // Adding/removing slides or switching the deck's axis moves every slide, so
   // the cached centers must be rebuilt on the next scroll.
   useEffect(() => {
@@ -1201,6 +1285,27 @@ export function useDeckScroller({
   );
 
   /**
+   * The page already selected, brought back when the deck isn't on it: it went
+   * to an import's card, which isn't a slide, or is on its way somewhere else.
+   * `goToSlide` alone leaves the deck where it is, so the press did nothing.
+   * A page the deck is resting on is left exactly as it is, zoom and all.
+   */
+  const bringBack = useCallback(
+    (navIndex: number, sheet?: number | null) => {
+      const deck = deckRef.current;
+      const slide = slideRefs.current[navIndex];
+      if (!deck || !slide) return;
+      const at = snapTargetIn(slide, sheet).getBoundingClientRect();
+      const view = deck.getBoundingClientRect();
+      const middle = view.top + view.height / 2;
+      if (!glideTarget.has(deck) && at.top <= middle && at.bottom >= middle) return;
+      heldElementRef.current = null;
+      suppressAndCenter(navIndex, "smooth", sheet);
+    },
+    [suppressAndCenter],
+  );
+
+  /**
    * Scroll to something in the deck that is not one of the numbered slides.
    *
    * The loading placeholder is the case this exists for. It is deliberately
@@ -1238,6 +1343,7 @@ export function useDeckScroller({
     deckRef: attachDeck,
     slideRefs,
     goToSlide,
+    bringBack,
     goToDeckElement,
   };
 }

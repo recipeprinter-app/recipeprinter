@@ -446,7 +446,7 @@ export function ImportPanel({
   );
 
   const closeOverflow = useCallback(() => setOverflowOpen(false), []);
-  useMenuDismiss(overflowRef, closeOverflow, { enabled: overflowOpen });
+  useMenuDismiss(overflowRef, closeOverflow, { enabled: overflowOpen, attached: true });
 
   // Pressing the tab you are already on means "take me back to the top of
   // this", which for Recipe apps is the list of sources rather than whichever

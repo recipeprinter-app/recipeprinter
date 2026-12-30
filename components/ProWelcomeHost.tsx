@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { announceProChanged, subscribeProWelcome, type ProWelcomeOptions } from "@/lib/proWelcome";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 
-const ProWelcomeDialog = dynamic(() => import("@/components/ProWelcomeDialog").then((m) => m.ProWelcomeDialog), {
+const ProWelcomeDialog = dynamic(() => retryChunkLoad(() => import("@/components/ProWelcomeDialog")).then((m) => m.ProWelcomeDialog), {
   ssr: false,
 });
 
