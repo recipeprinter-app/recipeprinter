@@ -10803,6 +10803,9 @@ textarea.recipe-card__toc-title {
 }
 
 .recipe-card__fact-label {
+  /* The card's `anywhere` would let a long credit line beside it squeeze this
+     to "SOURC / E"; `break-word` keeps the label's own width. */
+  overflow-wrap: break-word;
   font-size: calc(7.5pt * var(--recipe-font-scale, 1));
   font-weight: 800;
   letter-spacing: 0.1em;

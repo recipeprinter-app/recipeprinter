@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 import { deckFontScale, openPrint, overflowAsPrinted, showTheme } from "./printOverflow";
@@ -35,15 +36,29 @@ for (const fontScale of [0.85, 1.2]) {
 /**
  * A web address in a step and a title that is one long word ran off the side of
  * the card in every theme, and the printer cut them there (quality audit
- * 2026-12-30). Every theme, since each sets its own type and margins.
+ * 2026-12-30). Every theme, since each sets its own type and margins. Making
+ * room for one must not cost the short words beside it: a long credit line
+ * squeezed its label into "SOURC / E".
  */
 const unbroken = "abcdefghijklmnopqrstuvwxyz0123456789".repeat(3);
 const longWords = {
   title: "Donaudampfschifffahrtsgesellschaftskapitänskuchen",
+  contributedBy: "Great-Great-Grandmother Wilhelmina Featherstonehaugh-Cholmondeley of Saskatchewan",
   ingredients: [{ raw: `1 cup from https://example.com/${unbroken}` }],
   instructions: [{ step: 1, text: `See https://example.com/${unbroken} for the photo.` }],
   note: `https://example.com/${unbroken}`,
 };
+
+/** A fact's label ("Source") drawn on more than one line. */
+const splitLabels = (page: Page) =>
+  page.locator("#recipe-page-deck .recipe-card__fact-label").evaluateAll((labels) =>
+    labels.flatMap((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const lines = new Set(Array.from(range.getClientRects(), (box) => Math.round(box.top / 4)));
+      return lines.size > 1 ? [`the label "${label.textContent}" is split`] : [];
+    }),
+  );
 
 for (const size of ["card-6x4", "letter"]) {
   test(`a word longer than its line breaks instead of running off a ${size} card, in every theme`, async ({ page }) => {
@@ -52,7 +67,7 @@ for (const size of ["card-6x4", "letter"]) {
     await openPrint(page, size, longWords, "document");
     for (const { id } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       await showTheme(page, id);
-      const found = await overflowAsPrinted(page);
+      const found = [...(await overflowAsPrinted(page)), ...(await splitLabels(page))];
       if (found.length) spills[id] = found;
     }
     expect(spills).toEqual({});
