@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
+import type { ReactNode } from "react";
 
 // A lighter version of the homepage's import panel, for adding to a print job
 // or a cookbook without leaving the deck.
@@ -38,6 +39,7 @@ export function AddRecipeDialog({
   title,
   replacing = false,
   primarySource,
+  footnote,
 }: {
   open: boolean;
   /** `added` when it closed because something went in (Add, or a form that
@@ -96,6 +98,8 @@ export function AddRecipeDialog({
   /** Opens on this app's export alone (see ImportPanel's own
       `primarySource`): someone who came from a Paprika page (lib/paprikaLead). */
   primarySource?: PrimaryImportSource;
+  /** One quiet line under the button (SeveralRecipesLine). */
+  footnote?: ReactNode;
 }) {
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
@@ -352,6 +356,7 @@ export function AddRecipeDialog({
                 ? "Replace"
                 : "Add"}
         </button>
+        {footnote}
       </div>
       {/* Inside the dialog, so closing both at once closes this one first
           (lib/useBackDismiss). Its X and Escape go back to the ticks. */}

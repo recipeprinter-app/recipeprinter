@@ -44,6 +44,8 @@ export interface ExportActionsDeps {
   /** A purchase is in flight: the only time the download half is disabled. */
   printBusy: boolean;
   /** Pressed with nothing on the deck: open Add recipe instead. */
+  /** No recipe is ready to print yet (page.tsx). */
+  nothingToPrint?: boolean;
   onNothingToPrint?: () => void;
   sheets: PageSheet[];
   cookbookAccessReady: () => Promise<boolean>;
@@ -54,7 +56,7 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
+export function useExportActions({ nothingToPrint = false, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy, setCardDownloadBusy, downloadPending, setDownloadPending } = usePrintOutputStore();
   /** The file Download stopped on, for a purchase from its dialog to make. */
@@ -77,7 +79,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    */
   async function handleDownloadCards(output: ExportOutput) {
     if (cardDownloadBusy) return;
-    if (!items?.length) {
+    if (nothingToPrint || !items?.length) {
       onNothingToPrint?.();
       return;
     }

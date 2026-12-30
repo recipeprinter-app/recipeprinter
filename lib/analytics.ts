@@ -600,6 +600,11 @@ export type EventProps = {
   /** "Make a cookbook" from recipe cards opened a new book. `waiting` didn't
    *  fit the free book and come in once it is bought. */
   make_cookbook_from_cards: { recipeCount: number; waiting: number; linked: boolean };
+  /** The line in Change recipe saying Pro prints several together was on
+   *  screen (components/print/SeveralRecipesLine), once each time Change
+   *  recipe opened. Being shown isn't interest: pressing it is
+   *  `paywall_viewed` with `trigger: "change_recipe"`. */
+  several_recipes_line_shown: { printed_one_at_a_time: number };
   /** The Pro upgrade dialog was shown. `trigger` matches
    *  `pro_feature_encountered`'s `source` when it opened one, or names the
    *  entry point otherwise (e.g. "account_menu"). */
@@ -619,10 +624,13 @@ export type EventProps = {
      *  recipe), or `several` when more than one applied at once. */
     reason?: "theme" | "card_size" | "font_size" | "multi_recipe" | "several";
     /** Add more only: how many recipes this tab had printed one at a time
-     *  today, from 2. It says who the cook is, not what they read: the dialog
-     *  has shown everyone "Add more recipes" since 2026-12-24. Before that,
-     *  a count meant it said "Print the rest all at once". */
+     *  today, from 2. Also sent for `change_recipe`. Between 2026-12-24 and
+     *  the return of `title` the dialog said "Add more recipes" to them too. */
     printed_one_at_a_time?: number;
+    /** The dialog was titled for someone printing one at a time ("Print the
+     *  rest all at once"). Absent under any other title, and from releases
+     *  before 2026-12-31. */
+    title?: "print_the_rest";
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
     /** The job came from a landing page: what its button promised. */

@@ -27,10 +27,12 @@ import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 import { recoveryPressed } from "@/lib/importRecovery";
 import { retriesSameLink } from "@/components/print/FailedImportCard";
 import { Dispatch, SetStateAction } from "react";
-import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
 
 export interface AddFlowDeps {
   cookbookMode: boolean;
+  /** The only recipe to print is still being read (lib/access/cardJob `recipesInJob`). */
+  stillReading: boolean;
   sections: Section[];
   access: Access;
   openProUpgradeDialog: (trigger: string) => void;
@@ -60,8 +62,9 @@ export interface AddFlowDeps {
   allowChapters: () => boolean;
 }
 
-export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
+export function useAddFlow({ cookbookMode, stillReading, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
   const { say } = useBookKindWords();
+  const { showToast } = useToastStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();
@@ -248,6 +251,15 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
   function armSwap() {
     landing.armSwap(queue.items.map((item) => item.id));
   }
+  /**
+   * Print or Download with nothing ready. While the recipe is still being read
+   * it says so; this used to open Add more, which counts that recipe as the
+   * free one and sold Pro to someone printing one (2026-12-30).
+   */
+  function nothingToPrintYet() {
+    if (stillReading) showToast("Still getting your recipe. You can print it in a moment.");
+    else openAddRecipeBelow();
+  }
   function openAddRecipeDialogAt(navItem: NavItem | null) {
     cancelSwap();
     setSwapDialogOpen(false);
@@ -324,5 +336,5 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     return true;
   }
 
-  return { swapRecipe, openAddRecipeBelow, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };
+  return { swapRecipe, openAddRecipeBelow, nothingToPrintYet, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };
 }

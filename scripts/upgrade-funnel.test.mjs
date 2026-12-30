@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { comparePresentations, doorOf, funnel } from "./upgrade-funnel.mjs";
+import { comparePresentations, doorOf, funnel, severalRecipesFunnel } from "./upgrade-funnel.mjs";
 
 const DAY = 86400;
 const e = (person, day, event, rest = {}) => ({ person, t: day * DAY, event, ...rest });
@@ -85,5 +85,28 @@ describe("comparePresentations", () => {
       e("left", 1.1, "purchase_started", { product: "pro" }),
     ]);
     expect(side_by_side).toMatchObject({ people: 5, made: 2, madePaid: 1, madeFree: 1, checkout: 1, left: 1 });
+  });
+});
+
+describe("severalRecipesFunnel", () => {
+  test("keeps seeing the line apart from opening it, and the two messages apart from each other", () => {
+    const line = (person, day) => e(person, day, "several_recipes_line_shown");
+    const from = (trigger) => ({ trigger });
+    const events = [
+      // Saw it twice, printed, never opened it.
+      line("reads", 1), line("reads", 1.1), e("reads", 1.2, "print_attempt"),
+      // Opened it, paid.
+      line("buys", 1), e("buys", 1.1, "paywall_viewed", from("change_recipe")), e("buys", 1.2, "pro_continue_clicked", from("change_recipe")),
+      e("buys", 1.2, "purchase_started", from("change_recipe")), e("buys", 1.3, "purchase_completed", from("change_recipe")), e("buys", 1.4, "print_attempt"),
+      // Saw it, then paid from the header: not this message's sale.
+      line("elsewhere", 1), e("elsewhere", 1.1, "purchase_completed", from("topbar_button")),
+      // Too recent to count.
+      line("new", 9),
+      e("titled", 1, "paywall_viewed", { trigger: "add_more_recipes", title: "print_the_rest" }),
+      e("general", 1, "paywall_viewed", from("add_more_recipes")),
+    ];
+    const { change_recipe, add_more_recipes } = severalRecipesFunnel(events, { now: 10 * DAY });
+    expect(change_recipe).toEqual({ shown: 3, opened: 1, freeWay: 0, continued: 1, checkout: 1, paid: 1, made: 2, gone: 1 });
+    expect(add_more_recipes).toMatchObject({ shown: 1, opened: 1, gone: 1 });
   });
 });

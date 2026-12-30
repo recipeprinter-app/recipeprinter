@@ -9,6 +9,7 @@ import { ownershipFromCustomerInfo } from "@/lib/recipePrinterPurchases";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { useProPurchase, type PlanChoice } from "@/lib/useProPurchase";
 import { useExportActions, usePrintActions } from "@/app/print/features/print-button";
+import { track } from "@/lib/analytics";
 import { useProCheckout } from "./useProCheckout";
 
 /**
@@ -20,7 +21,9 @@ import { useProCheckout } from "./useProCheckout";
  * worked out from the purchase state on every render as the page does it. Only
  * RevenueCat's checkout and the stores are stand-ins.
  */
-const { checkout, download, stores, printNow, showExport, deckReady } = vi.hoisted(() => ({
+const { checkout, download, stores, printNow, showExport, deckReady, setSwapDialogOpen, cancelSwap } = vi.hoisted(() => ({
+  setSwapDialogOpen: vi.fn(),
+  cancelSwap: vi.fn(),
   checkout: vi.fn(),
   download: vi.fn(async () => ({ skippedPhotos: [] })),
   stores: {
@@ -51,6 +54,8 @@ vi.mock("@/app/print/state/stores", () => ({
     setShowCookbookPrintDialog: showExport,
   }),
   usePrintOutputStore: () => ({ ...stores, releasePrintPress: vi.fn(), printNow, cardDownloadBusy: false, setCardDownloadBusy: vi.fn() }),
+  useAddDialogStore: () => ({ setSwapDialogOpen }),
+  useAddTargetStore: () => ({ cancelSwap }),
   useCookbookExportStore: () => ({ dispatchExport: vi.fn() }),
   useProjectMetaStore: () => ({ meta: {} }),
   usePrintJobStore: () => ({ items: [{ id: "r1", recipe: { title: "Soup" } }] }),
@@ -172,6 +177,25 @@ describe("after paying from a locked Print or Download", () => {
     await pay({ trigger: "add_more_recipes", plan: "pro" });
     expect(printNow).not.toHaveBeenCalled();
     expect(reopenDialog).not.toHaveBeenCalled();
+  });
+
+  // Paying to print several and then having the next recipe replace the one
+  // they have would undo what they bought.
+  test("Change recipe adds from now on once it's bought, and only then", async () => {
+    await pay({ trigger: "change_recipe", plan: "pro", cancelled: true });
+    expect(setSwapDialogOpen).not.toHaveBeenCalled();
+    checkout.mockClear();
+    await pay({ trigger: "change_recipe", plan: "pro" });
+    expect(cancelSwap).toHaveBeenCalledTimes(1);
+    expect(setSwapDialogOpen).toHaveBeenCalledExactlyOnceWith(false);
+    expect(printNow).not.toHaveBeenCalled();
+  });
+
+  // It was credited to the theme: nothing is locked when one recipe is on the
+  // deck, so the lock had no answer (found 2026-12-30).
+  test.each(["add_more_recipes", "change_recipe", "multi_recipe_found"])("a purchase from %s is credited to printing several", async (trigger) => {
+    await pay({ trigger, plan: "pro" });
+    expect(track).toHaveBeenCalledWith("pro_feature_used", { feature: "batch_print" });
   });
 
   // "Get Pro and download" sold a download and then left them on the page

@@ -1,11 +1,9 @@
 /**
  * How many different recipes this tab has printed or downloaded on their own
- * today: one recipe in the job, the free plan's way. `paywall_viewed` carries
- * it for Add more, so cooks working through a stack can be told apart from
- * the rest (docs/post-release-evaluation.md, "Printing one at a time").
- * From 2026-12-15 it also chose Add more's words ("Print the rest all at
- * once"); since 2026-12-24 a Pro-led dialog shows its own short title, so
- * those words (lib/proUpgradeCopy `lockTitle`) aren't on screen.
+ * today: one recipe in the job, the free plan's way. From 2, Add more is
+ * titled for them ("Print the rest all at once", lib/proUpgradeCopy) and Change
+ * recipe carries one quiet line about it (SeveralRecipesLine). `paywall_viewed`
+ * reports the count (docs/post-release-evaluation.md, "Printing one at a time").
  *
  * Per tab (sessionStorage) and per local day, so "today" in the dialog is
  * true. A print counts when its dialog closes (afterprint fires whether the
