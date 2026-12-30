@@ -172,6 +172,8 @@ swipe the page coasts for about a second, and a tap then means "stop here".
 Recorded in the iPhone simulator (iOS 18, 2026-12-30): Safari sends the page no
 event at all for that tap, so there is nothing to answer, and the page is visibly
 moving until its last 0.1 to 0.2 seconds; the first tap after it stops works.
+Android Chrome does send the page those taps (recorded on GitHub's emulator, Chrome
+124), and whatever it delivers is answered as usual.
 Making presses there would mean ending the coast early, which breaks scrolling
 and presses buttons people only meant to stop at. Don't add a workaround.
 

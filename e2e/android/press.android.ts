@@ -113,11 +113,10 @@ test("a menu opened from a text field survives the keyboard closing", async () =
   const tall = await page.evaluate(() => visualViewport!.height);
   input("tap", ...onScreen({ x: line.x + line.width / 2, y: line.y + line.height / 2 }));
   await expect.poll(() => page.evaluate(() => visualViewport!.height), { message: "the keyboard opens" }).toBeLessThan(tall - 100);
+  // Pressing the button takes the focus from the text, so the keyboard closes
+  // and the page grows back under the open menu.
   await tap("Add a line");
-  await page.waitForTimeout(700);
-  await expect(page.getByRole("menu")).toBeVisible();
-  // Android's own Back closes the keyboard first.
-  input("keyevent", "KEYCODE_BACK");
+  await expect.poll(() => page.evaluate(() => visualViewport!.height), { message: "the keyboard closes" }).toBeGreaterThan(tall - 10);
   await page.waitForTimeout(700);
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");

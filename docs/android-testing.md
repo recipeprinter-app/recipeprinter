@@ -10,7 +10,8 @@
 **The limit.** Amelia's Mac has no Android SDK (checked 2026-12-30: `~/Library/Android` is gone,
 though CLAUDE.md still named it), so nothing Android runs there. Playwright's "Pixel" has no
 on-screen keyboard and no coast after a swipe, so it can't show the problems those cause. The
-interaction fixes in PR 761 shipped without a check in real Android Chrome.
+interaction fixes in PR 761 shipped without a check in real Android Chrome; the menu ones have since
+been checked there.
 
 **What runs now.** GitHub's Linux machines run an Android emulator at full speed, free for this
 repository. The Android workflow boots a phone, serves the app from the same machine (the Firebase
@@ -19,7 +20,8 @@ with the phone's own touch input. It runs on a pull request that touches how pre
 Monday, and by hand (Actions, Android, Run workflow). It is not a required check, so a phone that
 won't boot never blocks a merge; a red run still has to be read.
 
-Add a test when a problem needs the real keyboard, a real swipe or Android's Back button. Anything
+Add a test when a problem needs the real keyboard, a real swipe or Android's Back button (which
+leaves the page once the keyboard is closed). Anything
 else belongs in the ordinary browser tests, which are faster.
 
 **Still by hand.** Printing opens Android's own print screen, and Samsung Internet isn't on the
