@@ -16,12 +16,27 @@ export function collectionUrl(token: string, origin?: string): string {
   return `${base}/c/${token}`;
 }
 
+/** Past the callable's own 70 s, which starts only once it has its sign-in and
+    App Check tokens: waiting for those has no limit of its own. */
+const CALL_DEADLINE_MS = 90_000;
+
 async function call<T>(data: Record<string, unknown>): Promise<T> {
-  const [{ httpsCallable }, { getFns }] = await Promise.all([
-    import("firebase/functions"),
-    import("@/lib/firebase/functions"),
-  ]);
-  return (await httpsCallable(getFns(), "recipePrinterCollection")(withAnonId(data))).data as T;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("The collection didn't answer in time")), CALL_DEADLINE_MS);
+  });
+  const answer = (async () => {
+    const [{ httpsCallable }, { getFns }] = await Promise.all([
+      import("firebase/functions"),
+      import("@/lib/firebase/functions"),
+    ]);
+    return (await httpsCallable(getFns(), "recipePrinterCollection")(withAnonId(data))).data as T;
+  })();
+  try {
+    return await Promise.race([answer, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** One key for one attempt to send or read: base64url-safe, unguessable. */
