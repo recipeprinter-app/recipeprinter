@@ -29,7 +29,8 @@ async function overflowingContent(page: Page) {
     pages.flatMap((sheet, index) => {
       const bottom = sheet.getBoundingClientRect().bottom;
       return Array.from(sheet.querySelectorAll<HTMLElement>("*"))
-        .filter((el) => el.textContent?.trim() && el.children.length === 0)
+        // The hidden copy a two-column list is measured from never prints.
+        .filter((el) => el.textContent?.trim() && el.children.length === 0 && !el.closest(".recipe-card__section-groups--probe"))
         .filter((el) => el.getBoundingClientRect().bottom > bottom + 1)
         .map((el) => `page ${index + 1}: "${el.textContent!.trim().slice(0, 40)}"`);
     }),
@@ -377,3 +378,60 @@ test("a cover wrap's front panel draws the cover the book prints, in every theme
   }
   expect(off).toEqual([]);
 });
+
+/**
+ * A big mixed book keeps its promises: the contents list sends you to the page
+ * each recipe is on, page numbers count up, and every line of every recipe is
+ * printed once somewhere. Long and short recipes together, because it is the
+ * ones that run on that push every later number along (quality audit
+ * 2026-12-30). Both kinds of sheet a book is sold on.
+ */
+for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
+  test(`a 60-recipe ${preset} book's contents, page numbers and words agree`, async ({ page }) => {
+    const book = structuredClone(fixture) as Payload;
+    book.preset = preset;
+    const [section] = book.project.sections;
+    const [item] = section.items;
+    const recipes = Array.from({ length: 60 }, (_, r) => ({
+      title: `Dish ${r + 1}`,
+      servings: "4",
+      ingredients: Array.from({ length: 4 + ((r * 7) % 30) }, (_, i) => ({ raw: `${i + 1} ½ cups of item ${r + 1}-${i + 1}` })),
+      instructions: Array.from({ length: 2 + ((r * 5) % 24) }, (_, i) => ({
+        step: i + 1,
+        text: `Part ${r + 1}-${i + 1}: stir slowly over medium heat until it is smooth and just starting to bubble.`,
+      })),
+    }));
+    book.project.sections = [0, 1, 2].map((s) => ({
+      ...section,
+      id: `part-${s}`,
+      title: `Part ${s + 1}`,
+      items: recipes.slice(s * 20, (s + 1) * 20).map((recipe) => ({ ...item, id: recipe.title, title: recipe.title, recipe })),
+    })) as unknown as Payload["project"]["sections"];
+    await openExport(page, book);
+
+    const printed = await page.$$eval(".recipe-card-page", (sheets) =>
+      sheets.map((sheet) => ({
+        folio: sheet.querySelector(".recipe-book-folio")?.textContent?.trim() ?? "",
+        title: sheet.querySelector(".recipe-card__title")?.textContent?.trim() ?? "",
+        lines: Array.from(sheet.querySelectorAll(".recipe-card li"))
+          .filter((li) => !li.closest(".recipe-card__section-groups--probe"))
+          .map((li) => li.textContent ?? ""),
+        contents: Array.from(sheet.querySelectorAll(".recipe-card__toc-recipe")).map((entry) => `${entry.querySelector(".recipe-card__toc-recipe-name")?.textContent}: ${entry.querySelector(".recipe-card__toc-pg")?.textContent}`),
+      })),
+    );
+
+    const pageOf = new Map<string, string>();
+    for (const sheet of printed) if (sheet.title && !pageOf.has(sheet.title)) pageOf.set(sheet.title, sheet.folio);
+    const listed = printed.flatMap((sheet) => sheet.contents).filter((entry) => entry.includes("Dish"));
+    expect(listed).toEqual(recipes.map(({ title }) => `${title}: ${pageOf.get(title)}`));
+
+    const numbered = printed.map((sheet, index) => ({ index, folio: Number(sheet.folio) })).filter(({ folio }) => folio);
+    expect(new Set(numbered.map(({ index, folio }) => folio - index)).size, "page numbers skip or repeat").toBe(1);
+
+    const lines = printed.flatMap((sheet) => sheet.lines).map((line) => line.replace(/^\d+(?=Part )/, "").trim());
+    const wanted = recipes.flatMap((r) => [...r.ingredients.map(({ raw }) => raw), ...r.instructions.map(({ text }) => text)]);
+    const odd = wanted.filter((text) => lines.filter((line) => line === text).length !== 1);
+    expect(odd, "lines missing or printed twice").toEqual([]);
+    expect(await overflowingContent(page)).toEqual([]);
+  });
+}

@@ -331,13 +331,16 @@ function readFormatting(line: string): string {
     .replace(/(^|[^\w_])__(\S(?:.*?\S)?)__(?![\w_])/g, "$1**$2**")
     .replace(/(^|[^\w_*])_([^\s_](?:.*?[^\s_])?)_(?![\w_])/g, "$1*$2*")
     .replace(/[ \t]{2,}/g, " ")
-    .replace(/\s+([.,;:!?])/g, "$1")
+    // Closed up against the word before it, but not a decimal's point (".5 cup").
+    .replace(/\s+([.,;:!?])(?!\d)/g, "$1")
     .trim();
 }
 
-/** Strips a hand-written step number so the card doesn't print "1. 1. Heat…". */
+/** Strips a hand-written step number so the card doesn't print "1. 1. Heat…".
+    A dash or colon before another number is an amount ("2 - 3 cups of stock"),
+    and taking its first half printed the wrong quantity. */
 function stripEnumerator(line: string): string {
-  return line.replace(/^\s*(?:step\s*)?\d{1,2}\s*[.)\]:-]\s+/i, "").trim();
+  return line.replace(/^\s*(?:step\s*)?\d{1,2}\s*(?:[.)\]]\s+|[:-]\s+(?!\.?\d))/i, "").trim();
 }
 
 /** Strips a list bullet a cook typed ("- Slice the bread"), so the card

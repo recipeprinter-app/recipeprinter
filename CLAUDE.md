@@ -108,6 +108,23 @@ always lands"); `e2e/press-lands.spec.ts` and `e2e/early-press.spec.ts` check th
 - Don't make a test pass by waiting for the page to settle, retrying a press or
   using `force` or `element.click()`. Customers can't do any of those.
 
+### Recipe and print quality checks: extend these, don't start new ones
+
+| What could go wrong | The check |
+|---|---|
+| A recipe reads with a wrong or missing amount or step | CookPilot `functions/src/__tests__/recipeExactness.test.ts` (line for line) and its parity corpus |
+| Our own reading before the parser (Paprika, PDF text) | `lib/paprikaImport.test.ts`, `lib/pdfText.test.ts` |
+| Text off a card's foot or sides, any theme | `e2e/print-overflow.spec.ts`; the full sweep is the Layout workflow |
+| Paper differs from the preview | `e2e/print-matches-preview.spec.ts` |
+| A book's contents, page numbers or lines | `e2e/export.spec.ts` |
+| Speed and memory with a large book | `e2e/perf.spec.ts` (`E2E_PERF=1`), against `docs/perf-baseline-2026-12` |
+
+The worst defect is a wrong amount that looks right. A Pro theme in `/print`'s address turns back into
+Document once the purchase check answers, so a test of a theme picks it (`showTheme`) or draws it on
+`/export`. When measuring pages locally, leave
+`E2E_UNOPTIMIZED_IMAGES` unset, or photos download at full size and look like a problem that
+production doesn't have.
+
 ## Changes to stored data ship readers first
 
 Code rolls back with a revert; data a release has already written does not. So any change to what is

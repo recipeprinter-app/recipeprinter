@@ -21,6 +21,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { ImportError } from "@/lib/parser";
+import { pdfLines } from "@/lib/pdfText";
 import type { ImportFailureCode } from "@/types/recipe";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -105,33 +106,9 @@ function loadPdfJs(): Promise<PdfJs> {
   return pdfjsPromise;
 }
 
-/**
- * The page's text in reading order, one printed line per line. Ingredients and
- * steps are told apart by line, so the line breaks matter more than spacing:
- * a new line starts wherever pdf.js marks one or the baseline moves.
- */
 async function pageText(page: PdfPage): Promise<string> {
   const content = await page.getTextContent();
-  let text = "";
-  let lastY: number | null = null;
-  for (const item of content.items) {
-    if (!("str" in item)) continue;
-    const y = item.transform[5];
-    if (lastY !== null && Math.abs(y - lastY) > Math.max(2, item.height * 0.5) && !text.endsWith("\n")) {
-      text += "\n";
-    } else if (text && !text.endsWith("\n") && !text.endsWith(" ") && item.str && !item.str.startsWith(" ")) {
-      text += " ";
-    }
-    text += item.str;
-    if (item.hasEOL) text += "\n";
-    lastY = y;
-  }
-  return text
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return pdfLines(content.items.filter((item) => "str" in item));
 }
 
 async function renderPage(page: PdfPage, longEdge: number): Promise<string> {
