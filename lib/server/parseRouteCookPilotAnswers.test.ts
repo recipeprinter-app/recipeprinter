@@ -351,3 +351,52 @@ describe("/api/parse tells CookPilot which import it is and when it stops waitin
     expect(parserCall?.deadlineAt).toBeLessThanOrEqual(Date.now() + 60_000);
   });
 });
+
+describe("/api/parse with a Facebook share link", () => {
+  // Since 2026-12-11 (with a gap) Facebook has answered CookPilot's network
+  // with its login page for every facebook.com/share/ link, so the post behind
+  // it was never learned and the import failed. Anyone else is told the post's
+  // address in one redirect, so we ask from here and send CookPilot the post.
+  const share = "https://www.facebook.com/share/r/1K2wh7abpA/";
+  const reel = "https://www.facebook.com/reel/28009612475376196/";
+  const login = (next: string) => `https://www.facebook.com/login/?next=${encodeURIComponent(next)}`;
+  const redirect = (location: string) => new Response(null, { status: 302, headers: { location } });
+
+  async function sentToCookPilot(pasted: string, facebook: (url: string) => Response) {
+    __resetRateLimitsForTest();
+    network((url) => (url === PARSER ? json(404, { error: "No recipe.", code: "not-found" }) : facebook(url)));
+    await importLink(pasted);
+    return {
+      url: (requested.find((request) => request.url === PARSER)?.body as { url?: string } | undefined)?.url,
+      asked: requested.filter((request) => request.url !== PARSER).map((request) => request.url),
+    };
+  }
+
+  it("sends CookPilot the post it stands for, or the link itself when that can't be learned", async () => {
+    const post = "https://www.facebook.com/permalink.php?story_fbid=pfbid02&id=100";
+    const cases: Array<[why: string, answer: () => Response, sent: string]> = [
+      ["one redirect", () => redirect(`${reel}?rdid=abc&share_url=${encodeURIComponent(share)}`), reel],
+      ["a post named in its query", () => redirect(`${post}&rdid=abc`), post],
+      ["a login page waiting on the post", () => redirect(login(reel)), reel],
+      ["a login page waiting on the share link", () => redirect(login(share)), share],
+      ["a profile, which is not a post", () => redirect("https://www.facebook.com/some.cook/"), share],
+      ["an address off Facebook", () => redirect("https://example-blog.org/reel/1/"), share],
+      ["no redirect", () => new Response("", { status: 400 }), share],
+      [
+        "Facebook not answering",
+        () => {
+          throw new TypeError("fetch failed");
+        },
+        share,
+      ],
+    ];
+    for (const [why, answer, sent] of cases) {
+      const { url, asked } = await sentToCookPilot(share, answer);
+      expect(url, why).toBe(sent);
+      expect(asked, why).toEqual([share]);
+    }
+
+    // Only share links are asked about.
+    expect(await sentToCookPilot(reel, () => redirect(login(reel)))).toEqual({ url: reel, asked: [] });
+  });
+});
