@@ -35,6 +35,9 @@ test("clicking a book page's line puts the caret where it was clicked", async ({
     sessionStorage.setItem(
       "recipeprinter:project-meta:v1",
       JSON.stringify({
+        // A bought book has its id from the start. Without one it reads as not
+        // bought for its first frames, and a click then opens the upgrade.
+        projectId: "caret-book",
         cookbookMode: true,
         cookbookWelcomeCompleted: true,
         optionalLinesExplicit: true,

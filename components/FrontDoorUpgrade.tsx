@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { OpeningStatus } from "@/components/OpeningStatus";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { useSaleLive } from "@/lib/useSaleLive";
@@ -42,7 +43,7 @@ function requestUpgrade(trigger: string) {
 // with it, and most visitors never ask.
 const FrontDoorUpgradeDialog = dynamic(
   () => retryChunkLoad(() => import("@/components/FrontDoorUpgradeDialog")).then((mod) => mod.FrontDoorUpgradeDialog),
-  { ssr: false },
+  { ssr: false, loading: OpeningStatus },
 );
 
 /**

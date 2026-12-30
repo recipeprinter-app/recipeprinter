@@ -18,13 +18,16 @@ import type {
   CookbookPresetId,
   ImportFailureCode,
   ImportMethod,
+  ImportTab,
   PrintCardSize,
   RecipePrintTemplate,
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
+import type { OpensAs } from "@/lib/arrival";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
+import type { PrintedScale } from "@/lib/themeLooks";
 
 /**
  * Where an import's time went (audit F1, 2026-11-12): the meter's stages, the
@@ -211,7 +214,12 @@ export type EventProps = {
    * Fires at the point of handoff, so it counts intent rather than success, and
    * `recipe_import_started` remains the parse-side denominator.
    */
-  recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  recipe_import_submitted: {
+    surface: ImportSurface;
+    source: ImportMethod;
+    /** Landing pages: what the button pressed promised. From 2026-12-31. */
+    opensAs?: OpensAs;
+  };
   /**
    * The photo box's file picker: opened, then files chosen or closed with
    * none. `from` is what opened it: the box itself, the panel's own button
@@ -234,8 +242,15 @@ export type EventProps = {
    * the parse then does — including returning a "successful" recipe that is
    * wrong, which is the case this event's `url` exists to make reproducible.
    */
+  /** A failed import's card was used to bring the recipe in again: the tab its
+   *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
+  import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
+  /** "Using a different app?" under Recipe apps: the way in they took. */
+  other_app_way_pressed: { way: ImportTab };
   recipe_import_started: {
     source: ImportMethod;
+    /** The failed import whose card this one was started from. */
+    recoveredFrom?: string;
     /** What the import is filling. See `ImportContextProps`. */
     context?: ImportContextProps["context"];
     cookbookId?: string;
@@ -525,6 +540,10 @@ export type EventProps = {
     /** 4x6 cards printed two to a Letter sheet (TwoUpPrintPages). */
     twoPerSheet: boolean;
     recipeCount: number;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
+    /** See `printedScale`. Sent from 2026-12-30, when Scale became free. */
+    scale: PrintedScale;
     browserApp: BrowserApp;
     printIsNative: boolean;
     endedBy: PrintAttemptEnd;
@@ -610,6 +629,8 @@ export type EventProps = {
     printed_one_at_a_time?: number;
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
     /** Dialogs that stop a print only: how the plans were shown
      *  (lib/cardPlansTest). Not sent before 2026-12-24. */
     presentation?: "pro_first" | "side_by_side";
@@ -891,7 +912,7 @@ export type EventProps = {
       the books that never got this far (see `ImportContextProps`). */
   cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
-  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number };
+  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
@@ -1106,6 +1127,19 @@ export type EventProps = {
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
+
+  /**
+   * A press on an available control that got no answer (lib/pressWatch.ts), or
+   * had to be replayed. At most five a page load. `control` is the control's
+   * class, never its label.
+   */
+  press_unanswered: {
+    kind: "slipped" | "no_response" | "before_ready";
+    control: string;
+    path: string;
+    /** before_ready: how long the press waited for the page. */
+    waitedMs?: number;
+  };
 };
 
 export type AnalyticsEventName = keyof EventProps;

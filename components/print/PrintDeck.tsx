@@ -51,7 +51,7 @@ import {
   type RecipeFieldId,
 } from "@/lib/recipeFields";
 import { removedHeadingsName } from "@/lib/recipeHeadings";
-import type { AddableRecipeLine } from "@/types/recipe";
+import type { ImportTab, AddableRecipeLine } from "@/types/recipe";
 import {
   RECIPE_PRINT_TEMPLATE_OPTIONS,
   type PrintCardSize,
@@ -340,7 +340,7 @@ interface PrintDeckProps {
   onSelectImport?: (item: QueueItem) => void;
   /** Recipes that just finished parsing, for the beat they settle in. */
   settlingIds?: ReadonlySet<string>;
-  onTryAnotherImportWay: (id: string) => void;
+  onTryAnotherImportWay: (id: string, way?: ImportTab) => void;
   onRemoveImport: (id: string) => void;
   /** Opens the Pro upgrade from a photo import that hit the free hourly
       limit. Omitted for an account that already has Pro. */
@@ -445,6 +445,7 @@ export function PrintDeck(props: PrintDeckProps) {
   // The phone layout, where a page's toolbar names the page (see below).
   const deckMobile = useDeckMobile();
   const addMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const moveMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   // Undo and redo fold into the phone bar's "⋯" when the bar has no room.
   const [{ folded: historyFolded }, topbarRef] = useHistoryFold();
   const {
@@ -1110,6 +1111,7 @@ export function PrintDeck(props: PrintDeckProps) {
               priority={1}
             >
               <button
+                ref={moveMenuTriggerRef}
                 type="button"
                 className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
                   moveMenuAt ? "is-active" : ""
@@ -1152,6 +1154,7 @@ export function PrintDeck(props: PrintDeckProps) {
                       : undefined
                   }
                   onClose={() => setMoveMenuAt(null)}
+                  triggerRef={moveMenuTriggerRef}
                 />
               )}
             </PageToolbarItem>
@@ -1591,7 +1594,7 @@ export function PrintDeck(props: PrintDeckProps) {
             >
               <FailedImportCard
                 item={failedItem}
-                onTryAnotherWay={() => onTryAnotherImportWay(failedItem.id)}
+                onTryAnotherWay={(way) => onTryAnotherImportWay(failedItem.id, way)}
                 // Only a failure Pro gets past: the hourly photo limit on recipe
                 // cards. Inside a cookbook it never offers Pro (`parseImages`).
                 onUpgrade={failedItem.offersPro && onUpgradeForImageImports ? () => onUpgradeForImageImports(failedItem.id) : undefined}
