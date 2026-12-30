@@ -60,8 +60,9 @@ const STUDIO_IMAGE = {
 
 /** A book tool's own picture (Amelia, 2026-12-30): chapters is Organize's own
     drag into a new chapter, simplified; cover is her
-    photo of the printed book. Her own food photos only, never AI ones, and
-    no invented controls. Every other Studio door shows the finished
+    photo of the printed book; download is a cookbook PDF as macOS draws its
+    icon, under the file name the app gives it. Her own food photos only,
+    never AI ones, and no invented controls. Every other Studio door shows the finished
     cookbook. */
 const IMAGE_BY_TRIGGER: Partial<Record<StudioTrigger, ProDialogImage>> = {
   studio_cover: {
@@ -73,6 +74,12 @@ const IMAGE_BY_TRIGGER: Partial<Record<StudioTrigger, ProDialogImage>> = {
   studio_chapters: {
     src: "/images/dialog-studio-chapters.jpg",
     alt: "Mint Cookies being dragged out of a Dinners chapter into a new Sweets chapter",
+    width: 1600,
+    height: 2020,
+  },
+  studio_download: {
+    src: "/images/dialog-studio-download.jpg",
+    alt: "A cookbook PDF as a file on a computer, its cover showing",
     width: 1600,
     height: 2020,
   },
