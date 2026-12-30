@@ -706,12 +706,14 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* The start button once more for whoever read to the end: a button and
-          its one line, never a second hero. */}
+      {/* The start button once more for whoever read to the end: one line and
+          the button, never a second hero. */}
       {page.closingCta && (
-        <section aria-label={page.importSubmitLabel} className="flex flex-col items-center text-center">
-          {startButton}
-          {page.importHint && <p className="mt-cp-3 text-cp-small text-ink-soft">{page.importHint}</p>}
+        <section aria-labelledby="closing-cta-heading" className="flex flex-col items-center text-center">
+          <h2 id="closing-cta-heading" className="text-cp-h2-lg font-extrabold tracking-[-0.03em]">
+            {page.closingCta}
+          </h2>
+          <div className="mt-cp-5">{startButton}</div>
         </section>
       )}
 

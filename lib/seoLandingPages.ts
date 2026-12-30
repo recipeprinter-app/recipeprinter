@@ -241,8 +241,8 @@ export type SeoLandingPage = {
       cookbook page (components/seo/CookbookProof), for a page whose visitor
       arrives with a different starting point than links and photos. */
   proofFirstReason?: { title: string; text: string };
-  /** The page's start button and `importHint` again, small, under the FAQ. */
-  closingCta?: boolean;
+  /** A short heading over the page's start button again, under the FAQ. */
+  closingCta?: string;
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
@@ -2437,10 +2437,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     breadcrumbLabel: "Recipe binder",
     anchor: "Make a recipe binder",
     lede:
-      "Import your favorite recipes from websites, screenshots, handwritten cards and recipe apps. Create matching recipe pages, design a custom cover and print a binder you can keep adding to over time.",
+      "Import your favorite recipes from websites, screenshots, handwritten cards and recipe apps. Create matching recipe pages, design a custom cover and organize your recipes into a binder you can keep adding to.",
     // The illustrated features cover the reasons (Amelia, 2026-12-30).
     proofQuoteOnly: true,
-    closingCta: true,
+    closingCta: "Ready to organize your favorite recipes?",
     howToHeading: "How to make a recipe binder",
     howTo: [
       {
