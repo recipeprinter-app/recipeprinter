@@ -52,7 +52,7 @@ import { newPasswordProblem, MIN_PASSWORD_LENGTH } from "@/lib/accountPassword";
 import { PasswordField } from "@/components/PasswordField";
 import { Dialog } from "@/components/Dialog";
 import { LogoMark } from "@/components/Logo";
-import { AppleIcon, CheckIcon, ChevronLeftIcon, GoogleIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { AppleIcon, CheckIcon, ChevronLeftIcon, GoogleIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 
 /* ──────────────────────────────────────────────────────────────────────────
    Shared RecipePrinter login: same Firebase project, same providers, same
@@ -646,6 +646,7 @@ export function CookPilotLoginForm({
   autoFocus = true,
   onBusyChange,
   offerPassword = true,
+  back,
 }: {
   onAuthenticated: () => void;
   /** Off when this form isn't the first interactive thing on screen — e.g.
@@ -658,6 +659,9 @@ export function CookPilotLoginForm({
   /** Off on the way to a checkout, where a code already cost them a step.
       Someone whose password was just removed is asked either way. */
   offerPassword?: boolean;
+  /** The way out, shown until an email is given. From there the same corner
+      goes back to the email instead. */
+  back?: ReactNode;
 }) {
   const [step, setStep] = useState<"email" | "code" | "password" | "create" | "add">("email");
   const [email, setEmail] = useState("");
@@ -991,19 +995,8 @@ export function CookPilotLoginForm({
     setResetSent(false);
   }
 
-  // A back button, first thing under the dialog's subtitle on the code and
-  // password steps.
-  const differentEmailButton = (
-    <button
-      type="button"
-      className="self-start -ml-1 inline-flex items-center gap-1 bg-transparent border-0 p-0 text-cp-small text-ink-soft hover:text-ink"
-      onClick={differentEmail}
-      disabled={busy}
-    >
-      <ChevronLeftIcon size={ICON_SIZE.md} />
-      Use a different email
-    </button>
-  );
+  // The code and password steps go back to the email, from the same corner.
+  const differentEmailButton = <SignInBack label="Use a different email" onClick={differentEmail} disabled={busy} />;
 
   // Which account the password is for, so a password manager files it right.
   const usernameForManagers = (
@@ -1025,6 +1018,7 @@ export function CookPilotLoginForm({
 
   return (
     <>
+        {(signedIn || step === "email" || step === "add") && back}
         {signedIn ? (
           <div className="state flex items-center gap-cp-2" role="status">
             <CheckIcon size={ICON_SIZE.md} />
@@ -1194,18 +1188,28 @@ export function CookPilotLoginForm({
   );
 }
 
+/** Sign-in's one Back, in the page's top left corner on every step. */
+function SignInBack({ label, onClick, disabled }: { label: string; onClick: () => void; disabled: boolean }) {
+  return (
+    <button type="button" className="btn-ghost sign-in-screen__back" onClick={onClick} disabled={disabled}>
+      <ChevronLeftIcon size={ICON_SIZE.md} />
+      {label}
+    </button>
+  );
+}
+
 /**
  * Sign-in as a page of its own (Amelia, 2026-12-29): it covers the whole
  * window, whichever page asked for it. Still a `Dialog`, not a route, so what
- * the cook was doing stays exactly as it was underneath, and Close, Back and
- * signing in all return to it.
+ * the cook was doing stays exactly as it was underneath, and Back,
+ * Escape and signing in all return to it.
  */
 export function CookPilotLoginDialog({
   onClose,
   onAuthenticated,
   reason = "default",
   intro,
-  footer,
+  back,
   offerPassword = reason !== "purchase",
 }: {
   onClose: () => void;
@@ -1215,19 +1219,12 @@ export function CookPilotLoginDialog({
   /**
    * The heading and line above the form, when the surface that opened this
    * knows why: the account menu's Projects and Settings rows each say
-   * what signing in gets you there. Same reasoning as `footer`.
+   * what signing in gets you there.
    */
   intro?: { title: string; body: string };
-  /**
-   * Something the surface that opened this needs to say underneath it, usually
-   * a way on for someone who is not going to sign in.
-   *
-   * A node rather than another `reason`, because what belongs here is known
-   * only to the caller: the account menu puts a link to a cookbook this device
-   * already holds, which this module has no business knowing about. Shared
-   * auth stays shared.
-   */
-  footer?: ReactNode;
+  /** Where Back goes when that isn't simply closing this: the upgrade
+      dialog's returns to its plans. */
+  back?: { label: string; onClick: () => void };
   /** See `CookPilotLoginForm`. */
   offerPassword?: boolean;
 }) {
@@ -1249,16 +1246,6 @@ export function CookPilotLoginDialog({
       className="sign-in-screen"
       panelClassName="sign-in-screen__column"
     >
-      <button
-        type="button"
-        className="sign-in-screen__close icon-close-btn"
-        onClick={close}
-        aria-label="Close"
-        disabled={busy}
-      >
-        <XIcon size={ICON_SIZE.lg} />
-      </button>
-
       {/* What an account is for, beside the form where there's room. Lazy, so a
           phone, which never shows it, never downloads it. */}
       <div className="sign-in-screen__art" aria-hidden="true">
@@ -1279,9 +1266,12 @@ export function CookPilotLoginDialog({
         </p>
       </div>
 
-      <CookPilotLoginForm onAuthenticated={onAuthenticated ?? onClose} onBusyChange={setBusy} offerPassword={offerPassword} />
-
-      {footer}
+      <CookPilotLoginForm
+        onAuthenticated={onAuthenticated ?? onClose}
+        onBusyChange={setBusy}
+        offerPassword={offerPassword}
+        back={<SignInBack label={back?.label ?? "Back"} onClick={back?.onClick ?? close} disabled={busy} />}
+      />
     </Dialog>
   );
 }

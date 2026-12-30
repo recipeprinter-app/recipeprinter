@@ -425,18 +425,13 @@ export function ProUpgradeDialog({
                 body: `${PLAN_NAME[pendingPlan]} stays with your account on every device.`,
               }
         }
-        footer={
-          <button
-            type="button"
-            className="btn-ghost btn-compact w-full"
-            onClick={() => {
-              setSignInForPack(false);
-              setStep("plan");
-            }}
-          >
-            Back to plans
-          </button>
-        }
+        back={{
+          label: "Back to plans",
+          onClick: () => {
+            setSignInForPack(false);
+            setStep("plan");
+          },
+        }}
       />
     );
   }
