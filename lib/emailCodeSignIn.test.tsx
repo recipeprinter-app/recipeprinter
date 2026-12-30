@@ -84,7 +84,7 @@ const codeField = () => screen.getByRole("textbox", { name: /6-digit code/ });
 
 describe("email code sign-in, password account", () => {
   it("keeps the first code working when they visit the password step and come back, and keeps a refusal on screen", async () => {
-    render(<CookPilotLoginForm onAuthenticated={() => {}} />);
+    render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={() => {}} />);
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "cook@example.com" } });
     fireEvent.submit(screen.getByRole("textbox", { name: "Email" }).closest("form")!);
     await waitFor(() => codeField());
@@ -127,7 +127,7 @@ describe("email code sign-in, speed", () => {
         if (arrival === "came back from their email app") {
           rememberPendingCode({ email: "cook@example.com", hasPassword: false, sentAtMs: now });
         }
-        render(<CookPilotLoginForm onAuthenticated={() => {}} />);
+        render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={() => {}} />);
         if (arrival === "typed their email") {
           fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "cook@example.com" } });
           fireEvent.submit(screen.getByRole("textbox", { name: "Email" }).closest("form")!);
@@ -160,7 +160,7 @@ describe("which step follows the email", () => {
   it("asks each kind of account for what it has, and mails a code only on request", async () => {
     for (const [status, field] of [["new", "new-password"], ["password", "current-password"]] as const) {
       startEmailSignIn.mockResolvedValue({ status });
-      const { container } = render(<CookPilotLoginForm onAuthenticated={() => {}} />);
+      const { container } = render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={() => {}} />);
       submitEmail("first@example.com");
       await waitFor(() => expect(container.querySelector(`[autocomplete="${field}"]`), status).not.toBeNull());
       expect(sendEmailCode).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe("which step follows the email", () => {
       expect(sendEmailCode).toHaveBeenLastCalledWith("first@example.com");
 
       // A different address has had no code, however recent the last one was.
-      fireEvent.click(screen.getByRole("button", { name: "Use a different email" }));
+      fireEvent.click(screen.getByRole("button", { name: "Change email" }));
       submitEmail("second@example.com");
       fireEvent.click(await screen.findByRole("button", { name: "Email me a code instead" }));
       await waitFor(() => expect(sendEmailCode).toHaveBeenLastCalledWith("second@example.com"));
@@ -193,7 +193,7 @@ describe("the offer of a password after a code", () => {
     startEmailSignIn.mockResolvedValue({ status: "sent", hasPassword });
     verifyEmailCode.mockResolvedValue({ ...ok, passwordRemoved: removed });
     const onAuthenticated = vi.fn();
-    const { container, unmount } = render(<CookPilotLoginForm onAuthenticated={onAuthenticated} offerPassword={offer} />);
+    const { container, unmount } = render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={onAuthenticated} offerPassword={offer} />);
     submitEmail("cook@example.com");
     await waitFor(() => codeField());
     await enterRightCode();

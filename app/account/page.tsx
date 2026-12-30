@@ -107,7 +107,7 @@ export default function AccountPage() {
             login === "upgrade"
               ? {
                   title: "Sign in to upgrade",
-                  body: "Your plan is kept with your account, so it's there on this device or another one.",
+                  body: "Your plan stays with your account on every device.",
                 }
               : undefined
           }

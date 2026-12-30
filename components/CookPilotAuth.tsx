@@ -1,6 +1,7 @@
 "use client";
 
 import { claimAffiliateIfPending } from "@/lib/affiliate";
+import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   GoogleAuthProvider,
@@ -50,7 +51,8 @@ import {
 import { newPasswordProblem, MIN_PASSWORD_LENGTH } from "@/lib/accountPassword";
 import { PasswordField } from "@/components/PasswordField";
 import { Dialog } from "@/components/Dialog";
-import { AppleIcon, CheckIcon, ChevronLeftIcon, GoogleIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { LogoMark } from "@/components/Logo";
+import { AppleIcon, CheckIcon, ChevronLeftIcon, GoogleIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 
 /* ──────────────────────────────────────────────────────────────────────────
    Shared RecipePrinter login: same Firebase project, same providers, same
@@ -452,7 +454,7 @@ export function EmailCodeEntry({
   setBusy,
   onSent,
   onAccepted,
-  back,
+  labelShown = true,
   children,
 }: {
   email: string;
@@ -464,8 +466,8 @@ export function EmailCodeEntry({
   onSent: (hasPassword: boolean) => void;
   /** The code was right. A failure thrown from here is shown under the field. */
   onAccepted: (result: AcceptedCode, verifyMs: number) => Promise<void>;
-  /** A way back, above the field (right under the dialog's subtitle). */
-  back?: ReactNode;
+  /** Off where the heading above already says it. */
+  labelShown?: boolean;
   /** Extra ways out, under the button. */
   children?: ReactNode;
 }) {
@@ -545,10 +547,9 @@ export function EmailCodeEntry({
         void submit(code);
       }}
     >
-      {back}
       <div>
-        <label className="field-label" htmlFor="cookpilot-code">
-          Enter the 6-digit code we sent to {email}
+        <label className={labelShown ? "field-label" : "sr-only"} htmlFor="cookpilot-code">
+          {labelShown ? `Enter the 6-digit code we sent to ${email}` : "6-digit code"}
         </label>
         {/* Six boxes, one real input. The input lies over the boxes, invisible,
             so typing, pasting and the phone's "code from Mail/Messages" fill all
@@ -620,8 +621,8 @@ export function EmailCodeEntry({
 
 /**
  * The interactive half of RecipePrinter's sign-in: the email, code and password
- * steps and the Google/Apple buttons, with no heading, no close button, and no
- * `Dialog` wrapper of its own.
+ * steps, each with its heading, and the Google/Apple buttons, with no `Dialog`
+ * wrapper of its own.
  *
  * What comes after the email depends on the account (CookPilot answers, from
  * Firebase Auth):
@@ -637,13 +638,16 @@ export function EmailCodeEntry({
  * transitioning from plan choice to sign-in without opening a second popup —
  * can embed the exact same form, error handling, and provider logic rather
  * than duplicating any of it. `CookPilotLoginDialog` below is now a thin
- * `Dialog` + heading shell around this.
+ * `Dialog` shell around this.
  */
 export function CookPilotLoginForm({
   onAuthenticated,
   autoFocus = true,
   onBusyChange,
   offerPassword = true,
+  title,
+  body,
+  back,
 }: {
   onAuthenticated: () => void;
   /** Off when this form isn't the first interactive thing on screen — e.g.
@@ -656,6 +660,12 @@ export function CookPilotLoginForm({
   /** Off on the way to a checkout, where a code already cost them a step.
       Someone whose password was just removed is asked either way. */
   offerPassword?: boolean;
+  /** The first screen's heading. Every later step has its own. */
+  title: string;
+  body: string;
+  /** The way out, shown until an email is given. From there the same corner
+      goes back to the email instead. */
+  back?: ReactNode;
 }) {
   const [step, setStep] = useState<"email" | "code" | "password" | "create" | "add">("email");
   const [email, setEmail] = useState("");
@@ -758,7 +768,7 @@ export function CookPilotLoginForm({
       }
       if (result.status === "use_provider") {
         track("auth_email_checked", { outcome: "apple_only" });
-        setNotice("This account uses Sign in with Apple. Close this and tap Continue with Apple instead.");
+        setNotice("This account uses Sign in with Apple. Choose Continue with Apple instead.");
         return;
       }
       if (result.status === "rate_limited") {
@@ -989,19 +999,37 @@ export function CookPilotLoginForm({
     setResetSent(false);
   }
 
-  // A back button, first thing under the dialog's subtitle on the code and
-  // password steps.
-  const differentEmailButton = (
-    <button
-      type="button"
-      className="self-start -ml-1 inline-flex items-center gap-1 bg-transparent border-0 p-0 text-cp-small text-ink-soft hover:text-ink"
-      onClick={differentEmail}
-      disabled={busy}
-    >
-      <ChevronLeftIcon size={ICON_SIZE.md} />
-      Use a different email
-    </button>
+  // The address a later step is for, and the way to correct it.
+  const emailLine = (
+    <>
+      <span className="font-semibold text-ink [overflow-wrap:anywhere]">{normalizeEmail(email)}</span>{" "}
+      <button
+        type="button"
+        className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
+        aria-label="Change email"
+        onClick={differentEmail}
+        disabled={busy}
+      >
+        Change
+      </button>
+    </>
   );
+  // What the cook is doing now: past the first screen there is nothing left
+  // to sell them on (Amelia, 2026-12-30).
+  const heading: { title: string; body?: ReactNode } = signedIn
+    ? { title: "You're signed in" }
+    : {
+        email: { title, body },
+        password: { title: "Welcome back", body: emailLine },
+        create: { title: "Create your account", body: emailLine },
+        code: { title: "Check your email", body: <>Enter the 6-digit code we sent to {emailLine}</> },
+        add: {
+          title: "Add a password",
+          body: accepted?.passwordRemoved
+            ? "Your email is confirmed. The password on this account was chosen before that, so we removed it to keep the account yours."
+            : "Your code worked. Add a password and you won't need a code next time.",
+        },
+      }[step];
 
   // Which account the password is for, so a password manager files it right.
   const usernameForManagers = (
@@ -1023,15 +1051,46 @@ export function CookPilotLoginForm({
 
   return (
     <>
-        {signedIn ? (
-          <div className="state flex items-center gap-cp-2" role="status">
-            <CheckIcon size={ICON_SIZE.md} />
-            <p>You&apos;re signed in.</p>
+        {signedIn || step === "email" || step === "add" ? (
+          back
+        ) : (
+          <SignInBack label="Back" onClick={differentEmail} disabled={busy} />
+        )}
+        <div className="flex flex-col items-start">
+          <LogoMark size={36} rounded={0} />
+          {/* The line under the title is as wide as the title and no wider:
+              `w-0 min-w-full` keeps it out of that width. A short title still
+              gives it 300px, about the width of the first screen's. An email
+              address takes the room it needs. On a phone both are Settings'
+              sizes (Amelia, 2026-12-30). */}
+          <div className="mt-cp-4 w-fit min-w-[min(300px,100%)]" role={signedIn ? "status" : undefined}>
+            <h1 className="text-balance font-extrabold text-cp-page-title leading-[1.08] tracking-[-0.04em] sm:text-cp-h2-lg sm:leading-tight sm:tracking-[-0.02em]">
+              {heading.title}
+            </h1>
+            {heading.body && (
+              <p className={`mt-cp-2 text-cp-body leading-relaxed text-ink-soft sm:text-cp-small sm:leading-normal ${step === "email" || step === "add" ? "w-0 min-w-full" : ""}`}>
+                {heading.body}
+              </p>
+            )}
           </div>
-        ) : step === "email" ? (
+        </div>
+        {signedIn ? null : step === "email" ? (
           <form className="flex flex-col gap-cp-3" onSubmit={handleEmailContinue}>
+            <button type="button" className="btn btn-secondary w-full" onClick={handleGoogle} disabled={busy}>
+              <GoogleIcon size={ICON_SIZE.md} />
+              Continue with Google
+            </button>
+            <button type="button" className="btn btn-secondary w-full" onClick={handleApple} disabled={busy}>
+              <AppleIcon size={ICON_SIZE.md} />
+              Continue with Apple
+            </button>
+            <div className="my-cp-2 flex items-center gap-cp-3 text-cp-caption text-ink-soft">
+              <span className="h-px flex-1 bg-line" />
+              or
+              <span className="h-px flex-1 bg-line" />
+            </div>
             <div>
-              <label className="field-label" htmlFor="cookpilot-email">
+              <label className="sr-only" htmlFor="cookpilot-email">
                 Email
               </label>
               <input
@@ -1040,6 +1099,7 @@ export function CookPilotLoginForm({
                 className="field"
                 type="email"
                 autoComplete="username"
+                placeholder="Enter your email"
                 autoFocus={autoFocus}
                 value={email}
                 onChange={(event) => {
@@ -1051,23 +1111,8 @@ export function CookPilotLoginForm({
             </div>
             <button type="submit" className="btn btn-primary w-full" disabled={busy}>
               {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-              Continue
+              Continue with email
             </button>
-            <div className="flex items-center gap-cp-3 text-cp-caption text-ink-soft">
-              <span className="h-px flex-1 bg-line" />
-              or
-              <span className="h-px flex-1 bg-line" />
-            </div>
-            <div className="grid grid-cols-2 gap-cp-2">
-              <button type="button" className="btn btn-secondary w-full" onClick={handleGoogle} disabled={busy}>
-                <GoogleIcon size={ICON_SIZE.md} />
-                Google
-              </button>
-              <button type="button" className="btn btn-secondary w-full" onClick={handleApple} disabled={busy}>
-                <AppleIcon size={ICON_SIZE.md} />
-                Apple
-              </button>
-            </div>
           </form>
         ) : step === "code" ? (
           <EmailCodeEntry
@@ -1078,7 +1123,7 @@ export function CookPilotLoginForm({
             setBusy={setBusy}
             onSent={(withPassword) => codeSent(normalizeEmail(email), withPassword)}
             onAccepted={handleCodeAccepted}
-            back={differentEmailButton}
+            labelShown={false}
           >
             {(hasPassword || isNew) && (
               <button
@@ -1104,49 +1149,43 @@ export function CookPilotLoginForm({
               void handleAddPassword(true);
             }}
           >
-            {step === "create" ? (
-              differentEmailButton
-            ) : (
-              <p className="text-cp-small text-ink-soft" role="status">
-                {accepted?.passwordRemoved
-                  ? "Your email is confirmed. The password on this account was chosen before that, so we removed it to keep the account yours."
-                  : "Your code worked. Add a password and you won't need a code next time."}
-              </p>
-            )}
             {usernameForManagers}
             <PasswordField
               key={step}
               id="cookpilot-new-password"
               kind="new"
-              label={<>Create a password for <span className="break-all">{normalizeEmail(email)}</span></>}
+              label={`Create a password for ${normalizeEmail(email)}`}
+              placeholder="Create a password"
               value={password}
               onChange={changePassword}
               autoFocus={autoFocus}
               error={error}
               hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
             />
-            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
-              {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-              {step === "create" ? "Create account" : "Save password"}
-            </button>
-            <button
-              type="button"
-              className="btn-ghost btn-compact w-full"
-              onClick={() => void (step === "create" ? handleUseCode() : handleAddPassword(false))}
-              disabled={busy}
-            >
-              {step === "create" ? "Email me a code instead" : "Not now"}
-            </button>
+            <div className="sign-in-screen__actions">
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+                {step === "create" ? "Create account" : "Save password"}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost btn-compact -ml-[11px]"
+                onClick={() => void (step === "create" ? handleUseCode() : handleAddPassword(false))}
+                disabled={busy}
+              >
+                {step === "create" ? "Email me a code instead" : "Not now"}
+              </button>
+            </div>
           </form>
         ) : (
           <form className="flex flex-col gap-cp-3" noValidate onSubmit={handlePasswordSubmit}>
-            {differentEmailButton}
             {usernameForManagers}
             <div>
               <PasswordField
                 id="cookpilot-password"
                 kind="current"
-                label={<>Password for <span className="break-all">{normalizeEmail(email)}</span></>}
+                label={`Password for ${normalizeEmail(email)}`}
+                placeholder="Password"
                 value={password}
                 onChange={changePassword}
                 autoFocus={autoFocus}
@@ -1169,18 +1208,20 @@ export function CookPilotLoginForm({
                     onClick={handleForgotPassword}
                     disabled={busy}
                   >
-                    Forgot your password?
+                    Forgot password?
                   </button>
                 )}
               </div>
             </div>
-            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
-              {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-              Sign in
-            </button>
-            <button type="button" className="btn-ghost btn-compact w-full" onClick={() => void handleUseCode()} disabled={busy}>
-              Email me a code instead
-            </button>
+            <div className="sign-in-screen__actions">
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
+                Sign in
+              </button>
+              <button type="button" className="btn-ghost btn-compact -ml-[11px]" onClick={() => void handleUseCode()} disabled={busy}>
+                Email me a code instead
+              </button>
+            </div>
           </form>
         )}
 
@@ -1193,12 +1234,28 @@ export function CookPilotLoginForm({
   );
 }
 
+/** Sign-in's one Back, in the page's top left corner on every step. */
+function SignInBack({ label, onClick, disabled }: { label: string; onClick: () => void; disabled: boolean }) {
+  return (
+    <button type="button" className="btn-ghost sign-in-screen__back" onClick={onClick} disabled={disabled}>
+      <ChevronLeftIcon size={ICON_SIZE.md} />
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Sign-in as a page of its own (Amelia, 2026-12-29): it covers the whole
+ * window, whichever page asked for it. Still a `Dialog`, not a route, so what
+ * the cook was doing stays exactly as it was underneath, and Back,
+ * Escape and signing in all return to it.
+ */
 export function CookPilotLoginDialog({
   onClose,
   onAuthenticated,
   reason = "default",
   intro,
-  footer,
+  back,
   offerPassword = reason !== "purchase",
 }: {
   onClose: () => void;
@@ -1208,19 +1265,12 @@ export function CookPilotLoginDialog({
   /**
    * The heading and line above the form, when the surface that opened this
    * knows why: the account menu's Projects and Settings rows each say
-   * what signing in gets you there. Same reasoning as `footer`.
+   * what signing in gets you there.
    */
   intro?: { title: string; body: string };
-  /**
-   * Something the surface that opened this needs to say underneath it, usually
-   * a way on for someone who is not going to sign in.
-   *
-   * A node rather than another `reason`, because what belongs here is known
-   * only to the caller: the account menu puts a link to a cookbook this device
-   * already holds, which this module has no business knowing about. Shared
-   * auth stays shared.
-   */
-  footer?: ReactNode;
+  /** Where Back goes when that isn't simply closing this: the upgrade
+      dialog's returns to its plans. */
+  back?: { label: string; onClick: () => void };
   /** See `CookPilotLoginForm`. */
   offerPassword?: boolean;
 }) {
@@ -1239,35 +1289,28 @@ export function CookPilotLoginDialog({
       closeDisabled={busy}
       label={title}
       portal
-      className="sheet-scrim"
-      panelClassName="sheet sheet--sm max-h-[88dvh] sm:max-h-none"
+      className="sign-in-screen"
+      panelClassName="sign-in-screen__column"
     >
-      <button
-        type="button"
-        className="absolute right-3 top-3 icon-close-btn"
-        onClick={close}
-        aria-label="Close"
-        disabled={busy}
-      >
-        <XIcon size={ICON_SIZE.md} />
-      </button>
-
-      <div className="pr-cp-7">
-        <h3 className="font-extrabold tracking-[-0.02em] text-cp-dialog-title">
-          {title}
-        </h3>
-        <p className="text-cp-small text-ink-soft mt-1">
-          {intro
-            ? intro.body
-            : reason === "purchase"
-            ? "Signing in keeps this cookbook and its purchase with your account, so you can come back to it on this device or another one."
-            : "Keep your recipe cards, cookbooks and purchases in one place, and pick up where you left off on any device."}
-        </p>
+      {/* What an account is for, beside the form where there's room. Lazy, so a
+          phone, which never shows it, never downloads it. */}
+      <div className="sign-in-screen__art" aria-hidden="true">
+        <Image src="/images/dialog-themes-flat.jpg" alt="" fill sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
       </div>
 
-      <CookPilotLoginForm onAuthenticated={onAuthenticated ?? onClose} onBusyChange={setBusy} offerPassword={offerPassword} />
-
-      {footer && <div className="border-t border-line pt-cp-3">{footer}</div>}
+      <CookPilotLoginForm
+        onAuthenticated={onAuthenticated ?? onClose}
+        onBusyChange={setBusy}
+        offerPassword={offerPassword}
+        title={title}
+        body={
+          intro?.body ??
+          (reason === "purchase"
+            ? "Open them again on any device."
+            : "Save your recipes and cookbooks and access them from any device.")
+        }
+        back={<SignInBack label={back?.label ?? "Back"} onClick={back?.onClick ?? close} disabled={busy} />}
+      />
     </Dialog>
   );
 }

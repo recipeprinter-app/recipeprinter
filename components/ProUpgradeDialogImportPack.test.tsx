@@ -13,18 +13,22 @@ vi.mock("@/components/CookPilotAuth", async (importOriginal) => ({
   CookPilotLoginDialog: ({
     intro,
     onAuthenticated,
-    footer,
+    back,
   }: {
     intro: { title: string };
     onAuthenticated: () => void;
-    footer?: React.ReactNode;
+    back?: { label: string; onClick: () => void };
   }) => (
     <div data-signin="">
       <h2 data-signin-title="">{intro.title}</h2>
       <button type="button" data-signin-done="" onClick={onAuthenticated}>
         done
       </button>
-      {footer}
+      {back && (
+        <button type="button" data-signin-back="" onClick={back.onClick}>
+          {back.label}
+        </button>
+      )}
     </div>
   ),
 }));
@@ -101,7 +105,7 @@ describe("import pack in the import limit dialog", () => {
     const proSignInTitle = (() => {
       fireEvent.click(document.querySelector(".btn-primary")!);
       const title = document.querySelector("[data-signin-title]")!.textContent;
-      fireEvent.click(document.querySelector("[data-signin] .btn-ghost")!);
+      fireEvent.click(document.querySelector("[data-signin-back]")!);
       return title;
     })();
     fireEvent.click(line()!.querySelector("button")!);
