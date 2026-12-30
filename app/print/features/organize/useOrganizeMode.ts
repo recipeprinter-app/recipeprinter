@@ -203,11 +203,12 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections, al
   }
   // The tile menu's "Move to" — the same commit a drag makes, for cooks who
   // would rather pick a section than drag across a long book. Moved recipes
-  // land at the end of the receiving section, in book order.
-  function moveRecipesToSection(ids: string[], sectionId: string) {
-    if (ids.length === 0) return;
+  // land at the end of the receiving section, in book order. False when nothing
+  // moved, so a refused move leaves the recipes selected.
+  function moveRecipesToSection(ids: string[], sectionId: string): boolean {
+    if (ids.length === 0) return false;
     // Rearranging a book is Studio's: refused, the Studio dialog opens.
-    if (!allowReorder()) return;
+    if (!allowReorder()) return false;
     markCustomOrder();
     const moving = new Set(ids);
     projectMeta.moveItems(
@@ -216,14 +217,15 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections, al
       itemIdsForSection(sectionId).filter((itemId) => !moving.has(itemId)).length,
     );
     track("cookbook_recipes_moved_to_section", { count: ids.length, via: "tile_menu" });
+    return true;
   }
   /** Out of their chapter, into the recipes in no chapter: the book's group
       with no name, or a new one at the end when every recipe is in a
       chapter. */
-  function removeRecipesFromChapter(ids: string[]) {
-    if (!allowReorder()) return;
+  function removeRecipesFromChapter(ids: string[]): boolean {
+    if (!allowReorder()) return false;
     const target = sections.find((section) => !section.title?.trim())?.id ?? projectMeta.addSection();
-    moveRecipesToSection(ids, target);
+    return moveRecipesToSection(ids, target);
   }
 
   return { organizeMode, organizeWide, organizeAnimating, enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter };

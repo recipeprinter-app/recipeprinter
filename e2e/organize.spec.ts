@@ -260,3 +260,52 @@ test("a plain click on a recipe closes the organizer and shows it", async ({ pag
     await expect(page.locator(`[data-rail-recipe="${id}"] .recipe-page-rail__item-main`).first()).toHaveAttribute("aria-current", "true");
   }
 });
+
+/**
+ * A cookbook imported with categories: filter to one, select everything it
+ * shows, and move it into a new chapter named on the spot. Categories only find
+ * recipes, so the book starts with the one chapter it was given, a recipe in
+ * two categories stays one recipe, and it all survives a reload.
+ */
+test("recipes filtered by category move together into a new chapter and stay there", async ({ page }) => {
+  await openOrganizer(page, undefined, [
+    recipe("r1", "Minestrone", { tags: ["Soups", "Weeknight"], category: "Soups, Weeknight" }),
+    recipe("r2", "Banana Bread", { tags: ["Baking"], category: "Baking" }),
+    recipe("r3", "Leek Soup", { tags: ["Soups"], category: "Soups" }),
+    recipe("r4", "Plain Toast"),
+  ]);
+  const tiles = page.locator("[data-rail-recipe]:visible");
+  const chapters = page.getByRole("textbox", { name: "Chapter name" });
+  await expect(chapters).toHaveCount(1);
+  const filterBy = async (name: RegExp) => {
+    await page.getByRole("button", { name: /^Filter recipes/ }).click();
+    await page.getByRole("menuitemcheckbox", { name }).click();
+    await page.keyboard.press("Escape");
+  };
+  await filterBy(/^Soups/);
+  await expect(tiles).toHaveCount(2);
+  await page.getByRole("checkbox", { name: /^Select all/ }).click();
+  await page.getByRole("button", { name: "Move to" }).click();
+  await page.getByRole("menuitem", { name: "Add chapter" }).click();
+
+  // The new chapter's name is selected, so typing names it.
+  await expect(chapters).toHaveCount(2);
+  await expect(page.locator('[data-chapter-name-input]:focus')).toHaveValue("New chapter");
+  await page.keyboard.type("Winter soups");
+  await page.keyboard.press("Enter");
+  const inChapter = async () => {
+    const id = await page.locator('[data-chapter-name-input]').evaluateAll(
+      (inputs) => inputs.find((input) => (input as HTMLInputElement).value === "Winter soups")?.getAttribute("data-chapter-name-input"),
+    );
+    return page.locator(`[data-rail-section="${id}"] [data-rail-recipe]`).evaluateAll((els) => els.map((el) => el.getAttribute("data-rail-recipe")));
+  };
+  await expect.poll(inChapter).toEqual(["r1", "r3"]);
+
+  await page.reload();
+  await page.locator(".recipe-page-rail__organize").click();
+  await expect(page.locator(".recipe-print-shell--organize-animating")).toHaveCount(0);
+  await expect.poll(inChapter).toEqual(["r1", "r3"]);
+  await expect(tiles).toHaveCount(4);
+  await filterBy(/^Weeknight/);
+  await expect(tiles).toHaveCount(1);
+});
