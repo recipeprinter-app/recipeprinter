@@ -74,7 +74,7 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
         openProUpgradeDialog={vi.fn()}
         addChapterTarget={undefined}
         sections={[]}
-        bookRoom={null}
+        access={{ can: () => false } as never}
       />
     </>
   );

@@ -11,9 +11,10 @@ import { MutableRefObject, useEffect, useRef, useState } from "react";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { choiceLimit, needsChoice, type RecipeChoice } from "@/lib/recipeChoice";
 import { importsKnownUnlimited } from "@/lib/importMeter";
+import { holdImports } from "@/lib/heldImports";
 import { bookRoomLeft } from "@/lib/cookbookFreeSize";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
-import { useAddAfterBookBought } from "@/app/print/state/followUps";
+import { useAddAfterBookBought, useHeldImports } from "@/app/print/state/followUps";
 import { SALE_CLAIM_COOKBOOK_EVENT, SALE_OPEN_BOOK_ATTR } from "@/components/SaleBanner";
 import { track } from "@/lib/analytics";
 import { withReplaceIntent } from "@/lib/withReplaceIntent";
@@ -23,7 +24,7 @@ import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { projectFullMessage } from "@/lib/projectCapacity";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
-import { useAddTargetStore, usePageDialogsStore, usePrintJobStore, useQueueStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import { useAddTargetStore, usePageDialogsStore, usePrintJobStore, useQueueStore, useRecipeChoiceStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ImportGatesDeps {
   owned: Ownership;
@@ -43,7 +44,7 @@ export interface ImportGatesDeps {
   bookSaleable?: boolean;
   importsUnlimited: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
-  openProUpgradeDialog: (trigger: string) => void;
+  openProUpgradeDialog: (trigger: string, batch?: { found: number; kept: number }) => void;
 }
 
 export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleable = true, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
@@ -54,6 +55,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
   const { recipeChoice, holdRecipeChoice, settleRecipeChoice, spendWaitingImports } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
+  const { projectLoading } = useSaveStateStore();
   const { showToast, showErrorToast } = useToastStore();
   const { removeFromJob } = usePrintJobStore();
   // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
@@ -115,6 +117,13 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
   // Recipes a full free preview held back go in once the book is bought
   // (app/print/state/followUps.ts).
   const setAddAfterBookBought = useAddAfterBookBought({ bookRoom, addReadyRecipes: queue.addReadyRecipes, showToast });
+  useHeldImports({
+    projectId: cookbookProjectId,
+    unlimited: importsUnlimited || (cookbookMode && openBookBought),
+    ready: queue.hydrated && !projectLoading,
+    addReadyRecipes: queue.addReadyRecipes,
+    showToast,
+  });
   function handleMultiRecipeBlocked() {
     // The pickers already refuse to let a locked account select more than
     // fits (see `libraryLocked`/`librarySingleSelect` below), so this only
@@ -206,8 +215,12 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     // Out of free imports, or out of this hour's free photos on recipe cards:
     // the existing Pro dialog, with that limit's own wording. Nothing the cook
     // already has is touched.
-    onImportLimitReached: (info) =>
-      openProUpgradeDialog(info.kind === "image_hourly" ? IMAGE_IMPORT_LIMIT_TRIGGER : IMPORT_LIMIT_TRIGGER),
+    // Several picked at once and some didn't fit: it says how many did, and
+    // the rest wait for the upgrade (`useHeldImports`).
+    onImportLimitReached: (info) => {
+      if (info.batch) holdImports(cookbookProjectId, info.batch.withheld);
+      openProUpgradeDialog(info.kind === "image_hourly" ? IMAGE_IMPORT_LIMIT_TRIGGER : IMPORT_LIMIT_TRIGGER, info.batch);
+    },
     bookCap: bookRoom === null ? null : FREE_COOKBOOK_RECIPES,
     onBookCapReached: handleBookCapReached,
     // Most of a batch lands off screen (the page shows one recipe, and the

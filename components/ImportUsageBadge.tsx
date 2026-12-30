@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { AccountIcon, ICON_SIZE } from "@/components/icons";
-import { importsNearlyOut, usageRingFor } from "@/lib/freeImports";
+import { importsLeftOf, importsNearlyOut, usageRingFor } from "@/lib/freeImports";
 import { rememberedExtraImports, rememberedImportUsage, subscribeImportUsage, usageNow } from "@/lib/importMeter";
 import { useImportUsage } from "@/lib/useImportUsage";
 
@@ -16,6 +16,17 @@ import { useImportUsage } from "@/lib/useImportUsage";
  * which knows them on pages without this.
  */
 export const ImportsUncountedHere = createContext(false);
+
+/**
+ * How many imports this cook has left here, free and bought alike, or null
+ * where they aren't counted: a plan, or inside a bought book.
+ */
+export function useImportsLeft(): number | null {
+  const { hidden, usage } = useImportUsage();
+  const uncounted = useContext(ImportsUncountedHere);
+  const extra = useSyncExternalStore(subscribeImportUsage, rememberedExtraImports, () => null);
+  return hidden || uncounted ? null : importsLeftOf(usage, extra?.left);
+}
 
 /**
  * The free-import count as a badge on the account avatar: a ring that fills as
