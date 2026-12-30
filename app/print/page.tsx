@@ -69,7 +69,6 @@ import {
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
 import { printerRootClasses } from "@/lib/printGesture";
-import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
@@ -184,7 +183,7 @@ function PrintPage() {
   // Which dialogs are up, the Add dialog's purpose, and where the deck moves
   // next (app/print/state/uiState.ts).
   const {
-    showDonateDialog, setShowDonateDialog, showCookbookOfferDialog,
+    showCookbookOfferDialog,
     showFeedbackDialog, setShowFeedbackDialog, showCookPilotLogin, setShowCookPilotLogin,
     cookPilotLoginReason, setCookPilotLoginReason, cookbookPurchaseThenRef,
   } = usePageDialogsStore();
@@ -327,7 +326,7 @@ function PrintPage() {
 
   // What this account owns, for every gate (app/print/state/access.ts): RevenueCat, else the
   // server-verified mirror, plus a hand-off's print pass. Read here, before anything that asks.
-  const { effectiveCustomerInfo, owned, onPaidPlan, arrivalPassPending } = useAccountAccess({
+  const { effectiveCustomerInfo, owned, arrivalPassPending } = useAccountAccess({
     customerInfo,
     customerInfoStatus,
     customerInfoLastVerifiedAtMs,
@@ -578,7 +577,7 @@ function PrintPage() {
   );
 
   const [mobileDrawer, setMobileDrawer] = useState<import("@/components/print/designSheet").DesignSheet | null>(null);
-  const { offerMoreBeforePrint, handoffPhotosRef, hasProRef, cardDeckDrawn } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookPilotAuthReady, customerInfoStatus, profileSettledUid });
+  const { handoffPhotosRef, cardDeckDrawn } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady });
 
   /**
    * Say what a drag-delete took, and keep the way back.
@@ -729,7 +728,6 @@ function PrintPage() {
     setProUpgradeTrigger(intent.trigger);
     continueProCheckout(intent.cycle, intent.trigger, intent.plan);
   });
-  hasProRef.current = onPaidPlan;
   const { importsUnlimited, handoffPassRef } = useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus });
 
   const pickTemplate = useFreeThemeOnOpen({
@@ -961,7 +959,7 @@ function PrintPage() {
 
   function handleMobilePrint() {
     setMobileDrawer(null);
-    void printFromButton();
+    void handlePrint();
   }
 
   // The Print button is *disabled* only while a purchase is settling (a real
@@ -986,7 +984,7 @@ function PrintPage() {
   // that relationship ever changes).
   const nothingToPrint = navItems.length === 0 && spreads.length === 0;
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
-  const { handlePrint, printFromButton, handlePrintRef, pressPrint, warmPrint } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, nothingToPrint, onNothingToPrint: () => openAddRecipeBelow(), cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookSellsStudio, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset, offerMoreBeforePrint });
+  const { handlePrint, handlePrintRef, pressPrint, warmPrint } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, nothingToPrint, onNothingToPrint: () => openAddRecipeBelow(), cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookSellsStudio, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
 
   const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: holdsPlan(owned, "pro"), printBusy: proBusy || cookbookPurchaseBusy, onNothingToPrint: () => openAddRecipeBelow(), sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook: downloadsEveryBook(owned) });
 
@@ -1425,7 +1423,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy: proBusy || cookbookPurchaseBusy, pressPrint, warmPrint, handlePrint: printFromButton, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookSellsStudio, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy: proBusy || cookbookPurchaseBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookSellsStudio, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
 
       {/* Print preview / printed content */}
     <>
@@ -1465,13 +1463,6 @@ function PrintPage() {
 
       {websitePhotosAsk}<ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
       <PrintDialogs
-        showDonateDialog={showDonateDialog}
-        onCloseDonateDialog={() => setShowDonateDialog(false)}
-        onAddMoreWithPro={() => { setShowDonateDialog(false); openProUpgradeDialog("add_more_recipes"); }}
-        onPrintThisRecipe={() => {
-          setShowDonateDialog(false);
-          void handlePrint();
-        }}
         showDeleteRecipeDialog={pendingDelete !== null}
         deleteItemTitle={deleteDialog.title}
         deleteItemDescription={deleteDialog.description}

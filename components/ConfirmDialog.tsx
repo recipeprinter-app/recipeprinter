@@ -9,7 +9,7 @@ import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
  * The one dialog for "are you sure?".
  *
  * There were two. The print workspace had its own — same question, same two
- * buttons, built on the `.print-success-dialog` panel — and the two drifted
+ * buttons, built on a panel of its own — and the two drifted
  * exactly as far as you would expect: one centred its text and its buttons,
  * the other left-aligned the text and put the buttons on the right. Aligning
  * them by hand is what this replaces, because hand-alignment is how they came
