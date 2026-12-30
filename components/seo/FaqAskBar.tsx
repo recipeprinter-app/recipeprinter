@@ -5,9 +5,8 @@ import { Dialog } from "@/components/Dialog";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { pageContext } from "@/components/FeedbackButton";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { isEmailAddress } from "@/lib/emailAddress";
 import { submitPrinterFeedback } from "@/lib/feedback";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * The FAQ's "Don't see your question?" (Amelia, 2026-11-29): a small bar that
@@ -65,7 +64,7 @@ function FaqAskDialog({ open, onClose }: { open: boolean; onClose: () => void })
       setError({ field: "question", message: "Write your question first." });
       return;
     }
-    if (!accountEmail && !EMAIL.test(replyTo)) {
+    if (!accountEmail && !isEmailAddress(replyTo)) {
       setError({ field: "email", message: "Add your email so we can reply." });
       return;
     }

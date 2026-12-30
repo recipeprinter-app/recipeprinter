@@ -33,6 +33,7 @@ import {
   verifyEmailCode,
   type VerifyCodeResult,
 } from "@/lib/emailCode";
+import { isEmailAddress } from "@/lib/emailAddress";
 import { isPopupDismissal, watchForPopupReturn } from "@/lib/authPopup";
 import {
   clearAuthRedirectPending,
@@ -747,6 +748,10 @@ export function CookPilotLoginForm({
       setError("Enter your email address.");
       return;
     }
+    if (!isEmailAddress(normalizedEmail)) {
+      setError("Enter a full email address, like name@example.com.");
+      return;
+    }
 
     submittingRef.current = true;
     setBusy(true);
@@ -1075,7 +1080,7 @@ export function CookPilotLoginForm({
           </div>
         </div>
         {signedIn ? null : step === "email" ? (
-          <form className="flex flex-col gap-cp-3" onSubmit={handleEmailContinue}>
+          <form className="flex flex-col gap-cp-3" noValidate onSubmit={handleEmailContinue}>
             <button type="button" className="btn btn-secondary w-full" onClick={handleGoogle} disabled={busy}>
               <GoogleIcon size={ICON_SIZE.md} />
               Continue with Google

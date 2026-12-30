@@ -79,6 +79,30 @@ test("a code takes away a password nobody confirmed the email for, and the owner
   await elsewhere.context().close();
 });
 
+test("an address that isn't one gets our own error, not the browser's bubble", async ({ page }) => {
+  const field = page.locator('input[type="email"]').first();
+  // The browser's bubble isn't on the page, and it stops the form there: our
+  // error only shows if the browser let the form go. The dot-less address is
+  // one the browser accepts.
+  for (const address of ["not-an-email", "cook@example", "@example.test", ""]) {
+    await enterEmail(page, address);
+    await expect(page.locator(".field-error")).toBeVisible();
+    await field.fill("cook@example.test");
+    await expect(page.locator(".field-error")).toHaveCount(0);
+  }
+
+  // The app's other form with an address of its own.
+  await page.goto("/faq");
+  const feedback = page.getByRole("button", { name: "Give feedback" });
+  await untilHydrated(feedback);
+  await feedback.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("textarea").fill("The cards print beautifully.");
+  await dialog.locator('input[type="email"]').fill("not-an-email");
+  await dialog.locator('button[type="submit"]').click();
+  await expect(dialog.locator(".field-error")).toBeVisible();
+});
+
 test("the sign-in survives a reload", async ({ page, request }) => {
   const { email } = await returningUser(request);
   await enterEmail(page, email);
