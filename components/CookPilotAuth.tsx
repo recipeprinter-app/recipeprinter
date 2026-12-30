@@ -1056,7 +1056,7 @@ export function CookPilotLoginForm({
         ) : (
           <SignInBack label="Back" onClick={differentEmail} disabled={busy} />
         )}
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="flex flex-col items-start">
           <LogoMark size={36} rounded={0} />
           {/* The line under the title is as wide as the title and no wider:
               `w-0 min-w-full` keeps it out of that width. A short title still
