@@ -11,6 +11,7 @@
  * side of a release is scripts/pricing-report.mjs
  * (docs/post-release-evaluation.md says when to run which).
  */
+import { NOT_INTERNAL } from "./analytics-definitions.mjs";
 import { daysArg, failureRate, hogql } from "./posthog-query.mjs";
 
 const days = daysArg();
@@ -23,7 +24,7 @@ async function counts(label, where) {
       countIf(timestamp <= now() - interval ${days} day),
       count(distinct if(timestamp > now() - interval ${days} day, person_id, null))
     from events
-    where timestamp > now() - interval ${days * 2} day and ${where}`);
+    where timestamp > now() - interval ${days * 2} day and ${NOT_INTERNAL} and ${where}`);
   return [label, ...row];
 }
 
@@ -31,7 +32,7 @@ async function breakdown(event, property) {
   return hogql(`
     select coalesce(toString(properties.${property}), '(none)') as value, count() as n, count(distinct person_id) as people
     from events
-    where timestamp > now() - interval ${days} day and event = '${event}'
+    where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event = '${event}'
     group by value order by n desc limit 15`);
 }
 
@@ -57,7 +58,7 @@ for (const [label, now, before, people] of rows) console.log(`| ${label} | ${now
 const [[saved, saveFailed]] = await hogql(`
   select sum(toInt(properties.saves)), sum(toInt(properties.saveFailures))
   from events
-  where timestamp > now() - interval ${days} day and event = 'book_session_performance' and properties.saves is not null`);
+  where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event = 'book_session_performance' and properties.saves is not null`);
 const saveRate = failureRate(saveFailed, saved, "saves");
 if (saveRate) console.log(`\nAccount save failure rate: ${saveRate}.`);
 
@@ -86,7 +87,7 @@ const [[conflictPeople, answeredPeople, discarded]] = await hogql(`
     count(distinct if(event = 'project_conflict_resolved', person_id, null)),
     sum(if(event = 'project_conflict_resolved', toInt(properties.discarded), 0))
   from events
-  where timestamp > now() - interval ${days} day and event in ('project_save_failed', 'project_conflict_resolved')`);
+  where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event in ('project_save_failed', 'project_conflict_resolved')`);
 if (conflictPeople > 0) {
   console.log(
     `\n"Newer version found": ${conflictPeople} ${conflictPeople === 1 ? "person" : "people"}, ${answeredPeople} settled (combined, or answered); ` +
@@ -97,7 +98,7 @@ if (conflictPeople > 0) {
 const sizes = await hogql(`
   select properties.recipeCount, properties.kb, properties.cookbook, timestamp
   from events
-  where timestamp > now() - interval ${days} day and event = 'project_size_warning'
+  where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event = 'project_size_warning'
   order by toFloat(properties.kb) desc limit 10`);
 if (sizes.length) {
   console.log("\n## Largest books (project_size_warning)\n\n| Recipes | KB of 1024 | Cookbook | When |\n|---|---|---|---|");
@@ -110,7 +111,7 @@ const uncaught = await hogql(`
       toString(properties.$exception_message), '(no message)'), 1, 120) as message,
     count() as n, count(distinct person_id) as people
   from events
-  where timestamp > now() - interval ${days} day and event = '$exception' and properties.uncaught is not null
+  where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event = '$exception' and properties.uncaught is not null
   group by message order by people desc, n desc limit 10`);
 if (uncaught.length) {
   console.log("\n## Top uncaught errors\n\n| Message | Events | People |\n|---|---|---|");
@@ -128,7 +129,7 @@ const vitals = await hogql(`
     round(quantile(0.75)(toFloat(properties.$web_vitals_INP_value))) as inp,
     round(quantile(0.75)(toFloat(properties.$web_vitals_CLS_value)), 3) as cls
   from events
-  where timestamp > now() - interval ${days} day and event = '$web_vitals'
+  where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event = '$web_vitals'
   group by page, device order by page, device`);
 if (vitals.length) {
   console.log("\n## Page speed, 75th percentile ($web_vitals)\n\n| Page | Device | Pages | LCP ms | INP ms | CLS |\n|---|---|---|---|---|---|");

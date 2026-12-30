@@ -112,7 +112,7 @@ export function MoveToSectionMenu({
           }}
         >
           <PlusIcon size={ICON_SIZE.sm} />
-          Add chapter
+          {say("Add chapter")}
           <StudioCrown tool="chapters" tooltip={say("Chapters are part of Studio")} />
         </button>
       )}
