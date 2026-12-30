@@ -2,6 +2,7 @@ import type { PostHog } from "posthog-js";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
 import type { PrintAttemptEnd } from "@/lib/printAttempt";
+import { withoutPrintDeck } from "@/lib/printLinkAddress";
 import type { PrintLoadState } from "@/lib/printLoadState";
 import { sessionStore } from "@/lib/storage";
 import {
@@ -1362,6 +1363,13 @@ function bootPostHog(
     session_recording: {
       maskAllInputs: true,
     },
+
+    // A print hand-off link holds the cook's recipes after `#rp=`, and
+    // posthog-js adds the page's address to events, people, sessions and
+    // recordings by itself. Only that part goes. `disable_capture_url_hashes`
+    // would also drop `#plan` and `#faq-…`, which say what a link opened.
+    // It never drops an event, and it leaves what a recording shows alone.
+    before_send: withoutPrintDeck,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.
