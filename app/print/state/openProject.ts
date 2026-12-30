@@ -9,6 +9,9 @@
  * the page unchanged, as one block: its effects run in the same order, at
  * the same point in the page, as before.
  */
+import { arriveAs, heldCardSize } from "@/lib/arrival";
+import { workingProjectId } from "@/lib/project";
+import { initialPrintCardSize, readPrintSettings } from "@/lib/printSettings";
 import { useEffect, useRef, useState } from "react";
 import { isBookPage } from "@/lib/bookPages";
 import { promoteSharedBookWords } from "@/lib/book/promoteBookWords";
@@ -58,7 +61,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
   const { replaceJob, items, initialQueueIdsRef } = usePrintJobStore();
   /** The capture handoff is taken once per mount: see the effect that reads it. */
   const consumedPendingImportRef = useRef(false);
-  const { template, cardSize } = useBookSettingsStore();
+  const { template, cardSize, setCardSize } = useBookSettingsStore();
   /**
    * Show the loading state the moment a DIFFERENT project is asked for.
    *
@@ -461,6 +464,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         // A book made from recipe cards had its own dialog first, so it skips
         // the welcome (see MakeCookbookDialog).
         beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromCards, followImport: pending.kind !== "empty" });
+        arriveAs(pending.opensAs, workingProjectId());
       }
       const importOptions = { meterExempt: intoNewBook };
       // A cookbook begun with nothing in it: the book is built above, and
@@ -510,6 +514,14 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         rememberedPro: importsKnownUnlimited(),
       });
       if (startsFresh) queue.clear();
+      // A new job opens as the page that sent it promised, or at this
+      // browser's own size. Recipes already here are never resized.
+      if (!intoNewBook && !cookbookMode && (startsFresh || recipeCountNow === 0)) {
+        const heldBefore = heldCardSize(workingProjectId());
+        arriveAs(pending.opensAs, workingProjectId());
+        const held = heldCardSize(workingProjectId());
+        if (held || heldBefore) setCardSize(held ?? initialPrintCardSize(readPrintSettings()?.cardSize ?? null));
+      }
       if (pending.kind === "url") queue.addUrl(pending.url, importOptions);
       else if (pending.kind === "text") queue.addText(pending.text, importOptions);
       // A library pick of several was allowed by the page it was made on,

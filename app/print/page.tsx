@@ -886,7 +886,7 @@ function PrintPage() {
       else void handlePrint({ deferred: true });
     },
   });
-  const { storedPrintPrimary, choosePrintPrimary } = usePrintPrimary();
+  const { storedPrintPrimary, choosePrintPrimary } = usePrintPrimary(projectMeta.meta.projectId);
 
 
   // Where the cook is working, for every feature gate: cards, or this book

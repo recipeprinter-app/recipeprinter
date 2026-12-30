@@ -51,7 +51,7 @@ import {
   type RecipeFieldId,
 } from "@/lib/recipeFields";
 import { removedHeadingsName } from "@/lib/recipeHeadings";
-import type { AddableRecipeLine } from "@/types/recipe";
+import type { ImportTab, AddableRecipeLine } from "@/types/recipe";
 import {
   RECIPE_PRINT_TEMPLATE_OPTIONS,
   type PrintCardSize,
@@ -340,7 +340,7 @@ interface PrintDeckProps {
   onSelectImport?: (item: QueueItem) => void;
   /** Recipes that just finished parsing, for the beat they settle in. */
   settlingIds?: ReadonlySet<string>;
-  onTryAnotherImportWay: (id: string) => void;
+  onTryAnotherImportWay: (id: string, way?: ImportTab) => void;
   onRemoveImport: (id: string) => void;
   /** Opens the Pro upgrade from a photo import that hit the free hourly
       limit. Omitted for an account that already has Pro. */
@@ -1591,7 +1591,7 @@ export function PrintDeck(props: PrintDeckProps) {
             >
               <FailedImportCard
                 item={failedItem}
-                onTryAnotherWay={() => onTryAnotherImportWay(failedItem.id)}
+                onTryAnotherWay={(way) => onTryAnotherImportWay(failedItem.id, way)}
                 // Only a failure Pro gets past: the hourly photo limit on recipe
                 // cards. Inside a cookbook it never offers Pro (`parseImages`).
                 onUpgrade={failedItem.offersPro && onUpgradeForImageImports ? () => onUpgradeForImageImports(failedItem.id) : undefined}

@@ -17,12 +17,14 @@ import type {
   CookbookPresetId,
   ImportFailureCode,
   ImportMethod,
+  ImportTab,
   PrintCardSize,
   RecipePrintTemplate,
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
+import type { OpensAs } from "@/lib/arrival";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
 
 /**
@@ -210,7 +212,12 @@ export type EventProps = {
    * Fires at the point of handoff, so it counts intent rather than success, and
    * `recipe_import_started` remains the parse-side denominator.
    */
-  recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  recipe_import_submitted: {
+    surface: ImportSurface;
+    source: ImportMethod;
+    /** Landing pages: what the button pressed promised. From 2026-12-31. */
+    opensAs?: OpensAs;
+  };
   /** A signed-in cook with cookbooks pressed Start a cookbook on the homepage
       and was asked which one (components/WhichCookbookDialog). Until
       2026-12-30 it was asked of a recipe added on the Print recipes tab. */
@@ -224,8 +231,15 @@ export type EventProps = {
    * the parse then does — including returning a "successful" recipe that is
    * wrong, which is the case this event's `url` exists to make reproducible.
    */
+  /** A failed import's card was used to bring the recipe in again: the tab its
+   *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
+  import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
+  /** "Using a different app?" under Recipe apps: the way in they took. */
+  other_app_way_pressed: { way: ImportTab };
   recipe_import_started: {
     source: ImportMethod;
+    /** The failed import whose card this one was started from. */
+    recoveredFrom?: string;
     /** What the import is filling. See `ImportContextProps`. */
     context?: ImportContextProps["context"];
     cookbookId?: string;
@@ -515,6 +529,8 @@ export type EventProps = {
     /** 4x6 cards printed two to a Letter sheet (TwoUpPrintPages). */
     twoPerSheet: boolean;
     recipeCount: number;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
     browserApp: BrowserApp;
     printIsNative: boolean;
     endedBy: PrintAttemptEnd;
@@ -600,6 +616,8 @@ export type EventProps = {
     printed_one_at_a_time?: number;
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
     /** Dialogs that stop a print only: how the plans were shown
      *  (lib/cardPlansTest). Not sent before 2026-12-24. */
     presentation?: "pro_first" | "side_by_side";

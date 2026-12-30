@@ -381,9 +381,10 @@ export function ImportPanel({
   // can sit below the fold; that one passes `autoFocusUrl={false}`, but focus
   // should not be able to scroll a page on load even if that changes.
   useEffect(() => {
-    if (!autoFocusUrl || mode !== "url") return;
+    // The paste box too: a failed import's "Paste the recipe" opens on it.
+    if (!autoFocusUrl || (mode !== "url" && mode !== "text")) return;
     const frame = requestAnimationFrame(() => {
-      urlRef.current?.focus({ preventScroll: true });
+      (mode === "url" ? urlRef : textRef).current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
     // Mount only: re-focusing whenever the mode changed would steal the cursor
@@ -770,6 +771,7 @@ export function ImportPanel({
             primarySource={primarySource}
             openSaved={wantSaved}
             onViewChange={primarySource ? onAppsViewChange : undefined}
+            onOtherWay={primarySource || enabledModes.length < MODES.length ? undefined : chooseMode}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
