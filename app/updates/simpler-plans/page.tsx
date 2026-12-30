@@ -97,7 +97,7 @@ const JSON_LD = {
 function Part({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-cp-4">
-      <h2 id={id} className="text-cp-emphasis font-extrabold leading-[1.2] tracking-[-0.025em] text-ink">
+      <h2 id={id} className="text-cp-section-sm font-extrabold leading-[1.2] tracking-[-0.025em] text-ink">
         {heading}
       </h2>
       {children}
@@ -117,7 +117,7 @@ export default function SimplerPlansPage() {
         <header className="flex flex-col gap-cp-4">
           <Breadcrumb trail={TRAIL} />
           <p className="text-cp-small font-bold uppercase tracking-[0.08em] text-ink-soft">Product update</p>
-          <h1 className="text-cp-section-title font-extrabold leading-[1.15] tracking-[-0.03em]">
+          <h1 className="text-cp-panel-title font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-hero-sm">
             {SIMPLER_PLANS_TITLE}
           </h1>
           <p className={prose}>
@@ -174,7 +174,7 @@ export default function SimplerPlansPage() {
             />
           </div>
           <div className="flex flex-col gap-cp-4 p-cp-5 sm:p-cp-6 lg:p-[48px]">
-            <h2 id="simpler-studio" className="text-cp-emphasis font-extrabold leading-[1.2] tracking-[-0.025em] text-ink">
+            <h2 id="simpler-studio" className="text-cp-section-sm font-extrabold leading-[1.2] tracking-[-0.025em] text-ink">
               Introducing Studio
             </h2>
             <ul className="flex flex-col gap-cp-2">

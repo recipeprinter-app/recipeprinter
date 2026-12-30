@@ -80,7 +80,7 @@ export function PrintAsCardsDialog({
         )}
         <button
           type="button"
-          className="btn btn-large btn-primary w-full"
+          className="btn btn-primary w-full"
           disabled={busy}
           onClick={async () => {
             // Pressable with nothing ticked: say what to do instead of greying out.

@@ -22,7 +22,7 @@ export function ContributorDialog({
       portal
     >
       <div className="flex items-center justify-between gap-cp-3">
-        <h2 id="guest-recipe-title" className="dialog-title">
+        <h2 id="guest-recipe-title" className="text-cp-dialog-title font-bold tracking-tight">
           {title}
         </h2>
         <button type="button" className="icon-close-btn -mr-cp-2 shrink-0" onClick={() => onClose()} aria-label="Close">

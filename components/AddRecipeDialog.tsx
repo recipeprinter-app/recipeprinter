@@ -368,7 +368,7 @@ export function AddRecipeDialog({
         )}
         <button
           type="button"
-          className="btn btn-large btn-primary w-full"
+          className="btn btn-primary w-full"
           disabled={finishing}
           onClick={() => void submit()}
         >

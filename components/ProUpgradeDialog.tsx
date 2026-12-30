@@ -707,7 +707,7 @@ export function ProUpgradeDialog({
           {/* Pinned to the foot of the sheet on a phone, so the button is
               always in reach (`.sheet__footer`). */}
           <div className="sheet__footer">
-            <button type="button" className="btn btn-large btn-primary w-full" disabled={busy} onClick={pressContinue}>
+            <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={pressContinue}>
               {continueLabel}
             </button>
             {disclosureFor(studio, selectedCycle)}
@@ -794,7 +794,7 @@ export function ProUpgradeDialog({
                     <div>
                       <p className="flex items-baseline gap-cp-1">
                         {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                        <span className="text-cp-emphasis font-extrabold leading-tight text-ink">{amount}</span>
+                        <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
                         <span className="text-cp-small text-ink-soft">/mo</span>
                       </p>
                       {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
@@ -815,7 +815,7 @@ export function ProUpgradeDialog({
           <div className="sheet__footer sm:mt-auto">
           <button
             type="button"
-            className="btn btn-large btn-primary w-full"
+            className="btn btn-primary w-full"
             disabled={busy}
             onClick={pressContinue}
           >

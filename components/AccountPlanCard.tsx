@@ -37,7 +37,7 @@ export function FreePlanSummary({
   return (
     <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5" data-free-plan="">
       <div className="flex items-center justify-between gap-cp-3">
-        <p className="text-cp-emphasis font-extrabold text-ink">Free plan</p>
+        <p className="text-cp-section-sm font-extrabold text-ink">Free plan</p>
         <button type="button" className="btn btn-primary btn-compact shrink-0" disabled={busy} onClick={onUpgrade}>
           Upgrade
         </button>

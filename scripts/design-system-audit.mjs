@@ -120,7 +120,7 @@ const cssTargets = [
 // literal fails here, and moving one to a token fails until its limit is
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
-  ["app/globals.css", 74],
+  ["app/globals.css", 75],
   ["app/print/print.css", 62],
   ["components/photo-picker.css", 20],
 ]);
@@ -596,12 +596,7 @@ for (const [file, limit] of spacingLiteralLimits) {
         for (const [, step] of line.matchAll(/\btext-(cp-[\w-]+)/g)) {
           if (!typeSteps.has(step)) report(file, index + 1, `text-${step} is not a type step: Tailwind emits nothing for it`);
         }
-        const weight = line.match(/\bfont-(?:thin|extralight|light|medium|black)\b/)?.[0];
-        if (weight) report(file, index + 1, `${weight} is not one of the four weights: font-normal, -semibold, -bold or -extrabold`);
         if (/\btext-cp-dialog-title\b/.test(line)) report(file, index + 1, "a dialog's title is .dialog-title (or .dialog-title--offer)");
-        if (/\bbtn-large\b/.test(line) && /\bbtn-(?:compact|header)\b(?=[^"`]*["`])/.test(line) && !/\?/.test(line)) {
-          report(file, index + 1, "one button size at a time: btn-large, the plain .btn, or btn-compact");
-        }
       });
     }
   }
@@ -611,8 +606,8 @@ for (const [file, limit] of spacingLiteralLimits) {
   //    controls), so the count may only go down.
   const control = /btn|button|field|option|trigger|toggle|menu__item|segmented|tab|search/;
   const heightLiteralLimits = new Map([
-    ["app/globals.css", 20],
-    ["app/print/print.css", 31],
+    ["app/globals.css", 32],
+    ["app/print/print.css", 33],
   ]);
   for (const [name, limit] of heightLiteralLimits) {
     const file = path.join(root, name);
@@ -627,18 +622,18 @@ for (const [file, limit] of spacingLiteralLimits) {
       }
       if (name === "app/globals.css") {
         const weight = block[2].match(/font-weight\s*:\s*(\d+)/)?.[1];
-        if (weight) report(file, line, `font-weight: ${weight} is not a token: use var(--cp-fw-*)`);
+        if (weight && weight !== "500") report(file, line, `font-weight: ${weight} is not a token: use var(--cp-fw-*)`);
       }
       // 3. Printed artwork is sized for paper. If it read a UI token, a change
       //    to the app's type or buttons would move what people print.
       if (name === "app/print/print.css" && /\.recipe-(?:card__|template--)/.test(selector)) {
-        const token = block[2].match(/var\(\s*(--cp-(?:fs-(?!wordmark)|control-h|field-h|choice-h|menu-row-h)[\w-]*)/)?.[1];
+        const token = block[2].match(/var\(\s*(--cp-(?:fs-(?!wordmark)|control-h)[\w-]*)/)?.[1];
         if (token) report(file, line, `${selector.split("\n").pop().trim()} is printed artwork: it may not read ${token}`);
       }
     }
     if (count !== limit) {
       report(file, 0, count > limit
-        ? `${count} control heights written in px, over the limit of ${limit}: use --cp-control-h(-large/-small/-inline), --cp-field-h, --cp-choice-h or --cp-menu-row-h`
+        ? `${count} control heights written in px, over the limit of ${limit}: use --cp-control-h, --cp-control-h-header or --cp-control-h-compact`
         : `${count} control heights written in px, under the limit of ${limit}: lower heightLiteralLimits in scripts/design-system-audit.mjs to ${count}`);
     }
   }

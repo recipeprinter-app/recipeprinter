@@ -1069,7 +1069,7 @@ export function CookPilotLoginForm({
               address takes the room it needs. On a phone both are Settings'
               sizes (Amelia, 2026-12-30). */}
           <div className="mt-cp-4 w-fit min-w-[min(300px,100%)]" role={signedIn ? "status" : undefined}>
-            <h1 className="text-balance font-extrabold text-cp-page-title leading-[1.08] tracking-[-0.04em] sm:text-cp-emphasis sm:leading-tight sm:tracking-[-0.02em]">
+            <h1 className="text-balance font-extrabold text-cp-page-title leading-[1.08] tracking-[-0.04em] sm:text-cp-h2-lg sm:leading-tight sm:tracking-[-0.02em]">
               {heading.title}
             </h1>
             {heading.body && (
@@ -1196,7 +1196,7 @@ export function CookPilotLoginForm({
                 autoFocus={autoFocus}
                 error={error}
               />
-              <div className="mt-2 touch:mt-cp-3">
+              <div className="mt-2">
                 {resetSent ? (
                   /* Deliberately conditional — "if there's an account". The
                      project has email-enumeration protection on, and a flat
@@ -1209,7 +1209,7 @@ export function CookPilotLoginForm({
                 ) : (
                   <button
                     type="button"
-                    className="tap-area text-cp-small text-ink-soft underline underline-offset-2 bg-transparent border-0 p-0"
+                    className="tap-area text-cp-caption text-ink-soft underline underline-offset-2 bg-transparent border-0 p-0"
                     onClick={handleForgotPassword}
                     disabled={busy}
                   >
@@ -1298,9 +1298,10 @@ export function CookPilotLoginDialog({
       panelClassName="sign-in-screen__column"
     >
       {/* What an account is for, beside the form where there's room. Lazy, so a
-          phone, which never shows it, never downloads it. */}
+          phone, which never shows it, never downloads it. Drawn large, and
+          squeezed less than usual: it's small print, which blurs first. */}
       <div className="sign-in-screen__art" aria-hidden="true">
-        <Image src="/images/dialog-themes-flat.jpg" alt="" fill sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
+        <Image src="/images/dialog-themes-sharp.jpg" alt="" fill quality={90} sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
       </div>
 
       <CookPilotLoginForm

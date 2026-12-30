@@ -71,7 +71,7 @@ export function FeatureCards({
               </div>
             )}
             <div>
-              <h3 className="text-cp-emphasis font-extrabold tracking-[-0.03em]">
+              <h3 className="text-cp-h2-lg font-extrabold tracking-[-0.03em]">
                 {item.heading}
               </h3>
               <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">

@@ -45,7 +45,7 @@ export function AccountPassword({ user }: { user: User }) {
   };
   return (
     <div className="mt-cp-4 flex flex-col gap-cp-3 border-t border-line pt-cp-4">
-      <div className="flex flex-col items-start gap-cp-2 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-3">
+      <div className="flex items-center justify-between gap-cp-3">
         <div className="min-w-0">
           <p className="text-cp-small font-bold text-ink">Password</p>
           <p className="text-cp-small text-ink-soft">
@@ -61,7 +61,7 @@ export function AccountPassword({ user }: { user: User }) {
         </button>
       </div>
       {emailNeedsConfirming(user) && (
-        <div className="flex flex-col items-start gap-cp-2 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-3">
+        <div className="flex items-center justify-between gap-cp-3">
           <div className="min-w-0">
             <p className="text-cp-small font-bold text-ink">Confirm your email</p>
             <p className="text-cp-small text-ink-soft">
@@ -248,7 +248,7 @@ function PasswordDialog({
           ) : (
             error && <p className="field-error" role="alert">{error.message}</p>
           )}
-          <button type="submit" className="btn btn-large btn-primary w-full" disabled={busy}>
+          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
             {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
             {task === "confirm" ? "Send code" : "Save password"}
           </button>

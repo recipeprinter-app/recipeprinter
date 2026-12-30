@@ -78,14 +78,14 @@ export function PrintDialogs({
             <h2 id="print-success-title" className="dialog-title another-recipe__title">Have more recipes to print?</h2>
             <p className="another-recipe__body">Save yourself trips to the printer by adding all your recipes and printing them together.</p>
             <div className="another-recipe__actions">
-              <button type="button" className="btn btn-large btn-primary w-full" onClick={() => {
+              <button type="button" className="btn btn-primary w-full" onClick={() => {
                   // As "Add more recipes" counts it, with where it came from.
                   track("pro_feature_encountered", { feature: "batch_print", source: "before_print_dialog" });
                   onAddMoreWithPro();
                 }}>
                 Add more recipes with Pro
               </button>
-              <button type="button" className="btn btn-large btn-secondary w-full" onClick={onPrintThisRecipe}>
+              <button type="button" className="btn btn-secondary w-full" onClick={onPrintThisRecipe}>
                 Print this recipe
               </button>
             </div>

@@ -31,7 +31,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
       <section aria-label="Start a cookbook" className="flex flex-wrap items-center justify-center gap-cp-2 max-[820px]:flex-col max-[820px]:items-stretch max-[820px]:gap-cp-3">
         <button
           type="button"
-          className="btn btn-large btn-primary"
+          className="btn btn-primary"
           onClick={onStart}
           disabled={busy}
           aria-busy={busy || undefined}

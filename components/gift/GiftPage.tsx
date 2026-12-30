@@ -253,7 +253,7 @@ export function GiftPage() {
 
         <aside className="rp-gift-panel">
           <header className="pb-cp-3">
-            <h1 className="text-cp-page-title font-extrabold leading-[1.1] tracking-[-0.035em] [text-wrap:balance]">A gift for anyone who loves to cook</h1>
+            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">A gift for anyone who loves to cook</h1>
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg">
               Give someone a way to preserve family recipes, design their own cookbooks or create beautiful recipe cards.
             </p>
@@ -361,7 +361,7 @@ export function GiftPage() {
               {/* Pinned to the bottom of the screen while the form scrolls, as
                   /print's panel footer is (Amelia, 2026-12-01). */}
               <div className={`rp-gift-buybar flex flex-col gap-cp-3${buyBarStuck ? " is-stuck" : ""}`}>
-                <button type="submit" className="btn btn-large btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
+                <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {`${choice.buy} for ${price(choice.price)}`}
                 </button>
@@ -614,7 +614,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="your-gifts" className="mt-cp-8 scroll-mt-24 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
-      <h2 id="your-gifts-heading" className="text-cp-h2 font-extrabold">Purchased gifts</h2>
+      <h2 id="your-gifts-heading" className=" font-extrabold">Purchased gifts</h2>
       <ul className="mt-cp-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-card">
         {gifts.map((gift) => (
           <li key={gift.code} className="p-cp-4">

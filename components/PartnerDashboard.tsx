@@ -95,7 +95,7 @@ function Earnings({ referrals, payout }: Pick<Partner, "payout"> & { referrals: 
         {rows.length > 0 ? (
           <>
             <h2 className="text-cp-body text-ink-soft">You&apos;ve earned</h2>
-            <p className="text-cp-page-title font-extrabold leading-tight tracking-[-0.02em] tabular-nums text-ink">
+            <p className="text-cp-panel-title font-extrabold leading-tight tracking-[-0.02em] tabular-nums text-ink">
               {dollars(readyCents + pendingCents + paidCents)}
             </p>
             <p className="mt-1 text-cp-body text-ink-soft">{people}.</p>
@@ -171,7 +171,7 @@ function CopyButton({
 function LinkRow({ link, primary }: { link: string; primary: boolean }) {
   return (
     <div className="flex flex-col gap-cp-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="min-w-0 text-cp-emphasis font-extrabold leading-snug tracking-[-0.02em] text-ink [overflow-wrap:anywhere]">
+      <p className="min-w-0 text-cp-h2-lg font-extrabold leading-snug tracking-[-0.02em] text-ink [overflow-wrap:anywhere]">
         {link.replace("https://www.", "")}
       </p>
       <CopyButton
@@ -207,7 +207,7 @@ export function PartnerDashboard({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <header>
-        <h1 className="text-cp-page-title font-extrabold leading-[1.1] tracking-[-0.035em]">
+        <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">
           {welcome && link ? "Your link's ready" : "Share and earn"}
         </h1>
         {(link || linkOffer || discountCodes.length > 0) && (
@@ -363,7 +363,7 @@ export function GiftDashboard({ partner }: { partner: Partner }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <div>
-        <h1 className="text-cp-page-title font-extrabold leading-[1.1] tracking-[-0.035em]">You&apos;re in</h1>
+        <h1 className="text-cp-h2 font-extrabold tracking-[-0.02em]">You&apos;re in</h1>
         <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">Your account&apos;s ready whenever you are.</p>
       </div>
       <Included rows={dealRows(partner)} />
