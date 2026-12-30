@@ -52,7 +52,7 @@ export function PricingPlans() {
         }}
         freeNote="No account needed to print"
         freeAction={
-          <Link href="/" className="btn btn-large btn-secondary w-full">
+          <Link href="/" className="btn btn-secondary w-full">
             Start printing
           </Link>
         }

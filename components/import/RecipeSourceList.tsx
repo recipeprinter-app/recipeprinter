@@ -491,7 +491,7 @@ export function RecipeSourceList({
           )}
           <button
             type="button"
-            className="btn btn-large btn-primary w-full"
+            className="btn btn-primary w-full"
             onClick={
               selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
             }

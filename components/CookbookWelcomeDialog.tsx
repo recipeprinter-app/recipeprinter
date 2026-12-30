@@ -106,10 +106,10 @@ export function CookbookWelcomeDialog({
           </div>
         )}
         <div className="cookbook-welcome__actions flex flex-col gap-cp-2 sm:mt-auto sm:flex-row-reverse">
-          <button type="button" className="btn btn-large btn-primary" onClick={onAddRecipes}>
+          <button type="button" className="btn btn-primary" onClick={onAddRecipes}>
             Start adding recipes
           </button>
-          <button type="button" className="btn btn-large btn-ghost" onClick={onLookAround}>
+          <button type="button" className="btn btn-ghost" onClick={onLookAround}>
             Look around first
           </button>
         </div>

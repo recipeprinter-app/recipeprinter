@@ -102,7 +102,7 @@ export function CookbookProof({
     <section aria-labelledby="cookbook-proof-heading">
       <div className="grid items-center gap-cp-5 lg:grid-cols-2 lg:gap-cp-7">
         <div>
-          <h2 id="cookbook-proof-heading" className="text-cp-emphasis font-extrabold tracking-[-0.03em]">
+          <h2 id="cookbook-proof-heading" className="text-cp-h2-lg font-extrabold tracking-[-0.03em]">
             Why RecipePrinter
           </h2>
           <ul className="mt-cp-4 flex flex-col gap-cp-3 list-disc pl-[1.25em] marker:text-ink-soft">

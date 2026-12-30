@@ -248,7 +248,7 @@ function PasswordDialog({
           ) : (
             error && <p className="field-error" role="alert">{error.message}</p>
           )}
-          <button type="submit" className="btn btn-large btn-primary w-full" disabled={busy}>
+          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
             {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
             {task === "confirm" ? "Send code" : "Save password"}
           </button>

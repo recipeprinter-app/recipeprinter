@@ -225,7 +225,7 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
               </p>
             </div>
 
-            <button type="submit" className="btn btn-large btn-primary w-full" disabled={busy}>
+            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
               {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
               Send feedback
             </button>

@@ -65,7 +65,7 @@ export default function Home() {
             {/* No max-width of its own: the column above is the measure, so a
                 headline long enough to wrap does it on the same edges the card
                 below ends on. */}
-            <h1 className="text-cp-display font-extrabold tracking-[-0.04em] leading-[1.05]">
+            <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
               <HomeHeadline />
             </h1>
             {/* Its own measure, narrower than the headline's: centred text is

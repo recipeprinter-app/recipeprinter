@@ -67,11 +67,11 @@ export default function PricingProCheckout({
   return (
     <div>
       {proJustActivated ? (
-        <Link href="/" className="btn btn-large btn-primary w-full">
+        <Link href="/" className="btn btn-primary w-full">
           Pro is on. Start printing
         </Link>
       ) : (
-        <button type="button" className="btn btn-large btn-primary w-full" onClick={() => openProUpgrade()}>
+        <button type="button" className="btn btn-primary w-full" onClick={() => openProUpgrade()}>
           Get RecipePrinter Pro
         </button>
       )}

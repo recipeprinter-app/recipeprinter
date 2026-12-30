@@ -45,7 +45,7 @@ export function LandingCta({
       /* In the header it leaves the bar entirely when it doesn't fit
          (HeaderActionsFit) rather than shrinking to a bare icon. */
       className={`btn ${variant === "primary" ? "btn-primary" : "btn-secondary"}${
-        compact ? " btn-header" : " btn-large"
+        compact ? " btn-header" : ""
       }`}
     >
       <PrintIcon size={ICON_SIZE.md} />

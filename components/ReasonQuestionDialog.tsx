@@ -103,7 +103,7 @@ export function ReasonQuestionDialog<R extends string>({
                 Tell us a little about why, then press Send.
               </p>
             )}
-            <button type="submit" className="btn btn-large btn-primary w-full">
+            <button type="submit" className="btn btn-primary w-full">
               Send
             </button>
           </form>

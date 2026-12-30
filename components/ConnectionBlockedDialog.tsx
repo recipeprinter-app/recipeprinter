@@ -24,7 +24,7 @@ export function ConnectionBlockedDialog({ onClose }: { onClose: () => void }) {
         firewall or content blocker usually causes this.
       </p>
       <p className="text-cp-body text-ink-soft">Turn it off or switch to another network, then reload the page.</p>
-      <button type="button" className="btn btn-large btn-primary w-full" onClick={() => window.location.reload()}>
+      <button type="button" className="btn btn-primary w-full" onClick={() => window.location.reload()}>
         Reload
       </button>
     </Dialog>

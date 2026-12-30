@@ -361,7 +361,7 @@ export function GiftPage() {
               {/* Pinned to the bottom of the screen while the form scrolls, as
                   /print's panel footer is (Amelia, 2026-12-01). */}
               <div className={`rp-gift-buybar flex flex-col gap-cp-3${buyBarStuck ? " is-stuck" : ""}`}>
-                <button type="submit" className="btn btn-large btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
+                <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {`${choice.buy} for ${price(choice.price)}`}
                 </button>
@@ -614,7 +614,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="your-gifts" className="mt-cp-8 scroll-mt-24 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
-      <h2 id="your-gifts-heading" className="text-cp-h2 font-extrabold">Purchased gifts</h2>
+      <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Purchased gifts</h2>
       <ul className="mt-cp-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-card">
         {gifts.map((gift) => (
           <li key={gift.code} className="p-cp-4">

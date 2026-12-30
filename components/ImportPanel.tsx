@@ -872,7 +872,7 @@ export function ImportPanel({
                   ref={submitRef}
                   type="submit"
                   aria-busy={submitBusy || undefined}
-                  className={`btn btn-large ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0`}
+                  className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0`}
                 >
                   {submitFace}
                 </button>
@@ -997,7 +997,7 @@ export function ImportPanel({
             ref={submitRef}
             type="submit"
             aria-busy={submitBusy || undefined}
-            className={`btn btn-large ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit w-full`}
+            className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit w-full`}
           >
             {submitFace}
           </button>

@@ -70,7 +70,7 @@ export function LegalPage({
 
         <div className="min-w-0">
           <header className="mb-cp-6">
-            <h1 className="mt-cp-2 text-cp-section-title font-extrabold tracking-[-0.04em] leading-[1.08]">
+            <h1 className="mt-cp-2 text-cp-hero-sm font-extrabold tracking-[-0.04em] leading-[1.08]">
               {title}
             </h1>
             <p className="mt-cp-4 text-ink-soft text-cp-body-lg leading-relaxed">{lede}</p>

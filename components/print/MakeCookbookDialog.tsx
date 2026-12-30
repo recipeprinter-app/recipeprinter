@@ -126,7 +126,7 @@ export function MakeCookbookDialog({
 
           <button
             type="button"
-            className="btn btn-large btn-primary w-full"
+            className="btn btn-primary w-full"
             disabled={busy}
             onClick={async () => {
               // Pressable with no recipes yet: say what's missing instead.

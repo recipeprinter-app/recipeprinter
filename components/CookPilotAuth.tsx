@@ -1069,7 +1069,7 @@ export function CookPilotLoginForm({
               address takes the room it needs. On a phone both are Settings'
               sizes (Amelia, 2026-12-30). */}
           <div className="mt-cp-4 w-fit min-w-[min(300px,100%)]" role={signedIn ? "status" : undefined}>
-            <h1 className="text-balance font-extrabold text-cp-page-title leading-[1.08] tracking-[-0.04em] sm:text-cp-emphasis sm:leading-tight sm:tracking-[-0.02em]">
+            <h1 className="text-balance font-extrabold text-cp-page-title leading-[1.08] tracking-[-0.04em] sm:text-cp-h2-lg sm:leading-tight sm:tracking-[-0.02em]">
               {heading.title}
             </h1>
             {heading.body && (
@@ -1209,7 +1209,7 @@ export function CookPilotLoginForm({
                 ) : (
                   <button
                     type="button"
-                    className="tap-area text-cp-small text-ink-soft underline underline-offset-2 bg-transparent border-0 p-0"
+                    className="tap-area text-cp-caption text-ink-soft underline underline-offset-2 bg-transparent border-0 p-0"
                     onClick={handleForgotPassword}
                     disabled={busy}
                   >

@@ -226,7 +226,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
           // (Amelia, 2026-12-02). Test: RedeemPage.test.tsx.
           // One line, nothing else (Amelia, 2026-12-02); a way in only when it's yours.
           <>
-            <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">
+            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
               {preview.gift.redeemedByYou
                 ? "You’ve already redeemed this gift card"
                 : preview.gift.refunded
@@ -238,7 +238,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
                 {isCookbookGift(preview.gift.kind) ? (
                   <CookbookStartButton />
                 ) : (
-                  <Link href="/" className="btn btn-large btn-primary">
+                  <Link href="/" className="btn btn-primary">
                     Start adding recipes
                   </Link>
                 )}
@@ -247,7 +247,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
           </>
         ) : (
           <>
-            <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">
+            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
               {preview
                 ? `${preview.gift.fromName ? `${preview.gift.fromName} gave you` : "You've been given"} ${giftTitle(preview.gift.kind).toLowerCase().replace("pro", "Pro")}`
                 : "Redeem a gift"}
@@ -284,7 +284,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
                 onChange={(event) => setCode(event.target.value)}
               />
               {error && <p className="field-error" role="alert">{error}</p>}
-              <button type="submit" className="btn btn-large btn-primary self-start" disabled={busy} aria-busy={busy || undefined}>
+              <button type="submit" className="btn btn-primary self-start" disabled={busy} aria-busy={busy || undefined}>
                 {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                 {user ? "Redeem gift" : "Sign in to redeem"}
               </button>
@@ -327,7 +327,7 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
   if (outcome.kind === "cookbook") {
     return (
       <>
-        <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">Your cookbook is ready</h1>
+        <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">Your cookbook is ready</h1>
         <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
           {"Start a cookbook and add your recipes. When you're ready to print, your gift unlocks it, with nothing to pay."}
         </p>
@@ -343,7 +343,7 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
   if (outcome.kind === "studio_2mo" || outcome.entitlement === "studio") {
     return (
       <>
-        <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">
+        <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
           {outcome.kind === "studio_2mo" ? "Your cookbook gift is ready" : "Your gift is on your plan"}
         </h1>
         <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
@@ -361,7 +361,7 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
   }
   return (
     <>
-      <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">
+      <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
         Your year of Pro has started
       </h1>
       <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
@@ -373,7 +373,7 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
       </p>
       {/* Straight to making something: the homepage opens on adding a recipe
           (Amelia, 2026-12-01). */}
-      <Link href="/" className="btn btn-large btn-primary mt-cp-5">
+      <Link href="/" className="btn btn-primary mt-cp-5">
         Start adding recipes
       </Link>
     </>

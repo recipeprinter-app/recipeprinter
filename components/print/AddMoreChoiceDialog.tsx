@@ -157,7 +157,7 @@ export function AddMoreChoiceDialog({
             </ul>
             <button
               type="button"
-              className="btn btn-large btn-primary w-full mt-auto"
+              className="btn btn-primary w-full mt-auto"
               disabled={locked}
               aria-busy={proBusy || undefined}
               onClick={() => {
@@ -211,7 +211,7 @@ export function AddMoreChoiceDialog({
             </ul>
             <button
               type="button"
-              className="btn btn-large btn-primary w-full mt-auto"
+              className="btn btn-primary w-full mt-auto"
               disabled={locked}
               aria-busy={busy || undefined}
               onClick={async () => {

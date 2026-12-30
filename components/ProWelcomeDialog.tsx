@@ -70,7 +70,7 @@ export function ProWelcomeDialog({
         // otherwise cancel it (see `navigateAfterOverlayHistory`).
         <button
           type="button"
-          className="btn btn-large btn-primary w-full"
+          className="btn btn-primary w-full"
           onClick={() => {
             onClose();
             navigateAfterOverlayHistory(() => router.push("/"));
@@ -79,7 +79,7 @@ export function ProWelcomeDialog({
           Start adding recipes
         </button>
       ) : (
-        <button type="button" className="btn btn-large btn-primary w-full" onClick={onClose}>
+        <button type="button" className="btn btn-primary w-full" onClick={onClose}>
           Got it
         </button>
       )}

@@ -265,7 +265,7 @@ export function FeatureRows({
             : undefined;
         const copy = (
           <>
-            <h3 className="text-cp-emphasis font-extrabold tracking-[-0.03em]">
+            <h3 className="text-cp-h2-lg font-extrabold tracking-[-0.03em]">
               <PriceText>{feature.heading}</PriceText>
             </h3>
             <p className="mt-cp-3 text-ink-soft text-cp-body-lg leading-relaxed">

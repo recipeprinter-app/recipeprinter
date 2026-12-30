@@ -101,7 +101,7 @@ export function StudioAddonDialog({
         <button
           type="button"
           data-studio-addon-continue
-          className="btn btn-large btn-primary w-full"
+          className="btn btn-primary w-full"
           disabled={busy || !picked.run}
           onClick={() => picked.run?.()}
         >
