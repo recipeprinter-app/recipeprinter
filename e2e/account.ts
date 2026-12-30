@@ -43,8 +43,6 @@ export async function enterEmail(page: Page, email: string) {
 }
 
 export async function enterPassword(page: Page, password: string) {
-  // Email sign-in starts with an emailed code; a password account can switch.
-  await page.getByRole("button", { name: "Use my password instead" }).click();
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }

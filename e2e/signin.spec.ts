@@ -1,3 +1,4 @@
+import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { PASSWORD, enterEmail, enterPassword, returningUser, signedIn } from "./account";
 import { untilHydrated } from "./hydrated";
@@ -6,20 +7,76 @@ import { untilHydrated } from "./hydrated";
  * Email sign-in, end to end in the browser: the real sign-in dialog, the real
  * Firebase Auth SDK, against the Auth emulator. CookPilot's emailed-code
  * callables are the local stand-in (stubs/emailCode.mjs), which reads the
- * account from the emulator, so a password account is offered "Use my
- * password instead". Google and Apple redirect sign-in need real providers and
+ * account from the emulator, so each kind of account gets its own next step. Google and Apple redirect sign-in need real providers and
  * are not covered here.
  */
 
 test("a returning user signs in with their password", async ({ page, request }) => {
   const { email } = await returningUser(request);
   await enterEmail(page, email);
-  await expect(page.getByText(`Enter the 6-digit code we sent to ${email}`)).toBeVisible();
-
+  // Straight to the password, with nothing mailed.
   await enterPassword(page, PASSWORD);
+  expect(await lastCode(request, email)).toBeNull();
 
   await expect(signedIn(page)).toBeVisible();
   await expect(page.getByText("Create an account or sign in")).toHaveCount(0);
+});
+
+const STAND_IN = "http://127.0.0.1:3211";
+/** The code last mailed to an address, or null when nothing was. */
+const lastCode = async (request: APIRequestContext, email: string): Promise<string | null> =>
+  (await (await request.get(`${STAND_IN}/last-code?email=${encodeURIComponent(email)}`)).json()).code;
+const enterCode = async (page: Page, request: APIRequestContext, email: string) => {
+  await expect(page.locator(".code-field__input")).toBeVisible();
+  await page.locator(".code-field__input").fill((await lastCode(request, email))!);
+};
+
+test("a new cook signs up with a password alone, confirms the email later, and changes the password", async ({ page, request }) => {
+  const email = `new-${crypto.randomUUID()}@example.test`;
+  // From Settings, which takes its sign-in dialog away as soon as there's an account.
+  await page.goto("/account");
+  const signInButton = page.getByRole("main").getByRole("button", { name: "Sign in", exact: true });
+  await untilHydrated(signInButton);
+  await signInButton.click();
+  await page.locator('input[type="email"]').fill(email);
+  await page.locator('input[type="email"]').press("Enter");
+  await page.locator('input[name="new-password"]').fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(signedIn(page)).toBeVisible();
+  expect(await lastCode(request, email)).toBeNull();
+
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await page.getByRole("button", { name: "Send code" }).click();
+  await enterCode(page, request, email);
+  await expect(page.getByText("Email confirmed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm email" })).toHaveCount(0);
+
+  // Confirming from inside the account left the password alone, so the
+  // current one still opens the change.
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.locator('input[name="new-password"]').fill("another-good-password");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page.getByText("Password saved.")).toBeVisible();
+});
+
+test("a code takes away a password nobody confirmed the email for, and the owner chooses their own", async ({ page, request, browser }) => {
+  const { email } = await returningUser(request);
+  await enterEmail(page, email);
+  await page.getByRole("button", { name: "Email me a code instead" }).click();
+  await enterCode(page, request, email);
+  await page.locator('input[name="new-password"]').fill("the-owners-password");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(signedIn(page)).toBeVisible();
+
+  // The first password is dead and the owner's works.
+  const elsewhere = await (await browser.newContext()).newPage();
+  await enterEmail(elsewhere, email);
+  await enterPassword(elsewhere, PASSWORD);
+  await expect(elsewhere.locator(".field-error")).toBeVisible();
+  await enterPassword(elsewhere, "the-owners-password");
+  await expect(signedIn(elsewhere)).toBeVisible();
+  await elsewhere.context().close();
 });
 
 test("the sign-in survives a reload", async ({ page, request }) => {
@@ -69,6 +126,7 @@ for (const path of ["/print-recipe-from-website", "/faq"]) test(`a Pro sign-in f
   const field = page.locator('input[type="email"]').first();
   await field.fill(email);
   await field.press("Enter");
+  await page.getByRole("button", { name: "Email me a code instead" }).click();
   await expect(page.locator(".code-field__input").first()).toBeVisible();
 
   // Back from the mail app to a fresh tab.

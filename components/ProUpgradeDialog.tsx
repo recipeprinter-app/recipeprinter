@@ -404,6 +404,7 @@ export function ProUpgradeDialog({
     return (
       <CookPilotLoginDialog
         onClose={handleClose}
+        offerPassword={false}
         onAuthenticated={() => {
           if (signInForPack) {
             // Back to the dialog, signed in: the pack's hook starts checkout,
