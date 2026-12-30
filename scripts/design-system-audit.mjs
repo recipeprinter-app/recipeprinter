@@ -561,6 +561,28 @@ for (const [file, limit] of spacingLiteralLimits) {
  * used anywhere. What fails is a size, weight or height nobody named.
  */
 {
+  // 0. A size, weight or height read by a name no stylesheet defines does
+  //    nothing, and the element silently takes its parent's.
+  const stylesheets = ["app", "components"].flatMap((directory) =>
+    walk(path.join(root, directory)).filter((name) => name.endsWith(".css")),
+  );
+  const defined = new Set(
+    stylesheets.flatMap((file) =>
+      [...fs.readFileSync(file, "utf8").matchAll(/(--cp-[\w-]+)\s*:/g)].map((match) => match[1]),
+    ),
+  );
+  for (const directory of ["app", "components"]) {
+    for (const file of walk(path.join(root, directory)).filter((name) => /\.(css|tsx)$/.test(name))) {
+      fs.readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          for (const [, name] of line.matchAll(/var\((--cp-(?:fs|fw|control|field)-[\w-]+)\)/g)) {
+            if (!defined.has(name)) report(file, index + 1, `${name} is not defined, so this has no effect`);
+          }
+        });
+    }
+  }
+
   // 1. A text-cp-* class Tailwind doesn't know emits nothing, and the text
   //    silently inherits its parent's size (a page title once shipped at body
   //    size that way; so did `text-cp-h3`).
