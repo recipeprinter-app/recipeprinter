@@ -26,6 +26,7 @@ import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { OpensAs } from "@/lib/arrival";
+import type { BookKind } from "@/lib/bookKind";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
 import type { PrintedScale } from "@/lib/themeLooks";
 
@@ -43,16 +44,6 @@ type ImportTimingProps = MeterStageTimes &
     importIndex?: number;
   };
 import type { CookbookExportFailureStage } from "@/lib/cookbookPdfExport";
-
-/** Answers to the upgrade dialog's one-tap "Not upgrading today?" question. */
-export type ProDeclineReason =
-  | "too_expensive"
-  | "no_more_subscriptions"
-  | "free_is_enough"
-  | "not_used_enough"
-  // No longer offered (removed 2026-11-07); kept so past events still read.
-  | "just_looking"
-  | "other";
 
 /** Answers to "Why did you cancel?" (components/ProCancelReasonHost.tsx). */
 export type ProCancelReason =
@@ -425,6 +416,9 @@ export type EventProps = {
    */
   recipe_import_failed: {
     source: ImportMethod;
+    /** As on `recipe_import_started`, whose `url` it joins to. Absent on the
+        same imports. From 2026-12-30. */
+    importId?: string;
     hostname?: string;
     reason: string;
     category: ImportFailureCode;
@@ -457,7 +451,8 @@ export type EventProps = {
     botVendor?: BotWallVendor;
     /** As on `recipe_imported`. */
     meterMs?: number;
-  } & ImportTimingProps;
+  } & Partial<ImportContextProps> &
+    ImportTimingProps;
   /**
    * This browser reaches our site but not Google, so sign-in, imports and
    * saving can't work on its connection (a VPN, firewall or network filter).
@@ -639,15 +634,6 @@ export type EventProps = {
    *  plan and period were showing and how long it was open. Not sent when a
    *  free way was taken (`paywall_free_way_taken`). */
   paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string; presentation?: "pro_first" | "side_by_side" };
-  /** The upgrade dialog was dismissed from its plan step without Continue
-   *  ever being pressed, and it asked why instead of closing (once per person
-   *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
-   *  `pro_decline_answered` for the skip rate. */
-  pro_decline_asked: Record<string, never>;
-  /** One tap on the "Not upgrading today?" question. Closing it without a tap
-   *  sends nothing, so skips are `pro_decline_asked` minus these. "other" carries
-   *  what the cook typed as `detail` (trimmed, at most 500 characters). */
-  pro_decline_answered: { reason: ProDeclineReason; detail?: string };
   /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
    *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
    *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
@@ -910,7 +896,7 @@ export type EventProps = {
       cook's explicit download. */
   /** `recipeCount` and `cookbookId` let a paid book be compared, by size, with
       the books that never got this far (see `ImportContextProps`). */
-  cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
+  cookbook_export_ready: { bookKind?: BookKind; preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
   card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
   /** The download finished, but the renderer could not load these photos and
@@ -1030,6 +1016,8 @@ export type EventProps = {
       segmentable by price; `recipeCount` = how many recipes they had at the
       time (does library size predict cookbook interest?). */
   cookbook_welcome_shown: {
+    /** Begun as a cookbook or a recipe binder. Sent from 2026-12-30. */
+    bookKind?: BookKind;
     /** `one_screen` since the tour was replaced (2026-12-28); not sent before.
         scripts/cookbook-welcome-report.mjs compares the two. */
     version?: "one_screen";
@@ -1039,16 +1027,18 @@ export type EventProps = {
   /** "Start adding recipes" on the one-screen welcome. Someone on Studio skips
       the welcome, so neither event is sent for their new books. What came of it is
       `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
-  cookbook_welcome_add_pressed: Record<string, never>;
+  cookbook_welcome_add_pressed: { bookKind?: BookKind };
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
       size at build time, for segmenting who actually builds cookbooks;
       `template` = the theme the book opened on (rotated premium default or a
       theme the cook had already chosen), so we can see which cookbook themes
       get used. */
-  cookbook_workspace_entered: { recipeCount: number; template: RecipePrintTemplate };
+  cookbook_workspace_entered: { bookKind?: BookKind; recipeCount: number; template: RecipePrintTemplate };
   /** The offer dialog was dismissed without building — the price-reveal back-out
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
+    /** Begun as a cookbook or a recipe binder. Sent from 2026-12-30. */
+    bookKind?: BookKind;
     price?: string;
     /** `look_around`: "Look around first". `skip`: older welcomes. */
     via?: "close" | "look_around" | "skip";
@@ -1094,7 +1084,7 @@ export type EventProps = {
   /** A cookbook reached 1, 5 or 10 recipes from recipes added in this visit
       (every cookbook buyer had at least 10). `recipeStep` when this visit's
       welcome showed its last step for this book. */
-  cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
+  cookbook_recipes_reached: { bookKind?: BookKind; count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
   /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
       old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { useLockedFieldFocus, type StudioFieldTool } from "@/components/print/StudioFieldGate";
 import { Checkbox, SelectTile } from "@/components/Controls";
@@ -179,14 +180,15 @@ export interface ChapterChoice {
  * included, so there is one way to move a recipe wherever it is started from.
  */
 function ChapterPicker({ chapter, what }: { chapter: ChapterChoice; what?: string }) {
+  const { say } = useBookKindWords();
   const options = chapter.options.some((option) => option.id === chapter.currentId)
     ? chapter.options
     : [...chapter.options, { id: chapter.currentId, title: chapter.currentTitle }];
   return (
     <div className="recipe-config-section">
-      <span className="recipe-config-label">Chapter</span>
+      <span className="recipe-config-label">{say("Chapter")}</span>
       <ChapterSelect
-        label="Chapter"
+        label={say("Chapter")}
         heading={`Move ${what ? `“${what}”` : "this recipe"} to`}
         value={chapter.currentId}
         options={options}

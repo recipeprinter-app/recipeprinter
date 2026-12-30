@@ -7,7 +7,8 @@
  * settle before it shows. Moved out of the page unchanged.
  */
 import { isRecipeEntry } from "@/lib/bookPages";
-import { buildSections, namedSectionCount, type ProjectMeta } from "@/lib/project";
+import { bookKindOf } from "@/lib/bookKind";
+import { buildSections, namedSectionCount, workingProjectId, type ProjectMeta } from "@/lib/project";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { DEFAULT_COOKBOOK_PRESET_ID } from "@/lib/cookbookPresets";
 import { startPaprikaLead } from "@/lib/paprikaLead";
@@ -203,6 +204,8 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
         setPendingFocusNavId("cover-front");
       }
       track("cookbook_workspace_entered", {
+        // Read now: the arrival that says "binder" is noted after this build is asked for.
+        bookKind: bookKindOf({ ...projectMeta.meta, projectId: workingProjectId() }),
         recipeCount: items?.filter(isRecipeEntry).length ?? 0,
         template: bookTemplate ?? template,
       });

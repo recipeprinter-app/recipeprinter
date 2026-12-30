@@ -265,6 +265,10 @@ export interface ProjectMeta {
       made from 2026-11-23 on; absent on every book made before, which keep
       the art on every recipe page exactly as they always printed. */
   quietTheme?: boolean;
+  /** This cookbook is called a binder, with sections (lib/bookKind.tsx).
+      Read from 2026-12-30. Nothing writes it yet: the release that does waits
+      until open tabs have this one (CLAUDE.md, readers before writers). */
+  bookKind?: "binder";
   /** The print-format preset this cookbook exports at (trim/bleed/margin/gutter
       — see lib/cookbookPresets.ts). Absent = the default preset. Cookbook-only;
       cleared when the project stops being a cookbook. */
@@ -459,6 +463,7 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
       : undefined,
     projectId: cleanText(raw.projectId) ?? uid(),
     projectTitle: cleanText(raw.projectTitle),
+    bookKind: raw.bookKind === "binder" ? "binder" : undefined,
     pageLooks: normalizePageLooks(raw.pageLooks),
     fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
     recipeHeadings: normalizeBookHeadings(raw.recipeHeadings),

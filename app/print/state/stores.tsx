@@ -47,6 +47,7 @@ import { useBookSortLifecycle, useBookSortState } from "@/app/print/state/bookSo
 import { useAddTarget } from "@/app/print/state/importLanding";
 import { useChangeRecipeTipState, useChangeRecipeTipTarget, type ChangeRecipeTipStore } from "@/app/print/state/changeRecipeTip";
 import { PromoCreditProvider } from "@/lib/promoCredit";
+import { BookWordsProvider, useBookKindOf } from "@/lib/bookKind";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -155,6 +156,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
   const [queue, queueLifecycle] = useQueueState();
   const [printJob, printJobLifecycle] = usePrintJobState(queue.items);
   const [projectMeta, projectMetaLifecycle] = useProjectMetaState();
+  const bookKind = useBookKindOf(projectMeta.meta);
   const pendingDelete = usePendingDelete({
     removeFromJob: printJob.removeFromJob,
     removeItem: (id) => queue.remove(id),
@@ -212,7 +214,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
       <PromoCreditProvider
         on={bookSettings.promoCreditOffered && bookSettings.promoCreditSetting && !projectMeta.meta.cookbookMode}
       >
-        {children}
+        <BookWordsProvider kind={bookKind}>{children}</BookWordsProvider>
       </PromoCreditProvider>
     </>
   );

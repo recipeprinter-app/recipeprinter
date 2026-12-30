@@ -7,7 +7,8 @@
  * review): titles, benefit lines and the picture.
  */
 import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import { STUDIO_BENEFITS, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
+import { wordsFor, type BookWords } from "@/lib/bookKind";
+import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -85,19 +86,23 @@ export const STUDIO_ADDON_CARDS = {
     open it with Pro's default title. */
 export function studioAddonTitle(title: string): string {
   const feature = Object.values(LEAD_BY_TRIGGER).find(
-    (lead) => lead.title === title && lead !== LEAD_BY_TRIGGER.studio_general,
+    (lead) => (lead.title === title || wordsFor("binder").say(lead.title.replace("your book ", "your binder ")) === title) && lead !== LEAD_BY_TRIGGER.studio_general,
   );
   return feature ? title : STUDIO_ADDON_CARDS.title;
 }
 
-export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
+/** Studio's list in a binder's words. "Create unlimited cookbooks" is what the
+    plan includes, whatever this book is called, so it stays. */
+export const benefitIn = (words: BookWords) => (benefit: string) => (benefit === STUDIO_BOOKS_BENEFIT ? benefit : words.say(benefit));
+
+export function studioUpgradeCopy(trigger: StudioTrigger, words: BookWords = wordsFor("cookbook")): ProUpgradeCopy {
   const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
   return {
-    title,
-    benefits: [...STUDIO_BENEFITS],
-    highlights: [...STUDIO_BENEFITS],
-    studioLed: studioBenefits(...lead),
-    ctaLabel: cta,
+    title: words.say(title.replace("your book ", `your ${words.kind === "binder" ? "binder" : "book"} `)),
+    benefits: STUDIO_BENEFITS.map(benefitIn(words)),
+    highlights: STUDIO_BENEFITS.map(benefitIn(words)),
+    studioLed: studioBenefits(...lead).map(benefitIn(words)),
+    ctaLabel: words.say(cta),
     listHeading: "Studio includes",
     images: [STUDIO_IMAGE],
   };

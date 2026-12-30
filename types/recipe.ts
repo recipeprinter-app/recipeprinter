@@ -784,6 +784,8 @@ export interface PrintProjectSettings {
   /** See `ProjectMeta.sampleLines`: optional lines never written show sample
       text (lib/bookPageSamples.ts). Absent on books made before. */
   sampleLines?: boolean;
+  /** See `ProjectMeta.bookKind`. */
+  bookKind?: "binder";
   /** See `ProjectMeta.quietTheme`. Absent on books made before. */
   quietTheme?: boolean;
   /** See `ProjectMeta.optionalLinesExplicit`. Saved so a reloaded book isn't

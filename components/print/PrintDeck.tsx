@@ -39,6 +39,7 @@ import { ScaledPage } from "@/components/print/ScaledPage";
 import { TwoUpPrintPages } from "@/components/print/TwoUpPrintPages";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { gutterSideForRole } from "@/lib/cookbookPresets";
+import { useBookKindWords } from "@/lib/bookKind";
 import { recipeNamesIntro } from "@/lib/chapterIntro";
 import {
   RECIPE_FIELDS,
@@ -438,6 +439,7 @@ function focusFirstMissingField() {
 }
 
 export function PrintDeck(props: PrintDeckProps) {
+  const { say } = useBookKindWords();
   // Where the shared move menu should open, or null when it is closed. The
   // menu closes itself on an outside press, Escape, a scroll or a resize.
   const [moveMenuAt, setMoveMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -640,13 +642,13 @@ export function PrintDeck(props: PrintDeckProps) {
       case "toc":
         return "Contents";
       case "divider":
-        return "Chapter";
+        return say("Chapter");
       case "recipe":
         return "Recipe";
       case "image":
         return "Photo page";
       case "section-photo":
-        return "Chapter photo";
+        return say("Chapter photo");
       case "blank":
         return "Blank page";
     }
@@ -1106,7 +1108,7 @@ export function PrintDeck(props: PrintDeckProps) {
               chapter to be moved between. */}
           {moveSections && (
             <PageToolbarItem
-              menuLabel="Move to another chapter"
+              menuLabel={say("Move to another chapter")}
               menuIcon={<MoveToSectionIcon size={ICON_SIZE.sm} />}
               priority={1}
             >
@@ -1118,8 +1120,8 @@ export function PrintDeck(props: PrintDeckProps) {
                 }`}
                 aria-haspopup="menu"
                 aria-expanded={Boolean(moveMenuAt)}
-                aria-label="Move to another chapter"
-                title="Move to another chapter"
+                aria-label={say("Move to another chapter")}
+                title={say("Move to another chapter")}
                 onClick={(event) => {
                   event.stopPropagation();
                   if (moveMenuAt) {
@@ -2060,7 +2062,7 @@ export function PrintDeck(props: PrintDeckProps) {
                         false,
                         isBlankLeaf
                           ? besideChapter
-                            ? "Give this chapter a photo page, or start it with a recipe."
+                            ? say("Give this chapter a photo page, or start it with a recipe.")
                             : blankPageReason(sheets, sheetIndex)
                           : undefined,
                         isOpeningPage && onAddDedication ? (
@@ -2183,7 +2185,7 @@ export function PrintDeck(props: PrintDeckProps) {
                                 ? renderBlank(
                                     !designedBlank,
                                     chapterBlankActions
-                                      ? "Give this chapter a photo page, or start it with a recipe."
+                                      ? say("Give this chapter a photo page, or start it with a recipe.")
                                       : undefined,
                                     chapterBlankActions,
                                   )

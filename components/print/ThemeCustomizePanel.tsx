@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
@@ -152,13 +153,14 @@ export function ThemeCustomizePanel({
   /** More of the book's layout, last: its headings and fields. */
   layoutExtras?: ReactNode;
 }) {
+  const { say } = useBookKindWords();
   const showAppearance = !section || section === "appearance";
   const showLayout = !section || section === "layout";
   const photoLabel = cookbook ? "Recipe photo size" : "Photo size";
   // Art that takes turns does so by chapter in a book (every recipe in a
   // chapter shares one) and by recipe on cards (`styleIndex` in
   // lib/usePrintSheets.tsx), so the choice says which.
-  const alternating = cookbook ? "Alternating by chapter" : "Alternating by recipe";
+  const alternating = cookbook ? say("Alternating by chapter") : "Alternating by recipe";
   // Where the photos go and how big: Recipe design's Photos section, or the
   // end of Layout where there are no sections.
   const photoRows = (
@@ -613,6 +615,7 @@ function FineTuneSizes({
   /** Text, photo and art sizes, each on its own: above the parts. */
   children: ReactNode;
 }) {
+  const { say } = useBookKindWords();
   const styleOf = (part: (typeof REPEATED_PARTS)[number]) => ownPageElements(sizes, part.address)?.[part.element];
   const sizeOf = (part: (typeof REPEATED_PARTS)[number]) => styleOf(part)?.partScale ?? styleOf(part)?.textSize;
   // Some size is already off its default: the switch shows it, so it's never
@@ -661,11 +664,11 @@ function FineTuneSizes({
             {parts.map((part) => (
               <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
                 <span className="recipe-setting-name">
-                  <span className="recipe-customize__part-label">{part.label}</span>
+                  <span className="recipe-customize__part-label">{say(part.label)}</span>
                   {crownParts && (sizeOf(part) ?? 1) !== 1 && <ProBadge variant="inline" tooltip="This text size is Pro" />}
                 </span>
                 <SizeDropdown
-                  partLabel={part.label}
+                  partLabel={say(part.label)}
                   partHeading={false}
                   getNode={() => drawn(part)}
                   style={styleOf(part)}

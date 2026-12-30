@@ -2506,7 +2506,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // spiral one, with an even half-inch margin and no extra room at the
         // rings (lib/cookbookPresets.ts, us-letter).
         body:
-          "Download your binder as a US Letter PDF, sized for a standard three-ring binder. Print the pages at home and slide them into sheet protectors or use a hole punch.",
+          "Download your binder as a US Letter PDF, sized for a standard three-ring binder. Print the pages at home and slide them into sheet protectors.",
         image: "binder-recipe",
       },
       {
@@ -2542,7 +2542,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What size binder should I use?",
         answer:
-          "A standard three-ring binder that fits US Letter (8.5 × 11 inch) paper works great. You can hole-punch your printed recipe pages or place them in sheet protectors to protect them from spills while cooking.",
+          "A standard three-ring binder that fits US Letter (8.5 × 11 inch) paper works great. Slide your printed recipe pages into sheet protectors, which also protect them from spills while cooking.",
       },
       {
         question: "How should I organize my recipe binder?",

@@ -151,3 +151,27 @@ test("a cookbook page's empty book knows which page it came from", async ({ page
     .poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("recipeprinter:arrival:v1") ?? "{}").opensAs))
     .toBe("cookbook");
 });
+
+/** The binder page's button promised a binder, and the builder said cookbook
+    and chapters everywhere (customer experience audit, 2026-12-30). */
+test("a binder begun from the binder page is a binder on every screen, and after a reload", async ({ page }) => {
+  const cookbookWords = async () => {
+    const shown = await page.locator("body").innerText();
+    const labels = await page.$$eval("[aria-label], [title], [placeholder]", (all) =>
+      all.filter((el) => el.checkVisibility()).flatMap((el) => ["aria-label", "title", "placeholder"].map((name) => el.getAttribute(name) ?? "")),
+    );
+    return [...shown.split("\n"), ...labels].filter((line) => /cookbook|chapter/i.test(line));
+  };
+  await page.goto("/recipe-binder");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Start a recipe binder" }).filter({ visible: true }).first().click({ timeout: 2_000 });
+    await expect(page).toHaveURL(/\/print/, { timeout: 5_000 });
+  }).toPass();
+  await expect(page.getByRole("heading", { name: "Create your own recipe binder" })).toBeVisible();
+  await page.getByRole("button", { name: "Look around first" }).click();
+  await expect(page.getByRole("heading", { name: "Design your binder" })).toBeVisible();
+  expect(await cookbookWords()).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Design your binder" })).toBeVisible();
+});

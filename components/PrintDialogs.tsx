@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ICON_SIZE, TrashIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useBookKindWords } from "@/lib/bookKind";
 
 export function PrintDialogs({
   showDeleteRecipeDialog,
@@ -27,6 +28,7 @@ export function PrintDialogs({
   onConfirmDeleteRecipe: () => void;
   onConfirmDeleteSectionRecipes?: () => void;
 }) {
+  const { say } = useBookKindWords();
   const [alsoDeleteSectionRecipes, setAlsoDeleteSectionRecipes] = useState(false);
   const showSectionRecipeCheckbox =
     sectionRecipeCount !== undefined && sectionRecipeCount > 0 && Boolean(onConfirmDeleteSectionRecipes);
@@ -48,8 +50,8 @@ export function PrintDialogs({
       <ConfirmDialog
         open={showDeleteRecipeDialog}
         title={`${deleteVerb} ${deleteItemTitle}?`}
-        description={deleteItemDescription}
-        confirmLabel={deletePrimaryLabel ?? "Delete"}
+        description={say(deleteItemDescription)}
+        confirmLabel={say(deletePrimaryLabel ?? "Delete")}
         confirmIcon={<TrashIcon size={ICON_SIZE.md} />}
         autoFocusConfirm
         onCancel={onCancelDeleteRecipe}

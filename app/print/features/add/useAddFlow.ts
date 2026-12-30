@@ -8,6 +8,7 @@
  * unchanged. The effect that opens Add on arrival stays in the page, where
  * it runs before the deck's effects, as it always has.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import type { ImportTab } from "@/types/recipe";
 import { NOT_IN_A_CHAPTER_LABEL } from "@/components/print/PageRail";
 import { type NavItem } from "@/lib/usePrintSheets";
@@ -60,6 +61,7 @@ export interface AddFlowDeps {
 }
 
 export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();
@@ -113,7 +115,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
       // added goes into it. Renamed on its page, like every new chapter.
       onNewChapter: () => {
         if (!allowChapters()) return;
-        const title = "New chapter";
+        const title = say("New chapter");
         const sectionId = projectMeta.addSection(title);
         aimAdd(chapterEndTarget({ id: sectionId, title, items: [] }));
       },
@@ -308,7 +310,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     // Studio's, like every other way of making a chapter. Refused, the Studio
     // dialog opens and the recipes stay selected.
     if (!allowChapters()) return false;
-    const sectionId = projectMeta.addSection("New chapter");
+    const sectionId = projectMeta.addSection(say("New chapter"));
     projectMeta.moveItems(ids, sectionId, 0);
     clearRailSelection();
     setPendingFocusNavId(sectionId);
@@ -317,7 +319,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     // The organizer covers the page, so its own heading takes the name.
     setPendingRailChapterFocusId(sectionId);
     setEditingSectionId(sectionId);
-    setEditingSectionTitle("New chapter");
+    setEditingSectionTitle(say("New chapter"));
     setNewSectionTitleId(sectionId);
     return true;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import type { PlanId, Place } from "@/lib/access/plans";
 import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
 
@@ -41,6 +42,7 @@ export interface HeaderControlsDeps {
 }
 
 export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -70,7 +72,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     if (cookPilotLoginReason !== "save") return undefined;
     return cookbookMode
       ? {
-          title: "Sign in to save your cookbook",
+          title: say("Sign in to save your cookbook"),
           body: "Open it again on any device.",
         }
       : {

@@ -38,7 +38,7 @@ import {
   XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { ProBadge } from "@/components/ProBadge"; import { AddChapterLabel } from "@/components/print/AddChapterLabel"; import { useBookKindWords } from "@/lib/bookKind"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { PendingImportRows } from "@/components/print/PendingImportRows";
 import { BACK_COVER_NAV_ID, pendingAnchorIndex, sectionDrawsNestingLine } from "@/lib/railPending";
@@ -283,7 +283,7 @@ interface PageRailProps {
 // mini two-page thumbnails, pointer-drag reorder + multi-select) and the flat
 // card view (single-page thumbnails, HTML5 drag-and-drop).
 export function PageRail(props: PageRailProps) {
-  const {
+  const { say } = useBookKindWords(); const {
     hasRecipes,
     bookHeader,
     bookCapReached = false,
@@ -890,7 +890,7 @@ export function PageRail(props: PageRailProps) {
                           }}
                         >
                           <PlusIcon size={ICON_SIZE.sm} />
-                          Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                          <AddChapterLabel />
                         </button>
                         {addBlankPage && (
                           <button
@@ -972,7 +972,7 @@ export function PageRail(props: PageRailProps) {
                   <span className="recipe-organize-bar__title">Organize recipes</span>
                   {/* The ways to move recipes, said where the moving happens. */}
                   <p className="recipe-organize-bar__hint">
-                    Drag recipes between chapters, or select several and move them together.
+                    {say("Drag recipes between chapters, or select several and move them together.")}
                   </p>
                 </div>
               </div>
@@ -1125,7 +1125,7 @@ export function PageRail(props: PageRailProps) {
                         </button>
                       ))}
                       <p className="recipe-organize-bar__sort-note">
-                        Within each chapter. Your chapters stay in the order you put them.
+                        {say("Within each chapter. Your chapters stay in the order you put them.")}
                       </p>
                     </AnchoredMenu>
                   )}
@@ -1168,7 +1168,7 @@ export function PageRail(props: PageRailProps) {
                             changeCollapsed(allSectionsCollapsed ? new Set() : new Set(namedSectionIds));
                           }}
                         >
-                          {allSectionsCollapsed ? "Expand all chapters" : "Collapse all chapters"}
+                          {say(allSectionsCollapsed ? "Expand all chapters" : "Collapse all chapters")}
                         </button>
                       </AnchoredMenu>
                     )}
@@ -1195,7 +1195,7 @@ export function PageRail(props: PageRailProps) {
                       "Organize recipes" wraps to two lines every time you tick
                       a recipe. The behaviour still reads: you selected some
                       recipes, you pressed Add chapter, they are in it. */}
-                  <span>Add chapter</span><StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                  <AddChapterLabel />
                 </button>
               </div>
               {/* Not while replacing: the tiles' checkboxes are Replace's then. */}
@@ -1487,7 +1487,7 @@ export function PageRail(props: PageRailProps) {
                     <div className="recipe-organize-start">
                       <p className="recipe-organize-start__title">Nothing to organize yet</p>
                       <p className="recipe-organize-start__body">
-                        Add recipes to your book, or set up chapters first and fill them as you go.
+                        {say("Add recipes to your book, or set up chapters first and fill them as you go.")}
                       </p>
                       <div className="recipe-organize-start__actions">
                         <button
@@ -1504,7 +1504,7 @@ export function PageRail(props: PageRailProps) {
                           onClick={() => addSectionDivider()}
                         >
                           <PlusIcon size={ICON_SIZE.md} />
-                          Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                          <AddChapterLabel />
                         </button>
                       </div>
                     </div>
@@ -1633,7 +1633,7 @@ export function PageRail(props: PageRailProps) {
                             className="recipe-page-rail__section-fold"
                             aria-expanded={!collapsedSections.has(section.id)}
                             aria-label={`${collapsedSections.has(section.id) ? "Expand" : "Collapse"} ${section.title}`}
-                            title={collapsedSections.has(section.id) ? "Expand chapter" : "Collapse chapter"}
+                            title={say(collapsedSections.has(section.id) ? "Expand chapter" : "Collapse chapter")}
                             onClick={(event) => {
                               event.stopPropagation();
                               toggleSectionCollapsed(section.id);
@@ -1646,7 +1646,7 @@ export function PageRail(props: PageRailProps) {
                         <button
                           type="button"
                           className="recipe-page-rail__grip recipe-page-rail__grip--section"
-                          aria-label={`Drag to reorder the ${section.title} chapter`}
+                          aria-label={`Drag to reorder the ${section.title} ${say("chapter")}`}
                           onPointerDown={(event) => railDrag.start(event, "section", section.id)}
                           onClick={(event) => event.stopPropagation()}
                         >
@@ -1657,8 +1657,8 @@ export function PageRail(props: PageRailProps) {
                             autosize
                             className="recipe-page-rail__section-title-input"
                             value={section.title ?? ""}
-                            placeholder="Chapter name"
-                            aria-label="Chapter name"
+                            placeholder={say("Chapter name")}
+                            aria-label={say("Chapter name")}
                             data-chapter-name-input={section.id}
                             onRename={(value) => renameSectionEverywhere(section.id, value)}
                             onPointerDown={(event) => event.stopPropagation()}
@@ -1725,7 +1725,7 @@ export function PageRail(props: PageRailProps) {
                                       }}
                                     >
                                       <ChevronDownIcon size={ICON_SIZE.sm} className="rotate-180" />
-                                      Move chapter up
+                                      {say("Move chapter up")}
                                     </button>
                                     <button
                                       type="button"
@@ -1738,7 +1738,7 @@ export function PageRail(props: PageRailProps) {
                                       }}
                                     >
                                       <ChevronDownIcon size={ICON_SIZE.sm} />
-                                      Move chapter down
+                                      {say("Move chapter down")}
                                     </button>
                                   </>
                                 )}
@@ -1756,7 +1756,7 @@ export function PageRail(props: PageRailProps) {
                                   }}
                                 >
                                   <PencilIcon size={ICON_SIZE.sm} />
-                                  Rename chapter
+                                  {say("Rename chapter")}
                                 </button>
                                 <button
                                   type="button"
@@ -1768,7 +1768,7 @@ export function PageRail(props: PageRailProps) {
                                   }}
                                 >
                                   <TrashIcon size={ICON_SIZE.sm} />
-                                  Delete chapter
+                                  {say("Delete chapter")}
                                 </button>
                               </AnchoredMenu>
                             )}
