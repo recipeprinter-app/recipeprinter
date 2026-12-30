@@ -104,9 +104,6 @@ type ProFeature =
  *   - rate_limited: the caller's hourly parse quota was reached (waiting fixes
  *     it) — kept distinct from no_recipe so a quota wall isn't miscounted as
  *     "the parser found nothing".
- *   - no_files: the import was submitted with nothing usable selected — the
- *     "Choose at least one photo" dead-end, tracked so that class of bug is a
- *     number instead of a session replay.
  *   - decode_failed: the browser couldn't even read the chosen image.
  *   - too_large: the image was still over budget after resizing.
  *   - backend_unavailable: auth / App Check / Functions config failure, or the
@@ -128,6 +125,9 @@ type ProFeature =
  */
 /** `welcome`: the new cookbook welcome's old recipe step, until 2026-12-22; its last step is the Add dialog now, so `dialog`. */
 export type ImportSurface = "home" | "capture" | "rail" | "dialog" | "welcome";
+
+/** What opened the photo picker. */
+export type PhotoPickerFrom = "box" | "button" | "tab";
 
 /**
  * Which kind of project an import fills, on the import events. Both products
@@ -212,6 +212,15 @@ export type EventProps = {
    * `recipe_import_started` remains the parse-side denominator.
    */
   recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  /**
+   * The photo box's file picker: opened, then files chosen or closed with
+   * none. `from` is what opened it: the box itself, the panel's own button
+   * with nothing chosen yet ("Scan my photo"), or the Photo tab. Until
+   * 2026-12-30 that button failed the import instead (`recipe_import_failed`,
+   * `no_files`), so photo failures drop from then without photo reading
+   * getting better.
+   */
+  photo_picker: { step: "opened" | "chosen" | "closed"; from: PhotoPickerFrom };
   /** A signed-in cook with cookbooks pressed Start a cookbook on the homepage
       and was asked which one (components/WhichCookbookDialog). Until
       2026-12-30 it was asked of a recipe added on the Print recipes tab. */

@@ -6,7 +6,7 @@
  * the request. A span that runs more than once (the shared parser is asked
  * twice on some paths) is summed.
  */
-export type RouteSpan = "validate" | "cookpilot" | "fetch" | "supplied";
+export type RouteSpan = "validate" | "share" | "cookpilot" | "fetch" | "supplied";
 
 export interface RouteTiming {
   span<T>(name: RouteSpan, work: () => Promise<T>): Promise<T>;

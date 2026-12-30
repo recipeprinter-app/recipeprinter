@@ -2,6 +2,8 @@
 
 All user-facing copy follows [docs/voice.md](docs/voice.md).
 UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spacing and tap areas. Colour is [docs/color-roles.md](docs/color-roles.md).
+Read [docs/product-principles.md](docs/product-principles.md) before changing a main button, a landing
+page, an error message or an upgrade prompt.
 
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
