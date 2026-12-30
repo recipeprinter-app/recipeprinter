@@ -131,16 +131,14 @@ const GIFT_COPY: Partial<Record<MessageView, { title: string; body: string }>> =
   },
 };
 
-// A gift has no label: "A gift from RecipePrinter" made it sound like a big favor.
-const WORDS: Record<InviteKind, { label: string | null; heading: string; intro: string; login: string }> = {
+// A gift never says it's a gift: "A gift from RecipePrinter" made it sound like a big favor.
+const WORDS: Record<InviteKind, { heading: string; intro: string; login: string }> = {
   partner: {
-    label: "RecipePrinter partner",
-    heading: "Welcome",
+    heading: "Partner with RecipePrinter",
     intro: "Sign in or create an account and we'll add your partner perks to it.",
     login: "Your partner perks go on the account you sign in with.",
   },
   gift: {
-    label: null,
     heading: "Welcome to RecipePrinter",
     intro: "Sign in or create an account and we'll get you set up.",
     login: "We'll set you up on the account you sign in with.",
@@ -294,14 +292,7 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-ink">
                 <WaveIcon size={24} />
               </span>
-              {words.label && (
-                <p className="mt-cp-4 text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">
-                  {words.label}
-                </p>
-              )}
-              <h1
-                className={`${words.label ? "mt-cp-2" : "mt-cp-4"} text-cp-h2 font-extrabold tracking-[-0.02em]`}
-              >
+              <h1 className="mt-cp-4 text-cp-h2 font-extrabold tracking-[-0.02em]">
                 {words.heading}
               </h1>
               <p className="mt-cp-2 max-w-md text-cp-body text-ink-soft leading-relaxed">
