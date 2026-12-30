@@ -8,7 +8,7 @@ import { useImportUsage } from "@/lib/useImportUsage";
  * Renders nothing while the allowance isn't live.
  *
  * - `inline`: the left half of Settings' Free plan card (Amelia's mockup,
- *   2026-12-21): "Free imports", "6 of 10 left" with the number large, the
+ *   2026-12-21): "Free imports", "6 of 10 left" with the number bold, the
  *   reset date. No bar there.
  * - otherwise inset in its own box under the allowance line (the Free plan
  *   card before Studio, `AccountProStatus`).
@@ -67,11 +67,11 @@ export function AccountImportAllowanceUsage({ inline = false }: { inline?: boole
   );
 }
 
-/** A count in the Free plan card: the number large, what it counts beside it. */
+/** A count in the Free plan card: the number bold, what it counts beside it. */
 export function ImportCount({ count, rest }: { count: number; rest: string }) {
   return (
-    <p className="mt-cp-1 flex items-baseline gap-cp-2 text-ink">
-      <span className="text-cp-section-sm font-extrabold leading-none">{count}</span>
+    <p className="mt-cp-1 flex items-baseline gap-cp-1 text-ink">
+      <span className="text-cp-body font-bold">{count}</span>
       <span className="text-cp-small">{rest}</span>
     </p>
   );

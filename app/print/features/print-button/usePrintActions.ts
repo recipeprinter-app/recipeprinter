@@ -14,6 +14,7 @@ import { track } from "@/lib/analytics";
 import { purchaseGate } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { isIOSPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
+import { printedScale } from "@/lib/themeLooks";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { User } from "firebase/auth";
 import { CookbookPreset } from "@/lib/cookbookPresets";
@@ -63,7 +64,7 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
-  const { template, cardSize, showPhoto, doubleSided, twoPerSheet } = useBookSettingsStore();
+  const { template, cardSize, showPhoto, doubleSided, twoPerSheet, themeLook } = useBookSettingsStore();
   const { setToastTone, setToastMessage } = useToastStore();
   // The press spinner and the warm-up draw are the Output store's
   // (app/print/state/output.ts); a cookbook's Print opens the export screen.
@@ -95,6 +96,7 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
         doubleSided,
         twoPerSheet: twoPerSheet && twoPerSheetOffered,
         recipeCount: items?.filter((item) => item.recipe).length ?? 0,
+        scale: printedScale(themeLook),
         browserApp: currentBrowserApp(),
         printIsNative: printIsNative(),
       },

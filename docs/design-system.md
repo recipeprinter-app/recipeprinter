@@ -34,12 +34,26 @@ Pick the step by what the text does, and take one that's there: the sizes are
 the product's look (Amelia, 2026-12-30: consistent, not different). A pass that
 moved every step and button up was tried on staging that day and taken back.
 
+Down a page, each level is no larger than the one it sits under:
+
+| What it is | Step |
+| --- | --- |
+| App page title (Settings, Projects) | `cp-page-title` |
+| Section heading on the page | `cp-h2` |
+| An item's name inside a section (a project, a plan) | `cp-body`, extrabold or bold |
+| A row's or group's heading inside a card | `cp-small`, bold |
+| A fact (Active, $9.99, 6 left) | `cp-body`, bold, under a `cp-small` soft label |
+| Explanation | `cp-small`, soft |
+
+A price someone is choosing between is the one number that may be larger.
+
 Weights in shared components are `--cp-fw-*`; 500 is the one literal allowed.
 
 **Printed cards and cookbook pages have their own sizes and never read the
 scale**, so a change to the app's type can't change what prints.
 
 **Checked:** no `text-cp-*` that isn't a step (Tailwind emits nothing for one),
+no page or section title size on anything but a heading,
 no `--cp-fs-*`, weight or control height that no stylesheet defines, and no UI
 type or button token inside printed artwork.
 

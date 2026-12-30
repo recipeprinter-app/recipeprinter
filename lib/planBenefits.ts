@@ -43,8 +43,7 @@ export const PRO_BENEFIT_BY_REASON: Record<ProLockReason, string> = {
   multi_recipe: "Print a whole stack of recipes at once",
   card_size: "4×6 recipe cards",
   theme: "All premium themes",
-  // Text size was this line until 2026-11; it's one of the Customize
-  // settings now, and they're all Pro on a card.
+  // Not "text size": Scale, which makes the whole recipe bigger, is free.
   font_size: "Customize any theme",
 };
 /** Pro's first-cookbook discount, while a cookbook is still a one-book sale. */

@@ -601,6 +601,22 @@ for (const [file, limit] of spacingLiteralLimits) {
     }
   }
 
+  // 1b. A page's or section's title sizes are for titles. A plan's name and an
+  //     import count in Settings used one, so both came out larger than the
+  //     section heading over them (Amelia, 2026-12-30).
+  const titleSteps = "section-sm|h2-lg|panel-title|page-title|landing-title|hero(?:-sm|-lg)?";
+  const titleOnText = new RegExp(`<(?:p|span|div|dt|dd|li|strong|b)\\b[^<>]*\\btext-cp-(${titleSteps})(?![\\w-])`, "g");
+  for (const directory of ["app", "components"]) {
+    for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
+      if (exemptTsx.has(path.relative(root, file))) continue;
+      const source = scannableLines(file, fs.readFileSync(file, "utf8")).join("\n");
+      for (const match of source.matchAll(titleOnText)) {
+        const line = source.slice(0, match.index).split("\n").length;
+        report(file, line, `text-cp-${match[1]} is a page or section title's size: information inside a section is cp-body or smaller`);
+      }
+    }
+  }
+
   // 2. Shared components take their weight and height from tokens. Heights are
   //    counted like spacing: some are real one-offs (a sale banner, a video's
   //    controls), so the count may only go down.
