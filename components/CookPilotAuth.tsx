@@ -549,7 +549,7 @@ export function EmailCodeEntry({
     >
       <div>
         <label className={labelShown ? "field-label" : "sr-only"} htmlFor="cookpilot-code">
-          Enter the 6-digit code we sent to {email}
+          {labelShown ? `Enter the 6-digit code we sent to ${email}` : "6-digit code"}
         </label>
         {/* Six boxes, one real input. The input lies over the boxes, invisible,
             so typing, pasting and the phone's "code from Mail/Messages" fill all
