@@ -706,6 +706,15 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </div>
       </section>
 
+      {/* The start button once more for whoever read to the end: a button and
+          its one line, never a second hero. */}
+      {page.closingCta && (
+        <section aria-label={page.importSubmitLabel} className="flex flex-col items-center text-center">
+          {startButton}
+          {page.importHint && <p className="mt-cp-3 text-cp-small text-ink-soft">{page.importHint}</p>}
+        </section>
+      )}
+
       {/* Under the FAQ, beside the related links: where to go next once the
           page's own questions are answered. Only /cookbook-maker has it.
           Plain grouped text links (Amelia, 2026-12-19): no cards, icons or
