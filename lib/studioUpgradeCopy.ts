@@ -6,7 +6,7 @@
  * DRAFT COPY, for Amelia's review before launch (the consolidated plan's copy
  * review): titles, benefit lines and the picture.
  */
-import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import type { ProDialogImage, ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { wordsFor, type BookWords } from "@/lib/bookKind";
 import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
@@ -58,6 +58,32 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
+/** A book tool's own picture (Amelia, 2026-12-30): chapters is Organize's own
+    drag into a new chapter, simplified; cover is a page the app made; download
+    is her photo of the printed book. Her own food photos only, never AI ones,
+    and no invented controls. Every other Studio door shows the finished
+    cookbook. */
+const IMAGE_BY_TRIGGER: Partial<Record<StudioTrigger, ProDialogImage>> = {
+  studio_cover: {
+    src: "/images/dialog-studio-cover.jpg",
+    alt: "A cookbook cover with four food photos behind its title, Our Family Cookbook",
+    width: 1600,
+    height: 2020,
+  },
+  studio_chapters: {
+    src: "/images/dialog-studio-chapters.jpg",
+    alt: "Mint Cookies being dragged out of a Dinners chapter into a new Sweets chapter",
+    width: 1600,
+    height: 2020,
+  },
+  studio_download: {
+    src: "/images/dialog-studio-download.jpg",
+    alt: "A printed spiral cookbook lying open at a recipe and its full-page photo",
+    width: 1600,
+    height: 2020,
+  },
+};
+
 /**
  * A paying Pro Annual member's Studio dialog (lib/studioAddon.ts; Amelia,
  * 2026-12-18): two cards. Studio added to their Pro by the month, their year
@@ -104,7 +130,7 @@ export function studioUpgradeCopy(trigger: StudioTrigger, words: BookWords = wor
     studioLed: studioBenefits(...lead).map(benefitIn(words)),
     ctaLabel: words.say(cta),
     listHeading: "Studio includes",
-    images: [STUDIO_IMAGE],
+    images: [IMAGE_BY_TRIGGER[trigger] ?? STUDIO_IMAGE],
   };
 }
 
