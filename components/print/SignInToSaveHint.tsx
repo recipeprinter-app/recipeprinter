@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 
 /* Dismissed once, gone for good in this browser. A failed read shows it again,
@@ -92,7 +91,10 @@ export function SignInToSaveHint({ show }: { show: boolean }) {
     }
   }
 
-  return createPortal(
+  // In the workspace, not portalled to <body>: the workspace is one fixed layer,
+  // so from outside it the bubble sat over the phone's sheets whatever its
+  // z-index, on top of their Close.
+  return (
     <div
       role="status"
       className="rp-signin-hint"
@@ -109,7 +111,6 @@ export function SignInToSaveHint({ show }: { show: boolean }) {
       <button type="button" className="rp-signin-hint__close" aria-label="Dismiss" onClick={dismiss}>
         <XIcon size={ICON_SIZE.sm} />
       </button>
-    </div>,
-    document.body,
+    </div>
   );
 }
