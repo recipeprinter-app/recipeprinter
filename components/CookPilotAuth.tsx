@@ -1061,13 +1061,14 @@ export function CookPilotLoginForm({
           {/* The line under the title is as wide as the title and no wider:
               `w-0 min-w-full` keeps it out of that width. A short title still
               gives it 300px, about the width of the first screen's. An email
-              address takes the room it needs. */}
+              address takes the room it needs. On a phone both are Settings'
+              sizes (Amelia, 2026-12-30). */}
           <div className="mt-cp-4 w-fit min-w-[min(300px,100%)]" role={signedIn ? "status" : undefined}>
-            <h1 className="text-balance font-extrabold tracking-[-0.02em] text-cp-h2-lg leading-tight">
+            <h1 className="text-balance font-extrabold text-cp-page-title leading-[1.08] tracking-[-0.04em] sm:text-cp-h2-lg sm:leading-tight sm:tracking-[-0.02em]">
               {heading.title}
             </h1>
             {heading.body && (
-              <p className={`mt-cp-2 text-cp-small text-ink-soft ${step === "email" || step === "add" ? "w-0 min-w-full" : ""}`}>
+              <p className={`mt-cp-2 text-cp-body leading-relaxed text-ink-soft sm:text-cp-small sm:leading-normal ${step === "email" || step === "add" ? "w-0 min-w-full" : ""}`}>
                 {heading.body}
               </p>
             )}
