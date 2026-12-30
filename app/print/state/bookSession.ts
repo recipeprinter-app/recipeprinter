@@ -192,7 +192,11 @@ export function useSaveState(accountProjectId: string | null) {
       cleared as soon as the save it authorized has been attempted — an approval
       is for one write, not a standing permission. */
   const adoptionOverwriteApprovedRef = useRef(false);
+  /** The reason of a failed save that may pass, or null. Set as it is
+      reported, and read by the automatic retry (saveRetry.ts). */
+  const passingFailureRef = useRef<string | null>(null);
   return {
+    passingFailureRef,
     saveStatus,
     setSaveStatus,
     projectLoading,

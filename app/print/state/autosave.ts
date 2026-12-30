@@ -17,7 +17,9 @@ import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore } from "./stores";
+import { useSaveRetry } from "./saveRetry";
+import { workingProjectId } from "@/lib/project";
+import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "./stores";
 
 export interface AutosaveDeps {
   cookbookMode: boolean;
@@ -35,10 +37,11 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
   const { projectAttachChecked } = identity;
-  const { lastSavedFingerprintRef, projectLoading, saveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, setSaveStatus, flushOnHideRef } = useSaveStateStore();
+  const { lastSavedFingerprintRef, projectLoading, saveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, setSaveStatus, flushOnHideRef, passingFailureRef } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items, jobIds } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
+  const { showToast } = useToastStore();
   const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription, themeLooks } = useBookSettingsStore();
   // Best-effort push to Firestore when the tab is being hidden/closed, so a
   // signed-in edit still inside the 1.5s autosave debounce isn't left only in
@@ -195,14 +198,21 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     const timer = window.setTimeout(() => {
       if (saveInFlightRef.current || queuedSaveRef.current) return;
       if (identity.attachedId() !== projectId) return;
+      const onlyAtRevision = identity.revision();
       identity.detach(uid, projectId);
       forgetWorkingBase();
       lastSavedFingerprintRef.current = null;
       lastAttemptedFingerprintRef.current = null;
       keptOnItsOwnRef.current = null;
       setSaveStatus(null);
-      deletePrintProject(uid, projectId).catch((error) => {
+      deletePrintProject(uid, projectId, { onlyAtRevision }).catch((error) => {
         console.warn("RecipePrinter: could not remove an emptied project", error);
+        if (workingProjectId() !== projectId) return;
+        // It stays in Projects: another tab or device has saved it since, or
+        // the account couldn't be reached. Whatever is added here next is a
+        // new job, never written over the one that stayed.
+        projectMeta.startNewProject();
+        showToast("This project is still in Projects.");
       });
     }, 1500);
     return () => window.clearTimeout(timer);
@@ -227,7 +237,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
 
   useEffect(() => {
     const online = () => {
-      if (saveStatus === "offline") void saveOnReconnect();
+      if (saveStatus === "offline" || (passingFailureRef.current && (saveStatus === "error" || saveStatus === "adoption"))) void saveOnReconnect();
     };
     const offline = () => {
       // Same reasoning as the debounce effect: a mode that hasn't been
@@ -242,6 +252,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveStatus, autosaveEnabledForCurrentMode]);
+  useSaveRetry({ saveStatus, mayPass: () => passingFailureRef.current !== null, retry: saveOnReconnect });
   // Photos a save could not upload are tried again until they are in Storage
   // (lib/photoUploadRetry). Reads the book and the save state through a ref, so
   // the retry outlives renders and always sees the current book.

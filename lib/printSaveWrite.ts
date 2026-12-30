@@ -7,6 +7,7 @@ import { workingProjectId, type ProjectMeta } from "@/lib/project";
 import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/lib/printSave";
 import type { PrintProject } from "@/types/recipe";
 import { markWorkingCopyRefused, rememberWorkingBase } from "@/lib/workingBase";
+import { clearOwedSave, noteOwedSave } from "@/lib/owedSaves";
 import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
 import { contentLimitBytes } from "@/lib/projectContentParts";
 
@@ -30,6 +31,16 @@ export function saveFailureReason(error: unknown): SaveFailureReason {
   if (code === "unavailable" || code === "deadline-exceeded" || /offline|network/i.test(message)) return "offline";
   if (code === "invalid-argument" && /exceeds|too large|maximum size|bytes/i.test(message)) return "too_large";
   return "other";
+}
+
+/**
+ * Whether a failed save is worth trying again unasked: nothing about it was
+ * refused, the account just couldn't be reached or didn't answer in time.
+ */
+export function failureMayPass(error: unknown): boolean {
+  const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : "";
+  if (["aborted", "cancelled", "internal", "resource-exhausted"].includes(code)) return true;
+  return saveFailureReason(error) === "offline" || (error instanceof Error && /answer in time/i.test(error.message));
 }
 
 function recipeCountOf(project: PrintProject): number {
@@ -92,9 +103,9 @@ export interface SaveWriteContext {
       it is evaluated at the same moment it always was, after the await. */
   metaProjectId: () => ProjectMeta["projectId"];
   setMetaProjectId: (id: string) => void;
-  /** A save that didn't land, and why (`project_save_failed`). Telemetry only:
-      it never changes what the save does. */
-  reportSaveFailure?: (failure: SaveFailure) => void;
+  /** A save that didn't land, and why (`project_save_failed`), and whether the
+      same save may work later (app/print/state/saveRetry.ts). */
+  reportSaveFailure?: (failure: SaveFailure, mayPass: boolean) => void;
   /** Calls back each time one of the page's photo uploads finishes, and returns
       a way to stop. A save that is still uploading photos is not stuck, so each
       one restarts the deadline (`watchPhotoUploads` in lib/photoStorage). */
@@ -173,8 +184,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
   // in one document fails every write (lib/projectSize.ts).
   const contentBytes = projectContentBytes(pending.project);
   const recipeCount = recipeCountOf(pending.project);
-  const reportFailure = (reason: SaveFailureReason, code?: string) =>
-    ctx.reportSaveFailure?.({ reason, recipeCount, kb: Math.round(contentBytes / 1024), ...(code ? { code } : {}) });
+  const reportFailure = (reason: SaveFailureReason, code?: string, mayPass = false) =>
+    ctx.reportSaveFailure?.({ reason, recipeCount, kb: Math.round(contentBytes / 1024), ...(code ? { code } : {}) }, mayPass);
   refs.saveInFlight.current = true;
   // A stale-build reload waits for this write (lib/staleBuildRecovery).
   const releaseHold = holdWork("save");
@@ -236,11 +247,14 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // `lastSavedFingerprint` is deliberately untouched, so nothing is
     // recorded as saved on the strength of a write we did not see finish.
     console.warn("RecipePrinter: a save is taking too long; no longer waiting on it");
-    reportFailure("timeout");
+    reportFailure("timeout", undefined, true);
     ctx.setSaveStatus("error");
     release();
   };
   armDeadline();
+  // Until it lands, this account has been promised a project it doesn't hold
+  // (lib/owedSaves), whatever interrupts the save from here.
+  if (!ctx.attachedId()) noteOwedSave(ownerUid, pending.project.id);
   try {
     ctx.reportProjectSize?.({ bytes: contentBytes, recipeCount });
     // Too big for Firestore's one-document limit: no upload and no write, both
@@ -271,6 +285,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
       : await ctx.adoptProject(ownerUid, project, {
           overwriteExisting: pending.overwriteApproved,
         });
+    clearOwedSave(pending.project.id);
     // Everything below describes THIS write, so a write that has been
     // overtaken says none of it: its revision is behind the one that
     // overtook it, and adopting it here would send the next save into a
@@ -323,7 +338,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
       markWorkingCopyRefused();
       ctx.setSaveStatus("conflict");
     } else if (ctx.adoptionFailed()) {
-      reportFailure("adoption", code);
+      reportFailure("adoption", code, failureMayPass(error));
       ctx.setSaveStatus("adoption");
     } else if (saveFailureReason(error) === "permission" && ctx.refreshCredentials && !pending.retriedAfterRefusal) {
       // Refused for credentials, most often stale ones in a tab that just
@@ -335,7 +350,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
       if (!current() || !sameBook()) return;
       if (!refs.queuedSave.current) refs.queuedSave.current = { ...pending, retriedAfterRefusal: true };
     } else {
-      reportFailure(saveFailureReason(error), code);
+      reportFailure(saveFailureReason(error), code, failureMayPass(error));
       ctx.setSaveStatus("error");
     }
   } finally {

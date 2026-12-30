@@ -38,7 +38,6 @@ vi.mock("firebase/firestore", () => {
         delete: (ref) => void store.delete(ref),
       }),
     getDoc: async (ref: string) => snap(ref),
-    deleteDoc: async (ref: string) => void store.delete(ref),
     getDocs: async (ref: string) => ({ docs: childrenOf(ref).map(snap) }),
     getDocsFromServer: async (ref: string) => ({ docs: childrenOf(ref).map(snap) }),
   };

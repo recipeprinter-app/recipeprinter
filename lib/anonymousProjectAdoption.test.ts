@@ -5,6 +5,8 @@ import type { PrintProject } from "@/types/recipe";
 // tests are about: the question here is purely which *document id* a repeated
 // adoption lands on, so the project store is an in-memory map.
 const store = vi.hoisted(() => new Map<string, PrintProject>());
+/** The projects this tab saved, and a check after the save that can't be made. */
+const tab = vi.hoisted(() => ({ wrote: new Set<string>(), checkFails: false }));
 
 vi.mock("firebase/storage", () => ({
   getBlob: vi.fn(),
@@ -32,17 +34,21 @@ vi.mock("@/lib/printProjects", () => ({
     }
   },
   createPrintProjectId: () => "minted-id",
-  loadPrintProject: async (uid: string, id: string) => store.get(`${uid}/${id}`) ?? null,
+  loadPrintProject: async (uid: string, id: string) => {
+    if (tab.checkFails) throw new Error("The server didn't answer in time.");
+    return store.get(`${uid}/${id}`) ?? null;
+  },
   // Mirrors the real one: the scalars off the parent document, no recipes.
   loadPrintProjectHead: async (uid: string, id: string) => {
     const project = store.get(`${uid}/${id}`);
     return project
-      ? { id: project.id, revision: Number(project.revision ?? 0), createdAt: project.createdAt }
+      ? { id: project.id, revision: Number(project.revision ?? 0), createdAt: project.createdAt, ownSave: tab.wrote.has(id) }
       : null;
   },
   savePrintProject: async (project: PrintProject) => {
     const saved = { ...project, revision: Number(project.revision ?? 0) + 1 };
     store.set(`${project.ownerUid}/${project.id}`, saved);
+    tab.wrote.add(project.id);
     return saved;
   },
 }));
@@ -86,6 +92,8 @@ function book(id: string, title: string): PrintProject {
 
 beforeEach(() => {
   store.clear();
+  tab.wrote.clear();
+  tab.checkFails = false;
   memory.clear();
   Object.defineProperty(globalThis, "window", {
     configurable: true,
@@ -144,6 +152,14 @@ describe("adopting an anonymous project", () => {
     ).rejects.toBeInstanceOf(PrintProjectConflictError);
 
     expect(store.get("user-1/book-a")?.title).toBe("Family Favorites");
+  });
+
+  it("tries again over its own save when only the check after it failed", async () => {
+    tab.checkFails = true;
+    await expect(adoptAnonymousProject("user-1", book("book-a", "One"))).rejects.toThrow(/answer in time/);
+    tab.checkFails = false;
+    await adoptAnonymousProject("user-1", book("book-a", "Two"));
+    expect(store.get("user-1/book-a")?.title).toBe("Two");
   });
 
   it("resumes into the document a previous adoption redirected to", async () => {

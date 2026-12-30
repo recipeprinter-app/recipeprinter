@@ -34,9 +34,6 @@ vi.mock("firebase/firestore", () => ({
         store.delete(ref);
       },
     }),
-  deleteDoc: async (ref: string) => {
-    store.delete(ref);
-  },
   getDoc: (ref: string) =>
     Promise.resolve({ id: ref.split("/").pop(), exists: () => store.has(ref), data: () => structuredClone(store.get(ref)) }),
   collection: (_db: unknown, ...segments: string[]) => segments.join("/"),
