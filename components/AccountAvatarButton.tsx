@@ -66,7 +66,7 @@ const GROUP_CLASS = "mt-cp-1 border-t border-line pt-cp-1";
 const DESTINATIONS = {
   "/projects": {
     title: "Sign in to see your projects",
-    body: "Your recipe cards and cookbooks, on any device.",
+    body: "Save your recipes and cookbooks and access them from any device.",
   },
 } as const;
 type Destination = keyof typeof DESTINATIONS;

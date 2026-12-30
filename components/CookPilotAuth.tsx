@@ -1275,7 +1275,7 @@ export function CookPilotLoginDialog({
             ? intro.body
             : reason === "purchase"
             ? "Open them again on any device."
-            : "Your recipe cards and cookbooks, on any device."}
+            : "Save your recipes and cookbooks and access them from any device."}
         </p>
       </div>
 
