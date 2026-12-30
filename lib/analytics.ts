@@ -1461,11 +1461,11 @@ function beginLandingSession(): boolean {
   return true;
 }
 
-function registerFirstTouch(client: PostHog, a: Attribution): void {
-  const category = categoryOf(a.source);
-  client.register_once({
+/** Where this visit came from, under the names a first touch is saved as. */
+function firstTouchFields(a: Attribution) {
+  return {
     first_traffic_source: a.source,
-    first_traffic_source_category: category,
+    first_traffic_source_category: categoryOf(a.source),
     first_referrer: a.referrer,
     first_landing_page: a.landingPage,
     first_utm_source: a.utmSource,
@@ -1473,13 +1473,37 @@ function registerFirstTouch(client: PostHog, a: Attribution): void {
     first_utm_campaign: a.utmCampaign,
     first_gclid: a.gclid,
     first_fbclid: a.fbclid,
+  };
+}
+
+/** The latest source we know, under the names it is kept as. */
+function latestTouchFields(a: Attribution) {
+  return {
     traffic_source: a.source,
-    traffic_source_category: category,
+    traffic_source_category: categoryOf(a.source),
     is_ai_traffic: isAiTraffic(a.source),
     latest_traffic_source: a.source,
     latest_referrer: a.referrer,
     latest_landing_page: a.landingPage,
-  });
+  };
+}
+
+function registerFirstTouch(client: PostHog, a: Attribution): void {
+  client.register_once({ ...firstTouchFields(a), ...latestTouchFields(a) });
+}
+
+/**
+ * The touches this browser has kept since its first visit, which is what a
+ * PERSON should be given. This page load's own attribution is not it: someone
+ * Google sent last week who signs in on /print today arrived Direct today, and
+ * was saved as Direct for good (19 of 93 signed-in people to 2026-12-30).
+ *
+ * Kept whole or not at all, so a first page from one visit is never paired with
+ * a source from another. Falls back to this visit where nothing could be kept.
+ */
+function keptTouch<T extends object>(client: PostHog, visit: T, marker: keyof T & string): T {
+  if (client.get_property(marker) === undefined) return visit;
+  return Object.fromEntries(Object.keys(visit).map((name) => [name, client.get_property(name) ?? null])) as T;
 }
 
 /**
@@ -1501,18 +1525,6 @@ function applyTrafficAttribution(client: PostHog, input: AttributionInput): void
   const a = resolveAttribution(input);
   resolvedAttribution = a;
 
-  const category = categoryOf(a.source);
-  // The rolling "latest known source" fields, kept in one object so the
-  // register_once seed, the register advance, and identify() all agree.
-  const latest = {
-    traffic_source: a.source,
-    traffic_source_category: category,
-    is_ai_traffic: isAiTraffic(a.source),
-    latest_traffic_source: a.source,
-    latest_referrer: a.referrer,
-    latest_landing_page: a.landingPage,
-  };
-
   // First-touch, plus a one-time seed of the rolling fields so a visitor who
   // only ever arrives direct still has a `traffic_source`. register_once never
   // overwrites, so real external sessions still advance the rolling fields via
@@ -1525,15 +1537,17 @@ function applyTrafficAttribution(client: PostHog, input: AttributionInput): void
   // Advance the rolling source only on a real external source: a new Direct
   // session (including an internal recipeprinter.com referrer, which resolves
   // to Direct) must not clobber the last known source the person came from.
-  if (isExternalSource(a.source)) client.register(latest);
+  if (isExternalSource(a.source)) client.register(latestTouchFields(a));
 
   // Captured directly (not through the typed `track()` map) because it's an
   // internal boot event fired only from here. It records this session's ACTUAL
   // source — Direct included — independent of the sticky rolling fields above.
+  // It also puts the first touch on the person, so someone who never signs in
+  // (nearly everyone) can be grouped by where they first came from too.
   client.capture("Landing Page", {
     landing_page: a.landingPage,
     traffic_source: a.source,
-    traffic_source_category: category,
+    traffic_source_category: categoryOf(a.source),
     referrer: a.referrer,
     utm_source: a.utmSource,
     utm_medium: a.utmMedium,
@@ -1545,7 +1559,7 @@ function applyTrafficAttribution(client: PostHog, input: AttributionInput): void
        the only place its value survives — and it is what tells us a new
        directory is sending traffic and deserves a rule. */
     ref: a.refParam,
-  });
+  }, { $set_once: keptTouch(client, firstTouchFields(a), "first_traffic_source") });
 }
 
 /** Records one product event. Queues until posthog loads; no-ops when
@@ -1692,33 +1706,16 @@ export function identifyUser(distinctId: string): void {
       client.identify(distinctId);
       return;
     }
-    const category = categoryOf(a.source);
-    const latest = {
-      traffic_source: a.source,
-      traffic_source_category: category,
-      is_ai_traffic: isAiTraffic(a.source),
-      latest_traffic_source: a.source,
-      latest_referrer: a.referrer,
-      latest_landing_page: a.landingPage,
-    };
     client.identify(
       distinctId,
       // $set — advance latest only on a real external source, mirroring the
       // super-property rule so a Direct session can't clobber the person's
       // last known source.
-      isExternalSource(a.source) ? latest : undefined,
+      isExternalSource(a.source) ? latestTouchFields(a) : undefined,
       // $set_once — first-touch, plus a one-time seed of the rolling fields.
       {
-        first_traffic_source: a.source,
-        first_traffic_source_category: category,
-        first_referrer: a.referrer,
-        first_landing_page: a.landingPage,
-        first_utm_source: a.utmSource,
-        first_utm_medium: a.utmMedium,
-        first_utm_campaign: a.utmCampaign,
-        first_gclid: a.gclid,
-        first_fbclid: a.fbclid,
-        ...latest,
+        ...keptTouch(client, firstTouchFields(a), "first_traffic_source"),
+        ...keptTouch(client, latestTouchFields(a), "traffic_source"),
       },
     );
   });
