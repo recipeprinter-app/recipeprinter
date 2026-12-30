@@ -19,12 +19,14 @@ import type {
   CookbookPresetId,
   ImportFailureCode,
   ImportMethod,
+  ImportTab,
   PrintCardSize,
   RecipePrintTemplate,
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
+import type { OpensAs } from "@/lib/arrival";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
 import type { PrintedScale } from "@/lib/themeLooks";
 
@@ -106,9 +108,6 @@ type ProFeature =
  *   - rate_limited: the caller's hourly parse quota was reached (waiting fixes
  *     it) — kept distinct from no_recipe so a quota wall isn't miscounted as
  *     "the parser found nothing".
- *   - no_files: the import was submitted with nothing usable selected — the
- *     "Choose at least one photo" dead-end, tracked so that class of bug is a
- *     number instead of a session replay.
  *   - decode_failed: the browser couldn't even read the chosen image.
  *   - too_large: the image was still over budget after resizing.
  *   - backend_unavailable: auth / App Check / Functions config failure, or the
@@ -130,6 +129,9 @@ type ProFeature =
  */
 /** `welcome`: the new cookbook welcome's old recipe step, until 2026-12-22; its last step is the Add dialog now, so `dialog`. */
 export type ImportSurface = "home" | "capture" | "rail" | "dialog" | "welcome";
+
+/** What opened the photo picker. */
+export type PhotoPickerFrom = "box" | "button" | "tab";
 
 /**
  * Which kind of project an import fills, on the import events. Both products
@@ -213,7 +215,21 @@ export type EventProps = {
    * Fires at the point of handoff, so it counts intent rather than success, and
    * `recipe_import_started` remains the parse-side denominator.
    */
-  recipe_import_submitted: { surface: ImportSurface; source: ImportMethod };
+  recipe_import_submitted: {
+    surface: ImportSurface;
+    source: ImportMethod;
+    /** Landing pages: what the button pressed promised. From 2026-12-31. */
+    opensAs?: OpensAs;
+  };
+  /**
+   * The photo box's file picker: opened, then files chosen or closed with
+   * none. `from` is what opened it: the box itself, the panel's own button
+   * with nothing chosen yet ("Scan my photo"), or the Photo tab. Until
+   * 2026-12-30 that button failed the import instead (`recipe_import_failed`,
+   * `no_files`), so photo failures drop from then without photo reading
+   * getting better.
+   */
+  photo_picker: { step: "opened" | "chosen" | "closed"; from: PhotoPickerFrom };
   /** A signed-in cook with cookbooks pressed Start a cookbook on the homepage
       and was asked which one (components/WhichCookbookDialog). Until
       2026-12-30 it was asked of a recipe added on the Print recipes tab. */
@@ -227,8 +243,15 @@ export type EventProps = {
    * the parse then does — including returning a "successful" recipe that is
    * wrong, which is the case this event's `url` exists to make reproducible.
    */
+  /** A failed import's card was used to bring the recipe in again: the tab its
+   *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
+  import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
+  /** "Using a different app?" under Recipe apps: the way in they took. */
+  other_app_way_pressed: { way: ImportTab };
   recipe_import_started: {
     source: ImportMethod;
+    /** The failed import whose card this one was started from. */
+    recoveredFrom?: string;
     /** What the import is filling. See `ImportContextProps`. */
     context?: ImportContextProps["context"];
     cookbookId?: string;
@@ -403,6 +426,9 @@ export type EventProps = {
    */
   recipe_import_failed: {
     source: ImportMethod;
+    /** As on `recipe_import_started`, whose `url` it joins to. Absent on the
+        same imports. From 2026-12-30. */
+    importId?: string;
     hostname?: string;
     reason: string;
     category: ImportFailureCode;
@@ -435,7 +461,8 @@ export type EventProps = {
     botVendor?: BotWallVendor;
     /** As on `recipe_imported`. */
     meterMs?: number;
-  } & ImportTimingProps;
+  } & Partial<ImportContextProps> &
+    ImportTimingProps;
   /**
    * This browser reaches our site but not Google, so sign-in, imports and
    * saving can't work on its connection (a VPN, firewall or network filter).
@@ -518,6 +545,8 @@ export type EventProps = {
     /** 4x6 cards printed two to a Letter sheet (TwoUpPrintPages). */
     twoPerSheet: boolean;
     recipeCount: number;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
     /** See `printedScale`. Sent from 2026-12-30, when Scale became free. */
     scale: PrintedScale;
     browserApp: BrowserApp;
@@ -605,6 +634,8 @@ export type EventProps = {
     printed_one_at_a_time?: number;
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
+    /** The job came from a landing page: what its button promised. */
+    opensAs?: OpensAs;
     /** Dialogs that stop a print only: how the plans were shown
      *  (lib/cardPlansTest). Not sent before 2026-12-24. */
     presentation?: "pro_first" | "side_by_side";
@@ -995,8 +1026,6 @@ export type EventProps = {
   /** An export held back because photo placeholders were still empty
       (books of the cook's own photos). Not a fault: the cook is told which. */
   cookbook_export_cleared_empty_photos: { preset: CookbookPresetId; count: number };
-  /** A failed cover was prepared without rendering the safe interior again. */
-  cookbook_cover_retry_succeeded: { preset: CookbookPresetId };
   /** A signed-out cookbook owner clicked a "back up your purchase with a free
       account" nudge. `source` distinguishes where the nudge lived (persistent
       editor banner today) so we can see which surface converts guests. */
@@ -1071,7 +1100,8 @@ export type EventProps = {
       (every cookbook buyer had at least 10). `recipeStep` when this visit's
       welcome showed its last step for this book. */
   cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
-  /** The welcome's last step, with Studio live: Get Studio pressed. */
+  /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
+      old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode
       is (build one, then bail?). `recipeCount` for consistent segmentation. */
@@ -1131,6 +1161,18 @@ export type EventProps = {
   collection_approved: { collectionId: string; edited: boolean };
   /** A contributor's way out: start their own collection, or print recipe cards. */
   collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
+  /**
+   * A press on an available control that got no answer (lib/pressWatch.ts), or
+   * had to be replayed. At most five a page load. `control` is the control's
+   * class, never its label.
+   */
+  press_unanswered: {
+    kind: "slipped" | "no_response" | "before_ready";
+    control: string;
+    path: string;
+    /** before_ready: how long the press waited for the page. */
+    waitedMs?: number;
+  };
 };
 
 export type AnalyticsEventName = keyof EventProps;
@@ -1438,6 +1480,9 @@ function bootPostHog(
   const optOut = urlFlag(params, "optout");
   if (optOut === true) client.opt_out_capturing();
   if (optOut === false) client.opt_in_capturing();
+  // Written once and never updated since the referral program went, so a Pro
+  // member's old browser still said "free" on every event.
+  client.unregister("membership_status");
 
   /**
    * `?internal` tags this SESSION, not this browser forever.

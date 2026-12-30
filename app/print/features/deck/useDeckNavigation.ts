@@ -121,6 +121,7 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
     deckRef,
     slideRefs,
     goToSlide,
+    bringBack,
     goToDeckElement,
   } = useDeckScroller({
     activeNavIndex,
@@ -170,7 +171,8 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
       wrapping it here is what covers every row that navigates. */
   const goToPageSlide = (index: number) => {
     setActiveImportId(null);
-    goToSlide(index);
+    if (index === activeNavIndex) bringBack(index);
+    else goToSlide(index);
   };
   const selectImport = (item: QueueItem) => {
     const selector =
@@ -187,6 +189,7 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
     setActiveImportId(null);
     if (spreadIndex === activeNavIndex) {
       if (sheetIndex != null) setFocusedSheetIndex(sheetIndex);
+      bringBack(spreadIndex, sheetIndex);
       return;
     }
     pendingFocusSheetRef.current = sheetIndex;

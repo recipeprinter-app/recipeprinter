@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SeoCapture } from "@/components/seo/SeoCapture";
-import { SEO_LANDING_PAGES, seoCaptureProps } from "@/lib/seoLandingPages";
+import { SEO_LANDING_PAGES, seoCaptureProps, startsCookbook } from "@/lib/seoLandingPages";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -32,8 +32,19 @@ afterEach(() => {
  * A page may open on its own source, but every source has to be one tap away.
  */
 describe("SEO capture", () => {
+  // The recipe card page opened a full page: its promise was never handed over.
+  it("hands /print what the page promised, with the recipe", async () => {
+    const card = SEO_LANDING_PAGES.find((page) => page.slug === "recipe-card-printer")!;
+    render(<SeoCapture {...seoCaptureProps(card)} />);
+    fireEvent.input(screen.getByRole("textbox"), {
+      target: { value: "https://www.plainchicken.com/million-dollar-chicken-casserole/" },
+      inputType: "insertFromPaste",
+    });
+    await waitFor(() => expect(mocks.stash).toHaveBeenCalledWith(expect.objectContaining({ kind: "url", opensAs: "card" })));
+  });
+
   it("offers every import source on every page", () => {
-    const pages = SEO_LANDING_PAGES.filter((page) => !page.startsCookbook && !page.cta);
+    const pages = SEO_LANDING_PAGES.filter((page) => !startsCookbook(page) && !page.cta);
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
       render(<SeoCapture {...seoCaptureProps(page)} />);
@@ -70,7 +81,7 @@ describe("SEO capture", () => {
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
     fireEvent.submit(field.closest("form")!);
     await act(async () => {});
-    expect(mocks.stash.mock.calls).toEqual([[{ kind: "url", url: link }]]);
+    expect(mocks.stash.mock.calls).toEqual([[{ kind: "url", url: link, opensAs: "page" }]]);
     cleanup();
     vi.clearAllMocks();
 

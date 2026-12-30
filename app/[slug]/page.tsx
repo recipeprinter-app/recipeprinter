@@ -37,7 +37,9 @@ import {
   SEO_LANDING_PAGES,
   layoutForPage,
   seoCaptureProps,
+  opensOn,
   seoLandingPageMetadata,
+  startsCookbook,
   type IconCardIcon,
   type SeoLandingPage,
 } from "@/lib/seoLandingPages";
@@ -119,8 +121,8 @@ function CaptureBlock({ page }: { page: SeoLandingPage }) {
         <Link href={page.cta.href} className="btn btn-primary">
           {page.cta.label}
         </Link>
-      ) : page.startsCookbook ? (
-        <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} />
+      ) : startsCookbook(page) ? (
+        <CookbookStartButton opensAs={opensOn(page) === "binder" ? "binder" : "cookbook"} label={page.importSubmitLabel} query={page.cookbookStartQuery} />
       ) : (
       <SeoCapture {...seoCaptureProps(page)} />
       )}
@@ -214,8 +216,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
   const isGuide = layoutForPage(page) === "guide-first";
   // The page's own start button, for a section that ends by offering it again.
-  const startButton = page.startsCookbook ? (
-    <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} />
+  const startButton = startsCookbook(page) ? (
+    <CookbookStartButton opensAs={opensOn(page) === "binder" ? "binder" : "cookbook"} label={page.importSubmitLabel} query={page.cookbookStartQuery} />
   ) : (
     <LandingCta label={page.importSubmitLabel ?? "Start a cookbook"} />
   );
@@ -319,15 +321,15 @@ export default async function SeoLandingPage({ params }: PageProps) {
   return (
     <GiftLinkTracker page={page.slug}>
     <LandingFrame
-      hideUpgrade={page.startsCookbook}
+      hideUpgrade={startsCookbook(page)}
       headerActions={
         // A cookbook page's way in is starting a book, in the header too.
         page.cta ? (
           <Link href={page.cta.href} className="btn btn-primary btn-header">
             {page.cta.label}
           </Link>
-        ) : page.startsCookbook ? (
-          <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} compact />
+        ) : startsCookbook(page) ? (
+          <CookbookStartButton opensAs={opensOn(page) === "binder" ? "binder" : "cookbook"} label={page.importSubmitLabel} query={page.cookbookStartQuery} compact />
         ) : (
           <LandingCta label="Go to printer" compact />
         )
@@ -510,7 +512,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.noProof && !page.proofAfterFeatures && !page.proofAfterPlainSections && !page.proofAfterHowTo && proof}
+      {startsCookbook(page) && !page.noProof && !page.proofAfterFeatures && !page.proofAfterPlainSections && !page.proofAfterHowTo && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -537,7 +539,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
       {page.exampleCookbookCard && "afterHowTo" in page.exampleCookbookCard && exampleCard}
 
-      {page.startsCookbook && !page.noProof && page.proofAfterHowTo && proof}
+      {startsCookbook(page) && !page.noProof && page.proofAfterHowTo && proof}
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
@@ -555,14 +557,14 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.noProof && page.proofAfterFeatures && proof}
+      {startsCookbook(page) && !page.noProof && page.proofAfterFeatures && proof}
 
       {page.guideStepsAfterFeatures && guide}
 
       {/* Not on a cookbook page: its start button is in the hero and the
           header already, and a band holding the same button again added
           nothing. */}
-      {isGuide && !page.startsCookbook && (
+      {isGuide && !startsCookbook(page) && (
         <section className="border-y border-line py-[64px]" aria-labelledby="guide-capture-heading">
           <div className="grid gap-cp-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-center lg:gap-[88px]">
             <div>
@@ -659,7 +661,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
           : [node],
       )}
 
-      {page.startsCookbook && !page.noProof && page.proofAfterPlainSections && proof}
+      {startsCookbook(page) && !page.noProof && page.proofAfterPlainSections && proof}
 
       {page.otherWays && (
         <section aria-labelledby="other-ways-heading">
