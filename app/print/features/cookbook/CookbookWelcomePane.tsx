@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CookbookWelcomeDialog, type StudioWelcome } from "@/components/CookbookWelcomeDialog";
+import { useBookKindWords } from "@/lib/bookKind";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { downloadsEveryBook, type Ownership } from "@/lib/access/plans";
 import { track } from "@/lib/analytics";
@@ -50,12 +51,14 @@ export function CookbookWelcomePane({ owned, authReady, uid, customerInfoStatus,
   const { showCookbookOfferDialog, setShowCookbookOfferDialog } = usePageDialogsStore();
   const { setShowAddRecipeDialog, setAddDialogFrom, setSwapDialogOpen, setAddDialogWelcome } = useAddDialogStore();
   const queue = useQueueStore();
+  const { kind: bookKind } = useBookKindWords();
   // The book whose welcome opened the Add dialog in this visit, for the milestones.
   const reachedAddFor = useRef<string | null | undefined>(undefined);
   useCookbookMilestones({
     cookbookMode,
     cookbookId: cookbookProjectId,
     items: queue.items,
+    bookKind,
     recipeStep: () => (reachedAddFor.current === cookbookProjectId ? "import" : undefined),
   });
 
@@ -95,6 +98,7 @@ export function CookbookWelcomePane({ owned, authReady, uid, customerInfoStatus,
     setWelcomeUp(true);
     track("cookbook_welcome_shown", {
       version: "one_screen",
+      bookKind,
       price: cookbookPrice,
       // One still importing isn't in the book yet.
       recipeCount: queue.items.filter((item) => isRecipeEntry(item) && item.status === "ready").length,
@@ -109,6 +113,7 @@ export function CookbookWelcomePane({ owned, authReady, uid, customerInfoStatus,
     track("cookbook_onboarding_dismissed", {
       price: cookbookPrice,
       via,
+      bookKind,
       recipeCount: queue.items.filter(isRecipeEntry).length,
     });
     setShowCookbookOfferDialog(false);
@@ -120,7 +125,7 @@ export function CookbookWelcomePane({ owned, authReady, uid, customerInfoStatus,
       partner={partner}
       studio={studio}
       onAddRecipes={() => {
-        track("cookbook_welcome_add_pressed", {});
+        track("cookbook_welcome_add_pressed", { bookKind });
         openAdd();
       }}
       onLookAround={() => dismiss("look_around")}
