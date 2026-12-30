@@ -142,6 +142,42 @@ move to its feature when that feature is next touched, never as work of its own.
 6. **Tested at the layer that owns it.** Domain: unit tests for every operation and transition.
    Stores: driven without React. Features: rendered with stores provided. The page: e2e only.
 
+## What /print loads up front
+
+First load is what a cook needs to see their recipes, edit a line and press Print. Everything a press
+opens comes after it.
+
+- **A dialog or panel a press opens is mounted with `loadOnDemand`** (`lib/loadOnDemand.tsx`), in the
+  file that mounts it. The download starts as the page's own script runs and holds nothing up, then the
+  dialog is mounted closed, so the press behaves as if it had been imported: the same instant, the same
+  kept state, the phone keyboard opening. Pressed sooner, it says "Opening…". `next/dynamic` with `retryChunkLoad` and `OpeningStatus` is still
+  right for something few visits open (the upgrade dialog), because it downloads nothing until then.
+  All of them share one file, `print-on-demand` (the `webpackChunkName` in each `import()`).
+- **`app/print/firstLoad.test.ts` holds it.** It follows the page's imports and fails when a dialog is
+  among them. Its short list of exceptions says why each is there.
+- **`scripts/bundle-budget.mjs` holds the size**: 3 kB per pull request, a ceiling per page, and a
+  warning with under 5 kB left. The warning is the time to make room, not the failure.
+- **`npm run audit:bundle-sources` says what the size is**, file by file. Look before cutting.
+
+Measured 2026-12-30, gzipped, on one Mac (CI reads about 1.4 kB lower): 536.0 kB before, 511.5 after.
+On a slow phone (4x CPU, 1.6 Mbps) the page is ready about 0.2 s sooner, and Add recipe pressed the moment
+it appears opens as fast as before.
+
+| What | kB | Why it is up front |
+| --- | ---: | --- |
+| Next.js and React | 117 | The framework |
+| Firebase sign-in | 34 | Restores the account, which decides what is saved and what is unlocked |
+| The page, deck, rail and recipe cards | about 160 | What is on screen |
+| `lib/` (recipes, saving, layout, printing, access) | about 170 | Used by all of the above |
+
+Looked at and left up front, so nobody has to look again:
+
+- **The photo picker (4 kB) and the text toolbar (7 kB).** Each is the button or field itself, and has to
+  answer the first press. A photo button that did nothing was a real bug (PR 756).
+- **`fflate` (6 kB)**, which packs recipes into the Safari link. That link must be made inside the Print
+  press, and read before the page reads its storage.
+- **Firebase sign-in.** Loading it later would show a paying cook the free page first.
+
 ## Guardrails
 
 - `scripts/print-architecture-check.mjs`, run by `npm run verify`, fails when:
