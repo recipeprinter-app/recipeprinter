@@ -17,7 +17,7 @@ export interface RailDragAndDropDeps {
   /** The rail's scrolling list, which every drop is measured against. */
   railScrollRef: MutableRefObject<HTMLElement | null>;
   organizeAnimating: boolean;
-  effectiveRailSelection: Set<string>;
+  effectiveRailSelection: ReadonlySet<string>;
   orderedRailSelection: (selection?: ReadonlySet<string>) => string[];
   organizeMode: boolean;
   clearRailSelection: () => void;
@@ -411,6 +411,11 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
     if (!pendingRailChapterFocusId) return;
     let frame = 0;
     let attempts = 0;
+    // A chapter made with recipes in it is drawn again once their pages are
+    // measured in their new order, which replaces the field a few frames after
+    // it took the focus. So it is held for a run of frames, and given up as
+    // soon as the cook puts the focus anywhere else.
+    let held = 0;
     const tryFocus = () => {
       const header = railScrollRef.current?.querySelector<HTMLElement>(
         `[data-rail-section="${pendingRailChapterFocusId}"] .recipe-page-rail__section-header`,
@@ -421,10 +426,16 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
         if (attempts < 30) frame = window.requestAnimationFrame(tryFocus);
         return;
       }
-      header.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      input.focus();
-      input.select();
-      setPendingRailChapterFocusId(null);
+      const focused = document.activeElement;
+      const movedOn = held > 0 && focused !== input && focused !== document.body;
+      if (!movedOn && focused !== input) {
+        header.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        input.focus();
+        input.select();
+      }
+      held += 1;
+      if (!movedOn && held < 30) frame = window.requestAnimationFrame(tryFocus);
+      else setPendingRailChapterFocusId(null);
     };
     frame = window.requestAnimationFrame(tryFocus);
     return () => window.cancelAnimationFrame(frame);

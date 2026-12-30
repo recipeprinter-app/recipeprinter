@@ -52,6 +52,8 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   /** Recipes this tab printed one at a time today (lib/soloPrintCount), read
       as the dialog opens so its words hold still while it's up. */
   const [printedAtOpen, setPrintedAtOpen] = useState(0);
+  /** The pick the free imports ran out on, when that opened the dialog. */
+  const [batchAtOpen, setBatchAtOpen] = useState<ProLockDetail["batch"]>(undefined);
   // State, not a ref: the dialog's title read this during render
   // (see `proUpgradeLockReasons` below) to name the actual reason it opened,
   // which needs a re-render to show up.
@@ -100,6 +102,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       // clear (features/upgrade).
       revertable: ["print_button", "download_button", CUSTOMIZE_TRIGGER].includes(proUpgradeTrigger),
       inCookbook,
+      batch: batchAtOpen,
       otherLocks: themeLocked || cardSizeLocked || fontScaleLocked || multiRecipeLocked,
       ...freeWays,
       // Asked only of an open dialog: the first time gives this browser its one.
@@ -130,13 +133,14 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
    * picks a plan while signed out (see `onSignInRequired`/`onChoose` below);
    * this function no longer branches on sign-in state at all.
    */
-  function openProUpgradeDialog(trigger: string) {
+  function openProUpgradeDialog(trigger: string, batch?: ProLockDetail["batch"]) {
     // Nothing to sell (a Studio member, or a Pro member at a Pro feature):
     // no dialog at all (Amelia, 2026-12-10).
     if (!upgradeOfferFor(trigger, currentPlan)) return;
     // What this opening shows, as the dialog itself works it out above.
     const opening: UpgradeOffer = upgradeOfferFor(trigger, currentPlan, inCookbook) ?? { plans: ["pro"], start: "pro", layout: "single" };
     setProUpgradeTrigger(trigger);
+    setBatchAtOpen(batch);
     setProSignInCycle(undefined);
     const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
     setPrintedAtOpen(printed);

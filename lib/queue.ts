@@ -601,6 +601,11 @@ export interface ImportLimitInfo {
   /** The server's count, when it answered; absent if it couldn't be reached. */
   usage?: ImportUsage;
   kind?: "image_hourly";
+  /** Ready recipes picked together (a Paprika library, say) that the imports
+      ran out partway through: how many were picked, how many went in, and the
+      ones that didn't, to hold until upgrading (lib/heldImports). Absent for
+      Change recipe's pick, whose moment passes with the dialog. */
+  batch?: { found: number; kept: number; withheld: QueueItem[] };
 }
 
 /**
@@ -1504,11 +1509,11 @@ export function useQueueState() {
    * allowed. Each one is an import of its own: reserved, then settled as a
    * success straight away, since there's no parse that could fail. A recipe
    * already counted in the 30 days uses nothing (the server's dedupe, on its
-   * id in the app). At the first refusal the rest stop there, and the page
-   * says why, exactly as for a link. A meter that can't be reached lets them
+   * id in the app). At the first refusal the rest stop there, and the caller
+   * says why (`refused`) once the ones that fit are in. A meter that can't be reached lets them
    * through, as it does every import (see lib/importMeter).
    */
-  const reserveReadyRecipes = useCallback(async (recipes: QueueItem[]): Promise<QueueItem[]> => {
+  const reserveReadyRecipes = useCallback(async (recipes: QueueItem[]): Promise<{ allowed: QueueItem[]; refused?: ImportLimitInfo }> => {
     const allowed: QueueItem[] = [];
     recipes.forEach((recipe) => reservingReadyIds.current.add(recipe.id));
     try {
@@ -1525,8 +1530,7 @@ export function useQueueState() {
             importId,
             ...(usage ? { used: usage.used, limit: usage.limit } : {}),
           });
-          onImportLimitReachedRef.current?.({ source: method, ...(usage ? { usage } : {}) });
-          break;
+          return { allowed, refused: { source: method, ...(usage ? { usage } : {}) } };
         }
         settleImport(importId, "success");
         allowed.push(recipe);
@@ -1534,7 +1538,7 @@ export function useQueueState() {
     } finally {
       recipes.forEach((recipe) => reservingReadyIds.current.delete(recipe.id));
     }
-    return allowed;
+    return { allowed };
   }, []);
 
   /**
@@ -1601,22 +1605,40 @@ export function useQueueState() {
           method: picks[0]!.method,
           cookbookMode: cookbookModeRef.current,
           clientPro: clientProRef.current,
+          bookBought: bookBoughtRef.current,
           override: opts?.meterExempt,
         }) === "reserve";
+      // Out of free imports partway: said once the ones that fit are in.
+      let sayRefused: (() => void) | null = null;
       if (metered) {
-        const allowed = new Set(await reserveReadyRecipes(picks));
+        const reserved = await reserveReadyRecipes(picks);
+        const allowed = new Set(reserved.allowed);
+        const { refused } = reserved;
+        if (refused) {
+          const found = nextRecipes.length;
+          const withheld = picks.filter((recipe) => !allowed.has(recipe));
+          sayRefused = () =>
+            onImportLimitReachedRef.current?.({
+              ...refused,
+              ...(opts?.replacesId ? {} : { batch: { found, kept: found - withheld.length, withheld } }),
+            });
+        }
         // The wait was short, but the list can have moved under it.
         const nowIds = new Set(itemsRef.current.map((item) => item.id));
         nextRecipes = nextRecipes.filter(
           (recipe) => !nowIds.has(recipe.id) && (!isRecipeAppPick(recipe) || allowed.has(recipe)),
         );
-        if (nextRecipes.length === 0) return 0;
+        if (nextRecipes.length === 0) {
+          sayRefused?.();
+          return 0;
+        }
       }
       const keptNow = metered
         ? withoutFailedIfSingle(itemsRef.current).filter((item) => item.id !== opts?.replacesId)
         : kept;
       commit([...keptNow, ...nextRecipes]);
-      if (!capped && !full && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
+      sayRefused?.();
+      if (!capped && !full && !sayRefused && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
       // These can arrive from ANOTHER document: a Paprika pick made on the home
       // page is handed to /print through lib/pendingImport, and an object URL
       // dies with the document that minted it. A soft navigation keeps the same

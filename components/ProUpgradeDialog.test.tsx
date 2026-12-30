@@ -26,7 +26,7 @@ afterEach(() => {
 /** The dialog as its hosts open it, for a signed-in cook on the free plan. */
 function open(
   trigger: string,
-  { inBook = false, freeWay = false, reasons = trigger === "print_button" ? ["card_size"] : [], plans }: { inBook?: boolean; freeWay?: boolean; reasons?: ProLockReason[]; plans?: "both" | "pro" } = {},
+  { inBook = false, freeWay = false, reasons = trigger === "print_button" ? ["card_size"] : [], onCards = false, plans }: { inBook?: boolean; freeWay?: boolean; reasons?: ProLockReason[]; onCards?: boolean; plans?: "both" | "pro" } = {},
 ) {
   const offer = upgradeOfferFor(trigger, "free", inBook)!;
   const studioWords = offer.start === "studio" && offer.layout !== "choice";
@@ -54,6 +54,7 @@ function open(
       offer={offer}
       general={isGeneralUpgradeTrigger(trigger)}
       trigger={trigger}
+      onCards={onCards}
     />,
   );
   return { copy, onChoose, onFreeWay };
@@ -222,11 +223,17 @@ test("printing several recipes sells Pro, with Studio at the foot at the period 
   expect(onChoose).toHaveBeenCalledExactlyOnceWith("annual", "studio");
 });
 
-test("the header's Upgrade leads with Pro, yearly, and still sells both", () => {
-  const { onChoose } = open("topbar_button");
+// Only recipe cards say what they're making: on the home page, Settings or a
+// landing page neither plan is the one to pick (Amelia, 2026-12-29).
+test.each([
+  ["over recipe cards", "topbar_button", true],
+  ["on the home page", "topbar_button", false],
+  ["in Settings", "account_menu", false],
+])("Upgrade %s sells both, yearly, and leads with Pro only over cards", (_where, trigger, onCards) => {
+  const { onChoose } = open(trigger, { onCards });
   const [pro, studio] = getButtons();
   expect(pro.classList.contains("btn-primary")).toBe(true);
-  expect(studio.classList.contains("btn-primary")).toBe(false);
+  expect(studio.classList.contains("btn-primary")).toBe(!onCards);
   fireEvent.click(pro);
   fireEvent.click(studio);
   expect(onChoose.mock.calls).toEqual([["annual", "pro"], ["annual", "studio"]]);

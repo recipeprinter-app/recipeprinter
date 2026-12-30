@@ -99,6 +99,26 @@ describe("proUpgradeCopy", () => {
     }
   });
 
+  test("a pick the free imports ran out on says how many went in and how many are waiting", () => {
+    const usage = { used: 10, limit: 10, nextFreeAt: Date.UTC(2027, 0, 29) };
+    const copy = (found: number, kept: number) =>
+      proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, usage, null, { batch: { found, kept }, reusable: true, exampleBook: true });
+    for (const [found, kept] of [[14, 10], [14, 4], [11, 10], [3, 1]] as const) {
+      const { title, proLedTitle, context } = copy(found, kept);
+      // The same title whichever layout the dialog takes.
+      expect(proLedTitle).toBe(title);
+      expect(title).toContain(String(kept));
+      expect(context).toContain(formatImportReturnDate(usage.nextFreeAt));
+      if (found - kept > 1) expect(context).toContain(String(found - kept));
+    }
+    // "Your first 10" only when all ten free imports went on this pick.
+    expect(copy(14, 10).title).not.toContain("14");
+    expect(copy(14, 4).title).toContain("14");
+    // None went in: the limit's own title, and the pick is still waiting.
+    expect(copy(3, 0).title).toBe(proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, usage).title);
+    expect(copy(3, 0).context).toContain("3");
+  });
+
   // Every title is what the cook gets to do, and no two open the same way
   // (Amelia, 2026-11-18): a cook can meet several in one session. Compared by
   // their first three words, for print and for download.

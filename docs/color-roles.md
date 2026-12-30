@@ -72,10 +72,6 @@ a border, a rule or an ICON answers to, and nothing else. So:
 - **Not a text background** at UI sizes — a tinted panel with an ink word is the
   way to make something warm and readable at once.
 
-So the count of recipes waiting (`.collect-count`) isn't clay: it has a red of
-its own. On the Add recipes button it is white on `--cp-count` (4.8:1); inside,
-`--cp-count-ink` on `--cp-count-soft`.
-
 Everywhere it *can* go, it should.
 
 ## Fill or edge? (the selected-state question)

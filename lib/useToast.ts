@@ -38,9 +38,6 @@ interface ToastState {
   message: string | null;
   tone: ToastTone;
   action: ToastAction | null;
-  /** Shown in front of an open dialog, which otherwise covers it: for what
-      was done inside one that stays open. */
-  overDialog?: boolean;
 }
 
 export function useToast() {
@@ -59,7 +56,7 @@ export function useToast() {
 
   /** A new message with no action: whatever action the last one had goes. */
   const setToastMessage = useCallback((message: string | null) => {
-    setToast((current) => ({ ...current, message, action: null, overDialog: false }));
+    setToast((current) => ({ ...current, message, action: null }));
   }, []);
 
   /** Only the colour and announcement; the message and its action stay. */
@@ -67,15 +64,15 @@ export function useToast() {
     setToast((current) => ({ ...current, tone }));
   }, []);
 
-  const showToast = useCallback((message: string, action: ToastAction | null = null, overDialog = false) => {
-    setToast({ message, tone: "info", action, overDialog });
+  const showToast = useCallback((message: string, action: ToastAction | null = null) => {
+    setToast({ message, tone: "info", action });
   }, []);
 
   /** A failure the cook needs to notice: red, and announced assertively to
       screen readers. Import failures do not come through here (they hold their
       own page); sign-in and purchase failures do. */
-  const showErrorToast = useCallback((message: string, action: ToastAction | null = null, overDialog = false) => {
-    setToast({ message, tone: "error", action, overDialog });
+  const showErrorToast = useCallback((message: string, action: ToastAction | null = null) => {
+    setToast({ message, tone: "error", action });
   }, []);
 
   /** Something finished, with what to do next as its action. */
@@ -93,7 +90,6 @@ export function useToast() {
     toastTone: toast.tone,
     setToastTone,
     toastAction: toast.action,
-    toastOverDialog: toast.overDialog ?? false,
     showToast,
     showErrorToast,
     showDoneToast,

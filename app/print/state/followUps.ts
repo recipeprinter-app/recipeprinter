@@ -12,8 +12,9 @@
  * order they're declared, and the cookbook one reads the purchase hook's
  * answer.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cookbookPurchaseCanResume, saveCanResume } from "@/lib/book/followUps";
+import { clearHeldImports, heldImports, subscribeHeldImports } from "@/lib/heldImports";
 import { takeProUpgradeIntent, type ProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import { takeCookbookPurchaseThenAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { forgetSaveIntent, rememberSaveIntent, takeSaveIntent } from "@/lib/saveIntent";
@@ -148,4 +149,36 @@ export function useAddAfterBookBought({
   }, [held, bookRoom]);
   /** Stable (a state setter). */
   return setHeld as (recipes: QueueItem[] | null) => void;
+}
+
+/**
+ * Recipes the free imports ran out on (lib/heldImports) go into the project
+ * they were picked for once its imports are unlimited: a plan was bought, or
+ * the book was. Survives the reload signing in or paying can cause.
+ */
+export function useHeldImports({
+  projectId,
+  unlimited,
+  ready,
+  addReadyRecipes,
+  showToast,
+}: {
+  projectId: string;
+  /** Imports into this project aren't counted (a plan, or a bought book). */
+  unlimited: boolean;
+  /** The project's own recipes are in place, so nothing loads over these. */
+  ready: boolean;
+  addReadyRecipes: (recipes: QueueItem[]) => Promise<number>;
+  showToast: (message: string) => void;
+}) {
+  const held = useSyncExternalStore(subscribeHeldImports, heldImports, () => null);
+  useEffect(() => {
+    if (!held || !unlimited || !ready || held.projectId !== projectId) return;
+    clearHeldImports();
+    void addReadyRecipes(held.recipes).then((added) => {
+      if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
+    });
+    // The queue's add methods are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held, unlimited, ready, projectId]);
 }

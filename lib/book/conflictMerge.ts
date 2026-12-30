@@ -79,11 +79,20 @@ function canonical(value: unknown): string {
 }
 
 /** A recipe as the device stores it and a save writes it. A tab read back after
-    a reload has only that much of it, so anything more isn't a change. */
+    a reload has only that much of it, so anything more isn't a change. Nor are
+    its imported categories: nothing edits them, and a copy a release before
+    2026-12-29 stored has none. */
 function itemKey(item: QueueItem | undefined): string {
   if (!item) return ABSENT;
   const stored = printableQueueItem(item);
-  return canonical(stored.recipe ? { ...stored, recipe: slimRecipe(stored.recipe) } : stored);
+  return canonical(stored.recipe ? { ...stored, recipe: { ...slimRecipe(stored.recipe), tags: undefined } } : stored);
+}
+
+/** The side taken, with its imported categories given back if that copy had
+    lost them. */
+function withCategories(item: QueueItem, ...others: Array<QueueItem | undefined>): QueueItem {
+  const tags = others.find((other) => other?.recipe?.tags?.length)?.recipe?.tags;
+  return !item.recipe || item.recipe.tags?.length || !tags ? item : { ...item, recipe: { ...item.recipe, tags } };
 }
 
 interface Merge<T> {
@@ -178,7 +187,7 @@ export function combineConflictingBooks({ base, here, there }: { base: BookState
   const merged = new Map<string, QueueItem>();
   for (const id of allIds) {
     const result = count(threeWay(baseItems.get(id), hereItems.get(id), thereItems.get(id), itemKey), `recipe ${id}`);
-    if (result.value) merged.set(id, result.value);
+    if (result.value) merged.set(id, withCategories(result.value, thereItems.get(id), hereItems.get(id)));
   }
   const addedHere = new Set([...hereItems.keys()].filter((id) => !baseItems.has(id) && !thereItems.has(id) && merged.has(id)));
   const addedThere = new Set([...thereItems.keys()].filter((id) => !baseItems.has(id)));

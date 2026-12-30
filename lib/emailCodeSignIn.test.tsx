@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * screen without a second try reaching the server.
  */
 
-const { sendEmailCode, verifyEmailCode, runtime } = vi.hoisted(() => ({
+const { startEmailSignIn, sendEmailCode, verifyEmailCode, runtime } = vi.hoisted(() => ({
+  startEmailSignIn: vi.fn(),
   sendEmailCode: vi.fn(),
   verifyEmailCode: vi.fn(),
   runtime: { production: false },
@@ -25,6 +26,7 @@ vi.mock("@/lib/emailCode", async () => {
   return {
     ...pending,
     normalizeEmail: (email: string) => email.trim().toLowerCase(),
+    startEmailSignIn,
     sendEmailCode,
     verifyEmailCode,
   };
@@ -52,9 +54,12 @@ vi.mock("firebase/auth", () => {
     signInWithEmailAndPassword: vi.fn(),
     signInWithPopup: vi.fn(),
     signInWithRedirect: vi.fn(),
+    createUserWithEmailAndPassword: vi.fn(),
+    updatePassword: vi.fn(),
   };
 });
 
+import { signInWithCustomToken } from "firebase/auth";
 import { CookPilotLoginForm } from "@/components/CookPilotAuth";
 import { rememberPendingCode } from "@/lib/emailCodePending";
 import { resetWokenFunctionsForTest } from "@/lib/wakeFunctions";
@@ -67,6 +72,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   sendEmailCode.mockReset().mockResolvedValue({ status: "sent", hasPassword: true });
+  startEmailSignIn.mockReset().mockResolvedValue({ status: "sent", hasPassword: true });
   verifyEmailCode.mockReset().mockResolvedValue({ status: "wrong", attemptsLeft: 4 });
 });
 afterEach(() => {
@@ -78,11 +84,10 @@ const codeField = () => screen.getByRole("textbox", { name: /6-digit code/ });
 
 describe("email code sign-in, password account", () => {
   it("keeps the first code working when they visit the password step and come back, and keeps a refusal on screen", async () => {
-    render(<CookPilotLoginForm onAuthenticated={() => {}} />);
+    render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={() => {}} />);
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "cook@example.com" } });
     fireEvent.submit(screen.getByRole("textbox", { name: "Email" }).closest("form")!);
     await waitFor(() => codeField());
-    expect(sendEmailCode).toHaveBeenCalledTimes(1);
 
     // Every gap a cook might take on the password step, all within the code's 10 minutes.
     for (const awayMs of [5_000, 49_000, 9 * 60_000]) {
@@ -90,7 +95,7 @@ describe("email code sign-in, password account", () => {
       now += awayMs;
       fireEvent.click(screen.getByRole("button", { name: "Email me a code instead" }));
       await waitFor(() => codeField());
-      expect(sendEmailCode).toHaveBeenCalledTimes(1);
+      expect(sendEmailCode).not.toHaveBeenCalled();
       now -= awayMs;
     }
 
@@ -122,7 +127,7 @@ describe("email code sign-in, speed", () => {
         if (arrival === "came back from their email app") {
           rememberPendingCode({ email: "cook@example.com", hasPassword: false, sentAtMs: now });
         }
-        render(<CookPilotLoginForm onAuthenticated={() => {}} />);
+        render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={() => {}} />);
         if (arrival === "typed their email") {
           fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "cook@example.com" } });
           fireEvent.submit(screen.getByRole("textbox", { name: "Email" }).closest("form")!);
@@ -139,5 +144,67 @@ describe("email code sign-in, speed", () => {
       runtime.production = false;
       vi.unstubAllEnvs();
     }
+  });
+});
+
+const submitEmail = (email: string) => {
+  fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: email } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "Email" }).closest("form")!);
+};
+const enterRightCode = () =>
+  act(async () => {
+    fireEvent.change(codeField(), { target: { value: "123456" } });
+  });
+
+describe("which step follows the email", () => {
+  it("asks each kind of account for what it has, and mails a code only on request", async () => {
+    for (const [status, field] of [["new", "new-password"], ["password", "current-password"]] as const) {
+      startEmailSignIn.mockResolvedValue({ status });
+      const { container } = render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={() => {}} />);
+      submitEmail("first@example.com");
+      await waitFor(() => expect(container.querySelector(`[autocomplete="${field}"]`), status).not.toBeNull());
+      expect(sendEmailCode).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Email me a code instead" }));
+      await waitFor(() => codeField());
+      expect(sendEmailCode).toHaveBeenLastCalledWith("first@example.com");
+
+      // A different address has had no code, however recent the last one was.
+      fireEvent.click(screen.getByRole("button", { name: "Change email" }));
+      submitEmail("second@example.com");
+      fireEvent.click(await screen.findByRole("button", { name: "Email me a code instead" }));
+      await waitFor(() => expect(sendEmailCode).toHaveBeenLastCalledWith("second@example.com"));
+      cleanup();
+      localStorage.clear();
+      sendEmailCode.mockClear();
+    }
+  });
+});
+
+describe("the offer of a password after a code", () => {
+  const ok = { status: "ok", token: "t", created: false };
+  it.each([
+    ["no password", { hasPassword: false, offer: true, removed: false }, true],
+    ["a password already", { hasPassword: true, offer: true, removed: false }, false],
+    ["no password, on the way to checkout", { hasPassword: false, offer: false, removed: false }, false],
+    ["a password just removed, even at checkout", { hasPassword: true, offer: false, removed: true }, true],
+  ])("%s", async (_name, { hasPassword, offer, removed }, asked) => {
+    vi.mocked(signInWithCustomToken).mockReset().mockResolvedValue({} as never);
+    startEmailSignIn.mockResolvedValue({ status: "sent", hasPassword });
+    verifyEmailCode.mockResolvedValue({ ...ok, passwordRemoved: removed });
+    const onAuthenticated = vi.fn();
+    const { container, unmount } = render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={onAuthenticated} offerPassword={offer} />);
+    submitEmail("cook@example.com");
+    await waitFor(() => codeField());
+    await enterRightCode();
+    if (!asked) {
+      await waitFor(() => expect(onAuthenticated).toHaveBeenCalledTimes(1));
+      return;
+    }
+    await waitFor(() => expect(container.querySelector('[autocomplete="new-password"]')).not.toBeNull());
+    expect(signInWithCustomToken).not.toHaveBeenCalled();
+    // Closed without answering: the code was right, so they're still signed in, once.
+    unmount();
+    expect(signInWithCustomToken).toHaveBeenCalledTimes(1);
   });
 });

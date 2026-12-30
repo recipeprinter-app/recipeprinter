@@ -6,6 +6,8 @@ import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
+import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
+import { selectionCount } from "@/components/print/OrganizeSelectionBar";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import type { PageLooks } from "@/lib/pageLooks";
 import type { PhotoScale } from "@/lib/photoScale";
@@ -15,7 +17,8 @@ import { coverSideOf } from "@/lib/pageDeletion";
 import { PAGE_DIMS } from "@/lib/printGeometry";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import type { FontScale } from "@/lib/fontScale";
-import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
+import { NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
+import { bookCategories, inCategories } from "@/lib/recipeCategories";
 import { useLongPress } from "@/lib/useLongPress";
 import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
@@ -95,6 +98,8 @@ export function LazyThumb({ root, ready, children }: { root: HTMLElement | null;
  * cookbook's Organize button turns on the rest, the way Pinterest organizes
  * a board: tick recipes and move them to a chapter or delete them from the
  * bar at the bottom, or press and hold a recipe and drag it to a new spot.
+ * When the recipes came with categories, a filter lists the matching ones
+ * across the whole book, to select and move together.
  * Chapter names can be typed over, and each chapter's "⋯" holds its own
  * moves and Delete. Done, or closing the view, goes back to the list.
  */
@@ -167,8 +172,10 @@ export function MobilePagesPanel({
   sectionOfNav: (nav: NavItem) => string | null;
   itemIdsForSection: (sectionId: string) => string[];
   onRenameChapter: (sectionId: string, name: string) => void;
-  onMoveRecipes: (ids: string[], sectionId: string) => void;
-  onNewChapterFrom: (ids: string[]) => void;
+  /** Both answer false when Studio refused the change, so the recipes stay
+      selected. */
+  onMoveRecipes: (ids: string[], sectionId: string) => boolean;
+  onNewChapterFrom: (ids: string[]) => boolean;
   onDeleteRecipes: (ids: string[]) => void;
   onReorderRecipe: (id: string, sectionId: string, index: number) => void;
   onAddChapter: () => void;
@@ -223,6 +230,8 @@ export function MobilePagesPanel({
   const [cols, setCols] = useState(3);
   const [tileW, setTileW] = useState(MIN_TILE);
   const [selected, setSelected] = useState<string[]>([]);
+  /** Organize's category filter: the keys chosen (lib/recipeCategories). */
+  const [filter, setFilter] = useState<string[]>([]);
   const [moveAt, setMoveAt] = useState<{ x: number; y: number; above?: number } | null>(null);
   const [drop, setDrop] = useState<{
     recipeId?: string;
@@ -405,6 +414,7 @@ export function MobilePagesPanel({
     if (!organizing) {
       setSelected([]);
       setSelectedChapter(null);
+      setFilter([]);
       setMoveAt(null);
     }
   }, [organizing]);
@@ -416,6 +426,7 @@ export function MobilePagesPanel({
     const made = sections.find((section) => !awaiting.before.has(section.id));
     if (!made) return;
     awaitingNewChapter.current = null;
+    setFilter([]);
     setOpenChapter(made.id);
     // The opened chapter, and its name field, are drawn a render or two
     // later; waiting one frame found nothing, so the name never opened.
@@ -722,8 +733,10 @@ export function MobilePagesPanel({
   navItems.forEach((nav, index) => {
     if (!sheets[nav.sheetIndex]) return;
     const at = groupFor(nav);
-    let group = groups[groups.length - 1];
-    if (!group || group.key !== at.key) {
+    // One group each, wherever its pages are: just after a move, the pages are
+    // still in their old order, and a chapter's recipes are not side by side.
+    let group = groups.find((entry) => entry.key === at.key);
+    if (!group) {
       group = { key: at.key, sectionId: at.sectionId, heading: at.heading, tiles: [] };
       groups.push(group);
     }
@@ -778,7 +791,21 @@ export function MobilePagesPanel({
   // In Organize too: on the board it reorders chapters (Amelia, 2026-11-30).
   const boards = cookbookMode && named.length > 0;
   const isChapter = (group: Group) => Boolean(group.sectionId && group.key === group.sectionId && group.heading);
-  const openGroup = openChapter ? groups.find((group) => group.key === openChapter && isChapter(group)) : undefined;
+  const bookRecipes = organizing ? sections.flatMap((section) => section.items).filter((item) => !item.pageKind) : [];
+  const categories = bookCategories(bookRecipes.map((item) => item.recipe));
+  const chosenCategories = filter.filter((key) => categories.some((category) => category.key === key));
+  const filtering = chosenCategories.length > 0;
+  // Filtering lists the matching recipes across the whole book, each under its
+  // chapter's name, in place of the board: a chapter's card can't show which of
+  // its recipes match.
+  const matching = new Set(
+    bookRecipes.filter((item) => inCategories(item.recipe, chosenCategories)).map((item) => item.id),
+  );
+  const matchingGroups = groups.flatMap((group) => {
+    const tiles = group.tiles.filter((tile) => "nav" in tile && tile.nav.kind === "recipe" && matching.has(tile.nav.recipeId));
+    return tiles.length > 0 ? [{ ...group, tiles }] : [];
+  });
+  const openGroup = openChapter && !filtering ? groups.find((group) => group.key === openChapter && isChapter(group)) : undefined;
   type Block = { kind: "group"; group: Group } | { kind: "chapters"; groups: Group[] };
   const blocks: Block[] = [];
   groups.forEach((group) => {
@@ -796,10 +823,34 @@ export function MobilePagesPanel({
         group.tiles.flatMap((tile) => ("nav" in tile && tile.nav.kind === "recipe" ? [tile.nav.recipeId] : [])),
       ),
     );
-  const recipeCountLabel = (group: Group) => {
-    const count = recipeIdsOf(group).length;
-    return count === 1 ? "1 recipe" : `${count} recipes`;
+  const countLabel = (count: number) => (count === 1 ? "1 recipe" : `${count} recipes`);
+  const recipeCountLabel = (group: Group) => countLabel(recipeIdsOf(group).length);
+  /** The recipes that can be selected as listed now; none on the board, whose
+      cards are chapters. */
+  const listedIds = filtering
+    ? matchingGroups.flatMap(recipeIdsOf)
+    : openGroup
+      ? recipeIdsOf(openGroup)
+      : boards
+        ? []
+        : groups.flatMap(recipeIdsOf);
+  /** True on the board too, where recipes selected under a filter that is now
+      off have no checkbox left to deselect them by. */
+  const allListedSelected = selected.length > 0 && listedIds.every((id) => selected.includes(id));
+  const toggleAllListed = () => {
+    setSelectedChapter(null);
+    setSelected((current) => [
+      ...(listedIds.length > 0 ? current.filter((id) => !listedIds.includes(id)) : []),
+      ...(allListedSelected ? [] : listedIds),
+    ]);
   };
+  const changeFilter = (keys: string[]) => {
+    setFilter(keys);
+    setSelectedChapter(null);
+    if (scroller) scroller.scrollTop = 0;
+  };
+  /** What a move acts on, in book order whatever order they were tapped in. */
+  const selectedInOrder = bookRecipes.map((item) => item.id).filter((id) => selected.includes(id));
   // A chapter card is the size of a page tile, in the same columns as the
   // pages (Amelia, 2026-11-30: "basically the size of the pages"); its mosaic
   // is a 2×2 of page thumbnails inside that.
@@ -1092,15 +1143,36 @@ export function MobilePagesPanel({
       </div>
       {!organizing && bookStatus ? <div className="recipe-pages-view__status">{bookStatus}</div> : null}
       {organizing && (
-        <p className="recipe-pages-view__hint">
-          {boards && !openGroup
-            ? "Drag to reorder, or select one to delete it."
-            : "Drag to reorder, or select to move into a chapter."}
-        </p>
+        <div className="recipe-pages-view__organize">
+          <p className="recipe-pages-view__hint" role="status">
+            {selected.length > 0
+              ? selectionCount(selected.length, selected.filter((id) => !listedIds.includes(id)).length)
+              : filtering
+                ? countLabel(listedIds.length)
+                : boards && !openGroup
+                  ? "Drag to reorder, or select one to delete it."
+                  : "Drag to reorder, or select to move into a chapter."}
+          </p>
+          {(listedIds.length > 0 || selected.length > 0) && (
+            <button type="button" className="btn-ghost recipe-pages-view__select-all" onClick={toggleAllListed}>
+              {allListedSelected ? "Deselect all" : "Select all"}
+            </button>
+          )}
+          {categories.length > 0 && (
+            <OrganizeFilterMenu
+              categories={categories}
+              chosenCategories={chosenCategories}
+              onCategories={changeFilter}
+              align="end"
+            />
+          )}
+        </div>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
         {cookbookMode && !organizing && !openGroup && <BookDesignerIntro className="book-designer--pages" />}
-        {openGroup ? (
+        {filtering ? (
+          matchingGroups.map(renderGroup)
+        ) : openGroup ? (
           <div className="recipe-pages-view__chapter-view">
             <div className="recipe-pages-view__chapter-bar">
               <button
@@ -1276,15 +1348,18 @@ export function MobilePagesPanel({
           heading={selected.length > 1 ? `Move ${selected.length} recipes to` : "Move to"}
           sections={destinations}
           onMove={(sectionId) => {
-            onMoveRecipes(selected, sectionId === NOT_IN_A_CHAPTER ? NOT_IN_A_CHAPTER : sectionId);
-            setSelected([]);
+            if (onMoveRecipes(selectedInOrder, sectionId)) setSelected([]);
           }}
           onNewSection={() => {
             // Opens on the chapter it made, its name ready to type, as Add's
             // "Chapter" does.
             expectNewChapter();
-            onNewChapterFrom(selected);
-            setSelected([]);
+            if (onNewChapterFrom(selectedInOrder)) {
+              setSelected([]);
+              return;
+            }
+            awaitingNewChapter.current?.keyboard.handTo(null);
+            awaitingNewChapter.current = null;
           }}
           onClose={() => setMoveAt(null)}
         />

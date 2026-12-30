@@ -63,7 +63,6 @@ const allowedClayText = new Map([
 
 const exemptTsx = new Set([
   "app/opengraph-image.tsx", // generated brand artwork
-  "app/c/[token]/opengraph-image.tsx", // generated brand artwork (a collection link's preview)
   "app/print/harness/LayoutHarness.tsx", // internal diagnostic UI
   "components/RecipeCardPrint.tsx", // printable theme artwork
   "components/SupportRecipePrinterLink.tsx", // externally branded Buy Me a Coffee treatment
@@ -99,7 +98,6 @@ for (const directory of ["app", "components"]) {
 // workspace chrome before the themes and modal chrome after them.
 const cssTargets = [
   { file: "app/globals.css", ranges: [[1, Infinity]] },
-  { file: "components/photo-picker.css", ranges: [[1, Infinity]] },
   {
     file: "app/print/print.css",
     ranges: [[1, 2737]],
@@ -108,6 +106,10 @@ const cssTargets = [
     // evolve, so any line number written here goes stale. Each pair is a run of
     // application UI stranded inside that artwork.
     markerRanges: [
+      // The image picker — a dialog, not artwork. It sat outside every audited
+      // range, which is why its backdrop kept a hand-mixed gray-900 scrim long
+      // after --cp-scrim existed to be the one scrim.
+      [".image-picker__trigger {", ".recipe-card__cover-photo--grid {"],
       [".print-success-dialog {", "@page rp-card-6x4 {"],
     ],
   },
@@ -121,8 +123,7 @@ const cssTargets = [
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
   ["app/globals.css", 75],
-  ["app/print/print.css", 65],
-  ["components/photo-picker.css", 20],
+  ["app/print/print.css", 77],
 ]);
 const spacingLiteralCounts = new Map();
 
@@ -221,7 +222,7 @@ for (const [file, limit] of spacingLiteralLimits) {
 // painting the section-delete hover in a red that matched nothing else in the
 // product, because the token is called --cp-error.
 {
-  const sources = ["app/globals.css", "app/print/print.css", "components/photo-picker.css"].map((name) => ({
+  const sources = ["app/globals.css", "app/print/print.css"].map((name) => ({
     name,
     text: stripCssComments(fs.readFileSync(path.join(root, name), "utf8")),
   }));
@@ -397,7 +398,7 @@ for (const [file, limit] of spacingLiteralLimits) {
   // 3. Cornflower is a word only on plain paper. 5.1:1 on card and 4.7:1 on
   //    page, but 4.4:1 once it sits on any tint — so a rule that paints a
   //    tinted background may not also set cornflower as its colour.
-  for (const name of ["app/globals.css", "app/print/print.css", "components/photo-picker.css"]) {
+  for (const name of ["app/globals.css", "app/print/print.css"]) {
     const file = path.join(root, name);
     const text = stripCssComments(fs.readFileSync(file, "utf8"));
     for (const block of text.matchAll(/\{([^{}]*)\}/g)) {
@@ -473,9 +474,6 @@ for (const [file, limit] of spacingLiteralLimits) {
   // dialog is a sheet. Moving these onto it changes how they open on a phone,
   // so each is a design call, not a cleanup (docs/design-system.md).
   const preSheetPanels = new Map([
-    // The Add recipes sheet itself, reused at Amelia's request (2026-12-28), so
-    // received recipes are picked where every other recipe is.
-    ["app/print/features/collect/CollectionDialog.tsx", 1],
     ["components/AccountGiftPurchases.tsx", 1],
     ["components/AddRecipeDialog.tsx", 1],
     ["components/ConfirmDialog.tsx", 1],
@@ -491,6 +489,8 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/print/BookDesigner.tsx", 1],
     ["components/print/PrintAsCardsDialog.tsx", 1],
   ]);
+  // Not a sheet: sign-in is a full page of its own (docs/design-system.md).
+  const fullPagePanel = /panelClassName="sign-in-screen__column"/;
   const nonSheetPanels = new Map();
   for (const directory of ["app", "components"]) {
     for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
@@ -501,11 +501,11 @@ for (const [file, limit] of spacingLiteralLimits) {
         if (classes && /(^|\s)sheet(\s|$)/.test(classes)) {
           if (/(^|\s)sm:max-w-/.test(classes)) {
             report(file, index + 1, "a sheet takes sheet--sm or sheet--lg, not its own sm:max-w-*");
-          } else if (!/sheet--(sm|md|lg|full)/.test(classes)) {
-            report(file, index + 1, "pick a sheet size: sheet--sm (420px), sheet--md (720px, a whole recipe), sheet--lg (800px) or sheet--full (making something beside its preview)");
+          } else if (!/sheet--(sm|lg)/.test(classes)) {
+            report(file, index + 1, "pick a sheet size: sheet--sm (420px) or sheet--lg (800px)");
           }
         }
-        if (/panelClassName=/.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {
+        if (/panelClassName=/.test(line) && !fullPagePanel.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {
           const count = (nonSheetPanels.get(relative) ?? 0) + 1;
           nonSheetPanels.set(relative, count);
           if (count > (preSheetPanels.get(relative) ?? 0)) {
@@ -540,7 +540,7 @@ for (const [file, limit] of spacingLiteralLimits) {
       .map((part) => part.trim().replace(/^screen and /, "").replace(/\s+/g, " "))
       .join(", ");
   const known = new Set(Object.values(named).map(normalise));
-  for (const file of ["app/globals.css", "app/print/print.css", "components/photo-picker.css"]) {
+  for (const file of ["app/globals.css", "app/print/print.css"]) {
     const lines = scannableLines(file, fs.readFileSync(path.join(root, file), "utf8"));
     lines.forEach((line, index) => {
       const query = line.match(/@media\s+([^{]*device-(?:width|height)[^{]*)\{/)?.[1];

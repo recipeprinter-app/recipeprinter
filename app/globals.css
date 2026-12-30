@@ -45,12 +45,6 @@
   --cp-accent: #4a6fa8;
   --cp-accent-soft: rgba(74, 111, 168, 0.12);
   --cp-accent-warm: #c96a4c;
-  /* The count waiting on Add recipes, under a white number (Amelia,
-     2026-12-28). Not --cp-error: nothing is wrong. */
-  --cp-count: #d92d20;
-  /* The same count said in words inside Add recipes: quieter, once found. */
-  --cp-count-soft: #fde5e1;
-  --cp-count-ink: #b42318;
   --cp-accent-warm-soft: rgba(201, 106, 76, 0.18);
   /* ── Premium: a reserved semantic, not an accent ─────────────────────────
      "This costs money" is a meaning the five-colour palette does not carry,
@@ -2002,12 +1996,16 @@
     background: transparent;
     color: var(--cp-ink);
   }
-  /* The upgrade dialogs' X (Amelia, 2026-12-10): a faint white circle, so
-     it reads over the picture. It stays that circle on hover. */
+  /* The upgrade dialogs' X over their picture (Amelia, 2026-12-10): a faint
+     white circle, which it keeps on hover. The X on it is full ink: in the
+     usual soft grey it was lost on a dark photo, which shows through the
+     circle (Amelia, 2026-12-29; lib/closeButtonContrast.test.ts). A dialog
+     with no picture takes the bare X above. */
   .icon-close-btn.icon-close-btn--soft,
   .icon-close-btn.icon-close-btn--soft:hover:not(:disabled) {
     border-radius: 999px;
     background: color-mix(in srgb, var(--cp-card) 60%, transparent);
+    color: var(--cp-ink);
   }
   .icon-button.is-active {
     border-color: var(--cp-selected-border);
@@ -2900,7 +2898,8 @@
     background: transparent;
     color: transparent;
     caret-color: transparent;
-    font-size: var(--cp-fs-body-lg);
+    /* Never under 16px, or Safari zooms the page in. The boxes draw the digits. */
+    font-size: var(--cp-fs-prose);
     outline: none;
   }
   .code-field__input::selection {
@@ -3010,10 +3009,8 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    /* As wide as the rows, which reach past the column (`.import-recipe-list`),
-       or a selected row would show either side of it while scrolling behind. */
-    margin: -16px calc(-1 * var(--cp-space-2)) 0;
-    padding: var(--cp-space-3) var(--cp-space-2) var(--cp-space-2);
+    margin-top: -16px;
+    padding: var(--cp-space-3) 0 var(--cp-space-2);
     background: var(--cp-card);
   }
 
@@ -3032,84 +3029,15 @@
        makes one rather than two 215px cells too narrow to hold a title and its
        cooking time without one of them breaking. */
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: var(--cp-space-1) var(--cp-space-2);
+    gap: var(--cp-space-2);
     align-items: stretch;
-    /* The rows have no edge of their own, so what is IN them lines up with the
-       heading above, and the fill behind a hovered or selected one reaches past. */
-    margin-inline: calc(-1 * var(--cp-space-2));
   }
 
-  /* The row fills its cell. `align-items: stretch` stretches the grid ITEM,
-     and the row is inside it, so without this two rows side by side ended at
-     different depths when one was taller. */
+  /* The card fills its cell. `align-items: stretch` stretches the grid ITEM,
+     and the bordered card is a button inside it, so without this two cards in
+     the same row ended at different depths inside a row sized by the taller. */
   .import-recipe-list > li {
     display: flex;
-    min-width: 0;
-  }
-
-  /* One row, in every recipe picker: Paprika, CookPilot, Your recipes, the
-     book's own, found recipes and collected ones (RecipeSourceList). Flat, no
-     border and no line between: nothing at rest, neutral under the pointer,
-     the shared selected fill once chosen (Amelia, 2026-12-28). The focus ring
-     is the app's own (`:focus-visible`, above). */
-  .import-recipe-row {
-    display: flex;
-    width: 100%;
-    min-height: 44px;
-    align-items: center;
-    gap: var(--cp-space-3);
-    padding: var(--cp-space-2);
-    border-radius: var(--cp-radius-md);
-    text-align: left;
-    transition: background-color 150ms ease;
-  }
-  @media (hover: hover) {
-    .import-recipe-row:not(:disabled, .is-selected):hover {
-      background: var(--cp-surface-muted);
-    }
-  }
-  .import-recipe-row.is-selected {
-    background: var(--cp-selected-fill);
-    color: var(--cp-selected-text);
-  }
-
-  /* One that opens too: the tickbox and the rest are two controls, which hold
-     the row's padding themselves so that all of it can be pressed. */
-  .import-recipe-row--opens {
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-  }
-  .import-recipe-row__tick {
-    display: grid;
-    flex: 0 0 auto;
-    width: 48px;
-    align-items: center;
-    justify-content: start;
-    padding-left: var(--cp-space-2);
-    border-radius: inherit;
-  }
-  .import-recipe-row__open {
-    display: flex;
-    min-width: 0;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: var(--cp-space-3);
-    padding: var(--cp-space-2) var(--cp-space-2) var(--cp-space-2) 0;
-    border-radius: inherit;
-    text-align: left;
-  }
-
-  .import-recipe-row__picture {
-    display: grid;
-    flex: 0 0 auto;
-    width: 56px;
-    height: 56px;
-    place-items: center;
-    overflow: hidden;
-    border-radius: var(--cp-radius-thumbnail);
-    background: var(--cp-surface-strong);
-    color: var(--cp-ink-soft);
   }
 
   /* ── One card height, arrived at rather than imposed ──────────────────────
@@ -3153,7 +3081,6 @@
   }
 
   .import-recipe-row__title {
-    overflow-wrap: anywhere;
     font-size: var(--cp-fs-body);
     font-weight: 700;
     line-height: 1.375;
@@ -3227,13 +3154,10 @@
      widths it replaced (400 to 820px) were each set by hand. Utilities beat
      these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
-       .sheet--sm     420px: one decision (sign in, welcome, a short choice).
-       .sheet--md     720px: a whole recipe to fill in.
+       .sheet--sm     420px: one decision (welcome, a short choice).
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
                       so the wider panel isn't a small dialog with margins.
-       .sheet--full   the whole window: making something, its preview beside
-                      it (the Collect recipes page).
        .sheet--split  a picture beside the words from 640px: no padding of
                       its own (each side pads itself), a row, and only the
                       words side scrolls on a computer.
@@ -3256,36 +3180,74 @@
   .sheet--sm {
     @apply sm:max-w-[420px] sm:p-cp-5;
   }
-  .sheet--md {
-    @apply sm:max-w-[720px];
-  }
   .sheet--lg {
     @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
-  }
-  /* The whole window, for making something with its preview beside it. The
-     dialog lays out and scrolls its own parts. */
-  .sheet-scrim:has(> .sheet--full) {
-    @apply p-0;
-  }
-  .sheet--full {
-    @apply h-[100dvh] max-h-none max-w-none gap-0 overflow-hidden rounded-none border-0 p-0;
   }
   .sheet__footer {
     @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;
     padding-bottom: max(var(--cp-space-2), env(safe-area-inset-bottom));
   }
-  /* The pinned button carries the sheet's bottom padding itself. Pinned above
-     it, a sliver of the form scrolled past underneath. */
-  .sheet--pins:has(.sheet__footer, .import-source-commit) {
-    @apply pb-0;
-  }
-  .sheet--pins :is(.sheet__footer, .import-source-commit) {
-    padding-bottom: max(var(--cp-space-5), env(safe-area-inset-bottom));
-  }
   /* After the sizes, so a split dialog keeps its own zero padding. */
   .sheet--split {
     @apply gap-0 p-0;
     @apply sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:flex-row sm:overflow-hidden sm:p-0;
+  }
+
+  /* Sign-in: a full page over whatever asked for it (CookPilotLoginDialog).
+     One column on the page's own colour, centred both ways. Its auto margins
+     do the centring: `align-items: center` would cut the top off a window
+     shorter than the form. The padding leaves room for Back above it.
+     Nothing for the keyboard: Safari pans to the field and Chrome shrinks the
+     window (checked on iOS 26.5, 2026-12-30). */
+  .sign-in-screen {
+    @apply fixed inset-0 z-[var(--z-dialog)] flex overflow-y-auto bg-page px-cp-5;
+    padding-top: calc(4rem + env(safe-area-inset-top));
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  .sign-in-screen__column {
+    @apply m-auto flex w-full max-w-[360px] flex-col gap-cp-6;
+  }
+  /* From 1024px the form takes the left half and a picture the right. */
+  .sign-in-screen__art {
+    @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] overflow-hidden rounded-xl lg:block;
+    background: var(--cp-surface-muted);
+  }
+  @media screen and (min-width: 1024px) {
+    .sign-in-screen {
+      padding-right: calc(50% + var(--cp-space-5));
+    }
+  }
+  /* In the corner, and it scrolls away with the page rather than over the form. */
+  .sign-in-screen__back {
+    @apply absolute left-2 text-cp-body font-semibold sm:left-3;
+    top: max(12px, env(safe-area-inset-top));
+  }
+  /* 40px buttons and fields: the app's 34px, made for rows of controls, looks
+     squeezed with this much room (Amelia, 2026-12-30). White on the page. */
+  .sign-in-screen__column {
+    --cp-control-h: 40px;
+  }
+  /* A password step's buttons: the way on at the right, the other way in at
+     the left. The way on comes first, for the keyboard. */
+  .sign-in-screen__actions {
+    @apply mt-cp-3 flex flex-row-reverse flex-wrap items-center justify-between gap-cp-2;
+  }
+  .sign-in-screen .field,
+  .sign-in-screen .code-field__slot {
+    background: var(--cp-card);
+  }
+  .sign-in-screen .field {
+    min-height: 40px;
+    padding-block: 0;
+  }
+  .sign-in-screen .btn-secondary {
+    border-color: var(--cp-line);
+    background: var(--cp-card);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sign-in-screen .btn-secondary:hover:not(:disabled) {
+      border-color: var(--cp-line-strong);
+    }
   }
 
   /* Eyebrow (mirrors .cp-eyebrow) */
@@ -3346,10 +3308,6 @@
     color: var(--cp-ink);
     font-size: var(--cp-fs-small);
     cursor: pointer;
-  }
-  /* "Type it out" on one line on the narrowest phones. */
-  .rp-import-panel--guest .btn-toggle__option {
-    padding: 0 var(--cp-space-2);
   }
   @media (hover: hover) and (pointer: fine) {
     .btn-toggle__option:hover:not(.is-active):not(:disabled) {
@@ -4705,10 +4663,6 @@
     .rp-import-panel .field {
       min-height: 48px;
       padding: 12px 14px;
-    }
-    /* Room to type a whole recipe, not the one line of a link box. */
-    .rp-import-panel--guest textarea.field {
-      min-height: 14rem;
     }
   }
 

@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import {
   backDismissAction,
   hasOverlayEntry,
-  isOverlayEntryFrom,
   isOwnOverlayEntry,
   overlayHistoryState,
 } from "@/lib/overlayHistory";
@@ -216,9 +215,8 @@ export function useBackDismiss(
         // moment an inner one was dismissed.
         if (selfPopsInFlight > 0) return;
         // Back closed an overlay opened over this one: our entry is on top
-        // again, or that of another one still open over us, so the press was
-        // not for us.
-        if (isOverlayEntryFrom(window.history.state, id)) return;
+        // again, so the press was not for us.
+        if (isOwnOverlayEntry(window.history.state, id)) return;
         if (backDismissAction({ closeDisabled: closeDisabledRef.current }) === "reassert") {
           push();
           return;

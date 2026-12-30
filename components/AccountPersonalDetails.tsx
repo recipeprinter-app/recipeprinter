@@ -6,6 +6,7 @@ import { updateProfile } from "firebase/auth";
 import { signOutOnPurpose } from "@/lib/sessionEnd";
 import type { User } from "firebase/auth";
 import { refreshCookPilotAuthUser } from "@/components/CookPilotAuth";
+import { AccountPassword } from "@/components/AccountPassword";
 import { accountInitials } from "@/components/AccountAvatarButton";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { AccountIcon, ICON_SIZE, PencilIcon, SpinnerIcon } from "@/components/icons";
@@ -23,11 +24,8 @@ import { friendlyAuthError } from "@/lib/friendlyErrors";
  * substantial enough on its own to justify a third card on this page next
  * to the two real ones.
  *
- * Password change isn't here: RecipePrinter and CookPilot share one
- * Firebase Auth project, so a password reset already exists on the sign-in
- * form itself (`CookPilotLoginForm`'s "Forgot password?"), and a second,
- * narrower way to do the same thing on this page was one more place for the
- * two to drift apart.
+ * The password and email rows sit under the identity row (`AccountPassword`),
+ * for an account that has a password.
  */
 export function AccountPersonalDetails({ user }: { user: User }) {
   const router = useRouter();
@@ -177,6 +175,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
 
       {nameError && <p className="field-error mt-cp-2" role="alert">{nameError}</p>}
       {nameSaved && !editingName && <p className="mt-cp-2 text-cp-small text-ink-soft">Saved.</p>}
+      <AccountPassword user={user} />
       </div>
     </section>
   );

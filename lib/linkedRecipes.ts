@@ -96,11 +96,15 @@ function printOf(recipe: Recipe, key: string): string | undefined {
   return value === undefined ? undefined : fingerprint(value);
 }
 
+/** Every field two copies can differ in. Not `tags`, the imported categories:
+    nothing edits them and nothing prints them, so a copy stored without them
+    must not be offered an update nobody could see. */
 function allKeys(...sources: Array<Recipe | FieldPrints>): string[] {
   const keys = new Set<string>();
   for (const source of sources) {
     for (const [key, value] of Object.entries(source)) if (value !== undefined) keys.add(key);
   }
+  keys.delete("tags");
   return Array.from(keys);
 }
 
@@ -136,7 +140,7 @@ export interface LinkedMerge {
  * `base` is the record as this copy last agreed with it.
  */
 export function mergeLinked(local: Recipe, base: FieldPrints, remote: Recipe): LinkedMerge {
-  const merged: Record<string, unknown> = { ...(local as unknown as Record<string, unknown>) };
+  const merged: Record<string, unknown> = { ...(local as unknown as Record<string, unknown>), tags: local.tags ?? remote.tags };
   const fromRemote: Record<string, unknown> = {};
   const remoteFields = remote as unknown as Record<string, unknown>;
   for (const key of allKeys(local, base, remote)) {

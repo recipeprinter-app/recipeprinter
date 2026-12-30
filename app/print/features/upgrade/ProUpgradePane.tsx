@@ -86,6 +86,7 @@ export function ProUpgradePane({ showProUpgradeDialog, cookbookMode, proBusy, co
           offer={upgradeOffer}
           trigger={proUpgradeTrigger}
           general={upgradeGeneral}
+          onCards={!upgradeOffer.inBook}
           // Shown only while Studio is the plan selected (a Pro member).
           onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}
           onAddStudio={studioAddonOffered ? () => continueProCheckout("monthly", proUpgradeTrigger, "studio_addon") : undefined}

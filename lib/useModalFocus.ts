@@ -16,10 +16,7 @@ function focusableElements(root: HTMLElement): HTMLElement[] {
     (element) =>
       !element.hasAttribute("disabled") &&
       element.getAttribute("aria-hidden") !== "true" &&
-      element.offsetParent !== null &&
-      // A preview drawn inside a dialog can't take focus, so Tab must not
-      // count its last field as the dialog's.
-      !element.closest("[inert]"),
+      element.offsetParent !== null,
   );
 }
 

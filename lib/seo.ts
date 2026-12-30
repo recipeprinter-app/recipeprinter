@@ -292,7 +292,7 @@ export const FAQ: FaqItem[] = [
     question: "How do I print a recipe from a website?",
     group: "start",
     answer:
-      `Copy the page's URL, paste it into RecipePrinter, check the card or page it makes, and print. Any recipe site, food blog, or supported social post works, and you can ${CARD_DOWNLOAD_STEP} instead of sending it to paper. If a site doesn't import cleanly, paste the recipe text or upload a screenshot.`,
+      `Copy the page's URL, paste it into RecipePrinter, check the card or page it makes, and print. Use a link from your favorite recipe site or food blog, or from Instagram, Facebook, TikTok, Pinterest or YouTube. You can also ${CARD_DOWNLOAD_STEP} instead of sending it to paper. If a site doesn't import cleanly, paste the recipe text or upload a screenshot.`,
     guides: [
       "print-recipe-from-website",
       "just-the-recipe-alternative",

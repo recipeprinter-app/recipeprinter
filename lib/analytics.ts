@@ -670,9 +670,10 @@ export type EventProps = {
   auth_started_from_upgrade: { trigger: string };
   /** The email step got its answer. `outcome` is what the form did next, and the
    *  address itself is never sent. `error` carries the Firebase code. Since
-   *  sign-in codes: `code` is a code sent to an address with no password (new or
-   *  a code account; the server doesn't say which), `password` one sent to an
-   *  address that also has a password. The code is never sent either. */
+   *  2026-12-29: `new` was asked to create a password, `password` for the one
+   *  they have, `code` was mailed a code (an account with no password). Before
+   *  that everyone was mailed one: `password` meant the address also had a
+   *  password, and `code` was new addresses and code accounts together. */
   auth_email_checked: {
     outcome: "new" | "password" | "code" | "google_only" | "apple_only" | "rate_limited" | "error";
     errorCode?: string;
@@ -696,6 +697,9 @@ export type EventProps = {
     verifyMs?: number;
     signInMs?: number;
   };
+  /** A password was saved on an account: offered after signing in with a code,
+   *  or from Settings. */
+  account_password_saved: { from: "after_code" | "settings"; change: "added" | "changed" };
   /** A signed-in session on this page ended. `sign_out` is a Sign out button
    *  (in any tab); `firebase` is Firebase dropping the session by itself, which
    *  it does when the server says it was revoked or the account disabled.
@@ -1086,43 +1090,9 @@ export type EventProps = {
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
-
-  /** Collect recipes (lib/book/collection.ts). Never a photo URL, a token, a
-      contributor's name or anything they wrote in these: the token is the
-      link's whole secret, and contributors never agreed to be tracked by name. */
-  collection_created: {
-    collectionId: string;
-    hasCover: boolean;
-    referredByCollectionId?: string;
-  };
-  collection_shared: {
-    collectionId: string;
-    method: "copy" | "native_share" | "text" | "email" | "facebook" | "whatsapp";
-  };
-  /** Someone opened a collection's link. */
-  collection_viewed: { collectionId: string; status: "open" | "closed" };
-  /** Collecting asked for a plan the organizer doesn't have (create, reopen). */
-  collection_needs_plan: { collectionId: string; action: "create" | "reopen" };
-  collection_submitted: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; photoCount: number; edited: boolean };
-  collection_approved: { collectionId: string; edited: boolean };
-  /** A contributor's way out: start their own collection, or print recipe cards. */
-  collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
 };
 
 export type AnalyticsEventName = keyof EventProps;
-
-/**
- * The collection whose link brought this browser here (lib/collectionReferral),
- * first one wins: on every later event as a super property (purchases
- * included), and on the person, so a contributor who goes on to make or buy a
- * book of their own can be traced back to the collection that reached them.
- */
-export function registerCollectionReferral(collectionId: string): void {
-  enqueue((client) => {
-    client.register_once({ referred_by_collection_id: collectionId });
-    client.setPersonProperties(undefined, { referred_by_collection_id: collectionId });
-  });
-}
 
 /** Parser messages can be long and are for our eyes; keep them bounded. */
 export function truncateReason(value: unknown): string {

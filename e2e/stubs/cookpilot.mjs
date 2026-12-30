@@ -54,7 +54,7 @@ createServer((req, res) => {
     req.on("data", (chunk) => (raw += chunk));
     req.on("end", () => {
       codes
-        .handle(req.url, JSON.parse(raw || "{}")?.data ?? {})
+        .handle(req.url, JSON.parse(raw || "{}")?.data ?? {}, req.headers.authorization)
         .then((result) => send(res, 200, { result }))
         .catch((error) => send(res, 500, { error: { status: "INTERNAL", message: String(error) } }));
     });

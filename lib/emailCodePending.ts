@@ -21,6 +21,8 @@ export const CODE_LIFETIME_MS = 10 * 60 * 1000;
 export interface PendingCode {
   email: string;
   hasPassword: boolean;
+  /** No account yet, so they can still choose a password instead. */
+  isNew?: boolean;
   sentAtMs: number;
 }
 

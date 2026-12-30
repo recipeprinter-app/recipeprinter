@@ -47,7 +47,7 @@ export interface AddFlowDeps {
   moveProjectItem: (itemId: string, toSectionId: string, toIndex: number) => void;
   itemIdsForSection: (sectionId: string) => string[];
   activeRecipeId: string | null;
-  effectiveRailSelection: Set<string>;
+  effectiveRailSelection: ReadonlySet<string>;
   orderedRailSelection: (selection?: ReadonlySet<string>) => string[];
   clearRailSelection: () => void;
   setEditingSectionId: Dispatch<SetStateAction<string | null>>;
@@ -62,7 +62,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { setPendingFocusRecipeId, setPendingFocusNavId } = useDeckFocusStore();
+  const { setPendingFocusRecipeId, setPendingFocusNavId, setPendingRailChapterFocusId } = useDeckFocusStore();
   const { setSwapDialogOpen, setShowAddRecipeDialog } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
@@ -299,21 +299,24 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
         sheet, which opens the chapter and its name itself: the page's title
         field, behind the sheet, took the focus from it. */
     { editOnPage = true }: { editOnPage?: boolean } = {},
-  ) {
+  ): boolean {
     const ids = orderedRailSelection(selection);
-    if (ids.length === 0) return;
+    if (ids.length === 0) return false;
+    // Studio's, like every other way of making a chapter. Refused, the Studio
+    // dialog opens and the recipes stay selected.
+    if (!allowChapters()) return false;
     const sectionId = projectMeta.addSection("New chapter");
-    ids.forEach((id, index) => moveProjectItem(id, sectionId, index));
+    projectMeta.moveItems(ids, sectionId, 0);
     clearRailSelection();
     setPendingFocusNavId(sectionId);
-    if (!editOnPage) {
-      track("cookbook_section_created_from_selection", { count: ids.length });
-      return;
-    }
+    track("cookbook_section_created_from_selection", { count: ids.length });
+    if (!editOnPage) return true;
+    // The organizer covers the page, so its own heading takes the name.
+    setPendingRailChapterFocusId(sectionId);
     setEditingSectionId(sectionId);
     setEditingSectionTitle("New chapter");
     setNewSectionTitleId(sectionId);
-    track("cookbook_section_created_from_selection", { count: ids.length });
+    return true;
   }
 
   return { swapRecipe, openAddRecipeBelow, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };

@@ -25,7 +25,6 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  FilterIcon,
   MoreHorizontalIcon,
   PencilIcon,
   GripIcon,
@@ -38,7 +37,6 @@ import {
   TrashIcon,
   XIcon,
 } from "@/components/icons";
-import { CollectWaitingBadge } from "@/components/import/CollectRecipes";
 import { IconButton } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
@@ -67,9 +65,12 @@ import { SearchField } from "@/components/SearchField";
 import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
+import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
+import { OrganizeSelectionBar } from "@/components/print/OrganizeSelectionBar";
 import { ReplaceRun } from "@/components/print/ReplaceRun";
+import { TableCheckbox } from "@/components/DataTable";
+import { bookCategories } from "@/lib/recipeCategories";
 import {
-  ORGANIZE_FILTER_OPTIONS,
   isOrganizeViewActive,
   matchesFilter,
   matchesOrganizeView,
@@ -257,9 +258,9 @@ interface PageRailProps {
   moveSectionInBook: (sectionId: string, direction: -1 | 1) => void;
   makeSectionFromSelection: (selection?: ReadonlySet<string>) => void;
   /** Tile-menu move: drops `ids` at the end of `sectionId`, in book order. */
-  moveRecipesToSection: (ids: string[], sectionId: string) => void;
+  moveRecipesToSection: (ids: string[], sectionId: string) => boolean;
   /** Moves recipes into the group in no chapter. */
-  removeRecipesFromChapter: (ids: string[]) => void;
+  removeRecipesFromChapter: (ids: string[]) => boolean;
   railSortMode: RailSortMode;
   applyRailSort: (mode: RailSortMode) => void;
   addMenuOpen: boolean;
@@ -348,11 +349,11 @@ export function PageRail(props: PageRailProps) {
     addMenuRef,
   } = props;
   const {
-    selectedRailIds,
     effectiveRailSelection,
     setRailAnchorId,
     toggleRailSelection,
     selectRailRange,
+    setRailSelected,
     clearRailSelection,
     orderedRailSelection,
   } = railSelection;
@@ -426,8 +427,7 @@ export function PageRail(props: PageRailProps) {
   // comes back with recipes quietly missing from it.
   const [searchQuery, setSearchQuery] = useState("");
   const [organizeFilters, setOrganizeFilters] = useState<OrganizeFilter[]>([]);
-  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
-  const filterMenuRef = useRef<HTMLDivElement | null>(null);
+  const [organizeCategories, setOrganizeCategories] = useState<string[]>([]);
   // Find and replace (lib/organizeReplace). The search box above is the Find
   // half; opening Replace makes it an exact phrase in the printed text.
   const [replaceOpen, setReplaceOpen] = useState(false);
@@ -442,7 +442,6 @@ export function PageRail(props: PageRailProps) {
   /** Recipes the last replace changed, with how many pages each ran to
       before, so a tile can say when longer words pushed it onto a second. */
   const [replacedPageCounts, setReplacedPageCounts] = useState<ReadonlyMap<string, number>>(new Map());
-  const closeFilterMenu = useCallback(() => setFilterMenuOpen(false), []);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
   const closeSortMenu = useCallback(() => setSortMenuOpen(false), []);
@@ -514,7 +513,7 @@ export function PageRail(props: PageRailProps) {
     setCollapsedSections(new Set());
     setSearchQuery("");
     setOrganizeFilters([]);
-    setFilterMenuOpen(false);
+    setOrganizeCategories([]);
     setSortMenuOpen(false);
     setReplaceOpen(false);
     setReplaceText("");
@@ -526,11 +525,12 @@ export function PageRail(props: PageRailProps) {
     setUtilityMenuOpen(false);
   }, [organizeMode]);
 
-  const organizeView = { query: searchQuery, filters: organizeFilters };
-  const toggleOrganizeFilter = (filter: OrganizeFilter) =>
-    setOrganizeFilters((current) =>
-      current.includes(filter) ? current.filter((entry) => entry !== filter) : [...current, filter],
-    );
+  /** The book's recipes, without its own pages (a blank page). */
+  const organizeRecipes = organizeMode && cookbookView ? sections.flatMap((section) => section.items).filter((item) => !item.pageKind) : [];
+  const categories = bookCategories(organizeRecipes.map((item) => item.recipe));
+  // A category whose last recipe was deleted has no row left to turn it off.
+  const chosenCategories = organizeCategories.filter((key) => categories.some((category) => category.key === key));
+  const organizeView = { query: searchQuery, filters: organizeFilters, categories: chosenCategories };
   const organizeFiltering = organizeMode && cookbookView && isOrganizeViewActive(organizeView);
   /** Everything the search and filters read about each recipe, by item id. */
   const organizeContexts = new Map<string, OrganizeRecipeContext>();
@@ -589,7 +589,7 @@ export function PageRail(props: PageRailProps) {
   if (phraseSearch) {
     organizeContexts.forEach((context, id) => {
       if (context.item.status !== "ready" || context.item.pageKind) return;
-      if (!matchesOrganizeView({ query: "", filters: organizeFilters }, context)) return;
+      if (!matchesOrganizeView({ ...organizeView, query: "" }, context)) return;
       const plan = planRecipeReplace(context.item.recipe, searchQuery, replaceText, replaceOptions);
       if (plan) replacePlans.set(id, plan);
     });
@@ -647,6 +647,7 @@ export function PageRail(props: PageRailProps) {
     const context = organizeContexts.get(recipeId);
     return context ? matchesOrganizeView(organizeView, context) : false;
   };
+  const shownRecipeIds = organizeRecipes.map((item) => item.id).filter(recipeShownInOrganizer);
   /** While searching or filtering, the cook's own folding steps aside: a
       chapter with a match opens on just its matches, and one without folds to
       its heading. It stays in the list, so a recipe found by searching can
@@ -679,13 +680,10 @@ export function PageRail(props: PageRailProps) {
     // the selection), the way file managers have always behaved.
     const inSelection = effectiveRailSelection.has(recipeId);
     if (!inSelection) clearRailSelection();
-    const ids = inSelection ? orderedRailSelection() : [recipeId];
-    setTileMenu({
-      x: event.clientX,
-      y: event.clientY,
-      ids,
-      label: ids.length > 1 ? `Move ${ids.length} recipes to` : `Move ${label} to`,
-    });
+    openMoveMenu({ x: event.clientX, y: event.clientY }, inSelection ? orderedRailSelection() : [recipeId], label);
+  }
+  function openMoveMenu(at: { x: number; y: number }, ids: string[], label = "recipe") {
+    setTileMenu({ ...at, ids, label: ids.length > 1 ? `Move ${ids.length} recipes to` : `Move ${label} to` });
   }
 
   /* The Add overflow is portalled to the body and placed by hand.
@@ -813,11 +811,12 @@ export function PageRail(props: PageRailProps) {
           {!organizeMode && (
             <div className="recipe-page-rail__head">
               {bookHeader}
-              {/* Adding a recipe gets the rail's full width: it's this
-                  panel's primary action. */}
+              {/* Adding a recipe gets the rail's full width. It had been
+                  squeezed onto one line beside a recipe count, which cost the
+                  primary action of this panel most of its size to state a
+                  number you can also just see in the list underneath. */}
               <div className="recipe-page-rail__head-actions">
             <div className="recipe-page-rail__add-row" ref={addMenuRef}>
-              <CollectWaitingBadge />
               <button
                 type="button"
                 /* `btn-compact` like every other button in the chrome; it was
@@ -971,10 +970,9 @@ export function PageRail(props: PageRailProps) {
                 </IconButton>
                 <div className="recipe-organize-bar__titles">
                   <span className="recipe-organize-bar__title">Organize recipes</span>
-                  {/* The two ways to move a recipe, said where the moving
-                      happens. Both already work; neither announces itself. */}
+                  {/* The ways to move recipes, said where the moving happens. */}
                   <p className="recipe-organize-bar__hint">
-                    Drag or right click to move recipes between chapters.
+                    Drag recipes between chapters, or select several and move them together.
                   </p>
                 </div>
               </div>
@@ -1132,69 +1130,12 @@ export function PageRail(props: PageRailProps) {
                     </AnchoredMenu>
                   )}
                 </div>
-                {/* The badge counts the filters that are on, so a narrowed
-                    organizer never passes for the whole book. */}
-                <div className="recipe-organize-bar__sort" ref={filterMenuRef}>
-                  <IconButton
-                    aria-label={
-                      organizeFilters.length > 0
-                        ? `Filter recipes, ${organizeFilters.length} filters applied`
-                        : "Filter recipes"
-                    }
-                    title="Filter"
-                    aria-haspopup="menu"
-                    aria-expanded={filterMenuOpen}
-                    selected={filterMenuOpen || organizeFilters.length > 0}
-                    onClick={() => setFilterMenuOpen((open) => !open)}
-                  >
-                    <FilterIcon size={ICON_SIZE.md} />
-                  </IconButton>
-                  {organizeFilters.length > 0 && (
-                    <span className="recipe-organize-bar__filter-badge" aria-hidden>
-                      {organizeFilters.length}
-                    </span>
-                  )}
-                  {filterMenuOpen && (
-                    <AnchoredMenu
-                      anchorRef={filterMenuRef}
-                      onClose={closeFilterMenu}
-                      label="Filter recipes"
-                      className="recipe-organize-bar__sort-menu"
-                    >
-                      <div className="recipe-organize-bar__menu-head">
-                        <p className="cp-menu__heading">Show recipes</p>
-                        {organizeFilters.length > 0 && (
-                          <button
-                            type="button"
-                            className="recipe-organize-bar__filter-clear"
-                            onClick={() => setOrganizeFilters([])}
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
-                      {/* Stays open on a tick: several can be on at once. */}
-                      {ORGANIZE_FILTER_OPTIONS.map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={organizeFilters.includes(option.value)}
-                          className={`cp-menu__item ${organizeFilters.includes(option.value) ? "is-active" : ""}`}
-                          onClick={() => toggleOrganizeFilter(option.value)}
-                        >
-                          <span className="recipe-organize-bar__sort-check">
-                            {organizeFilters.includes(option.value) && <CheckIcon size={ICON_SIZE.sm} />}
-                          </span>
-                          <span className="recipe-organize-bar__filter-label">{option.label}</span>
-                          <span className="recipe-organize-bar__filter-count">
-                            {filterCount(option.value)}
-                          </span>
-                        </button>
-                      ))}
-                    </AnchoredMenu>
-                  )}
-                </div>
+                <OrganizeFilterMenu
+                  readiness={{ chosen: organizeFilters, onChange: setOrganizeFilters, count: filterCount }}
+                  categories={categories}
+                  chosenCategories={chosenCategories}
+                  onCategories={setOrganizeCategories}
+                />
                 {/* Overflow: folding every chapter is useful (it fits a long
                     book's chapters on screen to be dragged into order) but is
                     not a main action. Hidden while searching or filtering,
@@ -1257,6 +1198,16 @@ export function PageRail(props: PageRailProps) {
                   <span>Add chapter</span><StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
                 </button>
               </div>
+              {/* Not while replacing: the tiles' checkboxes are Replace's then. */}
+              {organizeRecipes.length > 0 && !replacing && (
+                <OrganizeSelectionBar
+                  shownIds={shownRecipeIds}
+                  selected={effectiveRailSelection}
+                  onSelectShown={(select) => setRailSelected(shownRecipeIds, select)}
+                  onMove={(at) => openMoveMenu(at, orderedRailSelection())}
+                  onClear={clearRailSelection}
+                />
+              )}
               {/* Replace: a second line under Find, so the two read as one
                   sentence ("find this, replace with that") and the tiles
                   below are its preview. */}
@@ -1834,7 +1785,7 @@ export function PageRail(props: PageRailProps) {
                       } ${(recipeNav || dividerSection) ? "recipe-page-rail__item--draggable" : ""} ${
                         recipeNav && railShake?.recipeId === recipeNav.recipeId ? "is-shaking" : ""
                       } ${recipeNav && effectiveRailSelection.has(recipeNav.recipeId) ? "is-selected" : ""} ${
-                        recipeNav && replacing && replacePlans.has(recipeNav.recipeId) ? "recipe-page-rail__item--replacing" : ""
+                        recipeNav && organizeMode ? "recipe-page-rail__item--checkable" : ""
                       } ${
                         recipeNav && phraseSearch && replacePlans.has(recipeNav.recipeId) ? "recipe-page-rail__item--found" : ""
                       } ${recipeNav && replaceSkipped.has(recipeNav.recipeId) ? "is-skipped" : ""}`}
@@ -1850,7 +1801,8 @@ export function PageRail(props: PageRailProps) {
                           : undefined
                       }
                   >
-                      {/* Ticked recipes are the ones Replace changes. A sibling
+                      {/* Selects the recipe; while replacing, chooses which
+                          recipes Replace changes instead. A sibling
                           of the tile's button, not inside it: a control inside a
                           button is neither valid nor reliably clickable. */}
                       {recipeNav && replacing && replacePlans.has(recipeNav.recipeId) && (
@@ -1869,6 +1821,18 @@ export function PageRail(props: PageRailProps) {
                             })
                           }
                         />
+                      )}
+                      {recipeNav && organizeMode && !replacing && (
+                        <label className="recipe-page-rail__select">
+                          <TableCheckbox
+                            checked={effectiveRailSelection.has(recipeNav.recipeId)}
+                            onChange={(event) => {
+                              if ((event.nativeEvent as MouseEvent).shiftKey) selectRailRange(recipeNav.recipeId, shownRecipeIds);
+                              else toggleRailSelection(recipeNav.recipeId);
+                            }}
+                            label={`Select ${unit.label}`}
+                          />
+                        </label>
                       )}
                       <button
                         type="button"
@@ -1892,7 +1856,7 @@ export function PageRail(props: PageRailProps) {
                           if (recipeNav && event.shiftKey) {
                             event.preventDefault();
                             event.stopPropagation();
-                            selectRailRange(recipeNav.recipeId);
+                            selectRailRange(recipeNav.recipeId, organizeMode ? shownRecipeIds : undefined);
                             return;
                           }
                           if (recipeNav && (event.metaKey || event.ctrlKey)) {
@@ -1901,7 +1865,7 @@ export function PageRail(props: PageRailProps) {
                             toggleRailSelection(recipeNav.recipeId);
                             return;
                           }
-                          if (selectedRailIds.size) clearRailSelection();
+                          clearRailSelection();
                           setRailAnchorId(recipeNav?.recipeId ?? null);
                           // The organizer hides the deck: going to a page leaves it.
                           if (organizeMode) exitOrganizeMode();
@@ -2160,11 +2124,13 @@ export function PageRail(props: PageRailProps) {
               anchor={tileMenu}
               heading={tileMenu.label}
               sections={tileMenuSections}
-              onMove={(sectionId) =>
-                sectionId === NOT_IN_A_CHAPTER
-                  ? removeRecipesFromChapter(tileMenu.ids)
-                  : moveRecipesToSection(tileMenu.ids, sectionId)
-              }
+              onMove={(sectionId) => {
+                const moved =
+                  sectionId === NOT_IN_A_CHAPTER
+                    ? removeRecipesFromChapter(tileMenu.ids)
+                    : moveRecipesToSection(tileMenu.ids, sectionId);
+                if (moved) clearRailSelection();
+              }}
               onNewSection={() => makeSectionFromSelection(new Set(tileMenu.ids))}
               onPrintAsCards={printAsCards ? () => printAsCards(tileMenu.ids) : undefined}
               onClose={() => setTileMenu(null)}

@@ -2,10 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { ProBadge } from "@/components/ProBadge";
-import { CollectReadyBadge } from "@/components/import/CollectRecipes";
-import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
-import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon, UsersIcon } from "@/components/icons";
+import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { savedAgo } from "@/lib/savedAgo";
 
@@ -54,7 +51,6 @@ export function PrintMoreMenu({
   printAsCards,
   makeCookbook,
   save,
-  collectRecipes,
 }: {
   /** The bar it sits in: `SiteHeader`'s 32px controls or the phone's 30px. */
   size: "header" | "compact";
@@ -66,9 +62,6 @@ export function PrintMoreMenu({
   makeCookbook?: () => void;
   /** Present only when the phone bar has no room for the save cloud. */
   save?: FoldedSave;
-  /** A cookbook's "Collect recipes" (app/print/features/collect), with how
-      many sent recipes are waiting. */
-  collectRecipes?: CollectRecipesEntry;
 }) {
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -209,28 +202,6 @@ export function PrintMoreMenu({
                   Print as recipe cards
                 </span>
                 <span className="cp-menu__note">Choose recipes from this cookbook.</span>
-              </button>
-            </>
-          )}
-          {collectRecipes && (
-            <>
-              {(save || history || makeCookbook || printAsCards) && rule}
-              <button
-                type="button"
-                role="menuitem"
-                className="cp-menu__item cp-menu__item--stacked"
-                onClick={() => {
-                  close();
-                  collectRecipes.open();
-                }}
-              >
-                <span className="rp-save-menu__label">
-                  <UsersIcon size={ICON_SIZE.md} />
-                  Collect recipes
-                  {collectRecipes.locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
-                  <CollectReadyBadge count={collectRecipes.waitingCount} />
-                </span>
-                <span className="cp-menu__note">Share a link to collect recipes from others.</span>
               </button>
             </>
           )}

@@ -2,7 +2,8 @@ import type { QueueItem, Recipe } from "@/types/recipe";
 
 /*
  * What this device stores of a recipe: everything that prints or can be edited,
- * and none of the rest an import brings (tags, nutrition, the author). The queue
+ * the categories it was imported with, and none of the rest an import brings
+ * (nutrition, the author). The queue
  * (lib/queue) stores and reads its recipes through this, so two copies of a
  * recipe can only be compared in this form (lib/book/conflictMerge).
  */
@@ -40,6 +41,10 @@ export function printableRecipe(recipe: Recipe): Recipe {
     contributor: recipe.contributor,
     contributedBy: recipe.contributedBy,
     category: recipe.category,
+    // The imported categories, each name whole (lib/recipeCategories). Only
+    // the joined line above was kept before 2026-12-29, which can't be split
+    // back when a name has a comma, and goes when the cook trims it.
+    ...(recipe.tags?.length ? { tags: recipe.tags } : {}),
   };
 }
 

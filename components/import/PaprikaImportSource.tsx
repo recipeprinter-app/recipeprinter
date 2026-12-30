@@ -9,7 +9,6 @@ import {
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
-  toggleWithinLimit,
   turnedAway,
 } from "@/lib/importSelection";
 import { localPhotoUrl, putLocalPhoto } from "@/lib/localPhotos";
@@ -27,7 +26,7 @@ import {
   setPaprikaLibrary,
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
-import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
+import { useImportsLeft } from "@/components/ImportUsageBadge";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
 import {
   RecipeSourceList,
@@ -153,8 +152,6 @@ export function PaprikaImportSource({
   replaceError,
   locked = false,
   singleSelect = false,
-  bookRoom = null,
-  pickLimit = null,
   onLockedTap,
 }: {
   items: QueueItem[];
@@ -186,11 +183,6 @@ export function PaprikaImportSource({
       swaps the first out rather than piling up a selection nothing can ever
       commit in full. */
   singleSelect?: boolean;
-  /** See `ImportPanel`'s own `bookRoom` doc. */
-  bookRoom?: number | null;
-  /** The most that can be ticked at once, or null for no limit (see
-      `ImportPanel`'s `guest`). Unlike `bookRoom`, a tick past it is refused. */
-  pickLimit?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
 }) {
@@ -214,8 +206,6 @@ export function PaprikaImportSource({
     if (replaceError) setFileStepOpen(true);
   }, [replaceError]);
   const [error, setError] = useState<string | null>(null);
-  // A tick past `pickLimit` was refused, until something is unticked or added.
-  const [overLimit, setOverLimit] = useState(false);
 
   const addedIds = useMemo(() => new Set(items.map((item) => item.id)), [items]);
   // Memoized so the derivations below don't see a brand-new empty array on
@@ -227,6 +217,8 @@ export function PaprikaImportSource({
     () => new Map(rows.map((row, index) => [row.queueId, entries[index]!] as const)),
     [rows, entries],
   );
+  const importsLeft = useImportsLeft();
+  const toAdd = rows.filter((row) => !addedIds.has(row.queueId)).length;
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
   const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
 
@@ -240,12 +232,6 @@ export function PaprikaImportSource({
       return;
     }
     if (error) setError(null);
-    if (pickLimit !== null) {
-      const next = toggleWithinLimit(selectedIds, row.queueId, pickLimit);
-      setOverLimit(!next);
-      if (next) setSelectedIds(next);
-      return;
-    }
     setSelectedIds((current) =>
       singleSelect ? toggleSingleSelection(current, row.queueId) : toggleSelection(current, row.queueId),
     );
@@ -281,7 +267,6 @@ export function PaprikaImportSource({
       .filter((entry): entry is PaprikaEntry => Boolean(entry));
     if (targets.length === 0) return "nothing";
     setError(null);
-    setOverLimit(false);
     setCommitting(true);
     try {
       const queueItems: QueueItem[] = [];
@@ -374,7 +359,7 @@ export function PaprikaImportSource({
                     icon={<UploadIcon size={ICON_SIZE.sm} />}
                     onOpen={onChooseAnotherFile}
                     more={onChooseAnotherFolder ? { label: "Choose folder", onSelect: onChooseAnotherFolder } : undefined}
-                    compact
+                    variant="secondary"
                   />
                 </span>
               </div>
@@ -399,15 +384,13 @@ export function PaprikaImportSource({
         </li>
       </ol>
 
-      {/* An unbought book takes only its free preview, and a whole library
-          picked at once used to find that out after Add (BookCapDialog). */}
-      {bookRoom !== null && entries.length > bookRoom && (
-        <p className="text-cp-caption text-ink-soft">
-          {bookRoom === 0
-            ? "Your free preview is full. You can add these once you get the cookbook."
-            : bookRoom === FREE_COOKBOOK_RECIPES
-              ? `A free preview holds ${FREE_COOKBOOK_RECIPES} recipes. You can add the rest once you get the cookbook.`
-              : `Your free preview has room for ${bookRoom} more. You can add the rest once you get the cookbook.`}
+      {/* A whole library picked at once used to find out after Add that the
+          free imports ran out partway. */}
+      {importsLeft !== null && !singleSelect && toAdd > importsLeft && (
+        <p className="text-cp-caption text-ink-soft" data-imports-left={importsLeft}>
+          {importsLeft === 0
+            ? "You've used all your free imports. You can add these when you upgrade."
+            : `You have ${importsLeft} ${importsLeft === 1 ? "import" : "imports"} left. You can add the rest when you upgrade.`}
         </p>
       )}
 
@@ -424,9 +407,7 @@ export function PaprikaImportSource({
         commitLabel={commitLabel}
         commitLeavesPage={commitLeavesPage}
         onCommitEmpty={onCommitEmpty}
-        /* A guest's list keeps its Add: the page's own button sends, and only
-           adds what was left ticked. */
-        hideCommit={Boolean(commitRef) && pickLimit === null}
+        hideCommit={Boolean(commitRef)}
         /* "Choose a recipe, or upgrade to print several" means nothing to a
            file with one recipe in it, so it is only offered when there is a
            choice to make. */
@@ -434,12 +415,6 @@ export function PaprikaImportSource({
         committing={committing}
         locked={locked}
         singleSelect={singleSelect}
-        selectAll={pickLimit === null || rows.length <= pickLimit}
-        commitNote={
-          overLimit && pickLimit !== null
-            ? `You can pick ${pickLimit === 1 ? "1 more recipe" : `up to ${pickLimit} recipes`}. Untick one to swap it.`
-            : null
-        }
         queryText={queryText}
         onQueryChange={setQueryText}
         // A short file is read at a glance; the box only earns its room

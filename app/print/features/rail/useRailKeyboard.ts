@@ -2,17 +2,17 @@
  * The page's keyboard and outside-click listeners for the rail and deck (A-3,
  * out of the print page): Delete or Backspace on the selected page asks to
  * delete it, Escape or a click away closes the Add menu and clears the
- * selection, and the selection clears when the book changes. Called where these
+ * selection, and leaving a cookbook clears it. Called where these
  * three effects ran in the page, in the same order.
  */
 import { NavItem } from "@/lib/usePrintSheets";
 import { useEffect } from "react";
-import { useAddDialogStore, usePageDialogsStore, usePendingDeleteStore, usePrintJobStore } from "@/app/print/state/stores";
+import { useAddDialogStore, usePageDialogsStore, usePendingDeleteStore } from "@/app/print/state/stores";
 
 export interface RailKeyboardDeps {
   activeNavItem: NavItem | null;
   requestDeleteNavItem: (navItem: NavItem) => void;
-  effectiveRailSelection: Set<string>;
+  effectiveRailSelection: ReadonlySet<string>;
   clearRailSelection: () => void;
   cookbookMode: boolean;
 }
@@ -23,7 +23,6 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
   const { showDonateDialog, showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { pendingDelete } = usePendingDeleteStore();
-  const { items } = usePrintJobStore();
   // Delete/Backspace on the selected recipe opens a confirm dialog rather
   // than deleting immediately — but only when focus isn't inside an editable
   // field (inline title/ingredient/step editing uses real inputs, where
@@ -93,7 +92,7 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
    *   touching.
    */
   useEffect(() => {
-    const hasSelection = effectiveRailSelection.size >= 2;
+    const hasSelection = effectiveRailSelection.size > 0;
     if (!addMenuOpen && !hasSelection) return;
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
@@ -117,8 +116,9 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
     };
   }, [addMenuOpen, clearRailSelection, effectiveRailSelection.size, addMenuRef, setAddMenuOpen]);
   // Selection is a cookbook-only, page-scoped concern: drop it whenever we leave
-  // cookbook mode or the recipe set changes, so stale ids can't linger.
+  // cookbook mode. A recipe that leaves the book leaves it on its own
+  // (lib/useRailSelection).
   useEffect(() => {
     clearRailSelection();
-  }, [clearRailSelection, cookbookMode, items]);
+  }, [clearRailSelection, cookbookMode]);
 }

@@ -57,7 +57,6 @@ test("a tile's rename and delete are no bigger than the page's own buttons", asy
   // The signed-out page has a Sign in button of its own, so the form's is
   // found inside the dialog.
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Use my password instead" }).click();
   await dialog.locator('input[type="password"]').fill(PASSWORD);
   await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(signedIn(page)).toBeVisible();

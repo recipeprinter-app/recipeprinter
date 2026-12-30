@@ -14,7 +14,6 @@ import { datedCardsTitle, projectDisplayTitle, signedOutProjectTitle } from "@/l
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
-import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
@@ -39,11 +38,9 @@ export interface HeaderControlsDeps {
   place: Place;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
-  /** A cookbook's Collect recipes (app/print/features/collect), when offered. */
-  collectRecipes: CollectRecipesEntry | null;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog, collectRecipes }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -74,11 +71,11 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     return cookbookMode
       ? {
           title: "Sign in to save your cookbook",
-          body: "We'll keep it in Projects and save every change after that, so you can open it again on any device.",
+          body: "Open it again on any device.",
         }
       : {
           title: "Sign in to save your recipe cards",
-          body: "We'll keep them in Projects and save every change after that, so you can open them again on any device.",
+          body: "Open them again on any device.",
         };
   }
   /**
@@ -182,14 +179,13 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * it has one of those to hold; saving is the cloud beside it.
    */
   function renderMoreMenu(size: "header" | "compact", historyFolded = false, save?: FoldedSave) {
-    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered && !collectRecipes) return null;
+    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
     return (
       <PrintMoreMenu
         size={size}
         save={save}
         printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
         makeCookbook={makeCookbookOffered ? openMakeCookbook : undefined}
-        collectRecipes={collectRecipes ?? undefined}
         history={
           historyFolded
             ? {
