@@ -207,6 +207,9 @@ export interface Recipe {
       removed, anything else the cook's own (lib/recipeHeadings.ts). */
   labels?: Partial<Record<"time" | "servings" | "oven" | "contributedBy" | "contributor" | "category", string>>;
 
+  /** The categories the recipe was imported with, each name whole: Paprika's,
+      or the cook's own tags in CookPilot. Never printed (`category` is), never
+      edited; the organizer filters by them (lib/recipeCategories). */
   tags?: string[];
   cuisine?: string;
   course?: string;
