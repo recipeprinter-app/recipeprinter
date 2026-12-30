@@ -29,6 +29,10 @@ particular, a change to any of these needs a copy pass in the same PR:
 - **Prices**: never type one into copy. Use `lib/marketingFacts.ts`.
 - **How you print or download**: button names, menus, file formats, where a control lives.
 - **Imports**: a new source, a source dropped, which fields come across.
+- **What a page's button opens**: every landing page sets `opensAs` (`lib/seoLandingPages.ts`,
+  `lib/arrival.ts`), one entry per button, the main one first. The button and what the print page opens
+  with both come from it, and `lib/arrival.test.ts` checks every page. If the copy starts promising a
+  card, a PDF or a book, change `opensAs`, not just the words.
 - **Cookbook output**: page sizes, bindings, printers in "Fill in for", cover files.
 - **Accounts and privacy**: what needs sign-in, what leaves the browser.
 - **Studio**: Studio is permanent, and every page states it as it is (Studio facts in

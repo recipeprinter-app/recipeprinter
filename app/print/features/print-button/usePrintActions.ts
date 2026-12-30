@@ -5,6 +5,7 @@
  * `handlePrintRef` and queued-print effects ran, so they keep their order.
  * `handlePrintRef` is the latest `handlePrint`, for the auto-print effect.
  */
+import { arrivalProps } from "@/lib/arrival";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { MutableRefObject, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
@@ -96,6 +97,7 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
         doubleSided,
         twoPerSheet: twoPerSheet && twoPerSheetOffered,
         recipeCount: items?.filter((item) => item.recipe).length ?? 0,
+        ...arrivalProps(),
         scale: printedScale(themeLook),
         browserApp: currentBrowserApp(),
         printIsNative: printIsNative(),

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { useProjectMeta } from "@/lib/project";
+import type { OpensAs } from "@/lib/arrival";
 import { track } from "@/lib/analytics";
 import { notePaprikaLeadImport, startPaprikaLead } from "@/lib/paprikaLead";
 import type { ImportTab, QueueItem } from "@/types/recipe";
@@ -34,7 +35,7 @@ import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/i
  * Hands a stashed payload to `/print`, which finishes the import — the same
  * shape PrinterWorkspace's own `handoff` uses for the homepage.
  */
-function useHandoff(primarySource?: PrimaryImportSource) {
+function useHandoff(opensAs: OpensAs, primarySource?: PrimaryImportSource) {
   const router = useRouter();
   const { meta, hydrated } = useProjectMeta();
   const [busy, setBusy] = useState(false);
@@ -62,13 +63,13 @@ function useHandoff(primarySource?: PrimaryImportSource) {
           : payload.kind === "ready"
             ? (payload.recipes[0]?.method ?? "manual")
             : "url";
-    track("recipe_import_submitted", { surface: "capture", source });
+    track("recipe_import_submitted", { surface: "capture", source, opensAs });
     setHandoffError(null);
     // Never navigate to an empty /print: it opens on "No recipes yet" and the
     // cook's photo is gone without a word. A storage refusal no longer lands
     // here (lib/pendingImport holds the payload in memory instead), so this is
     // only for a stash that truly could not be made.
-    if (!(await stashPendingImport(payload))) {
+    if (!(await stashPendingImport({ ...payload, opensAs }))) {
       handingOffRef.current = false;
       setBusy(false);
       setHandoffError("We couldn't open that recipe. Please try again.");
@@ -99,6 +100,7 @@ export function SeoCapture({
   uploadTitle,
   photoSubmitLabel,
   primarySource,
+  opensAs = "page",
 }: {
   initialMode?: ImportTab;
   submitLabel?: string;
@@ -117,8 +119,10 @@ export function SeoCapture({
   photoSubmitLabel?: string;
   /** See ImportPanel's own `primarySource`: the Paprika page. */
   primarySource?: PrimaryImportSource;
+  /** What the recipe opens as on /print (lib/arrival.ts). */
+  opensAs?: OpensAs;
 }) {
-  const { busy, handoff, handoffError } = useHandoff(primarySource);
+  const { busy, handoff, handoffError } = useHandoff(opensAs, primarySource);
 
   return (
     // No reserved min-height here on purpose. That was the original fix for

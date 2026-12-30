@@ -11,6 +11,7 @@ import { localStore } from "@/lib/storage";
 import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
 import { buildSections, datedCardsTitle, projectDisplayTitle, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, projectContentFromMeta } from "@/lib/printProjects";
+import { heldCardSize } from "@/lib/arrival";
 import { readPrintSettings } from "@/lib/printSettings";
 import { uid } from "@/lib/ids";
 import { lookupProjectId, projectContentKey, rememberProjectId } from "@/lib/projectIdentity";
@@ -407,7 +408,7 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
     ((isBook ? stored.cookbookTemplate ?? stored.template : stored.template) as RecipePrintTemplate) ?? "classic";
   const themeLooks = normalizeThemeLooks(stored.themeLooks, stored);
   const fromMeta = projectContentFromMeta(meta, {
-    cardSize: (stored.cardSize as PrintCardSize) ?? "letter",
+    cardSize: heldCardSize(meta.projectId) ?? (stored.cardSize as PrintCardSize) ?? "letter",
     template,
     doubleSided: stored.doubleSided ?? true,
     showPhoto: stored.showPhoto ?? true,

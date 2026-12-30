@@ -15,7 +15,8 @@ import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 import { localStore } from "@/lib/storage";
-import { readMeta } from "@/lib/project";
+import { heldCardSize, releaseArrival } from "@/lib/arrival";
+import { readMeta, workingProjectId } from "@/lib/project";
 
 /*
  * The storage half lived in lib/printSettingsStore from 2026-08 until
@@ -158,6 +159,7 @@ export function usePrintSettingsPersistence(
   state: PrintSettingsState,
 ) {
   const didMountRef = useRef(false);
+  const lastSizeRef = useRef<PrintCardSize | null>(null);
   const {
     cookbookMode,
     cardSize,
@@ -184,10 +186,9 @@ export function usePrintSettingsPersistence(
   // useIsomorphicLayoutEffect above.
   useIsomorphicLayoutEffect(() => {
     const stored = readPrintSettings();
+    const size = heldCardSize(workingProjectId()) ?? stored?.cardSize;
+    if (!params.get("size") && size && isPrintCardSize(size)) setCardSize(size);
     if (!stored) return;
-    if (!params.get("size") && stored.cardSize && isPrintCardSize(stored.cardSize)) {
-      setCardSize(stored.cardSize);
-    }
     // The theme of whichever this tab holds: a book never opens on the cards'
     // theme, nor cards on a book's. A book from before the two were split
     // kept its theme in `template`, so that still answers for it.
@@ -216,9 +217,15 @@ export function usePrintSettingsPersistence(
       return;
     }
     if (cookbookMode === null) return;
+    // The size a landing page opened this job at (lib/arrival.ts) isn't a
+    // setting the cook made, so the stored one stays until they change it.
+    const held = heldCardSize(workingProjectId());
+    const choseAnother = held !== null && lastSizeRef.current === held && cardSize !== held;
+    lastSizeRef.current = cardSize;
+    if (choseAnother) releaseArrival();
     writePrintSettings({
       cookbook: cookbookMode,
-      cardSize,
+      cardSize: held && !choseAnother ? initialPrintCardSize(readPrintSettings()?.cardSize ?? null) : cardSize,
       template,
       doubleSided,
       showCutLines,

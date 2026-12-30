@@ -57,7 +57,8 @@ import {
 } from "@/lib/importTiming";
 import { keepImportedRecipes } from "@/lib/recipeLibrary";
 import { completenessFields, takeCompleteness } from "@/lib/importCompleteness";
-import { tryInsteadFor } from "@/lib/importFailureReason";
+import { takeRecovery } from "@/lib/importRecovery";
+import { otherWaysFor } from "@/lib/importFailureReason";
 
 // The print queue is session-based for the MVP, no accounts, no saved library.
 // It survives navigation to /print (same tab) via sessionStorage.
@@ -483,10 +484,11 @@ export interface MultiRecipeBlockedInfo {
   foundCount: number;
 }
 
-/** The failed item's `tryInstead`, when CookPilot's reason names another way in. */
-function tryInsteadOf(err: unknown): Pick<QueueItem, "tryInstead"> {
-  const tab = err instanceof ImportError ? tryInsteadFor(err.meta?.cookPilotReason) : undefined;
-  return tab ? { tryInstead: tab } : {};
+/** What the failed card offers instead, and the cause its events name. */
+function wayOnFrom(err: unknown, link: boolean): Pick<QueueItem, "otherWays" | "errorReason"> {
+  const reason = err instanceof ImportError ? err.meta?.cookPilotReason : undefined;
+  const otherWays = otherWaysFor({ reason, code: err instanceof ImportError ? err.code : "unknown", link });
+  return { ...(otherWays ? { otherWays } : {}), ...(reason ? { errorReason: reason } : {}) };
 }
 
 /** CookPilot's reasons for an import its AI couldn't do: the provider didn't
@@ -973,7 +975,7 @@ export function useQueueState() {
       // Which import of this page load this is (lib/importTiming), counted at
       // the start so the meter's share of a first import is a first import's.
       const importIndex = nextImportIndex();
-      track("recipe_import_started", { ...outcome, ...context, importId: id, ...(url ? { url } : {}) });
+      track("recipe_import_started", { ...outcome, ...context, importId: id, ...(url ? { url } : {}), ...takeRecovery() });
       // The meter reserves BEFORE any parser request starts, and is awaited:
       // a free import is only parsed once the server has it on record. It
       // waits up to 20 seconds for an answer; out of reach, a few imports a
@@ -1202,7 +1204,7 @@ export function useQueueState() {
           // reason: a placeholder host is its own bucket, not a parse failure.
           errorCode: placeholder ? "placeholder" : category,
           ...(err instanceof ImportError && err.offersPro ? { offersPro: true } : {}),
-          ...tryInsteadOf(err),
+          ...(placeholder ? {} : wayOnFrom(err, Boolean(origin.url))),
         });
         // A reserved address is someone trying the box out, not a site that
         // failed to parse, so nothing about it is worth reproducing later. It

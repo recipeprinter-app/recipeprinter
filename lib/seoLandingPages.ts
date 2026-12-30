@@ -1,3 +1,4 @@
+import type { OpensAs } from "@/lib/arrival";
 import type { Metadata } from "next";
 import { EXAMPLE_COOKBOOK } from "@/lib/exampleCookbook";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
@@ -90,13 +91,15 @@ export type SeoLandingPage = {
    */
   layout?: "capture-first" | "guide-first";
   /**
-   * The page's call to action is one button that opens a new, empty cookbook
-   * (CookbookStartButton) instead of an import box. For cookbook pages: a book
-   * is a project, not one recipe, and nobody arrives on them holding the single
-   * link the box asked for. `importSubmitLabel` is the button's label; the
-   * other import fields do not apply.
+   * What each of the page's buttons opens, the main one first (lib/arrival.ts).
+   * The main one decides the button itself: "cookbook" and "binder" are one
+   * button that opens a new, empty cookbook (CookbookStartButton; a book is a
+   * project, not one recipe, so `importSubmitLabel` is its label and the other
+   * import fields don't apply), "gift" is the `cta` link, and the rest are the
+   * import box, whose recipe opens as that. Any other button on the page is
+   * listed after it (`giveWays` has a cookbook and a gift button).
    */
-  startsCookbook?: boolean;
+  opensAs: readonly [OpensAs, ...OpensAs[]];
   /**
    * The page's call to action is a link elsewhere (header, hero and capture
    * block), in place of an import box or a new cookbook. For a page that
@@ -233,7 +236,7 @@ export type SeoLandingPage = {
   /** The page's own photos for those two cards, as FEATURE_IMAGES keys.
       Either one left out keeps the section's default. */
   giveWaysImages?: { make?: string; gift?: string };
-  /** Added to /print by every "start a cookbook" button on a `startsCookbook`
+  /** Added to /print by every "start a cookbook" button on a cookbook
       page, e.g. `?add=paprika` for the new book's welcome to end on the
       Paprika export (see app/print/page.tsx). */
   cookbookStartQuery?: string;
@@ -495,6 +498,7 @@ function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string 
 export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-recipe-from-website",
+    opensAs: ["page"],
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe from website",
     secondaryKeywords: [
@@ -618,6 +622,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-without-ads",
+    opensAs: ["page"],
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe without ads",
@@ -718,6 +723,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "convert-recipe-to-pdf",
+    opensAs: ["pdf"],
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
     primaryKeyword: "convert recipe to PDF",
@@ -813,6 +819,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-card-printer",
+    opensAs: ["card"],
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
     secondaryKeywords: [
@@ -918,6 +925,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-multiple-recipes",
+    opensAs: ["page"],
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
     secondaryKeywords: [
@@ -1012,6 +1020,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-photo",
+    opensAs: ["page"],
     copyReviewed: "2026-10-02",
     primaryKeyword: "print a recipe from a photo",
     secondaryKeywords: [
@@ -1027,7 +1036,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "image",
-    importSubmitLabel: "Read the photo",
     importPlaceholder: "Upload a recipe card, cookbook page, screenshot, or other recipe photo. If your recipe runs over a few, choose them all together.",
     // The template's default hero is a card captioned "Printed from a recipe
     // link", which is the one thing this page is not about.
@@ -1119,6 +1127,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-screenshot",
+    opensAs: ["page"],
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from screenshot",
     secondaryKeywords: [
@@ -1222,6 +1231,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-pinterest-recipes",
+    opensAs: ["page"],
     importFieldLabel: "Pinterest link",
     importPlaceholder: "Paste Pinterest link",
     copyReviewed: "2026-09-07",
@@ -1328,6 +1338,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-instagram-recipes",
+    opensAs: ["page"],
     importFieldLabel: "Instagram link",
     importPlaceholder: "Paste Instagram link",
     copyReviewed: "2026-09-09",
@@ -1425,6 +1436,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-facebook-recipes",
+    opensAs: ["page"],
     importFieldLabel: "Facebook link",
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
@@ -1535,6 +1547,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-tiktok-recipes",
+    opensAs: ["page"],
     importFieldLabel: "TikTok link",
     importPlaceholder: "Paste TikTok link",
     heroImage: "crunchwrap",
@@ -1667,6 +1680,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-paprika-recipes",
+    opensAs: ["page"],
     copyReviewed: "2026-10-02",
 
     primaryKeyword: "print Paprika recipes",
@@ -1685,7 +1699,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Utility SEO",
     initialImportMode: "apps",
     importPrimarySource: "paprika",
-    importSubmitLabel: "Open a Paprika file",
     // Both sizes in one matching theme: the page that's free and the card.
     heroImage: "pizza-page-and-card",
     title: "Print Recipes from Paprika | RecipePrinter",
@@ -1779,6 +1792,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-youtube-recipes",
+    opensAs: ["page"],
     importFieldLabel: "YouTube link",
     importPlaceholder: "Paste YouTube link",
     heroImage: "souvlaki",
@@ -1902,6 +1916,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-social-media-recipes",
+    opensAs: ["page"],
     primaryKeyword: "print recipes from social media",
     // Not the per-app phrases ("print TikTok recipes" and so on): each is
     // another page's primary, and this page links to all five instead.
@@ -2044,6 +2059,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "screen-free-cooking",
+    opensAs: ["page"],
     primaryKeyword: "screen-free cooking",
     secondaryKeywords: [
       "cook without your phone",
@@ -2165,6 +2181,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-meal-plan-recipes",
+    opensAs: ["page"],
     primaryKeyword: "print meal plan recipes",
     // The step AFTER planning: RecipePrinter is not a meal planner or grocery
     // app (lib/seo.ts FAQ, llms.txt), so no "meal planner" terms here. And not
@@ -2280,6 +2297,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "organize-recipes",
+    opensAs: ["page"],
     copyReviewed: "2026-10-02",
     captureHeading: "Start with one recipe",
     importSubmitLabel: "Make it printable",
@@ -2406,10 +2424,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-binder",
+    opensAs: ["binder"],
     copyReviewed: "2026-12-30",
     importSubmitLabel: "Start a recipe binder",
     importHint: "Preview your recipe binder for free.",
-    startsCookbook: true,
     layout: "capture-first",
     primaryKeyword: "how to make a recipe binder",
     secondaryKeywords: [
@@ -2544,6 +2562,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "digitize-recipe-cards",
+    opensAs: ["page"],
     copyReviewed: "2026-10-02",
     primaryKeyword: "digitize recipe cards",
     secondaryKeywords: [
@@ -2566,7 +2585,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importUploadTitle: "Choose or drop photos",
     importPlaceholder:
       "Upload a photo or scan of your recipe card. Add the front and back together if the recipe continues onto both sides.",
-    importSubmitLabel: "Digitize the card",
     heroImage: "handwritten-card",
     title: "Digitize Recipe Cards & Handwritten Recipes | RecipePrinter",
     description:
@@ -2665,6 +2683,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "preserve-family-recipes",
+    opensAs: ["page"],
     importPlaceholder: "Photograph a handwritten card, or drop a scan",
     // Signed off on the writing. One image is still owed: "Keep the original,
     // cook from the copy" wants a photograph of the printed copy lying beside
@@ -2690,7 +2709,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "handwritten-card",
     initialImportMode: "image",
-    importSubmitLabel: "Make a printable copy",
     title: "How to Preserve Family Recipes | RecipePrinter",
     description:
       "Preserve handwritten family recipes by turning old cards and photos into editable recipes you can print, save, and pass down.",
@@ -2759,12 +2777,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "family-recipe-book",
+    opensAs: ["cookbook"],
     copyReviewed: "2026-10-07",
     imagesReviewed: "2026-10-07",
     // Guide intent, but the input belongs at the top like everywhere else: a
     // book starts with one recipe, and asking for it below three sections of
     // explanation buried the only thing there is to do.
-    startsCookbook: true,
     layout: "capture-first",
     heroImage: "handwritten-to-printed-hero",
     // Only the customer quote, straight after the steps: no "Why
@@ -2865,6 +2883,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "make-your-own-cookbook",
+    opensAs: ["cookbook"],
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "make your own cookbook",
@@ -2883,7 +2902,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "Your own cookbook",
     intent: "Organization SEO",
-    startsCookbook: true,
     // The hero is the button and its free-preview line (capture-first);
     // the how-to guide follows straight after it.
     layout: "capture-first",
@@ -2994,6 +3012,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "cookbook-maker",
+    opensAs: ["cookbook"],
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "cookbook maker",
@@ -3020,7 +3039,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "Cookbook maker",
     intent: "Organization SEO",
-    startsCookbook: true,
     layout: "capture-first",
     heroImage: "cookbook-cover-wide",
     proofQuoteOnly: true,
@@ -3173,6 +3191,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "how-to-print-a-cookbook",
+    opensAs: ["cookbook"],
     copyReviewed: "2026-12-16",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
@@ -3188,7 +3207,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "A printed cookbook",
     intent: "Organization SEO",
-    startsCookbook: true,
     layout: "guide-first",
     heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
@@ -3339,6 +3357,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "printable-cookbook-pdf",
+    opensAs: ["cookbook"],
     copyReviewed: "2026-12-21",
     // Export facts come from lib/cookbookPresets.ts (what the download dialog
     // builds), the same source /how-to-print-a-cookbook is written from. No
@@ -3358,7 +3377,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "A cookbook PDF",
     intent: "Organization SEO",
-    startsCookbook: true,
     layout: "capture-first",
     // The book and the files it was printed from, until there's a photo of
     // the printed book beside its PDF on a screen.
@@ -3450,6 +3468,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "handwritten-recipes-to-cookbook",
+    opensAs: ["cookbook"],
     copyReviewed: "2026-12-21",
     primaryKeyword: "turn handwritten recipes into a cookbook",
     secondaryKeywords: [
@@ -3468,7 +3487,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "Handwritten recipe cookbook",
     intent: "Preservation and Gift SEO",
-    startsCookbook: true,
     layout: "capture-first",
     // Where they'll end up, not where they start: the card lying on the
     // cookbook page printed from it.
@@ -3577,6 +3595,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Photos: a Paprika photo is the cook's own, so a book shows it without
     // `websitePhotos` (lib/bookPhotos.ts).
     slug: "paprika-to-cookbook",
+    opensAs: ["cookbook"],
     primaryKeyword: "make a cookbook from Paprika recipes",
     secondaryKeywords: [
       "Paprika cookbook",
@@ -3589,7 +3608,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "From Paprika",
     intent: "Organization SEO",
-    startsCookbook: true,
     // Someone who searched this already has the recipes and wants to start.
     layout: "capture-first",
     heroImage: "cookbook-cover-wide",
@@ -3717,6 +3735,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-book-gift",
+    opensAs: ["cookbook", "gift"],
     copyReviewed: "2026-10-02",
     primaryKeyword: "recipe book gift",
     secondaryKeywords: [
@@ -3731,7 +3750,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "A recipe book gift",
     intent: "Preservation and Gift SEO",
-    startsCookbook: true,
     layout: "capture-first",
     // Not `printed-cookbook` (/make-your-own-cookbook): the dedication is
     // what makes it a gift.
@@ -3863,6 +3881,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
+    opensAs: ["cookbook", "gift"],
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3873,7 +3892,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     shortLabel: "A Christmas recipe book",
     intent: "Preservation and Gift SEO",
-    startsCookbook: true,
     layout: "capture-first",
     heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
@@ -3971,6 +3989,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "bridal-shower-recipe-book",
+    opensAs: ["cookbook"],
     primaryKeyword: "bridal shower recipe book",
     // Not "turn handwritten recipes into a cookbook": that is
     // /handwritten-recipes-to-cookbook's primary, linked from here instead.
@@ -3987,13 +4006,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "handwritten-card",
     heroImageAlt:
       "A handwritten recipe card in cursive beside an open recipe box, the kind of card guests fill in at a bridal shower.",
-    initialImportMode: "image",
     importSubmitLabel: "Start a cookbook",
-    // Several photos in one upload are read as ONE recipe (ImportPanel's
-    // "drop multiple for one recipe"), so a host with a stack of cards has to
-    // be told to do them one at a time.
-    importHint:
-      "Upload one card at a time. Photos uploaded together are read as one recipe, like the front and back of a card.",
+    importHint: "Preview your cookbook for free.",
+    proofQuoteOnly: true,
     title: "Bridal Shower Recipe Book | Turn Recipe Cards Into a Cookbook",
     description:
       "Collect recipe cards from bridal shower guests, turn handwritten recipes into editable text, and create a finished recipe book for the couple.",
@@ -4009,7 +4024,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Import them into RecipePrinter",
-        text: "Take a clear photo of each card after the shower. RecipePrinter reads the handwriting and types up each recipe for you to review.",
+        text: "Take a clear photo of each card after the shower. Add one card at a time, front and back together. RecipePrinter reads the handwriting and types up each recipe for you to review.",
       },
       {
         name: "Preview the book for free",
@@ -4114,6 +4129,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // has, the cook's own recipes, and on "cookbook gift card", which almost
     // nobody sells (Amelia, 2026-12-02).
     slug: "gift-for-someone-who-loves-to-cook",
+    opensAs: ["gift"],
     primaryKeyword: "gift for someone who loves to cook",
     secondaryKeywords: [
       "gift for mom who loves to cook",
@@ -4239,6 +4255,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "just-the-recipe-alternative",
+    opensAs: ["page"],
     copyReviewed: "2026-09-02",
     primaryKeyword: "Just the Recipe alternative",
     // Deliberately narrow. This page used to also claim "print recipe without
@@ -4363,6 +4380,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "reciscan-alternative",
+    opensAs: ["page"],
     copyReviewed: "2026-09-02",
     primaryKeyword: "ReciScan alternative",
     secondaryKeywords: [
@@ -4476,6 +4494,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-recipe-card-alternative",
+    opensAs: ["card"],
     primaryKeyword: "Canva recipe card alternative",
     // Not "recipe card maker" / "printable recipe card generator" or
     // "cookbook maker": those are /recipe-card-printer's and /cookbook-maker's,
@@ -4491,6 +4510,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Utility SEO",
     heroImage: "multi-themes",
     initialImportMode: "url",
+    importSubmitLabel: "Make recipe card",
     title: "Canva Alternative for Recipe Cards | RecipePrinter",
     description:
       "Looking for a Canva alternative for recipe cards? Paste a recipe link, upload a photo, or add the text, and RecipePrinter turns it into a printable recipe card.",
@@ -4498,6 +4518,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     anchor: "Canva alternative for recipe cards",
     lede:
       "Canva gives you a blank design and lets you build the recipe card yourself. RecipePrinter starts with the recipe. Paste a link, upload a photo, or add the text, and it turns the recipe into a card that's ready to review and print.",
+    ledeAfter: "Preview your recipe cards for free. Print them with RecipePrinter Pro.",
     featureSections: [
       {
         heading: "No typing, no copying box by box",
@@ -4599,6 +4620,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-cookbook-alternative",
+    opensAs: ["cookbook"],
     primaryKeyword: "Canva cookbook alternative",
     // Its own page, not a tab on /canva-recipe-card-alternative: a cookbook
     // visitor wants "Start a cookbook" and the per-book price, a card visitor
@@ -4613,7 +4635,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     shortLabel: "Canva cookbooks",
     pickerGroup: "comparison",
     intent: "Preservation and Gift SEO",
-    startsCookbook: true,
     // Lacey's quote alone, straight after the table: she made her cookbook
     // in Canva first, so it answers this page's question better than any
     // reason list (Amelia, 2026-12-22). Not repeated anywhere else here.
@@ -4728,6 +4749,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "createmycookbook-alternative",
+    opensAs: ["cookbook"],
     primaryKeyword: "CreateMyCookbook alternative",
     // Not "cookbook maker" or "family recipe book": those are other pages'
     // primaries, linked from here instead.
@@ -4743,7 +4765,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Preservation and Gift SEO",
     // A competitor search wants to try the thing now, like the other
     // alternative pages.
-    startsCookbook: true,
     // Lacey's quote is about Canva; the generic reasons repeat the table.
     noProof: true,
     layout: "capture-first",
@@ -4857,6 +4878,16 @@ export function anchorFor(page: SeoLandingPage): string {
   return page.anchor ?? page.h1;
 }
 
+/** What the page's main button opens. */
+export function opensOn(page: SeoLandingPage): OpensAs {
+  return page.opensAs[0];
+}
+
+/** Whether the page's main button starts a cookbook (a binder is one). */
+export function startsCookbook(page: SeoLandingPage): boolean {
+  return opensOn(page) === "cookbook" || opensOn(page) === "binder";
+}
+
 /** The layout template a page renders with (explicit override, else by intent). */
 export function layoutForPage(page: SeoLandingPage): "capture-first" | "guide-first" {
   return page.layout ?? (page.intent === "Utility SEO" ? "capture-first" : "guide-first");
@@ -4897,5 +4928,6 @@ export function seoCaptureProps(page: SeoLandingPage) {
     uploadTitle: page.importUploadTitle,
     photoSubmitLabel: initialMode === "image" ? page.importPhotoSubmitLabel : undefined,
     primarySource: page.importPrimarySource,
+    opensAs: opensOn(page),
   } as const;
 }
