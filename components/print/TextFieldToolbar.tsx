@@ -11,7 +11,7 @@ import { readLineSelection } from "@/lib/lineSelection";
 import { readFocusedRichField } from "@/lib/richTextField";
 import { isAllCaps, isTitleCase, toAllCaps, toTitleCase } from "@/lib/titleCase";
 import { useFloatingBarPlacement } from "@/lib/useFloatingBarPlacement";
-import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { useMenuAnchor, useMenuDismiss } from "@/lib/useMenuDismiss";
 import { isDeckMobile } from "@/lib/useDeckScroller";
 import type { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import type { ListStyle } from "@/types/recipe";
@@ -823,7 +823,7 @@ function TextBar({
 const BAR_MARGIN = 8;
 
 function TextBarMenu({
-  anchor,
+  anchor: openedAt,
   triggerRef,
   barRef,
   items,
@@ -837,6 +837,7 @@ function TextBarMenu({
   onPress: (key: string, row: TextBarRow) => void;
   onClose: () => void;
 }) {
+  const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
   // Right-aligned under More (over it, above a phone's keyboard), on screen.
   useLayoutEffect(() => {
@@ -846,7 +847,7 @@ function TextBarMenu({
     node.style.left = `${Math.max(8, Math.min(anchor.x - rect.width, window.innerWidth - rect.width - 8))}px`;
     node.style.top = `${menuTop(anchor, rect.height)}px`;
   }, [anchor]);
-  useMenuDismiss([ref, triggerRef], onClose);
+  useMenuDismiss(ref, onClose, { trigger: triggerRef, onTriggerMove: follow });
   // The rows read their parked buttons as they are now: a toggle's state, a
   // button's current name, the size it shows.
   const groupOf = (key: string) =>
@@ -1216,7 +1217,7 @@ export function SizeDropdown({
 }
 
 function SizeMenu({
-  anchor,
+  anchor: openedAt,
   triggerRef,
   partLabel,
   partHeading,
@@ -1236,6 +1237,7 @@ function SizeMenu({
   onPick: (points: number) => void;
   onClose: () => void;
 }) {
+  const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const node = ref.current;
@@ -1246,7 +1248,7 @@ function SizeMenu({
     // Opens on the size in use, not at the top of a long list.
     node.querySelector<HTMLElement>("[aria-checked='true']")?.scrollIntoView({ block: "center" });
   }, [anchor]);
-  useMenuDismiss([ref, triggerRef], onClose);
+  useMenuDismiss(ref, onClose, { trigger: triggerRef, onTriggerMove: follow });
   return createPortal(
     <div
       ref={ref}
@@ -1349,7 +1351,7 @@ function LineKindSelect({
 }
 
 function LineKindMenu({
-  anchor,
+  anchor: openedAt,
   triggerRef,
   isHeading,
   onPick,
@@ -1361,6 +1363,7 @@ function LineKindMenu({
   onPick: (kind: "body" | "heading") => void;
   onClose: () => void;
 }) {
+  const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
   // Each row is set in the card's own type for that kind of line, read off
   // the card being edited, so "Heading" looks like this card's headings.
@@ -1373,7 +1376,7 @@ function LineKindMenu({
     node.style.left = `${Math.max(8, Math.min(anchor.x, window.innerWidth - rect.width - 8))}px`;
     node.style.top = `${menuTop(anchor, rect.height)}px`;
   }, [anchor]);
-  useMenuDismiss([ref, triggerRef], onClose);
+  useMenuDismiss(ref, onClose, { trigger: triggerRef, onTriggerMove: follow });
   const item = (kind: "body" | "heading", text: string) => {
     const active = (kind === "heading") === isHeading;
     return (
@@ -1489,7 +1492,7 @@ function ListControl({
 }
 
 function ListMenu({
-  anchor,
+  anchor: openedAt,
   triggerRef,
   style,
   onPick,
@@ -1501,6 +1504,7 @@ function ListMenu({
   onPick: (style: ListStyle) => void;
   onClose: () => void;
 }) {
+  const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const node = ref.current;
@@ -1509,7 +1513,7 @@ function ListMenu({
     node.style.left = `${Math.max(8, Math.min(anchor.x, window.innerWidth - rect.width - 8))}px`;
     node.style.top = `${menuTop(anchor, rect.height)}px`;
   }, [anchor]);
-  useMenuDismiss([ref, triggerRef], onClose);
+  useMenuDismiss(ref, onClose, { trigger: triggerRef, onTriggerMove: follow });
   return createPortal(
     <div
       ref={ref}

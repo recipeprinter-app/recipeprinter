@@ -20,6 +20,7 @@ import { track } from "@/lib/analytics";
 import { nextPaint } from "@/lib/nextPaint";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
+import { OpeningStatus } from "@/components/OpeningStatus";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import type { CookbookChoice } from "@/components/WhichCookbookDialog";
 import type { ImportMethod, ImportTab, PrintProjectSummary, QueueItem } from "@/types/recipe";
@@ -27,7 +28,7 @@ import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/i
 
 const WhichCookbookDialog = dynamic(
   () => retryChunkLoad(() => import("@/components/WhichCookbookDialog")).then((m) => m.WhichCookbookDialog),
-  { ssr: false, loading: () => null },
+  { ssr: false, loading: OpeningStatus },
 );
 
 /** How long Start a cookbook waits to learn which cookbooks this cook has.

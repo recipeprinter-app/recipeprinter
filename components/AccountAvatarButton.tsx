@@ -269,7 +269,7 @@ export default function AccountAvatarButton({
   }, [ready, uid]);
 
   const closeMenu = useCallback(() => setOpen(false), []);
-  useMenuDismiss(rootRef, closeMenu, { enabled: open, closeOnScroll: false });
+  useMenuDismiss(rootRef, closeMenu, { enabled: open, attached: true });
 
   return (
     <div

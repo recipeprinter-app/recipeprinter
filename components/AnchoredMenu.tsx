@@ -58,8 +58,6 @@ export function AnchoredMenu({
     if (menuRef.current?.contains(document.activeElement)) focusAnchor();
     onClose();
   }, [focusAnchor, onClose]);
-  // The trigger and the menu are apart in the DOM, and pressing either is inside.
-  useMenuDismiss([anchorRef, menuRef], close);
 
   // Measured after render because the menu's own size decides where it fits.
   //
@@ -91,6 +89,8 @@ export function AnchoredMenu({
     menu.style.top = `${top}px`;
     return true;
   }, [anchorRef, align]);
+  // The trigger and the menu are apart in the DOM, and pressing either is inside.
+  useMenuDismiss(menuRef, close, { trigger: anchorRef, onTriggerMove: reposition });
   const place = useCallback(() => {
     if (!reposition()) return false;
     const menu = menuRef.current!;
@@ -112,8 +112,8 @@ export function AnchoredMenu({
   useEffect(() => {
     if (!placedRef.current) placedRef.current = place();
   }, [place]);
-  // Kept inside the window while it is open. A window resize (and a browser
-  // zoom, which is one in CSS pixels) closes the menu outright — see
+  // Kept inside the window while it is open. A window that changes width (and a
+  // browser zoom, which does in CSS pixels) closes the menu outright — see
   // `useMenuDismiss` — but a phone's pinch or keyboard resizes only the visual
   // viewport, and a row whose text changes resizes the menu itself.
   useEffect(() => {

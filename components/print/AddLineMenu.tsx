@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon } from "@/components/icons";
-import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { useMenuAnchor, useMenuDismiss } from "@/lib/useMenuDismiss";
 
 /** Room kept clear below the panel, against the screen's bottom edge. */
 const SCREEN_MARGIN_PX = 8;
@@ -26,7 +26,7 @@ const MIN_ROOM_PX = 200;
  * one (a chapter's photo page beside it), ruled off under the lines.
  */
 export function AddLineMenu({
-  anchor,
+  anchor: openedAt,
   triggerRef,
   heading = null,
   lines,
@@ -46,6 +46,7 @@ export function AddLineMenu({
   page?: { name: string; add: () => void } | null;
   onClose: () => void;
 }) {
+  const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,7 +76,7 @@ export function AddLineMenu({
     if (list) setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 1);
   }
 
-  useMenuDismiss([ref, triggerRef], onClose);
+  useMenuDismiss(ref, onClose, { trigger: triggerRef, onTriggerMove: follow });
 
   const listClass = `add-line-menu__grid${more ? " add-line-menu__grid--more" : ""}`;
 

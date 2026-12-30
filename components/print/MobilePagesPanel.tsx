@@ -234,6 +234,7 @@ export function MobilePagesPanel({
   const [selected, setSelected] = useState<string[]>([]);
   /** Organize's category filter: the keys chosen (lib/recipeCategories). */
   const [filter, setFilter] = useState<string[]>([]);
+  const moveButtonRef = useRef<HTMLButtonElement | null>(null);
   const [moveAt, setMoveAt] = useState<{ x: number; y: number; above?: number } | null>(null);
   const [drop, setDrop] = useState<{
     recipeId?: string;
@@ -1255,9 +1256,16 @@ export function MobilePagesPanel({
               {/* Outlined (Amelia, 2026-12-03). The tiles' own ticks say
                   what's picked, so the bar doesn't count them. */}
               <button
+                ref={moveButtonRef}
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--outline"
+                aria-haspopup="menu"
+                aria-expanded={Boolean(moveAt)}
                 onClick={(event) => {
+                  if (moveAt) {
+                    setMoveAt(null);
+                    return;
+                  }
                   const box = event.currentTarget.getBoundingClientRect();
                   // Opens upward from the bar, so it never covers the bar.
                   const bar = fabRef.current?.getBoundingClientRect() ?? box;
@@ -1364,6 +1372,7 @@ export function MobilePagesPanel({
             awaitingNewChapter.current = null;
           }}
           onClose={() => setMoveAt(null)}
+          triggerRef={moveButtonRef}
         />
       )}
     </section>
