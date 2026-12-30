@@ -1148,9 +1148,10 @@ export type EventProps = {
   gallery_photo_submitted: {};
 
   /**
-   * A press on an available control that got no answer (lib/pressWatch.ts), or
-   * had to be replayed. At most five a page load. `control` is the control's
-   * class, never its label.
+   * A press on an available control that got no answer (lib/pressWatch.ts says
+   * what is left out). `slipped` and `no_response` are failures; `before_ready`
+   * was answered, late. Once per control and kind on a page, five a page load at
+   * most. `control` is the control's class, never its label.
    */
   press_unanswered: {
     kind: "slipped" | "no_response" | "before_ready";

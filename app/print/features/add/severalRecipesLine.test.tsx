@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { recordFinishedPrint } from "@/lib/soloPrintCount";
 
@@ -20,6 +20,8 @@ const open = vi.fn();
 const pane = (locked: boolean) => (
   <AddRecipePane savedRecipesSource={null} armSwap={vi.fn()} multiRecipeAddLocked={locked} singleRecipeOnly={locked} openProUpgradeDialog={open} addChapterTarget={undefined} sections={[]} access={{ can: () => false } as never} />
 );
+/** The dialog loads on demand: what it holds is only settled once it is here. */
+const dialogHere = () => waitFor(() => expect(document.querySelector("input[aria-label=link]")).not.toBeNull());
 const line = () => document.querySelector<HTMLButtonElement>("[data-several-recipes-line]");
 const print = (count: number) => {
   for (let i = 0; i < count; i++) recordFinishedPrint([{ id: `r${i}`, recipe: { title: `Recipe ${i}` } }]);
@@ -40,10 +42,11 @@ describe("the several-recipes line in Change recipe", () => {
     { who: "a longer run", printed: 6, locked: true, swapping: true, shown: true },
     { who: "Pro, or a cookbook, where nothing is locked", printed: 6, locked: false, swapping: true, shown: false },
     { who: "Add recipes, not Change recipe", printed: 6, locked: true, swapping: false, shown: false },
-  ])("$who", ({ printed, locked, swapping, shown }) => {
+  ])("$who", async ({ printed, locked, swapping, shown }) => {
     print(printed);
     dialog.swapDialogOpen = swapping;
     const { rerender } = render(pane(locked));
+    await dialogHere();
     rerender(pane(locked));
     expect(Boolean(line())).toBe(shown);
     const seen = track.mock.calls.filter(([event]) => event === "several_recipes_line_shown");
@@ -52,9 +55,10 @@ describe("the several-recipes line in Change recipe", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("opens the offer under its own id, and leaves Change recipe as it was", () => {
+  it("opens the offer under its own id, and leaves Change recipe as it was", async () => {
     print(2);
     render(pane(true));
+    await dialogHere();
     fireEvent.click(line()!);
     expect(open).toHaveBeenCalledExactlyOnceWith("change_recipe");
     expect(document.querySelector(".recipe-add-dialog")).not.toBeNull();
