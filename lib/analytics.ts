@@ -425,6 +425,9 @@ export type EventProps = {
    */
   recipe_import_failed: {
     source: ImportMethod;
+    /** As on `recipe_import_started`, whose `url` it joins to. Absent on the
+        same imports. From 2026-12-31. */
+    importId?: string;
     hostname?: string;
     reason: string;
     category: ImportFailureCode;
@@ -457,7 +460,8 @@ export type EventProps = {
     botVendor?: BotWallVendor;
     /** As on `recipe_imported`. */
     meterMs?: number;
-  } & ImportTimingProps;
+  } & Partial<ImportContextProps> &
+    ImportTimingProps;
   /**
    * This browser reaches our site but not Google, so sign-in, imports and
    * saving can't work on its connection (a VPN, firewall or network filter).
