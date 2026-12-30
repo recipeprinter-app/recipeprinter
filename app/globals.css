@@ -2898,7 +2898,8 @@
     background: transparent;
     color: transparent;
     caret-color: transparent;
-    font-size: var(--cp-fs-body-lg);
+    /* Never under 16px, or Safari zooms the page in. The boxes draw the digits. */
+    font-size: var(--cp-fs-prose);
     outline: none;
   }
   .code-field__input::selection {
@@ -3193,23 +3194,18 @@
   }
 
   /* Sign-in: a full page over whatever asked for it (CookPilotLoginDialog).
-     One centred column on the page's own colour. On a phone it starts at the
-     top, so the keyboard doesn't cover the field. The column's auto margins do
-     the centring: `align-items: center` would cut the top off a window
-     shorter than the form. */
+     One column on the page's own colour, centred both ways. Its auto margins
+     do the centring: `align-items: center` would cut the top off a window
+     shorter than the form. The padding leaves room for Back above it.
+     Nothing for the keyboard: Safari pans to the field and Chrome shrinks the
+     window (checked on iOS 26.5, 2026-12-30). */
   .sign-in-screen {
     @apply fixed inset-0 z-[var(--z-dialog)] flex overflow-y-auto bg-page px-cp-5;
-    padding-top: max(var(--cp-space-7), env(safe-area-inset-top));
-    padding-bottom: max(var(--cp-space-7), env(safe-area-inset-bottom));
-  }
-  /* Room for Back above the form in a window too short to centre it. */
-  @media screen and (min-width: 640px) {
-    .sign-in-screen {
-      padding-block: 4rem;
-    }
+    padding-top: calc(4rem + env(safe-area-inset-top));
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
   .sign-in-screen__column {
-    @apply mx-auto flex w-full max-w-[360px] flex-col gap-cp-6 self-start pt-cp-7 sm:my-auto sm:pt-0;
+    @apply m-auto flex w-full max-w-[360px] flex-col gap-cp-6;
   }
   /* From 1024px the form takes the left half and a picture the right. */
   .sign-in-screen__art {

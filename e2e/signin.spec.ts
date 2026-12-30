@@ -128,6 +128,9 @@ for (const path of ["/print-recipe-from-website", "/faq"]) test(`a Pro sign-in f
   await field.press("Enter");
   await page.getByRole("button", { name: "Email me a code instead" }).click();
   await expect(page.locator(".code-field__input").first()).toBeVisible();
+  // Safari zooms the page into any field under 16px when it takes focus.
+  const size = await page.locator(".code-field__input").evaluate((input) => parseFloat(getComputedStyle(input).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
 
   // Back from the mail app to a fresh tab.
   const back = await context.newPage();
