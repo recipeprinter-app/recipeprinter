@@ -140,3 +140,14 @@ test("a landing page's recipe opens as the page promised, and the next one as us
   await expect(main(/^Download PDF$/)).toHaveCount(0);
   expect(await settings()).toEqual(["letter", "print"]);
 });
+
+test("a cookbook page's empty book knows which page it came from", async ({ page }) => {
+  await page.goto("/bridal-shower-recipe-book");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Start a cookbook" }).filter({ visible: true }).first().click({ timeout: 2_000 });
+    await expect(page).toHaveURL(/\/print/, { timeout: 5_000 });
+  }).toPass();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("recipeprinter:arrival:v1") ?? "{}").opensAs))
+    .toBe("cookbook");
+});

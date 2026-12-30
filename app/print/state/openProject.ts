@@ -464,8 +464,10 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         // A book made from recipe cards had its own dialog first, so it skips
         // the welcome (see MakeCookbookDialog).
         beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromCards, followImport: pending.kind !== "empty" });
-        arriveAs(pending.opensAs, workingProjectId());
       }
+      // An empty book is always the one just begun, even when the page's own
+      // effect took its intent first (it usually does).
+      if (intoNewBook || pending.kind === "empty") arriveAs(pending.opensAs, workingProjectId());
       const importOptions = { meterExempt: intoNewBook };
       // A cookbook begun with nothing in it: the book is built above, and
       // there is no recipe to add.
