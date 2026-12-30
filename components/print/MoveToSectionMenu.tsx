@@ -1,9 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
-import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { useMenuAnchor, useMenuDismiss } from "@/lib/useMenuDismiss";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 /** A chapter a recipe can be moved into. */
@@ -24,7 +24,7 @@ export interface MoveToSectionOption {
  *
  * The right-click menu won, so this is that menu. Callers decide what it acts
  * on and where it opens; everything else — the portal, staying on screen,
- * closing on an outside press, Escape, a scroll or a resize — lives here,
+ * closing on an outside press or Escape, following its button — lives here,
  * because those were the parts that had already drifted between the two.
  *
  * The word is "chapter", here and everywhere else in the product. The rail's
@@ -36,13 +36,14 @@ export interface MoveToSectionOption {
  * reader sees says it.
  */
 export function MoveToSectionMenu({
-  anchor,
+  anchor: openedAt,
   heading,
   sections,
   onMove,
   onNewSection,
   onPrintAsCards,
   onClose,
+  triggerRef,
 }: {
   /** Viewport coordinates to open at: the pointer, or a trigger's corner.
       With `above`, it opens upward with its bottom there instead (a button
@@ -59,7 +60,11 @@ export function MoveToSectionMenu({
   /** A cookbook's "Print as recipe cards" for what was right-clicked. */
   onPrintAsCards?: () => void;
   onClose: () => void;
+  /** The button it opened from, so a second press closes it and it moves with
+      it. Omit for a menu opened at a point (a right-click). */
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
 
   // It opens at a point, so near the right or bottom edge it has to come back
@@ -73,7 +78,7 @@ export function MoveToSectionMenu({
     node.style.top = `${Math.max(8, Math.min(top, window.innerHeight - rect.height - 8))}px`;
   }, [anchor]);
 
-  useMenuDismiss(ref, onClose);
+  useMenuDismiss(ref, onClose, { trigger: triggerRef, onTriggerMove: follow });
 
   return createPortal(
     <div

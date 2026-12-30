@@ -445,6 +445,7 @@ export function PrintDeck(props: PrintDeckProps) {
   // The phone layout, where a page's toolbar names the page (see below).
   const deckMobile = useDeckMobile();
   const addMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const moveMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   // Undo and redo fold into the phone bar's "⋯" when the bar has no room.
   const [{ folded: historyFolded }, topbarRef] = useHistoryFold();
   const {
@@ -1110,6 +1111,7 @@ export function PrintDeck(props: PrintDeckProps) {
               priority={1}
             >
               <button
+                ref={moveMenuTriggerRef}
                 type="button"
                 className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
                   moveMenuAt ? "is-active" : ""
@@ -1152,6 +1154,7 @@ export function PrintDeck(props: PrintDeckProps) {
                       : undefined
                   }
                   onClose={() => setMoveMenuAt(null)}
+                  triggerRef={moveMenuTriggerRef}
                 />
               )}
             </PageToolbarItem>

@@ -1107,6 +1107,19 @@ export type EventProps = {
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
+
+  /**
+   * A press on an available control that got no answer (lib/pressWatch.ts), or
+   * had to be replayed. At most five a page load. `control` is the control's
+   * class, never its label.
+   */
+  press_unanswered: {
+    kind: "slipped" | "no_response" | "before_ready";
+    control: string;
+    path: string;
+    /** before_ready: how long the press waited for the page. */
+    waitedMs?: number;
+  };
 };
 
 export type AnalyticsEventName = keyof EventProps;

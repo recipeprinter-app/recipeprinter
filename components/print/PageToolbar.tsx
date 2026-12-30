@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, MoreVerticalIcon } from "@/components/icons";
-import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { movedAnchor, useMenuDismiss } from "@/lib/useMenuDismiss";
 
 interface PageToolbarItemProps {
   /** What the control is called as a row in the More menu. */
@@ -213,7 +213,11 @@ export function PageToolbar({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useMenuDismiss([menuRef, moreRef], () => setMenuAt(null), { enabled: Boolean(menuAt) });
+  useMenuDismiss(menuRef, () => setMenuAt(null), {
+    enabled: Boolean(menuAt),
+    trigger: moreRef,
+    onTriggerMove: (dx, dy) => setMenuAt((at) => at && movedAnchor(at, dx, dy)),
+  });
 
   // Place the menu under the More button's right edge, kept on screen.
   useLayoutEffect(() => {
