@@ -80,6 +80,9 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
   );
 }
 
+/** The Add dialog loads on demand (lib/loadOnDemand), so its first opening waits for it. */
+const dialogArrives = () => act(() => vi.dynamicImportSettled());
+
 /** Starts a new book, goes from its welcome to the Add dialog, and closes
     that, as a cook would after adding. */
 async function welcomeToAdd() {
@@ -89,6 +92,7 @@ async function welcomeToAdd() {
   });
   fireEvent.click(screen.getByRole("button", { name: "Start adding recipes" }));
   expect(document.querySelector(".cookbook-welcome")).toBeNull();
+  await dialogArrives();
   const openedOn = screen.getByTestId("importer").textContent;
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(document.querySelector(".recipe-add-dialog")).toBeNull();
@@ -107,6 +111,7 @@ afterEach(() => {
 /** Opens Add recipes again, does `then` in it, closes it, and says what it opened on. */
 async function addAgain(then?: (importer: ImporterProps) => unknown) {
   act(() => (page.add as ReturnType<typeof useAddDialogState>).setShowAddRecipeDialog(true));
+  await dialogArrives();
   const openedOn = screen.getByTestId("importer").textContent;
   await act(async () => void (await then?.(page.importer as ImporterProps)));
   act(() => (page.add as ReturnType<typeof useAddDialogState>).setShowAddRecipeDialog(false));

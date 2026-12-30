@@ -50,10 +50,14 @@ Beyond PostHog, one look at each of:
 
 ## When
 
+Only for a release that changes saves or stored data, purchases or plan checks, sign-in, imports, or
+printing and export (CLAUDE.md, Releasing). Day 1 is the one read each of those gets; day 3 on is for
+a big one, such as new pricing. Everything else relies on the monitor's own checks.
+
 | When after the deploy | Read | Looking for |
 |---|---|---|
-| 2 hours | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
-| Day 1 and day 3 | Both reports, `1` and `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
+| Day 1 | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
+| Day 3 | Both reports, `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
 | Day 7 | Both, `7`, plus the monitor and CookPilot logs | The written evaluation (template below) |
 | Day 28, and the first renewal date | `pricing-report 28` | Renewals and cancellations for a pricing release; the 7-day read can't see them |
 
@@ -217,7 +221,7 @@ In order of value:
    doesn't.
 3. **Group merges into releases.** Queueing several ready PRs together (`scripts/queue.sh 681 682`)
    gives one merge-queue build and one deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
-   Per release, not per PR, is also what the 2-hour check above assumes.
+   Per release, not per PR, is also what the day-1 check above assumes.
 4. **Keep risky releases apart.** One release per risk (as with A-1 and pricing) so a regression has
    one cause and one revert.
 

@@ -4,7 +4,6 @@
  * The Add dialog (the `add` feature, docs/print-architecture.md), with
  * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
-import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { heldAmong } from "@/lib/heldImports";
 import { isRecipeEntry } from "@/lib/bookPages";
@@ -14,6 +13,10 @@ import { endPaprikaLead, notePaprikaLeadImport, usePaprikaLeads } from "@/lib/pa
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { QueueItem, Section } from "@/types/recipe";
 import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+
+// Opened by a press, so it isn't in the page's first load.
+const AddRecipeDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/AddRecipeDialog").then((m) => m.AddRecipeDialog));
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string | null; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;
