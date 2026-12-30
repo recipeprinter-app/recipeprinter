@@ -59,14 +59,14 @@ const STUDIO_IMAGE = {
 };
 
 /** A book tool's own picture (Amelia, 2026-12-30): chapters is Organize's own
-    drag into a new chapter, simplified; cover is a page the app made; download
-    is her photo of the printed book. Her own food photos only, never AI ones,
+    drag into a new chapter, simplified; cover and download are
+    her photos of printed books. Her own food photos only, never AI ones,
     and no invented controls. Every other Studio door shows the finished
     cookbook. */
 const IMAGE_BY_TRIGGER: Partial<Record<StudioTrigger, ProDialogImage>> = {
   studio_cover: {
     src: "/images/dialog-studio-cover.jpg",
-    alt: "A cookbook cover with four food photos behind its title, Our Family Cookbook",
+    alt: "A printed spiral cookbook, its cover six food photos around the title Our Family Cookbook",
     width: 1600,
     height: 2020,
   },
