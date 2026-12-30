@@ -23,6 +23,14 @@ afterEach(() => {
   track.mockClear();
 });
 
+/** The prompt's id has to reach sign-in, or a sale can't be traced to it. */
+test("a signed-out Continue starts sign-in under the prompt's id, not its headline", () => {
+  render(<ProUpgradeDialog trigger="font_size" onClose={vi.fn()} onChoose={vi.fn()} busy={false} cookPilotUser={null} offer={upgradeOfferFor("font_size", "free")!} />);
+  fireEvent.click(document.querySelector<HTMLButtonElement>(".btn-primary")!);
+  expect(track).toHaveBeenCalledWith("pro_continue_clicked", expect.objectContaining({ trigger: "font_size" }));
+  expect(track).toHaveBeenCalledWith("auth_started_from_upgrade", { trigger: "font_size" });
+});
+
 /** The dialog as its hosts open it, for a signed-in cook on the free plan. */
 function open(
   trigger: string,

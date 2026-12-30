@@ -30,6 +30,7 @@ import { track } from "@/lib/analytics";
 import { GIFT_BOUGHT_KEY } from "@/lib/giftBanner";
 import { localStore } from "@/lib/storage";
 import { useSiteOrigin } from "@/lib/useSiteOrigin";
+import { GIFT_TRIGGER, transactionOf } from "@/lib/purchaseEvents";
 
 /**
  * /gift: buy a Year of Pro or a Cookbook for someone else, and find gifts
@@ -206,7 +207,7 @@ export function GiftPage() {
       const { identifyRecipePrinterCustomer, purchaseRecipePrinterGift } = await import("@/lib/recipePrinterPurchases");
       await identifyRecipePrinterCustomer(user.uid);
       const giftId = crypto.randomUUID();
-      track("purchase_started", { ...product, customerId: user.uid });
+      track("purchase_started", { ...product, trigger: GIFT_TRIGGER, customerId: user.uid });
       const result = await purchaseRecipePrinterGift({
         userId: user.uid,
         email: user.email,
@@ -217,11 +218,11 @@ export function GiftPage() {
         design,
       });
       if (result.cancelled) {
-        track("purchase_cancelled", { ...product, customerId: user.uid });
+        track("purchase_cancelled", { ...product, trigger: GIFT_TRIGGER, customerId: user.uid });
         setPhase({ step: "idle" });
         return;
       }
-      track("purchase_completed", { ...product, customerId: user.uid });
+      track("purchase_completed", { ...product, trigger: GIFT_TRIGGER, customerId: user.uid, ...transactionOf(result) });
       localStore.set(GIFT_BOUGHT_KEY, "1");
       setPhase({ step: "waiting" });
       const gift = await waitForGift(giftId);
@@ -229,7 +230,7 @@ export function GiftPage() {
       setPhase(gift ? { step: "ready", gift: { ...gift, toName: gift.toName ?? toName.trim() } } : { step: "late" });
     } catch (buyError) {
       console.warn("RecipePrinter: gift purchase failed", buyError);
-      track("purchase_failed", { ...product, customerId: user.uid, reason: String(buyError).slice(0, 200) });
+      track("purchase_failed", { ...product, trigger: GIFT_TRIGGER, customerId: user.uid, reason: String(buyError).slice(0, 200) });
       setError(buyError instanceof Error && buyError.message ? buyError.message : "The payment didn't go through. Try again in a moment.");
       setPhase({ step: "idle" });
     }
