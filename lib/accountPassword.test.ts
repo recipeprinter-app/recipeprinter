@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { emailNeedsConfirming, MIN_PASSWORD_LENGTH, newPasswordProblem, passwordStatus } from "@/lib/accountPassword";
+import { emailNeedsConfirming, hasPassword, MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/accountPassword";
 
 const account = (providers: string[], emailVerified = true) =>
   ({
     email: "cook@example.com",
     emailVerified,
     providerData: providers.map((providerId) => ({ providerId })),
-  }) as Parameters<typeof emailNeedsConfirming>[0];
+  }) as unknown as Parameters<typeof emailNeedsConfirming>[0];
 
 describe("what Settings offers each account", () => {
   it.each([
-    [["password"], true, "set", false],
-    [["password"], false, "set", true],
-    [["google.com", "password"], true, "set", false],
-    [[], true, "none", false],
-    [["google.com"], true, "provider", false],
+    [["password"], true, true, false],
+    [["password"], false, true, true],
+    [["google.com", "password"], true, true, false],
+    [[], true, false, false],
+    [["google.com"], true, false, false],
     // Google says so itself; never asked to confirm.
-    [["apple.com"], false, "provider", false],
-  ] as const)("%j, verified %s", (providers, verified, status, confirm) => {
-    expect(passwordStatus(account([...providers], verified))).toBe(status);
+    [["apple.com"], false, false, false],
+  ] as const)("%j, verified %s", (providers, verified, password, confirm) => {
+    expect(hasPassword(account([...providers], verified))).toBe(password);
     expect(emailNeedsConfirming(account([...providers], verified))).toBe(confirm);
   });
 

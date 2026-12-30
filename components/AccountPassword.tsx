@@ -4,7 +4,6 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
-  signInWithCustomToken,
   updatePassword,
   type User,
 } from "firebase/auth";
@@ -12,36 +11,33 @@ import {
   EmailCodeEntry,
   refreshCookPilotAuthUser,
   sendCookPilotPasswordReset,
-  type AcceptedCode,
 } from "@/components/CookPilotAuth";
 import { Dialog } from "@/components/Dialog";
 import { PasswordField } from "@/components/PasswordField";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
-import { emailNeedsConfirming, MIN_PASSWORD_LENGTH, newPasswordProblem, passwordStatus } from "@/lib/accountPassword";
+import { emailNeedsConfirming, hasPassword, MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/accountPassword";
 import { track } from "@/lib/analytics";
 import { normalizeEmail, sendEmailCode } from "@/lib/emailCode";
-import { getFirebaseAuth } from "@/lib/firebase/client";
 import { authFailureCode, friendlyAuthError } from "@/lib/friendlyErrors";
 
-type Task = "add" | "change" | "confirm";
+type Task = "change" | "confirm";
 
 const TITLE: Record<Task, string> = {
-  add: "Add a password",
   change: "Change your password",
   confirm: "Confirm your email",
 };
 
 /**
- * The password and email rows of Settings: add a password to an account made
- * with a code, change one, or confirm the address of an account that started
- * with a password and so was never asked for a code. Nothing here for a Google
- * or Apple account, which has no password to look after.
+ * The password and email rows of Settings, for an account that has a password:
+ * change it, or confirm the address, since signing up with a password never
+ * asked for a code. Nothing for an account made with a code: it's offered a
+ * password while signing in, not here (Amelia, 2026-12-29). Nothing for Google
+ * or Apple either.
  */
 export function AccountPassword({ user }: { user: User }) {
   const [task, setTask] = useState<Task | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const status = passwordStatus(user);
-  if (status === "provider") return null;
+  if (!hasPassword(user)) return null;
 
   const open = (next: Task) => {
     setDone(null);
@@ -53,15 +49,15 @@ export function AccountPassword({ user }: { user: User }) {
         <div className="min-w-0">
           <p className="text-cp-small font-bold text-ink">Password</p>
           <p className="text-cp-small text-ink-soft">
-            {status === "set" ? "You can sign in with your password or an emailed code." : "You sign in with an emailed code."}
+            You can sign in with your password or an emailed code.
           </p>
         </div>
         <button
           type="button"
           className="btn btn-secondary btn-compact shrink-0"
-          onClick={() => open(status === "set" ? "change" : "add")}
+          onClick={() => open("change")}
         >
-          {status === "set" ? "Change password" : "Add a password"}
+          Change password
         </button>
       </div>
       {emailNeedsConfirming(user) && (
@@ -135,7 +131,7 @@ function PasswordDialog({
     try {
       await work();
     } catch (err) {
-      const wrongCurrent = task === "change" && /invalid-credential|wrong-password/.test(authFailureCode(err));
+      const wrongCurrent = /invalid-credential|wrong-password/.test(authFailureCode(err));
       if (wrongCurrent) fail("current", "That isn't your current password. Try again, or reset it below.");
       else fail("new", friendlyAuthError(err, fallback));
     } finally {
@@ -144,40 +140,23 @@ function PasswordDialog({
     }
   }
 
-  async function save(signedIn: User) {
-    await updatePassword(signedIn, password);
-    track("account_password_saved", { from: "settings", change: task === "add" ? "added" : "changed" });
-    onDone("Password saved.");
-  }
-
   function submit(event: FormEvent) {
     event.preventDefault();
     if (task === "confirm") return void run(askForCode, "We couldn't send a code. Please try again.");
-    if (task === "change" && !current) return fail("current", "Enter your current password.");
+    if (!current) return fail("current", "Enter your current password.");
     const problem = newPasswordProblem(password);
     if (problem) return fail("new", problem);
     void run(async () => {
-      if (task === "change") {
-        await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? email, current));
-      }
-      try {
-        await save(user);
-      } catch (err) {
-        // Signed in a while ago: Firebase wants proof it's still them, and a
-        // code is the only one an account without a password has.
-        if (authFailureCode(err) !== "auth/requires-recent-login") throw err;
-        await askForCode();
-      }
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? email, current));
+      await updatePassword(user, password);
+      track("account_password_saved", { from: "settings", change: "changed" });
+      onDone("Password saved.");
     }, "We couldn't save that password. Please try again.");
   }
 
-  async function codeAccepted(result: AcceptedCode) {
-    if (task === "confirm") {
-      await user.reload();
-      return onDone("Email confirmed.");
-    }
-    const { user: fresh } = await signInWithCustomToken(getFirebaseAuth(), result.token);
-    await save(fresh);
+  async function codeAccepted() {
+    await user.reload();
+    onDone("Email confirmed.");
   }
 
   return (
@@ -200,9 +179,6 @@ function PasswordDialog({
       </button>
       <div className="pr-cp-7">
         <h3 className="font-extrabold tracking-[-0.02em] text-cp-dialog-title">{TITLE[task]}</h3>
-        {sentAtMs > 0 && task === "add" ? (
-          <p className="text-cp-small text-ink-soft mt-1">One quick check that it&rsquo;s you, then your password is saved.</p>
-        ) : null}
         {sentAtMs === 0 && task === "confirm" ? (
           <p className="text-cp-small text-ink-soft mt-1">
             We&rsquo;ll send a 6-digit code to <span className="break-all">{email}</span>.
@@ -266,7 +242,6 @@ function PasswordDialog({
                 setPassword(value);
                 setError(null);
               }}
-              autoFocus={task === "add"}
               error={error?.field === "new" ? error.message : null}
               hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
             />

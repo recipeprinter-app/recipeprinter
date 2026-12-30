@@ -24,8 +24,8 @@ import { friendlyAuthError } from "@/lib/friendlyErrors";
  * substantial enough on its own to justify a third card on this page next
  * to the two real ones.
  *
- * The password and email rows sit under the identity row (`AccountPassword`):
- * an account made with a code has no other place to add a password.
+ * The password and email rows sit under the identity row (`AccountPassword`),
+ * for an account that has a password.
  */
 export function AccountPersonalDetails({ user }: { user: User }) {
   const router = useRouter();
