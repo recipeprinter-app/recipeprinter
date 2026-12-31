@@ -596,10 +596,11 @@ describe("the project content subdocument", () => {
   });
 
   test("an owner can delete their own content document", async () => {
-    // deletePrintProject removes this before the parent; a denial here would
-    // orphan the recipes of every deleted book.
+    // Recipes left behind without their project can still be cleared. With it,
+    // they go in the one write: rules-tests/deletionRecords.rules.test.ts.
     await environment.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), path), { sections: [] });
+      await deleteDoc(doc(context.firestore(), "products/recipePrinter/users/content-owner/printProjects/book-1"));
     });
     await assertSucceeds(deleteDoc(doc(owner(), path)));
   });
