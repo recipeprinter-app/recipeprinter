@@ -47,6 +47,11 @@ export function saveOwed(projectId: string | null | undefined, uid?: string): bo
   return Boolean(entry && (uid === undefined || entry.uid === uid));
 }
 
+/** The account `projectId` is waiting to reach, or null. */
+export function owedTo(projectId: string): string | null {
+  return read()[projectId]?.uid ?? null;
+}
+
 /** Every project waiting to reach `uid`'s account. */
 export function owedSaveIds(uid: string | null | undefined): Set<string> {
   if (!uid) return new Set();

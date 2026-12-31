@@ -186,6 +186,9 @@ export function useSaveState(accountProjectId: string | null) {
    */
   const queuedSaveRef = useRef<PendingSave | null>(null);
   const flushOnHideRef = useRef<() => void>(() => undefined);
+  /** Whether the open project holds changes its account doesn't, asked as the
+      account changes (accountWork.ts). Answered by signOutSave.ts. */
+  const unsavedOnScreenRef = useRef<() => boolean>(() => false);
   /** The cook answered the "Newer version found" prompt by choosing to
       overwrite, and this save is that answer. Read once by the adoption path,
       which otherwise refuses to replace a document it has never written, and
@@ -210,6 +213,7 @@ export function useSaveState(accountProjectId: string | null) {
     saveGenerationRef,
     queuedSaveRef,
     flushOnHideRef,
+    unsavedOnScreenRef,
     adoptionOverwriteApprovedRef,
   };
 }

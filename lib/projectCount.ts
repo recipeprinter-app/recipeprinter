@@ -63,6 +63,15 @@ export function storeProjectCount(uid: string, count: number, now = Date.now()):
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { uid, count } }));
 }
 
+/** `uid` signed out: how many projects it has is nobody else's business. */
+export function forgetProjectCount(uid: string): void {
+  try {
+    window.localStorage.removeItem(storageKey(uid));
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
 /** The same merged count `/projects` shows, from the same rule. */
 const defaultLoader: ProjectCountLoader = async (uid) => {
   const [{ loadPrintProjectSummaries, summarizePrintProject }, { loadLocalProjects }, { libraryProjects }, { owedSaveIds }] =
@@ -73,7 +82,7 @@ const defaultLoader: ProjectCountLoader = async (uid) => {
       import("@/lib/owedSaves"),
     ]);
   const accountProjects = await loadPrintProjectSummaries(uid);
-  const localProjects = loadLocalProjects().map(summarizePrintProject);
+  const localProjects = loadLocalProjects(uid).map(summarizePrintProject);
   return libraryProjects({ accountProjects, localProjects, owedIds: owedSaveIds(uid) }).length;
 };
 

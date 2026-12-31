@@ -103,3 +103,8 @@ function safeStorage(read: () => Storage): SafeStorage {
 
 export const localStore = safeStorage(() => window.localStorage);
 export const sessionStore = safeStorage(() => window.sessionStorage);
+
+/** The last new cookbook made in this browser, as it was made
+    (app/print/state/untouchedBook.ts). On the device, because the working copy
+    comes back after a reload or in a new tab too. Cleared at sign-out. */
+export const UNTOUCHED_BOOK_KEY = "recipeprinter:untouched-book:v1";

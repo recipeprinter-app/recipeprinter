@@ -15,9 +15,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
    connection never answers; one-shot reads answer from memory. */
 
 const store = vi.hoisted(() => new Map<string, Array<{ id: string; data: Record<string, unknown> }>>());
-const live = vi.hoisted(() => ({ reads: 0 }));
+const live = vi.hoisted(() => ({ reads: 0, downloaded: false }));
 
-vi.mock("firebase/firestore", () => ({
+vi.mock("firebase/firestore", () => ((live.downloaded = true), {
   getFirestore: () => ({}),
   connectFirestoreEmulator: () => undefined,
   disableNetwork: async () => undefined,
@@ -69,5 +69,8 @@ describe("the Projects page's reads", () => {
     expect(Array.from(unlocks.ids)).toEqual(["book-1"]);
 
     expect(live.reads).toBe(0);
+    // Nor on its code: twice the size of what these reads use, and in front of
+    // the list on a slow first visit until 2026-12-30.
+    expect(live.downloaded).toBe(false);
   });
 });

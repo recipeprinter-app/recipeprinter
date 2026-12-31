@@ -67,6 +67,7 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
 | 2026-12-30 | `saved_work_reopened` and `saved_work_edited` start |
 | 2026-12-30 | "Not upgrading today?" is gone, and `pro_decline_asked` and `pro_decline_answered` with it. New Pro and Studio members are asked what almost stopped them instead; their answers are with the feedback in Firestore |
+| 2026-12-31 | `book_session_performance` says whether the page was left unsaved (`endedUnsaved`) and how many first saves are waiting (`waitingSaves`), and `project_save_failed` can say `other_account`. Before, a failure that landed later and one that never did look the same |
 | 2026-12-31 | Add more is titled for people printing one at a time again (`title: "print_the_rest"`), and Change recipe's line starts (`several_recipes_line_shown`, trigger `change_recipe`). `pro_feature_used` after a sale from Add more says `batch_print`; before, `theme` |
 | 2026-12-31 | `press_unanswered` leaves out expected behaviour (a finger stopping a scroll, a file window, a control acting on the way down), counts a control once a page and names it by the app's own class. Don't read 12-30's events against later ones |
 

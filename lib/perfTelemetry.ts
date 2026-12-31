@@ -1,6 +1,7 @@
 "use client";
 
 import { track } from "@/lib/analytics";
+import { owedSaveIds } from "@/lib/owedSaves";
 
 /**
  * How long customers really wait on /print, from their own devices
@@ -32,6 +33,11 @@ type Session = {
       why), so a failure count has the saves it is out of. */
   saves: number;
   saveFailures: number;
+  /** The last save failed and none has landed since. Outlives a summary: it
+      stays true until one lands. */
+  endedUnsaved: boolean;
+  /** The account being saved to, for its own waiting saves. Never sent. */
+  account: string | null;
   started: number;
   /** Already summarized since the page was last in view. */
   sent: boolean;
@@ -79,6 +85,8 @@ function start(): Session {
     longTaskMs: null,
     saves: 0,
     saveFailures: 0,
+    endedUnsaved: false,
+    account: null,
     started: onScreenNow(),
     sent: false,
   };
@@ -129,6 +137,8 @@ function flush(): void {
     minutes: Math.round((onScreenNow() - s.started) / 6000) / 10,
     saves: s.saves,
     saveFailures: s.saveFailures,
+    endedUnsaved: s.endedUnsaved,
+    waitingSaves: owedSaveIds(s.account).size,
   });
   // One summary per stretch of the page being looked at; a cook who comes
   // back to the tab starts a new one.
@@ -144,9 +154,11 @@ function flush(): void {
 
 /** An account save landed (`ok`) or failed. Counted into the next
     `book_session_performance`; nothing is sent per save. */
-export function noteBookSave(ok: boolean): void {
+export function noteBookSave(ok: boolean, account: string | null): void {
   if (typeof window === "undefined") return;
   session ??= start();
+  session.endedUnsaved = !ok;
+  session.account = account;
   if (ok) session.saves += 1;
   else session.saveFailures += 1;
 }

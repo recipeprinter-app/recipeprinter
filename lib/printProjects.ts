@@ -719,6 +719,18 @@ export function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjec
   );
 }
 
+/**
+ * Starts downloading what the list is read with, before anyone has asked for it.
+ *
+ * The read can't begin until auth has answered, but its code (the largest thing
+ * the page loads) can arrive meanwhile. Fetched after auth instead, it was 2.6
+ * of the 6 seconds a first visit took on a slow connection (2026-12-30). No
+ * request is made and nothing is read.
+ */
+export function warmSavedProjectsRead(): void {
+  void Promise.all([import("firebase/firestore/lite"), import("@/lib/firebase/oneShot")]).catch(() => undefined);
+}
+
 async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
   /**
    * A failed read is not an empty library. Resolving `[]` here made the two
@@ -740,7 +752,7 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
     timedOut = true;
   };
   const oneShot = async () => {
-    const { readCollectionOnce } = await import("@/lib/firebase/db");
+    const { readCollectionOnce } = await import("@/lib/firebase/oneShot");
     return withServerReadDeadline(readCollectionOnce(recipePrinterProjectsPath(ownerUid), "updatedAt"), onTimeout);
   };
   const liveRead = async () => {
@@ -802,7 +814,7 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
 export async function loadPrintProject(ownerUid: string, projectId: string): Promise<PrintProject | null> {
   // One request per document (Firestore Lite), never the live connection: the
   // live one hands back a big book slowly enough that a 400-recipe cookbook
-  // failed to open on an iPhone (lib/firebase/db, `getOneShotDb`).
+  // failed to open on an iPhone (lib/firebase/oneShot).
   //
   // If that request fails outright (not slowly: a miss of the deadline is a
   // real answer), the book is read the way it always was, over the live
@@ -827,7 +839,7 @@ async function loadPrintProjectOneShot(
 ): Promise<PrintProject | null> {
   const [{ doc, getDoc }, db] = await Promise.all([
     import("firebase/firestore/lite"),
-    import("@/lib/firebase/db").then(({ getOneShotDb }) => getOneShotDb()),
+    import("@/lib/firebase/oneShot").then(({ getOneShotDb }) => getOneShotDb()),
   ]);
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
   // Never unanswered: /print waits on this behind "Loading your project…", and

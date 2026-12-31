@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { signOutOnPurpose } from "@/lib/sessionEnd";
+import { useSignOut } from "@/components/SignOut";
 import { claimPendingCodeResume } from "@/lib/emailCodePending";
 import {
   AppleIcon,
@@ -30,7 +30,6 @@ import { friendlyAuthError } from "@/lib/friendlyErrors";
 import { SignedOutAccountGlyph, UsageRing, useImportRing } from "@/components/ImportUsageBadge";
 import { useImportUsage } from "@/lib/useImportUsage";
 import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
-import { getFirebaseAuth } from "@/lib/firebase/client";
 import { loadLocalProjects } from "@/lib/localProjects";
 import { summarizePrintProject } from "@/lib/printProjects";
 import { useProjectCount } from "@/lib/projectCount";
@@ -158,7 +157,7 @@ export default function AccountAvatarButton({
   const [localProjects, setLocalProjects] = useState<PrintProjectSummary[]>([]);
   useEffect(() => {
     if (user || !hasLocalCookbookUnlocks()) return;
-    setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+    setLocalProjects(loadLocalProjects(null).map(summarizePrintProject));
   }, [user]);
   const listed = useMemo(
     () => libraryProjects({ accountProjects: [], localProjects }),
@@ -271,6 +270,15 @@ export default function AccountAvatarButton({
   }, [ready, uid]);
 
   const closeMenu = useCallback(() => setOpen(false), []);
+  const signingOut = useSignOut({
+    done: closeMenu,
+    // Settings is only a sign-in gate once you are signed out, so leaving from
+    // there goes home rather than straight to a prompt to sign back in. An open
+    // project closes and goes home by itself. Anywhere else, you stay put.
+    leaving: () => {
+      if (window.location.pathname.startsWith("/account")) router.replace("/");
+    },
+  });
   useMenuDismiss(rootRef, closeMenu, { enabled: open, attached: true });
 
   return (
@@ -437,23 +445,18 @@ export default function AccountAvatarButton({
               <button
                 type="button"
                 className={ROW_CLASS}
-                onClick={() => {
-                  closeMenu();
-                  // Settings is only a sign-in gate once you are signed out, so
-                  // leaving from there goes home rather than straight to a prompt
-                  // to sign back in. Anywhere else, you stay where you were.
-                  if (window.location.pathname.startsWith("/account")) router.replace("/");
-                  void signOutOnPurpose(getFirebaseAuth());
-                }}
+                onClick={signingOut.signOut}
+                aria-busy={signingOut.busy}
               >
                 <LogoutIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
-                Sign out
+                {signingOut.busy ? "Signing out…" : "Sign out"}
               </button>
             </div>
           )}
         </div>
       )}
 
+      {signingOut.dialog}
       {login && !user && (
         <CookPilotLoginDialog
           onClose={() => setLogin(null)}
