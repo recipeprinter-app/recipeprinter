@@ -50,6 +50,19 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections, al
   const ORGANIZE_FLIP_MS = 460;
   // The in-flight FLIP (its rAF id + a finalizer that clears the tiles' inline
   // transforms), so a rapid re-toggle can cancel and clean up before restarting.
+  // The button that opens or closes the organizer goes away as it's pressed,
+  // and took the keyboard's place with it: focus fell to the top of the page.
+  // It moves to the button that goes back the other way.
+  const focusAfterSwitch = useRef(false);
+  useEffect(() => {
+    if (!focusAfterSwitch.current) return;
+    focusAfterSwitch.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    railScrollRef.current
+      ?.closest(".recipe-print-shell")
+      ?.querySelector<HTMLElement>(organizeMode ? ".recipe-organize-bar__back" : ".recipe-page-rail__organize")
+      ?.focus({ preventScroll: true });
+  }, [organizeMode, railScrollRef]);
   const organizeFlipRef = useRef<{ raf: number; finalize: () => void } | null>(null);
   useEffect(
     () => () => {
@@ -189,6 +202,7 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections, al
     if (organizeMode) return;
     track("relayout_started", {});
     clearOrganizeTimers();
+    focusAfterSwitch.current = document.activeElement !== document.body;
     runOrganizeFlip(() => {
       setOrganizeMode(true);
       setOrganizeWide(true);
@@ -196,6 +210,7 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections, al
   }
   function exitOrganizeMode() {
     clearOrganizeTimers();
+    focusAfterSwitch.current = document.activeElement !== document.body;
     runOrganizeFlip(() => {
       setOrganizeMode(false);
       setOrganizeWide(false);

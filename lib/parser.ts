@@ -266,6 +266,7 @@ function friendlyError(
   fallback: string,
   noRecipeCopy: string = fallback,
   unavailableCopy: string = UNAVAILABLE_COPY,
+  timeoutCopy: string = SITE_TIMEOUT_COPY,
 ): ImportError {
   // A failure that already carries a code (e.g. our own "no recipe found")
   // keeps it — don't relabel it as unknown on the way out.
@@ -282,7 +283,7 @@ function friendlyError(
       cookPilotReason: explained.reason,
     });
   }
-  const friendly = classifyError(err, fallback, noRecipeCopy, unavailableCopy);
+  const friendly = classifyError(err, fallback, noRecipeCopy, unavailableCopy, timeoutCopy);
   const errorDetail = `${code || "no-code"}: ${message}`.slice(0, 160);
   return new ImportError(friendly.message, friendly.code, { ...friendly.meta, errorDetail });
 }
@@ -294,6 +295,12 @@ const UPSTREAM_BILLING =
 /** Our side failed, so there's nothing for the cook to change but the moment. */
 const UNAVAILABLE_COPY = OUR_SIDE_FAILURE_COPY;
 
+/** Reading ran out of time. Only a link has a website to name. */
+const SITE_TIMEOUT_COPY = "That website took too long to respond. Try again, or paste the recipe text instead.";
+const PHOTOS_TIMEOUT_COPY = "Those photos took too long to read. Try again, or add fewer at a time.";
+const PDF_TIMEOUT_COPY = "That PDF took too long to read. Try again, or save it in smaller parts and add each one.";
+const TEXT_TIMEOUT_COPY = "That took too long to read. Try again, or paste one recipe at a time.";
+
 const SECURITY_CHECK_COPY =
   "This browser couldn't complete our security check, so the import didn't go through. " +
   "A VPN or content blocker can cause this. Try turning it off, then import again.";
@@ -303,6 +310,7 @@ function classifyError(
   fallback: string,
   noRecipeCopy: string,
   unavailableCopy: string,
+  timeoutCopy: string,
 ): ImportError {
 
   // Firebase callables throw FunctionsError with a `.code` like "functions/...".
@@ -385,10 +393,7 @@ function classifyError(
     );
   }
   if (code.includes("deadline-exceeded")) {
-    return new ImportError(
-      "That website took too long to respond. Try again, or paste the recipe text instead.",
-      "timeout",
-    );
+    return new ImportError(timeoutCopy, "timeout");
   }
   // The parser reached the input and simply found no recipe in it — the honest
   // "nothing to import" case. Keep the source-specific fallback copy (it tells
@@ -718,7 +723,7 @@ export async function parseImages(
     if (recipes.length === 0) {
       if (fromPdf) throw new ImportError(NO_RECIPE_IN_PDF, "no_recipe");
       throw new ImportError(
-        "We couldn't find a recipe in those photos. Make sure the whole recipe — title, ingredients, and steps — is in the shot and in focus.",
+        "We couldn't find a recipe in those photos. Make sure the title, ingredients and steps are all in the shot and in focus.",
         "no_recipe",
       );
     }
@@ -729,6 +734,9 @@ export async function parseImages(
       fromPdf
         ? "We couldn't read a recipe from that PDF. Please try again, or use a screenshot of the recipe."
         : "We couldn't read a complete recipe from those photos. Make sure the title, ingredients, and steps are visible.",
+      undefined,
+      undefined,
+      fromPdf ? PDF_TIMEOUT_COPY : PHOTOS_TIMEOUT_COPY,
     );
     // CookPilot's own no-recipe reply talks about photos.
     if (fromPdf && friendly.code === "no_recipe") throw new ImportError(NO_RECIPE_IN_PDF, "no_recipe", friendly.meta);
@@ -813,7 +821,7 @@ export async function parseText(rawText: string, opts?: { importId?: string }): 
     }
     return pastedRecipe(own, sourceUrlFromResponse(own));
   } catch (err) {
-    throw friendlyError(err, COULD_NOT_READ_TEXT, NO_RECIPE_IN_TEXT);
+    throw friendlyError(err, COULD_NOT_READ_TEXT, NO_RECIPE_IN_TEXT, undefined, TEXT_TIMEOUT_COPY);
   }
 }
 

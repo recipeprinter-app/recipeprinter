@@ -667,8 +667,11 @@
   position: fixed;
   min-width: 184px;
   max-width: 260px;
-  /* A long book can have more chapters than fit beside the pointer. */
-  max-height: min(60vh, 420px);
+  /* A long book can have more chapters than fit beside the pointer, so it
+     takes the whole window before it scrolls (8px clear at each end, as the
+     menu places itself): at 420px a book of a dozen chapters hid the last
+     ones, and filing each recipe meant scrolling the menu again. */
+  max-height: calc(100dvh - 16px);
   overflow-y: auto;
 }
 /* The Move menu is also the Add dialog's chapter choice (ChapterSelect), so
@@ -4548,6 +4551,7 @@ textarea.recipe-page-fields__input {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  min-height: 24px;
   padding: 2px 4px 2px 8px;
   border: 1px solid var(--cp-selected-border);
   border-radius: 999px;
@@ -6220,6 +6224,8 @@ textarea.recipe-page-fields__input {
    the top bar and the bottom tools, covering the preview, and lays the book
    out three pages to a row under chapter headings. Organize happens in it. */
 .recipe-pages-view {
+  /* The whole view is tinted, so its muted text takes the darker of the two. */
+  --cp-ink-soft: var(--cp-ink-soft-on-tint);
   position: fixed;
   /* The whole screen, over the gift banner too (Amelia, 2026-12-03). */
   inset: 0;
@@ -6500,15 +6506,25 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   flex: none;
   padding: 0 14px 6px;
 }
-/* Organize's one line: what to do or what is selected, Select all, and the
-   category filter when the recipes came with categories. */
+/* Organize's search, sort and filter, level with each other. */
+.recipe-pages-view__find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cp-space-2);
+  /* Room above for the filter's badge, clear of Done. */
+  padding: var(--cp-space-1) var(--cp-space-4);
+}
+.recipe-pages-view__find .search-field {
+  flex: 1 1 auto;
+}
+/* Organize's one line: what to do or what is selected, and Select all. */
 .recipe-pages-view__organize {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--cp-space-2);
   min-height: 44px;
-  /* Room above for the filter's badge, clear of Done. */
   padding: var(--cp-space-1) var(--cp-space-4);
 }
 .recipe-pages-view__select-all {

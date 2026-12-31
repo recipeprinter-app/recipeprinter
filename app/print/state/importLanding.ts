@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { track } from "@/lib/analytics";
 import { withReplaceIntent } from "@/lib/withReplaceIntent";
 import { replacementTarget } from "@/lib/addRecipeTarget";
-import { addTargetFrom, NO_ADD_TARGET, planLanding, swapOutcome, type AddTarget, type Swap } from "@/lib/book/landing";
+import { addTargetFrom, NO_ADD_TARGET, noteAims, planLanding, swapOutcome, type AddTarget, type LandingAim, type Swap } from "@/lib/book/landing";
 import type { QueueItem } from "@/types/recipe";
 import { useAddTargetStore, useDeckFocusStore, usePrintJobStore, useQueueStore } from "./stores";
 
@@ -94,8 +94,16 @@ export function useImportArrival({ sections, navItems, isOursToAwait, itemIdsFor
   const { items, addToJob, removeFromJob, markSettling } = usePrintJobStore();
   const { addTarget, aimAdd, setAddTarget, swapRef, replacing, setReplacing } = landing;
   const swapRefStable: MutableRefObject<Swap | null> = swapRef;
+  /** Where each import was asked to go, noted as it joins the queue. */
+  const aimsRef = useRef(new Map<string, LandingAim>());
 
   useEffect(() => {
+    const landed = new Set((items ?? []).map((item) => item.id));
+    noteAims(
+      aimsRef.current,
+      queue.items.filter((item) => isOursToAwait(item.id) && !landed.has(item.id)).map((item) => item.id),
+      addTarget,
+    );
     const newlyReady = queue.items.filter(
       (item) =>
         item.status === "ready" &&
@@ -108,7 +116,8 @@ export function useImportArrival({ sections, navItems, isOursToAwait, itemIdsFor
       newlyReady: newlyReady.map((item) => item.id),
       target: addTarget,
       sectionIds: sections.map((section) => section.id),
-      sectionLength: (sectionId) => itemIdsForSection(sectionId).length,
+      aims: aimsRef.current,
+      sectionItems: itemIdsForSection,
       swap: swapping,
       navRecipeIds: navItems.map((navItem) => navItem.recipeId),
     });

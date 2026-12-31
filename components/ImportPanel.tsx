@@ -23,7 +23,7 @@ import { warmImportMeter } from "@/lib/importMeter";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { warmImportParsers } from "@/lib/wakeFunctions";
 import { arrivedAtOnce, isPastedRecipeText, linkInCaption, linkToStart } from "@/lib/importUrl";
-import { imageLabel, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
+import { imageLabel, imageSource, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
 import { isPdf } from "@/lib/pdfImport";
 
 /** The Image tab's submit, on every surface. Exported for the add dialog,
@@ -588,7 +588,7 @@ export function ImportPanel({
         trackImageFailure(validationError.category, validationError.message);
         return fail(validationError.message);
       }
-      onAddImageFiles(imageFiles, imageLabel(imageFiles));
+      onAddImageFiles(imageFiles, imageSource(imageFiles));
       return true;
     }
 
@@ -650,7 +650,7 @@ export function ImportPanel({
     }
     setImageFiles(next);
     resetError();
-    onAddImageFiles(next, imageLabel(next));
+    onAddImageFiles(next, imageSource(next));
     onSubmitted?.();
   }
 

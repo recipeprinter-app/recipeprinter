@@ -155,6 +155,12 @@ export function imageLabel(files: File[]): string {
   return `${files.length} photos selected`;
 }
 
+/** What an import of these is called while it runs and if it fails: "2 photos",
+    where the picker's own label says how many are "selected". */
+export function imageSource(files: File[]): string {
+  return files.length > 1 ? `${files.length} photos` : imageLabel(files);
+}
+
 export type ImageValidationError = { message: string; category: ImportFailureCode };
 
 export function validateImageFiles(files: File[]): ImageValidationError | null {
@@ -199,10 +205,14 @@ export function validateImageFiles(files: File[]): ImageValidationError | null {
   return null;
 }
 
-export async function prepareImageDataUrls(files: File[]): Promise<string[]> {
-  // One unreadable file shouldn't sink the whole batch — compress them
-  // independently and keep whatever decoded.
-  const settled = await Promise.allSettled(files.map(imageAsCompressedDataURL));
+export async function prepareImages(
+  files: File[],
+  open: (file: File) => Promise<string> = imageAsCompressedDataURL,
+): Promise<{ images: string[]; unread: number }> {
+  // One unreadable file shouldn't sink the whole batch: compress them
+  // independently and keep whatever decoded. `unread` is how many didn't, so
+  // the cook is told a photo of their recipe was left out (lib/importCutShort).
+  const settled = await Promise.allSettled(files.map((file) => open(file)));
   const dataUrls = settled
     .filter((result): result is PromiseFulfilledResult<string> => result.status === "fulfilled")
     .map((result) => result.value);
@@ -219,5 +229,5 @@ export async function prepareImageDataUrls(files: File[]): Promise<string[]> {
   if (oversized || totalChars > MAX_IMAGE_DATA_URL_TOTAL_CHARS) {
     throw new ImportError("Those photos are still too large after resizing. Try fewer or smaller images.", "too_large");
   }
-  return dataUrls;
+  return { images: dataUrls, unread: files.length - dataUrls.length };
 }

@@ -17,7 +17,7 @@ import { type PhotoChoice } from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { usePrintSheets } from "@/lib/usePrintSheets";
-import { buildSections, readMeta, type PhotoStyle } from "@/lib/project";
+import { readMeta, type PhotoStyle } from "@/lib/project";
 import { rememberCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import { seedPrintHandoff } from "@/lib/printHandoff";
@@ -36,6 +36,7 @@ import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { computeProLocks } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookHistory } from "@/app/print/state/bookHistory";
+import { useBookSections } from "@/app/print/state/bookSections";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
 import { useImportArrival } from "@/app/print/state/importLanding";
 import { useCookbookPurchaseAfterSignIn, useProCheckoutAfterSignIn, useSaveAfterSignIn } from "@/app/print/state/followUps";
@@ -251,13 +252,7 @@ function PrintPage() {
   // The section/cover/title organizational layer, joined against the working
   // `items` projection (see lib/project.ts) — recipe content itself stays owned
   // by the queue.
-  const sections = useMemo(() => buildSections(items ?? [], projectMeta.meta), [items, projectMeta.meta]);
-  useEffect(() => {
-    if (items) projectMeta.syncSections(sections);
-    // Only re-run when the computed sections actually change shape; syncSections
-    // itself is a stable no-op once meta already reflects `sections`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sections]);
+  const sections = useBookSections(items, projectMeta);
   // Both side panels fold away together to give the page more room. Session
   // state on purpose, not a stored preference: hiding them is something you do
   // to look at a page, not how you want the workspace set up from now on.
