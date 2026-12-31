@@ -269,7 +269,7 @@ baseline that later measurements compare against.
   pass. Never `gh pr merge` (it asks for auto-merge, which is off, and fails), never "update branch"
   to catch up, and never build a batch branch: queue several ready PRs at once and the queue builds
   them together, one deploy.
-- **Browser tests run only in the queue** (2026-12-23). A PR's green `e2e (1)` to `e2e (3)` are
+- **Browser tests run only in the queue** (2026-12-23). A PR's green `e2e (1)` to `e2e (4)` are
   stand-ins that test nothing; never report them as browser tests passing. Before queueing a change
   a browser test covers, run those specs locally, or the whole suite on the branch with
   `gh workflow run ci.yml --ref <branch>`. **After queueing, watch until it merges**: a failure
