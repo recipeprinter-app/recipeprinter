@@ -309,3 +309,28 @@ test("recipes filtered by category move together into a new chapter and stay the
   await filterBy(/^Weeknight/);
   await expect(tiles).toHaveCount(1);
 });
+
+/* The Move menu stopped at 420px, so a book of a dozen chapters hid the last
+ * ones behind a scroll on every move, for anyone filing recipes one by one
+ * (experience audit, 2026-12-31). */
+test("the Move menu shows every chapter that fits the window, and stays inside it", async ({ page }) => {
+  const chapters = Array.from({ length: 30 }, (_, at) => ({ id: `s${at}`, title: `Chapter ${at + 1}`, itemIds: at === 0 ? BOOK.map((item) => item.id) : [] }));
+  for (const [height, count] of [[900, 16], [600, 30]] as const) {
+    await page.setViewportSize({ width: 1280, height });
+    await page.evaluate(() => sessionStorage.clear()).catch(() => undefined);
+    await openOrganizer(page, chapters.slice(0, count));
+    await page.getByRole("checkbox", { name: /^Select/ }).first().click();
+    await page.getByRole("button", { name: "Move to" }).click();
+    const menu = page.getByRole("menu", { name: /^Move/ });
+    await expect(menu).toBeVisible();
+    const { top, bottom, hidden } = await menu.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, hidden: el.scrollHeight - el.clientHeight };
+    });
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(height);
+    // It scrolls only once it has the whole window.
+    if (hidden > 1) expect(bottom - top).toBeGreaterThan(height - 40);
+    if (count === 16) expect(hidden).toBeLessThanOrEqual(1);
+  }
+});

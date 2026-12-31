@@ -23,7 +23,7 @@ import { join, relative, sep } from "node:path";
 import { entitlementRuleProblems } from "./entitlementImportRule.mjs";
 
 const BUDGETS = {
-  "app/print/page.tsx": { lines: 1480, useState: 6, useEffect: 12, useRef: 6 },
+  "app/print/page.tsx": { lines: 1475, useState: 6, useEffect: 11, useRef: 6 },
   "components/print/PrintDeck.tsx": { lines: 2405, props: 95 },
   "components/print/PageRail.tsx": { lines: 2185, props: 63 },
   "components/print/PrintConfigPanel.tsx": { props: 50 },

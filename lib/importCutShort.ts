@@ -12,18 +12,25 @@ export interface ImportCutShort {
   pagesRead?: number;
   /** Pages among those that are pictures, passed over in a long typed PDF. */
   picturePagesSkipped?: number;
+  /** Photos, of several, this browser couldn't open. */
+  photosUnread?: number;
   /** CookPilot had to stop before the end of what it was sent. */
   readingCutShort?: boolean;
 }
 
 export function importCutShort(found: ImportCutShort): ImportCutShort | null {
-  const { pageCount = 0, pagesRead = pageCount, picturePagesSkipped = 0, readingCutShort = false } = found;
-  if (pagesRead >= pageCount && picturePagesSkipped === 0 && !readingCutShort) return null;
-  return { pageCount, pagesRead, picturePagesSkipped, readingCutShort };
+  const { pageCount = 0, pagesRead = pageCount, picturePagesSkipped = 0, photosUnread = 0, readingCutShort = false } = found;
+  if (pagesRead >= pageCount && picturePagesSkipped === 0 && photosUnread === 0 && !readingCutShort) return null;
+  return { pageCount, pagesRead, picturePagesSkipped, photosUnread, readingCutShort };
 }
 
 export function importCutShortMessage(cut: ImportCutShort): string {
-  const { pageCount = 0, pagesRead = pageCount, picturePagesSkipped = 0 } = cut;
+  const { pageCount = 0, pagesRead = pageCount, picturePagesSkipped = 0, photosUnread = 0 } = cut;
+  if (photosUnread > 0) {
+    return photosUnread === 1
+      ? "We couldn't open one of your photos, so its part of the recipe may be missing. Add that photo again as a JPG or a screenshot."
+      : `We couldn't open ${photosUnread} of your photos, so their part of the recipe may be missing. Add those photos again as JPGs or screenshots.`;
+  }
   if (pagesRead < pageCount) {
     return pagesRead > 0
       ? `This PDF is too long for one import, so we read pages 1 to ${pagesRead}. For the rest, save pages ${pagesRead + 1} to ${pageCount} as their own PDF and add that.`

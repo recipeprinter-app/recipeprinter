@@ -109,7 +109,7 @@ export default function PricingPage() {
           align="centered"
           compactOnPhone
           h1="Pricing"
-          lede="From printable recipes to personalized cookbooks, find the right plan for you."
+          lede="Make more of your favorite recipes, from everyday printing to creating a cookbook of your own."
           above={<Breadcrumb trail={TRAIL} />}
         />
 

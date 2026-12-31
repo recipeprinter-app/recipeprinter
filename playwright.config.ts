@@ -127,7 +127,7 @@ export default defineConfig({
       name: "iphone",
       use: { ...devices["iPhone 15"] },
       testMatch:
-        /\/(responsive-contracts|phone-organize|signin-hint-under-sheets|mobile-bar|phone-top-bar|page-toolbar|cookbook-welcome|cookbook|signin|print-button|quiet-print|paste-before-load|try-another-way|print-sizing|touch-targets)\.spec\.ts$/,
+        /\/(accessibility|responsive-contracts|phone-organize|signin-hint-under-sheets|mobile-bar|phone-top-bar|page-toolbar|cookbook-welcome|cookbook|signin|print-button|quiet-print|paste-before-load|try-another-way|print-sizing|touch-targets)\.spec\.ts$/,
     },
     // Firefox, for printing only: it is the one other engine a cook prints
     // from (Edge, Brave, Arc are Chromium; every iPhone browser is WebKit),

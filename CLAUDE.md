@@ -1,7 +1,8 @@
 # RecipePrinter
 
 All user-facing copy follows [docs/voice.md](docs/voice.md).
-UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spacing and tap areas. Colour is [docs/color-roles.md](docs/color-roles.md).
+UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spacing, tap areas,
+accessibility (`e2e/accessibility.spec.ts`) and what a long book needs: try workspace changes with 40 recipes. Colour is [docs/color-roles.md](docs/color-roles.md).
 Read [docs/product-principles.md](docs/product-principles.md) before changing a main button, a landing
 page, an error message, an upgrade prompt, a plan or what a plan includes. "Selling" there is the
 rulebook for anything paid (when to offer, free ways, prices shown, what plans unlock, what to

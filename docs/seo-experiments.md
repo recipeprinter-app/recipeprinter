@@ -138,6 +138,7 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 | 13 | /recipe-card-printer | Ship | Built for paper | | | | | | | | | |
 | 14 | /print-recipe-from-screenshot | Ship | Free, nothing to install | | | | | | | | | |
 | 15 | /print-tiktok-recipes | Ship | Free, nothing to install | | | | | | | | | |
+| 16 | /convert-recipe-to-pdf | Ship | Free, nothing to install | | | | | | | | | |
 
 ## Changes
 
@@ -188,20 +189,25 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 15. /print-tiktok-recipes (the H1, intro and section headings changed in the same release)
    - Was: "Print TikTok Recipes | RecipePrinter" / "Paste a TikTok recipe link and turn the caption, what the creator says, or text added on screen in TikTok into an editable recipe you can print or save."
    - Now: "Print Recipes from TikTok for Free | RecipePrinter" / "Turn TikTok recipe links into printable recipe pages and PDFs. Keep your favorite recipes without having to replay cooking videos."
+16. /convert-recipe-to-pdf (title and description only; approved by Amelia 2026-12-31. The page gained one answer the same day)
+   - Was: "Convert a Recipe to PDF | RecipePrinter" / "Turn an online recipe, screenshot, photo, or pasted text into a clean recipe PDF you can save, print, or keep for later."
+   - Now: "Convert a Recipe to PDF for Free | RecipePrinter" / "Convert recipes from websites, photos, screenshots or pasted text into clean, printable PDFs. Save and print your recipes for free."
+   - Read ordinary results apart from AI answers, which bring most of this page's clicks.
 
 ## Page changes that aren't listing tests
 
 Name these at any read that covers the page.
 
 - 2026-12-31, /convert-recipe-to-pdf: one new answer, on cleaning up and reprinting a recipe you already have as a
-  PDF. Title and description unchanged.
-- 2026-12-31, /how-to-print-a-cookbook: a worked cost for one finished cookbook in the cost section. Title and
-  description unchanged.
+  PDF. The title and description changed later that day (change 16).
+- 2026-12-31, /how-to-print-a-cookbook: a worked cost for one finished cookbook in the cost section, naming
+  its size, pages, binding, color, paper and date. Title and description unchanged.
+- 2026-12-31, /pricing: a new opening line. Title and description unchanged.
 
 ## Queued
 
 - /cookbook-maker title: no design experience, then fair one-time price, once it reaches page one.
 - Homepage description: free printing against scattered recipes into a cookbook, after round 1.
-- Round 2 candidates: /print-social-media-recipes, /convert-recipe-to-pdf.
+- Round 2 candidate: /print-social-media-recipes.
 - Not listing changes: link /features to /recipe-card-printer with "recipe card printer"; link the
   Instagram paragraph on /print-social-media-recipes to /print-instagram-recipes.

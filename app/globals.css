@@ -57,10 +57,11 @@
      while a badge is the one place a colour should mean exactly one thing.
 
      Tint, edge and ink, never a solid fill: the badge carries a crown and no
-     words, so 4.4:1 of ink on its own tint is well past the 3:1 a graphic
-     answers to. The edge is the ink rather than the lighter #d7a94c it used to
+     words, so 4.8:1 of ink on its own tint is well past the 3:1 a graphic
+     answers to. The Upgrade button does write words in it, on the page's own
+     ground, so it has to hold 4.5:1 there too (e2e/accessibility.spec.ts). The edge is the ink rather than the lighter #d7a94c it used to
      be, which was 2.17:1 on card and too faint to be the chip's boundary. */
-  --cp-premium: #9b6a12;
+  --cp-premium: #946510;
   --cp-premium-soft: #fff8dc;
   /* The sale banner's height while it shows, set by components/SaleBanner.tsx
      so /print, which fills one screen, can leave room for it. */
@@ -95,6 +96,9 @@
      .icon-button--filled, whose glyph should never have been muted in the
      first place. That rule takes --cp-ink now, so the palette value stands. */
   --cp-ink-soft: #5f6f79;
+  /* Muted text on a tinted ground, where stone itself is only 4.3:1. A tinted
+     area hands it down as --cp-ink-soft, so nothing inside has to know. */
+  --cp-ink-soft-on-tint: color-mix(in srgb, var(--cp-ink-soft) 78%, var(--cp-ink));
   --cp-line: rgba(34, 48, 58, 0.11);
   --cp-line-strong: rgba(34, 48, 58, 0.2);
   --cp-page: #f4f7f3;
