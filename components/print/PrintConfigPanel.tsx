@@ -76,6 +76,8 @@ interface PrintConfigPanelProps {
   customizePro: { changes: readonly ProChange[]; onUpgrade: () => void } | null;
   /** Whether a theme shows its paper color in this project, for the grid. */
   themeBackgroundShown: (template: RecipePrintTemplate) => boolean;
+  /** See `ThemePicker.cardsDrawn`. */
+  cardsDrawn: boolean;
   /** Whether any recipe page draws a photo for a photo size to change. */
   photosShown: boolean;
   anyRecipeHasImage: boolean;
@@ -162,6 +164,7 @@ export function PrintConfigPanel({
   setPartSize,
   customizePro,
   themeBackgroundShown,
+  cardsDrawn,
   photosShown,
   anyRecipeHasImage,
   anyRecipeHasSourceUrl,
@@ -404,6 +407,7 @@ export function PrintConfigPanel({
                 // A phone has no Customize over the list, so its tile's says it.
                 customizeCrown={mobileDrawer ? themeCrown : null}
                 backgroundShown={themeBackgroundShown}
+                cardsDrawn={cardsDrawn}
               />
             </div>
             )}

@@ -44,13 +44,16 @@ const TEMPLATE_THUMB_SIZE: PrintCardSize = "card-6x4";
 // by zooming the card itself.
 
 /**
- * Whether the page has finished arriving, so what it downloads next competes
- * with nothing. Each caller waits for its own idle moment, so eighteen cards
- * don't draw in one go.
+ * True once the page has loaded and the cook's own cards are on screen, so what
+ * downloads next competes with nothing, and true from then on. The load event
+ * alone isn't enough: a project of 40 recipes is still being laid out when it
+ * fires. Each caller waits for its own idle moment, so eighteen cards don't
+ * draw in one go.
  */
-function useAfterPageLoad(): boolean {
+function useAfterFirstCards(cardsDrawn: boolean): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    if (!cardsDrawn || ready) return;
     let cancel = () => {};
     const whenIdle = () => {
       if (typeof window.requestIdleCallback === "function") {
@@ -67,14 +70,17 @@ function useAfterPageLoad(): boolean {
       window.removeEventListener("load", whenIdle);
       cancel();
     };
-  }, []);
+  }, [cardsDrawn, ready]);
   return ready;
 }
 
 export function TemplateThumbnail({
   template,
+  cardsDrawn,
 }: {
   template: RecipePrintTemplate;
+  /** The cook's own pages are on screen (`ThemePicker.cardsDrawn`). */
+  cardsDrawn: boolean;
 }) {
   const recipe = THUMB_RECIPE;
   const dims = PAGE_DIMS[TEMPLATE_THUMB_SIZE];
@@ -83,10 +89,10 @@ export function TemplateThumbnail({
   // below the recipe, and drawing it at once put eleven other themes' fonts
   // (360 kB) in front of the page's own scripts: two seconds on a slow
   // connection (measured 2026-12-30). So a tile draws when it's near view, or
-  // once the page has loaded, whichever is first, and then stays.
+  // once the cook's own cards are up, whichever is first, and then stays.
   const near = useNearViewport(ref, null, { showMargin: "200px 0px", hideMargin: "100000px" });
-  const loaded = useAfterPageLoad();
-  const drawn = near || loaded;
+  const settled = useAfterFirstCards(cardsDrawn);
+  const drawn = near || settled;
   // Fit the fixed-size real card to whatever width the picker cell happens to
   // be (it varies with panel/drawer width), the same transform-scale trick
   // ScaledPage uses. Starts at a sensible guess so

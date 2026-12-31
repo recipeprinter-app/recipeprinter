@@ -33,7 +33,7 @@ describe("theme thumbnails", () => {
     expect(panelSelectors.length).toBeGreaterThan(0);
     for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       const { container } = render(
-        <aside className="recipe-config-panel recipe-design-panel"><TemplateThumbnail template={theme} /></aside>,
+        <aside className="recipe-config-panel recipe-design-panel"><TemplateThumbnail template={theme} cardsDrawn /></aside>,
       );
       const parts = [...container.querySelectorAll(".recipe-card, .recipe-card *")];
       expect(parts.some((part) => part.classList.contains("recipe-card__label"))).toBe(true);
@@ -45,7 +45,7 @@ describe("theme thumbnails", () => {
 
   // Out of view on a phone, they put eleven themes' fonts ahead of the page's
   // own scripts: two seconds of a first visit on a slow connection.
-  it("wait for the page to load unless they're near view, and are all drawn after it", () => {
+  it("wait for the cook's own cards unless they're near view, and are all drawn after them", () => {
     let nearView = false;
     vi.stubGlobal("IntersectionObserver", class {
       constructor(private callback: (entries: { isIntersecting: boolean }[]) => void, private options: { rootMargin: string }) {}
@@ -55,18 +55,24 @@ describe("theme thumbnails", () => {
     vi.stubGlobal("requestIdleCallback", (run: () => void) => { run(); return 1; });
     vi.stubGlobal("cancelIdleCallback", () => {});
     const state = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
-    const tiles = () => render(<>{RECIPE_PRINT_TEMPLATE_OPTIONS.map(({ id }) => <TemplateThumbnail key={id} template={id} />)}</>).container;
-    const cards = (container: Element) => container.querySelectorAll(".recipe-card").length;
+    const tiles = (cardsDrawn: boolean) => <>{RECIPE_PRINT_TEMPLATE_OPTIONS.map(({ id }) => <TemplateThumbnail key={id} template={id} cardsDrawn={cardsDrawn} />)}</>;
+    const all = RECIPE_PRINT_TEMPLATE_OPTIONS.length;
 
-    const far = tiles();
-    expect(cards(far)).toBe(0);
+    const { container, rerender } = render(tiles(false));
+    const drawn = () => container.querySelectorAll(".recipe-card").length;
+    // A long project is still being laid out when the page's load event fires.
     state.mockReturnValue("complete");
     act(() => { window.dispatchEvent(new Event("load")); });
-    expect(cards(far)).toBe(RECIPE_PRINT_TEMPLATE_OPTIONS.length);
+    expect(drawn()).toBe(0);
+    rerender(tiles(true));
+    expect(drawn()).toBe(all);
+    // A later layout never takes them away again.
+    rerender(tiles(false));
+    expect(drawn()).toBe(all);
     cleanup();
 
     state.mockReturnValue("loading");
     nearView = true;
-    expect(cards(tiles())).toBe(RECIPE_PRINT_TEMPLATE_OPTIONS.length);
+    expect(render(tiles(false)).container.querySelectorAll(".recipe-card").length).toBe(all);
   });
 });
