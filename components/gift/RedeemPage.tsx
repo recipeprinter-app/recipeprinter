@@ -18,8 +18,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { announceProWelcome } from "@/lib/proWelcome";
 
 /**
- * /redeem and /redeem/<code>: the address printed on the gift card and the
- * page its QR code opens. Type the code (or arrive with it), sign in, redeem.
+ * /redeem: the address printed on the gift card, and where its QR code's
+ * /redeem/<code> lands (the code comes with it, but not in the address). Type the code (or arrive with it), sign in, redeem.
  *
  * Signing in on a phone is a redirect that reloads the page, so the code is
  * kept with `rememberPendingGift` and redeemed on the way back.

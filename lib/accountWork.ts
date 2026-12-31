@@ -1,4 +1,5 @@
 import { forgetFinishedAdoption } from "@/lib/anonymousProjectAdoption";
+import { forgetGiftDesigns } from "@/lib/gift";
 import { holdsTheOnlyCopy, readAll, shelfOwner, writeAll } from "@/lib/localProjects";
 import { saveOwed } from "@/lib/owedSaves";
 import { forgetProjectCount } from "@/lib/projectCount";
@@ -66,6 +67,7 @@ export function clearAccountFromBrowser(uid: string): void {
   forgetAllProjectIds();
   forgetProjectCount(uid);
   forgetFinishedAdoption();
+  forgetGiftDesigns();
   localStore.remove(UNTOUCHED_BOOK_KEY);
   const state = draftState();
   if (state?.uid === uid && state.atAccount) forgetWorkingDraft();

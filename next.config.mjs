@@ -176,6 +176,9 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Only our own pages (Firebase's sign-in frame) and PostHog's heatmaps may show the site in a
+          // frame, so no other site can lay its own buttons over ours.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://*.posthog.com" },
         ],
       },
       // A browser keeps the logo, theme art and other site images for a day. Files in public/

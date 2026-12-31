@@ -179,6 +179,22 @@ what clears it at sign-out. `lib/keepingWorkSafe.test.ts` fails when code goes a
 change, not the test), and when a module starts keeping something in the browser or writing to the server:
 add it to the list there once you've decided whose it is and covered its failures.
 
+## Who may do what is checked where it can't be skipped
+
+Security review, 2026-12-31. The browser's locks are labels: a request made by hand never meets them.
+Each rule below has a test that lists every case and fails when a new one isn't in it. Add the row and
+say why; don't loosen the test.
+
+| When you add | It needs | Held by |
+|---|---|---|
+| A path in `firestore.rules` or `storage.rules` | A row saying who may read, list, create, change and delete it, tried as owner, stranger, anonymous and signed out | `rules-tests/accessMatrix.rules.test.ts` |
+| A route or method in `app/api` | A row: other sites, account, limit, unreadable body. The account comes from the verified token, never the body | `lib/server/apiRouteGuards.test.ts` |
+| A server request to an address a person or page gave | `fetchPublicUrl` (`lib/server/publicFetch.ts`), which checks the address it connects to on every redirect | `lib/server/publicFetch.test.ts` |
+| Something paid for that a server makes | Refusal for each kind of account, asked of the route. "Couldn't look" is 503, never "no" and never yes | `lib/server/paidExports.test.ts` |
+| A link whose code is worth something (a gift, an invite) | A route that moves the code into a cookie and lands on an address without it. PostHog and the ad tags keep every address they see | `lib/giftLink.test.ts`; `app/redeem/[code]/route.ts` is the pattern |
+
+CookPilot holds the same for purchases, refunds and page fetches (its CLAUDE.md).
+
 ## The print page is a composition root, not a home for features
 
 `app/print/page.tsx` grew from 5,400 to 9,600 lines in three months because every feature's state

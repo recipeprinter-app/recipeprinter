@@ -1,5 +1,7 @@
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -35,6 +37,11 @@ function hasJava(): boolean {
   }
 }
 const emulators = hasJava() ? "auth,firestore,storage" : "auth";
+
+/** Every Storage emulator on a computer keeps its files in one temp folder, and one that stops empties
+    it: another checkout's run ending took this one's emulators down mid-test (2026-12-31). */
+const emulatorFiles = join(tmpdir(), `rp-e2e-${basename(process.cwd())}`);
+mkdirSync(emulatorFiles, { recursive: true });
 
 /** The app's Firebase config for tests: fake keys, the demo project, and the
     flag that points every Firebase client at the emulators above. */
@@ -135,6 +142,7 @@ export default defineConfig({
         `npx -y firebase-tools@14.27.0 emulators:start --config firebase.e2e.json ` +
         `--only ${emulators} --project ${EMULATOR_PROJECT}`,
       url: "http://127.0.0.1:9199",
+      env: { TMPDIR: emulatorFiles },
       reuseExistingServer: false,
       timeout: 180_000,
       // Ctrl-C, which the emulators answer by shutting down. The default kill

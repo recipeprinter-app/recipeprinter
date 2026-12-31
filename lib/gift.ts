@@ -144,13 +144,17 @@ export function takePendingGift(): PendingGift | null {
  * The design each gift's card was made in, on this browser. CookPilot keeps
  * no design (the card is drawn here and by /api/gift-card from the gift's
  * own fields), so a gift bought elsewhere opens in Classic, and any card can
- * be switched before it is downloaded again.
+ * be switched before it is downloaded again. The buyer's: signing out clears it, codes and all.
  */
 const GIFT_DESIGNS_KEY = "recipeprinter:gift-designs:v1";
 
 export function rememberGiftDesign(code: string, design: GiftCardDesignId): void {
   const all = localStore.getJson<Record<string, GiftCardDesignId>>(GIFT_DESIGNS_KEY) ?? {};
   localStore.setJson(GIFT_DESIGNS_KEY, { ...all, [code]: design });
+}
+
+export function forgetGiftDesigns(): void {
+  localStore.remove(GIFT_DESIGNS_KEY);
 }
 
 export function giftDesignFor(code: string): GiftCardDesignId | null {

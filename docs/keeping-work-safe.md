@@ -61,7 +61,7 @@ out), and why saving is offered.
 | Ownership, sign-out (10, 11) | The shelf's required account; `useAccountWork` above every effect that saves; adoption refusing another account's work | `lib/workOwner.test.ts`, "a different account" in `lib/printPageSave.test.tsx`, "signing out" in `e2e/work-survives.spec.ts` |
 | Opening, filing, eviction (1, 2, 3) | `lib/releaseWorkingProject.ts`, `lib/localProjects.ts`, `app/print/state/openProject.ts` | `lib/localProjects.test.ts`, `lib/releaseWorkingProject.test.ts`, `e2e/landing-import-fresh.spec.ts` |
 | Saving and trying again (5, 6, 7, 9) | `lib/printSaveWrite.ts`, `app/print/state/saveRetry.ts`, `lib/owedSaves.ts` | `lib/printPageSave.test.tsx`, `lib/printProjectOwnWrites.test.ts` |
-| Deleting and two at once (4, 12) | The revision, in the transaction and in `firestore.rules` | `lib/printProjectOwnWrites.test.ts`, `rules-tests/`, `e2e/conflict-*.spec.ts` |
+| Deleting and two at once (4, 12) | The revision, in the transaction and in `firestore.rules` | `lib/printProjectOwnWrites.test.ts`, `rules-tests/accessMatrix.rules.test.ts` ("a saved project"), `e2e/conflict-*.spec.ts` |
 | One way in to each | Only `lib/printProjects.ts` writes an account's projects, only `lib/sessionEnd.ts` signs a cook out, only their own modules touch the browser's copies | `lib/keepingWorkSafe.test.ts` |
 
 | Nothing new skips these | Every module that keeps something in the browser is listed by whose it is; every module that writes to the server is listed | `lib/keepingWorkSafe.test.ts` |
