@@ -199,12 +199,12 @@ jobs:
       # The share of the tests each machine takes. Playwright splits by how many
       # tests there are, in project order, and Safari's take about twice as
       # long as Chromium's, so an even split gives machine 2 half of all the
-      # work. These come from the test times in nine runs on 2026-12-31. If one
+      # work. These come from a full run's test times on 2026-12-31. If one
       # machine creeps well past the others, lower its number. All three must
       # use the same list, or tests would be run twice or not at all.
       - name: Browser tests
         env:
-          PWTEST_SHARD_WEIGHTS: "40:27:33"
+          PWTEST_SHARD_WEIGHTS: "42:27:31"
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       # Screenshots and a step-by-step trace of whatever failed. Fixture data
