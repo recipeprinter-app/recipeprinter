@@ -53,8 +53,10 @@ test("a line retyped or added on a card's back leaves the back showing", async (
             instructions: Array.from({ length: steps }, (_, i) => ({ step: i + 1, text: `${STEP}, step ${i + 1}.` })),
           },
         };
-        await page.goto("/print");
+        // Written from a page with no app on it, which also loads at once.
+        await page.goto("/robots.txt");
         await page.evaluate((items) => {
+          sessionStorage.clear();
           sessionStorage.setItem("recipeprinter:queue:v1", items);
           sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: ["r1"] }));
         }, JSON.stringify([item]));

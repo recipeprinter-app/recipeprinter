@@ -72,18 +72,26 @@ export default defineConfig({
   // and the flake is still named in the output to be fixed. Never locally,
   // where a retry would hide a failure you are looking at.
   retries: ci ? 1 : 0,
-  // A CI run ends itself before the job's 28-minute limit (.github/workflows/
+  // A CI run ends itself before the job's 20-minute limit (.github/workflows/
   // ci.yml) does. Cancelled by the job, it wrote no report and the "upload on
   // failure" step never ran, so a shard that hung left nothing but a list of
   // timeouts to read. Ended here, it fails, writes its report with every
-  // trace, and the upload runs. A shard takes 11 to 14 minutes; at a limit of
-  // 15, a slow machine dropped PR 781 from the queue with every test passing
-  // (2026-12-31).
-  globalTimeout: ci ? 22 * 60_000 : 0,
+  // trace, and the upload runs. This is for a run that hangs, not a budget:
+  // a shard should take 9 minutes or less, so if they pass 11, find what got
+  // slow before raising it (row 120 in docs/engineering-roadmap.md).
+  globalTimeout: ci ? 15 * 60_000 : 0,
+  // Two tests at a time on CI's 4-core machines, which is Playwright's own
+  // default and all they can do: at 3 or 4 each test slowed down by as much,
+  // and tests began to time out (measured 2026-12-31).
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    trace: "retain-on-failure",
+    // Everything a failure needs (each action, the page's DOM around it,
+    // console, network), and a screenshot of how it ended, but not the
+    // trace's film of the screen: that was recorded for every passing test
+    // too, and took a quarter of the run (measured 2026-12-31).
+    trace: { mode: "retain-on-failure", screenshots: false, snapshots: true, sources: true },
+    screenshot: "only-on-failure",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /(layout-harness|touch-targets)\.spec/ },

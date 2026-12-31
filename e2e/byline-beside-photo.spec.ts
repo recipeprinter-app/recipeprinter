@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { choosePhotoPlacement, closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { choosePhotoPlacement, closeCookbookWalkthrough, deckSettled, pickTheme } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 /**
@@ -33,7 +33,7 @@ const recipe = {
   instructions: [{ step: 1, text: "Mix and bake." }],
 };
 
-async function openDeck(page: Page, deck: (typeof decks)[number], theme: string) {
+async function openDeck(page: Page, deck: (typeof decks)[number]) {
   // Seeded from a page that isn't the app. An empty /print sends the page on
   // to the homepage, which files and clears what's stored when it arrives, and
   // a running /print rewrites storage as it goes: either way, on a slow WebKit
@@ -43,6 +43,9 @@ async function openDeck(page: Page, deck: (typeof decks)[number], theme: string)
   await page.evaluate(
     ({ item, book }) => {
       sessionStorage.clear();
+      // The one-time "Sign in to save" tip, which comes up over the settings
+      // part way through (signin-hint-under-sheets.spec.ts covers it).
+      localStorage.setItem("rp.signInToSaveHintDismissed", "1");
       sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify([item]));
       sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: [item.id] }));
       if (book)
@@ -60,7 +63,7 @@ async function openDeck(page: Page, deck: (typeof decks)[number], theme: string)
       book: deck.book,
     },
   );
-  await page.goto(`/print?size=${deck.size}&template=${theme}`);
+  await page.goto(`/print?size=${deck.size}`);
   if (deck.book) {
     await closeCookbookWalkthrough(page);
     await choosePhotoPlacement(page, "Next to title");
@@ -97,8 +100,13 @@ test("a long contributor, source or category stays beside the photo", async ({ p
 
   const failures: string[] = [];
   for (const deck of decks) {
+    // Opened once and each theme picked in it: opening the page again for every
+    // theme was most of this test's two to three minutes.
+    await openDeck(page, deck);
     for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
-      await openDeck(page, deck, theme);
+      await pickTheme(page, theme);
+      await expect(page.locator(`.recipe-page-canvas .recipe-template--${theme} .recipe-card__header--with-photo`).first(), `${deck.name} ${theme}`).toBeVisible();
+      await deckSettled(page);
       const where = `${deck.name} ${theme}`;
       const header = page.locator(".recipe-page-canvas .recipe-card__header--with-photo").first();
       await expect(header.locator(".recipe-card__photo-img"), where).toBeVisible();
