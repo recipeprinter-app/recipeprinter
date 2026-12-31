@@ -1,4 +1,3 @@
-import { hasSignedOut } from "@/lib/signedOutAccounts";
 import { sessionStore } from "@/lib/storage";
 import { OWNER_SESSION_KEY, saveWorkingDraft } from "@/lib/workingDraft";
 
@@ -16,7 +15,8 @@ import { OWNER_SESSION_KEY, saveWorkingDraft } from "@/lib/workingDraft";
  *
  *  - no owner: begun signed out. Whoever signs in next keeps it. That is the
  *    signed-out visitor becoming an account, and it is on purpose.
- *  - an owner: that account's, and nobody else's, signed in or out.
+ *  - an owner: that account's, and nobody else's. Signed out, it is still open
+ *    in the tab that had it (`mustClose`), and listed or filed for nobody else.
  *
  * Per project id, so a new project, which always takes a new id, starts with no
  * owner without anything having to clear the last one.
@@ -58,9 +58,9 @@ export class WorkBelongsToAnotherAccountError extends Error {
 
 /**
  * Whether work owned by `owner` has to leave the screen, given who is signed in
- * (`uid`, null for nobody): somebody else is, or its account pressed Sign out.
+ * (`uid`, null for nobody): only for somebody else. Signed out, the cook at the
+ * screen is still the one whose work it is, so it stays up (Amelia, 2026-12-31).
  */
 export function mustClose(owner: string | null, uid: string | null): boolean {
-  if (!owner || owner === uid) return false;
-  return uid !== null || hasSignedOut(owner);
+  return Boolean(owner) && uid !== null && owner !== uid;
 }

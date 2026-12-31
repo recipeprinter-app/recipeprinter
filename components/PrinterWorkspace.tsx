@@ -12,7 +12,7 @@ import { useProjectMeta } from "@/lib/project";
 import { notePaprikaLeadImport } from "@/lib/paprikaLead";
 import { fileProjectLocally } from "@/lib/localProjects";
 import { withReplaceIntent } from "@/lib/withReplaceIntent";
-import { accountHoldsWorkingCopy } from "@/lib/workingBase";
+import { accountHoldsWorkingCopy, forgetWorkingBase } from "@/lib/workingBase";
 import { purchaseReturnPath } from "@/lib/purchaseAfterSignIn";
 import { stashPendingImport, type PendingImport } from "@/lib/pendingImport";
 import { imageLabel, validateImageFiles } from "@/lib/imageImport";
@@ -198,6 +198,8 @@ export function PrinterWorkspace({
     leftCookbookRef.current = true;
     clear();
     startNewProject();
+    // Which project it was, too: the next person here may not be its cook.
+    forgetWorkingBase();
   }, [hydrated, metaHydrated, meta, items, clear, startNewProject, router]);
 
   /**
