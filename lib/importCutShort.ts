@@ -26,11 +26,11 @@ export function importCutShortMessage(cut: ImportCutShort): string {
   const { pageCount = 0, pagesRead = pageCount, picturePagesSkipped = 0 } = cut;
   if (pagesRead < pageCount) {
     return pagesRead > 0
-      ? `This PDF is too long for one import, so we read pages 1 to ${pagesRead} of ${pageCount}. For the rest, save those pages as their own PDF and add it.`
+      ? `This PDF is too long for one import, so we read pages 1 to ${pagesRead}. For the rest, save pages ${pagesRead + 1} to ${pageCount} as their own PDF and add that.`
       : "This PDF is too long for one import, so we read the start of it. For the rest, save it in smaller parts and add each one.";
   }
   if (picturePagesSkipped > 0) {
-    return `${picturePagesSkipped === 1 ? "One page of this PDF is a picture" : `${picturePagesSkipped} pages of this PDF are pictures`}, so we read only the typed ones. If a recipe is on ${picturePagesSkipped === 1 ? "it" : "them"}, add a photo of the page.`;
+    return `${picturePagesSkipped === 1 ? "One page of this PDF is a picture" : `${picturePagesSkipped} pages of this PDF are pictures`}, so we read only the typed ones. If a recipe is on ${picturePagesSkipped === 1 ? "it" : "them"}, add ${picturePagesSkipped === 1 ? "a photo of it" : "photos of those pages"}.`;
   }
   return "This was too long to read in one import, so the end may be missing. Check it against the original, then add the rest on its own.";
 }
