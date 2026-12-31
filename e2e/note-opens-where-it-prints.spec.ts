@@ -70,9 +70,10 @@ test("a new note opens on the side it prints on, and that side shows", async ({ 
             instructions: Array.from({ length: steps }, (_, i) => ({ step: i + 1, text: `${STEP}, step ${i + 1}.` })),
           },
         };
-        await page.evaluate(() => sessionStorage.clear()).catch(() => {});
-        await page.goto("/print");
+        // Written from a page with no app on it, which also loads at once.
+        await page.goto("/robots.txt");
         await page.evaluate((items) => {
+          sessionStorage.clear();
           sessionStorage.setItem("recipeprinter:queue:v1", items);
           sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: ["r1"] }));
         }, JSON.stringify([item]));
@@ -167,7 +168,13 @@ async function openDish(page: Page, title: string, screen: string) {
       return top > 0 && top < window.innerHeight / 2;
     }));
   const deck = page.locator("#recipe-page-deck");
-  await deck.evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+  // Straight to it when it's already drawn; else down from the top until it is.
+  if ((await heading.count()) > 0) {
+    await heading.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await deck.evaluate((el) => el.scrollBy({ top: -el.clientHeight / 4, behavior: "instant" }));
+  } else {
+    await deck.evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+  }
   await deckSettled(page);
   for (let i = 0; i < 40 && !(await inView()); i++) {
     await deck.evaluate((el) => el.scrollBy({ top: el.clientHeight / 2, behavior: "instant" }));

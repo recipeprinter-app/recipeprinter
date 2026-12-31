@@ -261,7 +261,9 @@ export function adaptCookPilotRecipe(body: unknown, sourceUrl?: string): Recipe 
     return null;
   }
 
-  const servings = data.servings;
+  // The range the recipe states ("4 to 6"), when CookPilot found one: its
+  // `servings` is a number, for the apps that scale by it.
+  const servings = asString(data.servingsRange) ?? data.servings;
   return {
     title: asString(data.title) ?? "Untitled recipe",
     description: asString(data.description),

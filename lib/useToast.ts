@@ -3,6 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 /** How long a toast stays up before it dismisses itself. */
 export const TOAST_DURATION_MS = 5200;
 
+/** A message too long to read in that gets the time it takes: about 14 characters a second. */
+export function toastDurationMs(message: string): number {
+  return Math.max(TOAST_DURATION_MS, message.length * 70);
+}
+
 /** `done`: something finished, with the next step on it. Shown with a
     check. */
 export type ToastTone = "info" | "error" | "done";
@@ -50,7 +55,7 @@ export function useToast() {
   // same text again while it is still up does not.
   useEffect(() => {
     if (!toast.message) return;
-    const timeout = window.setTimeout(() => setToast((current) => ({ ...current, message: null, action: null })), TOAST_DURATION_MS);
+    const timeout = window.setTimeout(() => setToast((current) => ({ ...current, message: null, action: null })), toastDurationMs(toast.message));
     return () => window.clearTimeout(timeout);
   }, [toast.message]);
 

@@ -25,6 +25,12 @@ import {
   STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
 
+/** One copy at Lulu, in US dollars, for the worked cost on /how-to-print-a-cookbook:
+    US Letter, 60 pages, coil, premium color, 80# coated paper, before shipping and tax.
+    19.84 USD in the calculator at lulu.com/pricing on 2026-12-31. Lulu sets it: recheck
+    it whenever that section is edited. */
+const LULU_EXAMPLE_COPY = 20;
+
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
 export type SeoIconKey =
   | "link"
@@ -745,9 +751,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // the one someone searching "convert recipe to PDF" asked.
     heroImage: "convert-to-pdf",
     heroFrame: "none",
-    title: "Convert a Recipe to PDF | RecipePrinter",
+    title: "Convert a Recipe to PDF for Free | RecipePrinter",
     description:
-      "Turn an online recipe, screenshot, photo, or pasted text into a clean recipe PDF you can save, print, or keep for later.",
+      "Convert recipes from websites, photos, screenshots or pasted text into clean, printable PDFs. Save and print your recipes for free.",
     h1: "Convert a recipe to PDF",
     lede:
       "Turn a recipe from a website, photo, screenshot, or pasted text into a clean PDF you can save, share, or print.",
@@ -802,6 +808,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "Can I make a PDF from a photo or screenshot?",
         answer:
           "Yes. Upload a screenshot, cookbook page, handwritten recipe, or photo of an old recipe card. RecipePrinter reads the recipe from the image and turns it into editable text before you save it as a PDF.",
+      },
+      {
+        question: "Can I clean up and reprint a recipe I already have as a PDF?",
+        answer:
+          "Yes. Upload the PDF or paste its link, and RecipePrinter turns the recipe into text you can edit. Look it over, make any changes, then print it or save it as a new PDF.",
       },
       {
         question: "Can I use the recipe PDF offline?",
@@ -2506,7 +2517,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // spiral one, with an even half-inch margin and no extra room at the
         // rings (lib/cookbookPresets.ts, us-letter).
         body:
-          "Download your binder as a US Letter PDF, sized for a standard three-ring binder. Print the pages at home and slide them into sheet protectors or use a hole punch.",
+          "Download your binder as a US Letter PDF, sized for a standard three-ring binder. Print the pages at home and slide them into sheet protectors.",
         image: "binder-recipe",
       },
       {
@@ -2542,7 +2553,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What size binder should I use?",
         answer:
-          "A standard three-ring binder that fits US Letter (8.5 × 11 inch) paper works great. You can hole-punch your printed recipe pages or place them in sheet protectors to protect them from spills while cooking.",
+          "A standard three-ring binder that fits US Letter (8.5 × 11 inch) paper works great. Slide your printed recipe pages into sheet protectors, which also protect them from spills while cooking.",
       },
       {
         question: "How should I organize my recipe binder?",
@@ -3246,9 +3257,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // 6.86 USD coil and 13.45 USD hardcover, on lulu.com/create/cookbooks
         // (checked 2026-12-16). Lulu sets them: recheck before they go stale.
         // Not ours, so PriceText leaves them in dollars.
+        // The worked example is LULU_EXAMPLE_COPY, above.
         paragraphs: [
           "The cost of printing depends on your cookbook's size, page count, paper and binding. Lulu offers spiral-bound cookbooks starting at around $7 and hardcover cookbooks starting at around $14.",
           `With RecipePrinter Studio, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for just ${STUDIO_MONTHLY_PRICE} a month. You can cancel once you've finished your book.`,
+          `Here's an example from Lulu's pricing calculator in December 2026. One copy of a 60-page spiral-bound cookbook, 8.5 × 11 inches, in premium color on 80# coated paper, costs about $${LULU_EXAMPLE_COPY}. Add one month of RecipePrinter Studio and your first copy comes to about $${LULU_EXAMPLE_COPY + Math.round(Number(STUDIO_MONTHLY_PRICE.replace("$", "")))} in US dollars, before shipping and tax. Your cost will be different if you change the size, page count, binding or paper, and shipping depends on where you live.`,
           "Use Lulu's or Blurb's pricing calculator to estimate your printing costs.",
         ],
         // The printers' own calculators, for the cook's own page count.
@@ -4658,7 +4671,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // 50 of 50 cards on staging; CP-PARSER-131 live 2026-12-21 for
         // Canva's newer page shape; checked again on staging 2026-12-22, 50 of
         // 50 recipes found). Text in a picture isn't read, and a
-        // downloaded PDF reads only its first 12 pages (lib/pdfImport), so
+        // long downloaded PDF can pass one import's limit (lib/pdfPlan), so
         // the link is what this sells; the FAQ gives the next move for both.
         heading: "Already started your cookbook in Canva?",
         image: "canva-import",
@@ -4729,7 +4742,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I import a cookbook I've already started in Canva?",
         answer:
-          "Yes. In Canva, choose Share, let anyone with the link view your design, then copy the link and paste it into RecipePrinter. Every recipe you typed into the design comes in as an editable recipe. Use the link rather than a downloaded PDF, which only brings in its first 12 pages. If a recipe in your design is a photo, like a scanned card, add that photo to RecipePrinter on its own and it's read the same way.",
+          "Yes. In Canva, choose Share, let anyone with the link view your design, then copy the link and paste it into RecipePrinter. Every recipe you typed into the design comes in as an editable recipe. Use the link rather than a downloaded PDF, because a long PDF may need adding in parts. If a recipe in your design is a photo, like a scanned card, add that photo to RecipePrinter on its own and it's read the same way.",
       },
       {
         question: "How much does RecipePrinter cost compared to Canva?",

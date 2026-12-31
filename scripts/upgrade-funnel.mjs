@@ -12,10 +12,15 @@ const WINDOW = CONVERSION_DAYS * 86400;
 export const isCookbookDoor = (trigger = "") => trigger.startsWith("studio_") || trigger === "topbar_button_cookbook";
 
 /** Which door a dialog was opened from, in the groups the audit used. */
+/** Doors the reports know and count together as "Other". A new door is named in
+    `doorOf`, or added here on purpose (lib/sellingRules.test.tsx). */
+export const OTHER_DOORS = ["remove_branding", "customize_banner", "import_banner", "image_import_limit", "multi_recipe_found", "pricing_page", "account_settings", "cookbook_unlock", "gift_page"];
+
 export function doorOf(trigger) {
   if (["topbar_button", "account_menu", "sale_banner"].includes(trigger)) return "Upgrade button";
   if (["print_button", "download_button"].includes(trigger)) return "Print or download";
   if (trigger === "add_more_recipes") return "Add more";
+  if (trigger === "change_recipe") return "Change recipe";
   if (trigger === "import_limit") return "Import limit";
   if (isCookbookDoor(trigger)) return "Cookbook tools";
   return "Other";
@@ -65,6 +70,47 @@ export function rate(k, n) {
   const z = 1.96, p = k / n, d = 1 + (z * z) / n;
   const mid = (p + (z * z) / (2 * n)) / d, half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
   return `${(100 * p).toFixed(1)}% (${k}), ${Math.max(0, 100 * (mid - half)).toFixed(0)} to ${(100 * (mid + half)).toFixed(0)}%`;
+}
+
+/**
+ * The two messages for someone printing one recipe after another (Amelia,
+ * 2026-12-30), for scripts/several-recipes-report.mjs: the line in Change recipe,
+ * and Add more titled for them. A person belongs to each they were shown, from
+ * the first time, and has CONVERSION_DAYS. Seeing the line is exposure; opening
+ * the offer from it is engagement. `events` also carry `title` and `printed`.
+ */
+export function severalRecipesFunnel(events, { now = Infinity } = {}) {
+  const people = new Map();
+  for (const event of events) {
+    if (!people.has(event.person)) people.set(event.person, []);
+    people.get(event.person).push(event);
+  }
+  const empty = () => ({ shown: 0, opened: 0, freeWay: 0, continued: 0, checkout: 0, paid: 0, made: 0, gone: 0 });
+  const out = { change_recipe: empty(), add_more_recipes: empty() };
+  for (const own of people.values()) {
+    for (const [trigger, seen] of [
+      ["change_recipe", (e) => e.event === "several_recipes_line_shown"],
+      ["add_more_recipes", (e) => e.event === "paywall_viewed" && e.trigger === "add_more_recipes" && e.title === "print_the_rest"],
+    ]) {
+      const first = own.filter(seen).sort((a, b) => a.t - b.t)[0];
+      if (!first || first.t + WINDOW > now) continue;
+      const after = own.filter((e) => e.t >= first.t && e.t <= first.t + WINDOW);
+      const did = (event) => after.some((e) => e.event === event && e.trigger === trigger && !e.gift);
+      const row = out[trigger];
+      const made = after.some(madeIt);
+      const paid = did("purchase_completed");
+      row.shown += 1;
+      row.opened += did("paywall_viewed");
+      row.freeWay += did("paywall_free_way_taken");
+      row.continued += did("pro_continue_clicked");
+      row.checkout += did("purchase_started");
+      row.paid += paid;
+      row.made += made;
+      // Neither printed nor paid afterwards: the cost to look for.
+      row.gone += !made && !paid;
+    }
+  }
+  return out;
 }
 
 /** What RevenueCat charged: the sale itself, never a renewal or a promo grant. */

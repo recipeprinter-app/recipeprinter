@@ -75,6 +75,23 @@ describe("words typed in the link field", () => {
   // "pecan" became https://pecan, a valid address with no website behind it:
   // the cook was sent to the print page to be told, seconds later, that it
   // isn't a link (6 people, 2026-12-10 to 12-30).
+  // Nothing on the page changed on the second press (2026-12-30, the first
+  // report from lib/pressWatch.ts), so the button looked broken.
+  it("answers a second press with the box still empty, on Link and on Text", () => {
+    for (const mode of ["url", "text"] as const) {
+      render(
+        <ImportPanel items={[]} initialMode={mode} autoFocusUrl={false} onAddUrl={vi.fn()} onAddText={vi.fn()} onAddImageFiles={vi.fn()} onAddReadyRecipes={vi.fn(() => 0)} />,
+      );
+      const field = screen.getByRole("textbox");
+      fireEvent.submit(field.closest("form")!);
+      expect(screen.getByRole("alert")).toBeTruthy();
+      expect(document.activeElement).not.toBe(field);
+      fireEvent.submit(field.closest("form")!);
+      expect(document.activeElement, mode).toBe(field);
+      cleanup();
+    }
+  });
+
   it("says so in the box instead of starting an import", () => {
     for (const typed of ["pecan", "fishpaellarecipe", ",,", "https://pecan"]) {
       expect(submit(typed), typed).toEqual({});

@@ -905,6 +905,10 @@ export function ImagePicker({
           setOpen(true);
         }}
         aria-haspopup="dialog"
+        /* The page toolbar shows only the glyph, so its name can't come from
+           the words beside it. */
+        aria-label={label}
+        title={label}
       >
         <ImageIcon size={ICON_SIZE.md} />
         <span>{label}</span>

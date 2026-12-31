@@ -61,19 +61,19 @@ beforeEach(() => {
 
 describe("the on-device shelf's parse cache", () => {
   it("serves repeated reads without re-parsing", () => {
-    const first = loadLocalProjects();
-    const second = loadLocalProjects();
+    const first = loadLocalProjects(null);
+    const second = loadLocalProjects(null);
     expect(first.map((p) => p.id)).toEqual(["book-a"]);
     expect(second.map((p) => p.id)).toEqual(["book-a"]);
   });
 
   it("picks up a shelf written by another tab", () => {
-    expect(loadLocalProject("book-b")).toBeNull();
+    expect(loadLocalProject("book-b", null)).toBeNull();
     // No event, no flag — just a different string in storage, which is exactly
     // what a second tab leaves behind. A dirty-flag cache would miss this.
     memory.poke(KEY, JSON.stringify({ "book-b": project("book-b", "From Another Tab") }));
-    expect(loadLocalProject("book-b")?.title).toBe("From Another Tab");
-    expect(loadLocalProject("book-a")).toBeNull();
+    expect(loadLocalProject("book-b", null)?.title).toBe("From Another Tab");
+    expect(loadLocalProject("book-a", null)).toBeNull();
   });
 
   it("does not let a delete corrupt what later readers see", () => {
@@ -82,34 +82,34 @@ describe("the on-device shelf's parse cache", () => {
     // The survivor must still be there: if `delete` had mutated the cached map
     // in place and the write then failed, readers would see a shelf that is not
     // on disk.
-    expect(loadLocalProjects().map((p) => p.id)).toEqual(["book-b"]);
-    expect(loadLocalProject("book-a")).toBeNull();
+    expect(loadLocalProjects(null).map((p) => p.id)).toEqual(["book-b"]);
+    expect(loadLocalProject("book-a", null)).toBeNull();
   });
 
   it("does not let a prune corrupt what later readers see", () => {
     saveLocalProject(project("book-b", "Second"));
-    pruneLocalProjects([{ id: "book-a", revision: 2 }]);
-    expect(loadLocalProjects().map((p) => p.id)).toEqual(["book-b"]);
+    pruneLocalProjects([{ id: "book-a", revision: 2 }], "alice");
+    expect(loadLocalProjects(null).map((p) => p.id)).toEqual(["book-b"]);
   });
 
   it("reflects a save immediately", () => {
     saveLocalProject(project("book-b", "Second", 5));
-    expect(loadLocalProjects().map((p) => p.id)).toEqual(["book-b", "book-a"]);
-    expect(loadLocalProject("book-b")?.title).toBe("Second");
+    expect(loadLocalProjects(null).map((p) => p.id)).toEqual(["book-b", "book-a"]);
+    expect(loadLocalProject("book-b", null)?.title).toBe("Second");
   });
 
   it("survives a corrupt shelf without throwing", () => {
     memory.poke(KEY, "{not json");
-    expect(loadLocalProjects()).toEqual([]);
-    expect(loadLocalProject("book-a")).toBeNull();
+    expect(loadLocalProjects(null)).toEqual([]);
+    expect(loadLocalProject("book-a", null)).toBeNull();
     // And recovers once a real value is written over it.
     saveLocalProject(project("book-c", "Recovered"));
-    expect(loadLocalProjects().map((p) => p.id)).toEqual(["book-c"]);
+    expect(loadLocalProjects(null).map((p) => p.id)).toEqual(["book-c"]);
   });
 
   it("treats a cleared shelf as empty rather than serving the old one", () => {
-    expect(loadLocalProjects()).toHaveLength(1);
+    expect(loadLocalProjects(null)).toHaveLength(1);
     memory.removeItem(KEY);
-    expect(loadLocalProjects()).toEqual([]);
+    expect(loadLocalProjects(null)).toEqual([]);
   });
 });

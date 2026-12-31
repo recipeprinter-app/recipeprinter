@@ -18,8 +18,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { announceProWelcome } from "@/lib/proWelcome";
 
 /**
- * /redeem and /redeem/<code>: the address printed on the gift card and the
- * page its QR code opens. Type the code (or arrive with it), sign in, redeem.
+ * /redeem: the address printed on the gift card, and where its QR code's
+ * /redeem/<code> lands (the code comes with it, but not in the address). Type the code (or arrive with it), sign in, redeem.
  *
  * Signing in on a phone is a redirect that reloads the page, so the code is
  * kept with `rememberPendingGift` and redeemed on the way back.
@@ -140,7 +140,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
       } else if (result.ok) {
         track("gift_redeemed", result.kind === "cookbook" ? { kind: result.kind } : { kind: result.kind, fulfillment: result.fulfillment });
         setOutcome(result);
-        // The same "You're on Pro" as a purchase, once the time is on the
+        // The same "Welcome to Pro!" as a purchase, once the time is on the
         // account (Amelia, 2026-12-02). Not while it's still being granted.
         if (result.kind !== "cookbook" && result.fulfillment !== "pending") announceProWelcome({ gift: true, plan: result.entitlement === "studio" ? "studio" : "pro" });
       } else {

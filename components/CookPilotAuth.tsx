@@ -43,6 +43,7 @@ import {
 import { purgeAnonymousUser as purgeAnonymousUserFor } from "@/lib/anonymousSession";
 import { syncAnalyticsIdentity, track } from "@/lib/analytics";
 import { sessionEndCause } from "@/lib/sessionEnd";
+import { noteSignedIn } from "@/lib/signedOutAccounts";
 import { warmEmailCodeCheck, warmEmailCodeSignIn } from "@/lib/wakeFunctions";
 import { signInResolver, warmProviderSignIn } from "@/lib/signInResolver";
 import {
@@ -50,6 +51,7 @@ import {
   rememberCookPilotSignedIn,
 } from "@/lib/cookPilotSession";
 import { newPasswordProblem, MIN_PASSWORD_LENGTH } from "@/lib/accountPassword";
+import { SIGN_IN_ART } from "@/lib/signInArt";
 import { PasswordField } from "@/components/PasswordField";
 import { Dialog } from "@/components/Dialog";
 import { LogoMark } from "@/components/Logo";
@@ -312,6 +314,7 @@ function startAuthSubscription(): void {
     // sign-out so the next person on a shared device isn't recorded as them.
     syncAnalyticsIdentity(nextUser?.uid ?? null);
     if (nextUser) {
+      noteSignedIn(nextUser.uid); // before anyone is told: their work is theirs to open again
       // Recipes imported on this browser while signed out move into this
       // account's Your recipes (lib/localRecipeHistory). Only when there are
       // some, and after the page has settled: it loads Firestore.
@@ -1297,10 +1300,13 @@ export function CookPilotLoginDialog({
       panelClassName="sign-in-screen__column"
     >
       {/* What an account is for, beside the form where there's room. Lazy, so a
-          phone, which never shows it, never downloads it. Drawn large, and
-          squeezed less than usual: it's small print, which blurs first. */}
-      <div className="sign-in-screen__art" aria-hidden="true">
-        <Image src="/images/dialog-themes-sharp.jpg" alt="" fill quality={90} sizes="(orientation: portrait) 65vw, 50vw" className="object-cover" />
+          phone, which never shows it, never downloads it. The JPEG is for a
+          browser that can't read AVIF. */}
+      <div className="sign-in-screen__art" aria-hidden="true" style={{ backgroundImage: `url(${SIGN_IN_ART.standIn})` }}>
+        <picture>
+          <source type="image/avif" srcSet={SIGN_IN_ART.srcSet} sizes={SIGN_IN_ART.sizes} />
+          <Image src="/images/dialog-themes-sharp.jpg" alt="" fill sizes={SIGN_IN_ART.sizes} className="object-cover" />
+        </picture>
       </div>
 
       <CookPilotLoginForm

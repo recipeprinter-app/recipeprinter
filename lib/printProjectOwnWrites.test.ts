@@ -23,6 +23,8 @@ const store = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 const writes = vi.hoisted(() => [] as string[]);
 const network = vi.hoisted(() => ({
   loseNextReply: false,
+  /** The account can't be reached: every read and write fails. */
+  down: false,
   /** The next commit is refused (contention), and this runs before the retry. */
   refuseNextCommit: null as null | (() => Promise<void>),
 }));
@@ -34,13 +36,16 @@ vi.mock("firebase/firestore", () => ({
     body: (transaction: {
       get: (ref: string) => Promise<{ exists: () => boolean; data: () => unknown }>;
       set: (ref: string, data: Record<string, unknown>) => void;
+      delete: (ref: string) => void;
     }) => Promise<unknown>,
   ) => {
     const attempt = async () => {
-      const pending: Array<[string, Record<string, unknown>]> = [];
+      if (network.down) throw Object.assign(new Error("down"), { code: "unavailable" });
+      const pending: Array<[string, Record<string, unknown> | null]> = [];
       const result = await body({
         get: async (ref: string) => ({ exists: () => store.has(ref), data: () => store.get(ref) }),
         set: (ref, data) => void pending.push([ref, data]),
+        delete: (ref) => void pending.push([ref, null]),
       });
       if (network.refuseNextCommit) {
         const between = network.refuseNextCommit;
@@ -50,7 +55,8 @@ vi.mock("firebase/firestore", () => ({
       }
       for (const [ref, data] of pending) {
         writes.push(ref);
-        store.set(ref, data);
+        if (data) store.set(ref, data);
+        else store.delete(ref);
       }
       return result;
     };
@@ -60,11 +66,15 @@ vi.mock("firebase/firestore", () => ({
     network.loseNextReply = false;
     return attempt();
   },
+  getDoc: async (ref: string) => {
+    if (network.down) throw Object.assign(new Error("down"), { code: "unavailable" });
+    return { exists: () => store.has(ref), data: () => store.get(ref) };
+  },
 }));
 
-vi.mock("@/lib/firebase/db", () => ({ getDb: () => ({}) }));
+vi.mock("@/lib/firebase/db", () => ({ getDb: () => ({}), restartFirestoreNetwork: () => undefined }));
 
-import { PrintProjectConflictError, savePrintProject } from "@/lib/printProjects";
+import { deletePrintProject, loadPrintProjectHead, PrintProjectConflictError, savePrintProject } from "@/lib/printProjects";
 
 const PARENT = "products/recipePrinter/users/user-1/printProjects/cards-1";
 
@@ -100,6 +110,7 @@ beforeEach(() => {
   store.clear();
   writes.length = 0;
   network.loseNextReply = false;
+  network.down = false;
   network.refuseNextCommit = null;
 });
 
@@ -194,5 +205,34 @@ describe("a save recognises its own landed writes", () => {
   it("still refuses a document this tab never wrote", async () => {
     store.set(PARENT, { id: "cards-1", ownerUid: "user-1", revision: 4 });
     await expect(savePrintProject(cards(1))).rejects.toBeInstanceOf(PrintProjectConflictError);
+  });
+});
+
+describe("what an unanswered read or a stale tab may not do", () => {
+  it("says it couldn't read, never that the account has no such project", async () => {
+    await savePrintProject(cards(0));
+    network.down = true;
+    await expect(loadPrintProjectHead("user-1", "cards-1")).rejects.toThrow();
+    network.down = false;
+    expect(await loadPrintProjectHead("user-1", "cards-1")).toMatchObject({ revision: 1, ownSave: true });
+    expect(await loadPrintProjectHead("user-1", "never-saved")).toBeNull();
+  });
+
+  it("deletes an emptied job only at the version this tab knows, or not at all", async () => {
+    await savePrintProject(cards(0));
+    const { revision } = await savePrintProject(cards(1, "30 min"));
+    // Another tab saves: the emptied tab's delete leaves the whole project.
+    store.set(PARENT, { ...store.get(PARENT), revision: 3, saveId: "another-tab" });
+    const before = new Map(store);
+    await expect(deletePrintProject("user-1", "cards-1", { onlyAtRevision: revision })).rejects.toBeInstanceOf(
+      PrintProjectConflictError,
+    );
+    expect(new Map(store)).toEqual(before);
+    // One the cook pressed, or at the version it knows, takes all of it.
+    await deletePrintProject("user-1", "cards-1", { onlyAtRevision: 3 });
+    expect(Array.from(store.keys()).filter((key) => key.startsWith(PARENT))).toEqual([]);
+    await savePrintProject(cards(0));
+    await deletePrintProject("user-1", "cards-1");
+    expect(Array.from(store.keys()).filter((key) => key.startsWith(PARENT))).toEqual([]);
   });
 });

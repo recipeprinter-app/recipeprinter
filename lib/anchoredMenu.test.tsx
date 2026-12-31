@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRef, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 
-afterEach(cleanup);
+// jsdom lays nothing out, so every button is 0 by 0: one nobody can see, which
+// closes its menu a frame later (lib/useMenuDismiss.ts). Tests here passed only
+// when they finished first (2026-12-30).
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(20, 20, 100, 30));
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** A trigger inside a box that clips everything, like the rail's scroll area. */
 function Harness() {
@@ -106,6 +115,10 @@ describe("AnchoredMenu", () => {
       const menu = screen.getByRole("menu");
       await waitFor(() => expect(menu.style.top).not.toBe(""));
       expect(menu.style.left).not.toBe("");
+      expect(menu.contains(document.activeElement)).toBe(true);
+      // And it stays, once the page has drawn a few more frames.
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(menu.isConnected).toBe(true);
       expect(menu.contains(document.activeElement)).toBe(true);
     });
   }

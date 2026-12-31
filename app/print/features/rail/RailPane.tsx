@@ -3,7 +3,7 @@
 /**
  * The page rail with its resizers and the side-panels toggle (the `rail`
  * feature, docs/print-architecture.md).
- * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
+ * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx). Its one effect keeps the page on screen in sight (useRailFollowsPage).
  */
 import type { JSX } from "react";
 import { BookPageSlot, PageRail } from "@/components/print/PageRail";
@@ -12,9 +12,10 @@ import { RailResizer } from "@/components/print/RailResizer";
 import { RailWidthMode } from "@/lib/railWidth";
 import { PrintCardSize, QueueItem, Recipe, RecipePrintTemplate, Section } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { RailDragController } from "@/lib/useRailDrag";
+import { RailReorder } from "@/lib/useRailDrag";
 import type { useRailSelection } from "@/lib/useRailSelection";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
+import { useRailFollowsPage } from "./useRailFollowsPage";
 import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, useBookSortStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
@@ -36,7 +37,7 @@ export interface RailPaneProps {
   buyBookThenAdd: (then: () => void) => void;
   multiRecipeAddLocked: boolean;
   railScrollRef: MutableRefObject<HTMLElement | null>;
-  railDrag: RailDragController;
+  railDrag: RailReorder;
   railSelection: ReturnType<typeof useRailSelection>;
   previewCardSize: PrintCardSize;
   previewTemplate: RecipePrintTemplate;
@@ -91,6 +92,7 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
   const projectMeta = useProjectMetaStore();
   const { cardSize, showDescription } = useBookSettingsStore();
   const { settlingIds } = usePrintJobStore();
+  useRailFollowsPage({ railScrollRef, activeNavIndex, focusedSheet, organizing: organizeMode });
   return (
     <>
       <RailResizer

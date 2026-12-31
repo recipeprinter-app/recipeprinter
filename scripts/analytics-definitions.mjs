@@ -52,6 +52,28 @@ export function bought(product) {
     or (${NEW_SALE} and toString(properties.product_id) like '${product}\\\\_%'))`;
 }
 
+/** Did something with a recipe, rather than only opening the site. */
+export const USED_A_RECIPE =
+  "event in ('recipe_imported', 'print_attempt', 'card_download_started', 'cookbook_export_download_started', 'saved_work_edited')";
+
+/**
+ * People whose first import was between `from` and `to` days before `end`, and
+ * how many of them used a recipe again on a later day within 30 days. `to` is
+ * 30 or more, so everyone counted has had their 30 days.
+ */
+export function returnedWithin30Days(end, from, to) {
+  if (to < 30) throw new Error("These people haven't had 30 days to come back.");
+  return `select count(), countIf(again) from (
+    select first.who as who, countIf(${USED_A_RECIPE}
+      and toDate(events.timestamp) > toDate(first.start) and events.timestamp <= first.start + interval 30 day) > 0 as again
+    from events join (
+      select person_id as who, min(timestamp) as start from events
+      where event = 'recipe_imported' and ${NOT_INTERNAL} group by person_id
+      having start > ${end} - interval ${from} day and start <= ${end} - interval ${to} day
+    ) as first on first.who = events.person_id
+    where events.timestamp > ${end} - interval ${from} day group by who)`;
+}
+
 /** Each person's first source and landing page, read from their EVENTS. The
  *  person's own properties said Direct for one in five signed-in people until
  *  the first-touch release (docs/analytics.md, release dates). */
@@ -69,6 +91,7 @@ export const DEFINITION_CHANGES = [
   ["2026-12-06", "RevenueCat's sales, renewals and losses start arriving in PostHog."],
   ["2026-12-12", "Studio goes on sale and replaces the one-time cookbook for new books."],
   ["2026-12-30", "Every upgrade event carries its prompt; Continue in Settings stops counting twice."],
+  ["2026-12-30", "Coming back to saved work, and editing it, start being recorded."],
 ];
 
 /** The changes that fall inside a window of `days` days (twice, when it is

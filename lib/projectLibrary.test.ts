@@ -72,6 +72,15 @@ describe("what is in the library", () => {
     ).toEqual([]);
   });
 
+  it("lists a project whose first save hasn't landed, cards too, until the account holds it", () => {
+    const owedIds = new Set(["owed-cards"]);
+    const localProjects = [summary({ id: "owed-cards", kind: "printProject" }), summary({ id: "quick-print", kind: "printProject" })];
+    const listed = (accountProjects: PrintProjectSummary[]) =>
+      libraryProjects({ accountProjects, localProjects, owedIds, isPaidCookbook: nonePaid }).map((entry) => entry.id);
+    expect(listed([])).toEqual(["owed-cards"]);
+    expect(listed([summary({ id: "owed-cards", kind: "printProject" })])).toEqual(["owed-cards"]);
+  });
+
   it("never lists recipe cards off the device shelf, paid or not", () => {
     const listed = libraryProjects({
       accountProjects: [],

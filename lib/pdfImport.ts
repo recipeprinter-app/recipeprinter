@@ -21,6 +21,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { ImportError } from "@/lib/parser";
+import { MAX_PDF_PAGES, MAX_PDF_TEXT_CHARS, pdfReadPlan, type PdfPageContent } from "@/lib/pdfPlan";
+import { pdfLines } from "@/lib/pdfText";
 import type { ImportFailureCode } from "@/types/recipe";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -30,14 +32,6 @@ type PdfPage = Awaited<ReturnType<PdfDocument["getPage"]>>;
 
 /** Shared with /api/pdf-link, so a linked PDF and a chosen one have one size cap. */
 export { MAX_PDF_FILE_BYTES } from "@/lib/pdfLink";
-/** CookPilot refuses `ocrText` over 40,000 characters. */
-const MAX_PDF_TEXT_CHARS = 40_000;
-/** A recipe saved from a site runs a few pages, comments included. Past this it's a book. */
-const MAX_TEXT_PAGES = 12;
-/** Scanned pages go as photos, so they share the photo import's limit. */
-const MAX_SCANNED_PAGES = 4;
-/** Fewer real characters than this across the pages read means the PDF is a scan. */
-const MIN_TEXT_CHARS = 80;
 /** Same long edge and quality as a photo import (lib/imageImport), for the same reason: legible body text. */
 const PAGE_LONG_EDGE = 2048;
 const PREVIEW_LONG_EDGE = 640;
@@ -80,8 +74,11 @@ export async function fetchLinkedPdf(url: string): Promise<File> {
 }
 
 export type PdfImportInput =
-  | { kind: "text"; ocrText: string; preview?: string; pageCount: number }
-  | { kind: "pages"; images: string[]; pageCount: number };
+  | ({ kind: "text"; ocrText: string; preview?: string } & PdfPagesRead)
+  | ({ kind: "pages"; images: string[] } & PdfPagesRead);
+
+/** What was read of it, against what there is (lib/importCutShort). */
+type PdfPagesRead = { pageCount: number; pagesRead: number; picturePagesSkipped: number };
 
 let pdfjsPromise: Promise<PdfJs> | null = null;
 
@@ -105,33 +102,14 @@ function loadPdfJs(): Promise<PdfJs> {
   return pdfjsPromise;
 }
 
-/**
- * The page's text in reading order, one printed line per line. Ingredients and
- * steps are told apart by line, so the line breaks matter more than spacing:
- * a new line starts wherever pdf.js marks one or the baseline moves.
- */
-async function pageText(page: PdfPage): Promise<string> {
+async function pageContent(page: PdfPage, ops: PdfJs["OPS"]): Promise<PdfPageContent> {
   const content = await page.getTextContent();
-  let text = "";
-  let lastY: number | null = null;
-  for (const item of content.items) {
-    if (!("str" in item)) continue;
-    const y = item.transform[5];
-    if (lastY !== null && Math.abs(y - lastY) > Math.max(2, item.height * 0.5) && !text.endsWith("\n")) {
-      text += "\n";
-    } else if (text && !text.endsWith("\n") && !text.endsWith(" ") && item.str && !item.str.startsWith(" ")) {
-      text += " ";
-    }
-    text += item.str;
-    if (item.hasEOL) text += "\n";
-    lastY = y;
-  }
-  return text
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  const text = pdfLines(content.items.filter((item) => "str" in item));
+  // Whether it's a picture matters only for a page with no writing we can take.
+  if (text.replace(/\s/g, "").length > 0) return { text, picture: false };
+  const drawn = new Set((await page.getOperatorList()).fnArray);
+  const picture = [ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject].some((op) => drawn.has(op));
+  return { text, picture };
 }
 
 async function renderPage(page: PdfPage, longEdge: number): Promise<string> {
@@ -148,7 +126,7 @@ async function renderPage(page: PdfPage, longEdge: number): Promise<string> {
   return dataUrl;
 }
 
-async function openPdf(file: File): Promise<{ doc: PdfDocument; task: PdfLoadingTask }> {
+async function openPdf(file: File): Promise<{ doc: PdfDocument; task: PdfLoadingTask; ops: PdfJs["OPS"] }> {
   let pdfjs: PdfJs;
   try {
     pdfjs = await loadPdfJs();
@@ -160,7 +138,7 @@ async function openPdf(file: File): Promise<{ doc: PdfDocument; task: PdfLoading
   }
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   try {
-    return { doc: await task.promise, task };
+    return { doc: await task.promise, task, ops: pdfjs.OPS };
   } catch (err) {
     void task.destroy();
     if (err instanceof Error && err.name === "PasswordException") {
@@ -175,37 +153,34 @@ async function openPdf(file: File): Promise<{ doc: PdfDocument; task: PdfLoading
 
 /**
  * Reads a PDF into the input CookPilot's photo parser takes: its text when it
- * has some, otherwise its first pages as photos. `onPreview` gets a small image
+ * has some, otherwise its pages as photos (lib/pdfPlan). `onPreview` gets a small image
  * of page one as soon as there is one, for the import placeholder.
  */
 export async function readPdfForImport(
   file: File,
   onPreview?: (dataUrl: string) => void,
 ): Promise<PdfImportInput> {
-  const { doc, task } = await openPdf(file);
+  const { doc, task, ops } = await openPdf(file);
   try {
     const first = await doc.getPage(1);
     const preview = onPreview ? await renderPage(first, PREVIEW_LONG_EDGE).catch(() => undefined) : undefined;
     if (preview) onPreview?.(preview);
 
-    const pages: string[] = [];
+    const contents: PdfPageContent[] = [];
     let chars = 0;
-    for (let n = 1; n <= Math.min(doc.numPages, MAX_TEXT_PAGES); n += 1) {
-      const text = await pageText(n === 1 ? first : await doc.getPage(n));
-      pages.push(text);
-      chars += text.length;
-      if (chars >= MAX_PDF_TEXT_CHARS) break;
+    // One page past the limit is enough to know it was reached.
+    for (let n = 1; n <= Math.min(doc.numPages, MAX_PDF_PAGES) && chars <= MAX_PDF_TEXT_CHARS; n += 1) {
+      const content = await pageContent(n === 1 ? first : await doc.getPage(n), ops);
+      contents.push(content);
+      chars += content.text.length;
     }
-    const ocrText = pages.filter(Boolean).join("\n\n").slice(0, MAX_PDF_TEXT_CHARS).trim();
-    if (ocrText.replace(/\s/g, "").length >= MIN_TEXT_CHARS) {
-      return { kind: "text", ocrText, preview, pageCount: doc.numPages };
-    }
+    const plan = pdfReadPlan(contents, doc.numPages);
+    const read = { pageCount: doc.numPages, pagesRead: plan.pagesRead, picturePagesSkipped: plan.picturePagesSkipped };
+    if (plan.kind === "text") return { kind: "text", ocrText: plan.ocrText, preview, ...read };
 
     const images: string[] = [];
-    for (let n = 1; n <= Math.min(doc.numPages, MAX_SCANNED_PAGES); n += 1) {
-      images.push(await renderPage(n === 1 ? first : await doc.getPage(n), PAGE_LONG_EDGE));
-    }
-    return { kind: "pages", images, pageCount: doc.numPages };
+    for (const n of plan.pages) images.push(await renderPage(n === 1 ? first : await doc.getPage(n), PAGE_LONG_EDGE));
+    return { kind: "pages", images, ...read };
   } catch (err) {
     if (err instanceof ImportError) throw err;
     throw new ImportError("We couldn't read that PDF. Try saving it again, or use a screenshot of the recipe.", "decode_failed");

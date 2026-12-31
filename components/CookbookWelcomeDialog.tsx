@@ -4,6 +4,7 @@ import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ICON_SIZE, XIcon } from "@/components/icons";
+import { useBookKindWords } from "@/lib/bookKind";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
@@ -29,11 +30,25 @@ const ART: ProDialogImage[] = [
   },
 ];
 
+/** The same two pictures for a binder: one finished, and one lying open. */
+const BINDER_ART: ProDialogImage[] = [
+  {
+    src: "/images/binder/binder-welcome.jpg",
+    phoneSrc: "/images/binder/binder-welcome-phone.jpg",
+    alt: "A finished recipe binder with its printed cover",
+    width: 1220,
+    height: 1500,
+  },
+];
+
 /**
  * A new cookbook's welcome, on one screen (Amelia, 2026-12-27): a finished
  * book, that previewing one is free, and what Studio adds. It was a
  * three-step tour that showed the price and never said the preview was free;
  * most people who opened an empty cookbook left without adding a recipe.
+ *
+ * A binder gets this same screen, layout and price in its own words and
+ * pictures (Amelia, 2026-12-30).
  *
  * "Start adding recipes" opens the Add dialog. "Look around first", the X and
  * Escape leave the cook in the book with nothing else opened.
@@ -56,6 +71,7 @@ export function CookbookWelcomeDialog({
   onClose: () => void;
 }) {
   const { label: local } = useVisitorPrices();
+  const { kind, say } = useBookKindWords();
   if (!open) return null;
   const included = studio?.mode === "included";
 
@@ -77,17 +93,19 @@ export function CookbookWelcomeDialog({
       >
         <XIcon size={ICON_SIZE.md} />
       </button>
-      <ProDialogArt images={ART} className="cookbook-welcome__art shrink-0 sm:w-[42%]" />
+      <ProDialogArt images={kind === "binder" ? BINDER_ART : ART} className="cookbook-welcome__art shrink-0 sm:w-[42%]" />
       <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6">
         <div>
           <h2 id="cookbook-welcome-title" className="dialog-title sm:pr-8">
-            Create your own cookbook
+            {kind === "binder" ? "Create your own recipe binder" : "Create your own cookbook"}
           </h2>
           <p className="mt-cp-2 text-cp-body leading-normal text-ink-soft">
             {/* A book already theirs to design and download has no preview. */}
-            {partner || included
-              ? "Bring your favorite recipes together in a personalized cookbook."
-              : "Bring your favorite recipes together in a personalized cookbook that you can preview for free."}
+            {say(
+              partner || included
+                ? "Bring your favorite recipes together in a personalized cookbook."
+                : "Bring your favorite recipes together in a personalized cookbook that you can preview for free.",
+            )}
           </p>
         </div>
         {partner ? (
@@ -101,7 +119,7 @@ export function CookbookWelcomeDialog({
               </span>
             </p>
             <p className="mt-cp-1 leading-normal text-ink-soft">
-              Customize covers, chapters and page layouts and download <span className="whitespace-nowrap">print-ready</span> cookbook PDFs.
+              {say("Customize covers, chapters and page layouts and download")} <span className="whitespace-nowrap">print-ready</span> {say("cookbook PDFs.")}
             </p>
           </div>
         )}

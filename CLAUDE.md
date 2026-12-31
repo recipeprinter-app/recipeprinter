@@ -1,12 +1,26 @@
 # RecipePrinter
 
 All user-facing copy follows [docs/voice.md](docs/voice.md).
-UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spacing and tap areas. Colour is [docs/color-roles.md](docs/color-roles.md).
+UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spacing, tap areas,
+accessibility (`e2e/accessibility.spec.ts`: everything a mouse can do, the keyboard can too), selecting
+several recipes, and what a long book needs: try workspace changes with 40 recipes. Colour is [docs/color-roles.md](docs/color-roles.md).
 Read [docs/product-principles.md](docs/product-principles.md) before changing a main button, a landing
-page, an error message or an upgrade prompt.
+page, an error message, an upgrade prompt, a plan or what a plan includes. "Selling" there is the
+rulebook for anything paid (when to offer, free ways, prices shown, what plans unlock, what to
+record) and lists the tests that hold it: `lib/sellingRules.test.tsx`, `lib/access/planPromises.test.ts`
+and `accessContract.test.ts` stay true.
+**Never silently discard or alter what a recipe says**, importing, editing, formatting, printing or
+exporting: read it another way, move it to another face, or tell the cook what was left out. The rule,
+and the tests that hold it, are in the same file.
 
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
+
+Search: a public page gets its metadata from `pageMetadata` (`lib/seo.ts`) and a row in
+[docs/seo-page-jobs.md](docs/seo-page-jobs.md), so one page owns each search. A title or description
+changes only as a logged test, and results are read as "Measuring search" says, both in
+[docs/seo-experiments.md](docs/seo-experiments.md). `lib/searchSignals.test.tsx` holds what a machine
+can check. Traffic, buyer and outreach figures stay out of this repo: it's public.
 
 ## Sessions stay off production
 
@@ -91,7 +105,8 @@ Within a fix, don't add tests for the parts of the commit that weren't the fix.
 
 One press on an available control works, or says why not, whatever else the page
 is doing. The rules are in [docs/design-system.md](docs/design-system.md) ("A press
-always lands"); `e2e/press-lands.spec.ts` checks them.
+always lands"); `e2e/press-lands.spec.ts` and `e2e/early-press.spec.ts` check them, and
+`e2e/android` in real Android Chrome ([docs/android-testing.md](docs/android-testing.md)).
 
 - "The button does nothing" is almost never that button. First find out whether
   the press reached its handler: if not, something moved, covered it or hadn't
@@ -99,8 +114,40 @@ always lands"); `e2e/press-lands.spec.ts` checks them.
 - Menus use `useMenuDismiss` with `trigger`; dialogs opened by a press load with
   `retryChunkLoad` and `loading: OpeningStatus`; the deck moves only through
   `useDeckScroller`. No new `scroll` or `resize` listener that closes something.
+- A remembered press (`lib/earlyPress.ts`) is never made late, twice or on something that
+  changed. When in doubt, cancel it.
+- A press made on purpose to stop a coasting page isn't lost. Don't add a workaround for it.
+- After a release, the daily monitor reads `press_unanswered` by itself; when it goes red, run
+  `node scripts/reliability-report.mjs 1` for the control and page.
 - Don't make a test pass by waiting for the page to settle, retrying a press or
   using `force` or `element.click()`. Customers can't do any of those.
+
+### Recipe and print quality checks: extend these, don't start new ones
+
+| What could go wrong | The check |
+|---|---|
+| A recipe reads with a wrong or missing amount or step | CookPilot `functions/src/__tests__/recipeExactness.test.ts` (line for line) and its parity corpus |
+| Our own reading before the parser (Paprika, PDF text) | `lib/paprikaImport.test.ts`, `lib/pdfText.test.ts` |
+| Text off a card's foot or sides, any theme | `e2e/print-overflow.spec.ts`; the full sweep is the Layout workflow |
+| Paper differs from the preview | `e2e/print-matches-preview.spec.ts` |
+| A book's contents, page numbers or lines | `e2e/export.spec.ts` |
+| One edit redrawing a whole large book | `e2e/large-book.spec.ts`, counted rather than timed, on every release |
+| Speed and memory with a large book, measured | `e2e/perf.spec.ts` (`E2E_PERF=1`), against `docs/perf-baseline-2026-12` |
+
+The worst defect is a wrong amount that looks right. A Pro theme in `/print`'s address turns back into
+Document once the purchase check answers, so a test of a theme picks it (`showTheme`) or draws it on
+`/export`. When measuring pages locally, leave
+`E2E_UNOPTIMIZED_IMAGES` unset, or photos download at full size and look like a problem that
+production doesn't have.
+
+## Speed is measured, not guessed
+
+What counts is how long a cook waits, on a phone, with a real book. Measure before and after with the
+same build and data (`e2e/perf.spec.ts`, a production build at phone speed), and say both numbers in the
+PR. Three things hold it: the page weight budgets in CI (`scripts/bundle-budget.mjs`), the large-book
+limits (`e2e/large-book.spec.ts`), and the daily monitor's read of real page loads. Raise a limit only for
+something a cook can see. Never buy speed with a photo missing, a control that isn't ready, or work that
+might not be saved, and don't optimize what nobody waits for.
 
 ## Changes to stored data ship readers first
 
@@ -119,6 +166,43 @@ persisted (Firestore documents, rules, localStorage or sessionStorage keys and s
 4. Purchases and entitlements are never deleted or downgraded by a code change. Rules and CookPilot
    functions deploys need Amelia's go-ahead.
 
+A new field on a recipe, chapter or cover, or a new book setting, has to survive every save, reopen,
+linked copy and download. The type check stops until it is in the tests that prove it
+(`lib/recipeFieldsKept.test.ts`, `lib/projectContentFromMeta.test.ts`, `lib/server/cardExport.test.ts`).
+
+## Work is never lost to a failure
+
+Read [docs/keeping-work-safe.md](docs/keeping-work-safe.md) before changing how work is opened, saved,
+filed, deleted or uploaded, or what happens when a service fails. In short: new work never takes an
+open project's id; a failed read is never "not there"; the only copy is never dropped or filed over; a
+delete checks the version it read; a save that may pass is retried and can be found until it lands;
+every wait ends in a next step; work belongs to the account it was open under, and nothing kept in the
+browser is ever shown, opened or saved for another; signing out saves and leaves the open project on
+screen, and only another account signing in closes it; the same action arriving twice ends as one.
+
+These are requirements, not advice (Amelia, 2026-12-30). A feature that stores, sends or deletes
+anything of a cook's ships with tests for the failures it can meet: refused, never answered, sent twice,
+reloaded midway, another tab, another account. A new browser key says in its module whose it is and
+what clears it at sign-out. `lib/keepingWorkSafe.test.ts` fails when code goes around the shared path (fix the
+change, not the test), and when a module starts keeping something in the browser or writing to the server:
+add it to the list there once you've decided whose it is and covered its failures.
+
+## Who may do what is checked where it can't be skipped
+
+Security review, 2026-12-31. The browser's locks are labels: a request made by hand never meets them.
+Each rule below has a test that lists every case and fails when a new one isn't in it. Add the row and
+say why; don't loosen the test.
+
+| When you add | It needs | Held by |
+|---|---|---|
+| A path in `firestore.rules` or `storage.rules` | A row saying who may read, list, create, change and delete it, tried as owner, stranger, anonymous and signed out | `rules-tests/accessMatrix.rules.test.ts` |
+| A route or method in `app/api` | A row: other sites, account, limit, unreadable body. The account comes from the verified token, never the body | `lib/server/apiRouteGuards.test.ts` |
+| A server request to an address a person or page gave | `fetchPublicUrl` (`lib/server/publicFetch.ts`), which checks the address it connects to on every redirect | `lib/server/publicFetch.test.ts` |
+| Something paid for that a server makes | Refusal for each kind of account, asked of the route. "Couldn't look" is 503, never "no" and never yes | `lib/server/paidExports.test.ts` |
+| A link whose code is worth something (a gift, an invite) | A route that moves the code into a cookie and lands on an address without it. PostHog and the ad tags keep every address they see | `lib/giftLink.test.ts`; `app/redeem/[code]/route.ts` is the pattern |
+
+CookPilot holds the same for purchases, refunds and page fetches (its CLAUDE.md).
+
 ## The print page is a composition root, not a home for features
 
 `app/print/page.tsx` grew from 5,400 to 9,600 lines in three months because every feature's state
@@ -130,6 +214,11 @@ closed 2026-12-10). The last step, saves reading `lib/book/identity.ts`, is Rele
 - **New state, effects and behaviour go in their owner, never the page.** If the owner doesn't
   exist yet, create it as the architecture doc describes, or put the new code in a hook or module of
   its own beside the page; don't add a `useState` or `useEffect` to the page.
+- **A dialog or panel a press opens is mounted with `loadOnDemand`** (`lib/loadOnDemand.tsx`), never
+  imported plainly: it stays out of `/print`'s first load and the press still lands at once.
+  `app/print/firstLoad.test.ts` fails otherwise. CI warns when a page has under 5 kB left; make room
+  then, as its own change, with `npm run audit:bundle-sources`, not by trimming whatever PR trips the
+  ceiling ("What /print loads up front" in the architecture doc).
 - **No new architecture work.** Don't propose further extraction, store rewrites or bundle targets
   for their own sake. The known leftovers (several writers of save status, raw settings setters,
   auth and access not being stores) are tidied only inside work that already has to change them.
@@ -149,8 +238,8 @@ kept being wrong.
   Print, read the log. Add the result to `lib/printRecordings.ts` with where it came from.
 - **Where to record:** iPhone Safari in the iOS Simulator; iPhone app print bridges (Firefox,
   Chrome, DuckDuckGo, Brave, the Google app's broken one) with `tools/ios-print-harness/run.sh`;
-  Android Chrome, Samsung Internet and Firefox on the Pixel emulator (`~/Library/Android/sdk`, AVD
-  `rp-pixel`, Play Store signed in); Mac Safari and Chrome by asking Amelia to run the probe.
+  Android Chrome, Samsung Internet and Firefox on the Pixel emulator (AVD `rp-pixel`, on
+  Amelia's Mac since 2026-12-30, [docs/android-testing.md](docs/android-testing.md)); Mac Safari and Chrome by asking Amelia to run the probe.
   Closed-source app browsers only on a real phone, via `/print-check`.
 - **A Print change ships only when** `lib/printAttempt.test.ts` passes (it replays every recording)
   and the change has been pressed on the real `/print` page in the simulator and emulator. Load a
@@ -197,7 +286,7 @@ baseline that later measurements compare against.
   pass. Never `gh pr merge` (it asks for auto-merge, which is off, and fails), never "update branch"
   to catch up, and never build a batch branch: queue several ready PRs at once and the queue builds
   them together, one deploy.
-- **Browser tests run only in the queue** (2026-12-23). A PR's green `e2e (1)` to `e2e (3)` are
+- **Browser tests run only in the queue** (2026-12-23). A PR's green `e2e (1)` to `e2e (4)` are
   stand-ins that test nothing; never report them as browser tests passing. Before queueing a change
   a browser test covers, run those specs locally, or the whole suite on the branch with
   `gh workflow run ci.yml --ref <branch>`. **After queueing, watch until it merges**: a failure
@@ -230,13 +319,19 @@ baseline that later measurements compare against.
   accounts only, analytics opted out (`?optout`, and no PostHog request leaves), no customer data,
   no paid APIs (paste imports only, no link or photo imports, no purchases), and anything created
   is deleted in the same run. The production guard still asks Amelia first.
-- **After a release:** `node scripts/reliability-report.mjs 1` the next day, and a few hours after
-  a risky one, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
-  urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
-  rehearsal first.
-- **Analytics:** read [docs/analytics.md](docs/analytics.md) before adding or changing an event, a
-  report, attribution, recordings or anything that sells. It has the definitions, the dates that break
-  comparisons and what a new feature owes.
+- **Nobody runs the reliability report after a release** (Amelia, 2026-12-30). `recipeprinter-monitor`
+  reads production's failures every day, saves and recovery included, and emails Amelia when one
+  crosses its line. `node scripts/reliability-report.mjs 1` is for finding out why it did, and for a big
+  release's day 3 and day 7 reads ([docs/post-release-evaluation.md](docs/post-release-evaluation.md)).
+  A change that adds a way to fail adds its signal to the monitor. Risky changes (saves, purchases,
+  stored data) get a staging rehearsal first.
+- **Analytics, attribution, privacy and debugging are part of every change** (Amelia, 2026-12-30), not
+  something to audit later. When you build or change anything a cook does, buys or can fail at, work
+  through "What every change owes" in [docs/analytics.md](docs/analytics.md) and say in the PR what it
+  records, or that there is nothing to record. `lib/analyticsRules.test.ts` enforces what a test can:
+  when it fails, fix the change, don't loosen the rule. Automatic click tracking stays off, and
+  recordings keep showing what customers see; changing either needs Amelia. This repo is public: how
+  many bought and what it earned stay in the private monitor repo, never in docs, comments or PRs.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.

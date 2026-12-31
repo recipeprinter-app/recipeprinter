@@ -8,6 +8,7 @@
  * unchanged. The effect that opens Add on arrival stays in the page, where
  * it runs before the deck's effects, as it always has.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import type { ImportTab } from "@/types/recipe";
 import { NOT_IN_A_CHAPTER_LABEL } from "@/components/print/PageRail";
 import { type NavItem } from "@/lib/usePrintSheets";
@@ -26,10 +27,12 @@ import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 import { recoveryPressed } from "@/lib/importRecovery";
 import { retriesSameLink } from "@/components/print/FailedImportCard";
 import { Dispatch, SetStateAction } from "react";
-import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
 
 export interface AddFlowDeps {
   cookbookMode: boolean;
+  /** The only recipe to print is still being read (lib/access/cardJob `recipesInJob`). */
+  stillReading: boolean;
   sections: Section[];
   access: Access;
   openProUpgradeDialog: (trigger: string) => void;
@@ -59,7 +62,9 @@ export interface AddFlowDeps {
   allowChapters: () => boolean;
 }
 
-export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
+export function useAddFlow({ cookbookMode, stillReading, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
+  const { say } = useBookKindWords();
+  const { showToast } = useToastStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();
@@ -113,7 +118,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
       // added goes into it. Renamed on its page, like every new chapter.
       onNewChapter: () => {
         if (!allowChapters()) return;
-        const title = "New chapter";
+        const title = say("New chapter");
         const sectionId = projectMeta.addSection(title);
         aimAdd(chapterEndTarget({ id: sectionId, title, items: [] }));
       },
@@ -246,6 +251,15 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
   function armSwap() {
     landing.armSwap(queue.items.map((item) => item.id));
   }
+  /**
+   * Print or Download with nothing ready. While the recipe is still being read
+   * it says so; this used to open Add more, which counts that recipe as the
+   * free one and sold Pro to someone printing one (2026-12-30).
+   */
+  function nothingToPrintYet() {
+    if (stillReading) showToast("Still getting your recipe. You can print it in a moment.");
+    else openAddRecipeBelow();
+  }
   function openAddRecipeDialogAt(navItem: NavItem | null) {
     cancelSwap();
     setSwapDialogOpen(false);
@@ -308,7 +322,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     // Studio's, like every other way of making a chapter. Refused, the Studio
     // dialog opens and the recipes stay selected.
     if (!allowChapters()) return false;
-    const sectionId = projectMeta.addSection("New chapter");
+    const sectionId = projectMeta.addSection(say("New chapter"));
     projectMeta.moveItems(ids, sectionId, 0);
     clearRailSelection();
     setPendingFocusNavId(sectionId);
@@ -317,10 +331,10 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     // The organizer covers the page, so its own heading takes the name.
     setPendingRailChapterFocusId(sectionId);
     setEditingSectionId(sectionId);
-    setEditingSectionTitle("New chapter");
+    setEditingSectionTitle(say("New chapter"));
     setNewSectionTitleId(sectionId);
     return true;
   }
 
-  return { swapRecipe, openAddRecipeBelow, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };
+  return { swapRecipe, openAddRecipeBelow, nothingToPrintYet, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };
 }

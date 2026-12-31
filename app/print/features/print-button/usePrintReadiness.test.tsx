@@ -8,7 +8,6 @@ const { showDoneToast, onPrintClosedRef } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/print/state/stores", () => ({
-  usePageDialogsStore: () => ({ setShowDonateDialog: vi.fn() }),
   useToastStore: () => ({ showDoneToast }),
   usePrintJobStore: () => ({ items: [] }),
   useProjectMetaStore: () => ({ meta: { sections: [] } }),
@@ -27,7 +26,7 @@ describe("after a card print closes", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it.each([{ signedIn: false }, { signedIn: true }])("shows no next-recipe toast (signed in: $signedIn)", ({ signedIn }) => {
+  it("shows no next-recipe toast", () => {
     showDoneToast.mockClear();
     renderHook(() =>
       usePrintReadiness({
@@ -35,10 +34,6 @@ describe("after a card print closes", () => {
         cookbookMode: false,
         navItems: [],
         printLayoutReady: true,
-        cookPilotUser: signedIn ? ({ uid: "u1" } as never) : null,
-        cookPilotAuthReady: true,
-        customerInfoStatus: "loaded" as never,
-        profileSettledUid: signedIn ? "u1" : null,
       } as Parameters<typeof usePrintReadiness>[0]),
     );
     onPrintClosedRef.current?.();

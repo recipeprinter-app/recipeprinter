@@ -1,10 +1,9 @@
 /**
  * How many different recipes this tab has printed or downloaded on their own
- * today: one recipe in the job, the free plan's way. Add more reads it so a
- * cook who has printed three one at a time hears "Print the rest all at once"
- * rather than the general pitch (lib/proUpgradeCopy `printedOneAtATime`,
- * Amelia 2026-12-15), and `paywall_viewed` carries it so the two can be
- * compared.
+ * today: one recipe in the job, the free plan's way. From 2, Add more is
+ * titled for them ("Print the rest all at once", lib/proUpgradeCopy) and Change
+ * recipe carries one quiet line about it (SeveralRecipesLine). `paywall_viewed`
+ * reports the count (docs/post-release-evaluation.md, "Printing one at a time").
  *
  * Per tab (sessionStorage) and per local day, so "today" in the dialog is
  * true. A print counts when its dialog closes (afterprint fires whether the

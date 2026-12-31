@@ -4,6 +4,7 @@ import { giftCardQrDataUrl, giftCardRecipe, normalizeGiftCardDesign } from "@/li
 import { giftUrl, normalizeGiftCode, type GiftKind } from "@/lib/giftProduct";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { jsonError, renderExport, rendererConfig } from "@/lib/server/renderExport";
+import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import type { ExportPayload } from "@/types/export";
 
 export const runtime = "nodejs";
@@ -33,6 +34,8 @@ function origin(request: Request): string {
 
 export async function POST(request: Request) {
   const requestId = randomUUID();
+  // Another website's visitors must not spend renderer time for it.
+  if (isFromAnotherSite(request)) return jsonError("Downloads only work on RecipePrinter itself.", 403);
   const limit = rateLimit(`gift-card:${callerKey(request)}`, LIMIT, WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(

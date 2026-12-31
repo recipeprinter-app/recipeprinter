@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   let body: { action?: unknown; pass?: unknown };
   try {
-    body = (await request.json()) as typeof body;
+    body = ((await request.json()) as typeof body | null) ?? {};
   } catch {
     return NextResponse.json({ error: "Malformed request." }, { status: 400 });
   }

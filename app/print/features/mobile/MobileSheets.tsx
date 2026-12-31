@@ -6,6 +6,7 @@
  * cards' photos, and the print format.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import type { JSX } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
 import { MobileBookSheet, MobileStructureSheet, PHOTOS_SHEET_NOTE } from "@/components/print/MobileStructureSheet";
@@ -48,6 +49,7 @@ export interface MobileSheetsProps {
 }
 
 export function MobileSheets({ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }: MobileSheetsProps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const { showSourceUrl, cardSize, setCardSize } = useBookSettingsStore();
@@ -71,7 +73,7 @@ export function MobileSheets({ sections, bookPhotoStyle, applyBookPhotoStyle, ph
         (() => {
           const order = projectMeta.meta.sections ?? [];
           const at = order.findIndex((section) => section.id === phoneMenu.id);
-          const title = sections.find((section) => section.id === phoneMenu.id)?.title?.trim() || "chapter";
+          const title = sections.find((section) => section.id === phoneMenu.id)?.title?.trim() || say("chapter");
           return (
             <PointMenu
               anchor={phoneMenu}
@@ -79,19 +81,19 @@ export function MobileSheets({ sections, bookPhotoStyle, applyBookPhotoStyle, ph
               onClose={() => setPhoneMenu(null)}
               items={[
                 {
-                  label: "Move chapter up",
+                  label: say("Move chapter up"),
                   icon: <ChevronDownIcon size={ICON_SIZE.sm} className="rotate-180" />,
                   disabled: at <= 0,
                   onSelect: () => moveSectionInBook(phoneMenu.id, -1),
                 },
                 {
-                  label: "Move chapter down",
+                  label: say("Move chapter down"),
                   icon: <ChevronDownIcon size={ICON_SIZE.sm} />,
                   disabled: at === -1 || at >= order.length - 1,
                   onSelect: () => moveSectionInBook(phoneMenu.id, 1),
                 },
                 {
-                  label: "Rename chapter",
+                  label: say("Rename chapter"),
                   icon: <PencilIcon size={ICON_SIZE.sm} />,
                   onSelect: () => {
                     // The name is typed over in the Pages view.
@@ -107,7 +109,7 @@ export function MobileSheets({ sections, bookPhotoStyle, applyBookPhotoStyle, ph
                   },
                 },
                 {
-                  label: "Delete chapter",
+                  label: say("Delete chapter"),
                   icon: <TrashIcon size={ICON_SIZE.sm} />,
                   danger: true,
                   onSelect: () => requestDeleteSection(phoneMenu.id),

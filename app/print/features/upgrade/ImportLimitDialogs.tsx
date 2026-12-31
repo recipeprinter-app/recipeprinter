@@ -6,14 +6,17 @@
  */
 import { MULTI_RECIPE_FOUND_TRIGGER } from "@/lib/proUpgradeCopy";
 import { needsChoice, RecipeChoice } from "@/lib/recipeChoice";
-import { FoundRecipesDialog } from "@/components/FoundRecipesDialog";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
-import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { CookbookOffer, isSaleDiscount } from "@/lib/cookbookProduct";
 import { QueueItem, Recipe } from "@/types/recipe";
 import { BookCapInfo } from "@/lib/queue";
 import { Dispatch, SetStateAction } from "react";
 import { useQueueStore, useRecipeChoiceStore } from "@/app/print/state/stores";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+
+// Opened by a press, so it isn't in the page's first load.
+const FoundRecipesDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/FoundRecipesDialog").then((m) => m.FoundRecipesDialog));
+const BookCapDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/BookCapDialog").then((m) => m.BookCapDialog));
 
 export interface ImportLimitDialogsProps {
   recipeChoiceAnchorPresent: boolean;

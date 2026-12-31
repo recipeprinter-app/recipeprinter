@@ -59,7 +59,7 @@ describe("releaseWorkingProject", () => {
 
     expect(released).toBe(true);
     expect(clear).toHaveBeenCalledTimes(1);
-    const shelved = loadLocalProjects();
+    const shelved = loadLocalProjects(null);
     expect(shelved).toHaveLength(1);
     expect(shelved[0].id).toBe("book-a");
   });
@@ -128,7 +128,7 @@ describe("releaseWorkingProject", () => {
 
     expect(releaseWorkingProject([], { sections: [] }, clear)).toBe(true);
     expect(clear).not.toHaveBeenCalled();
-    expect(loadLocalProjects()).toHaveLength(0);
+    expect(loadLocalProjects(null)).toHaveLength(0);
   });
 
   it("clears items that are not printable without filing anything", () => {
@@ -137,7 +137,7 @@ describe("releaseWorkingProject", () => {
 
     expect(releaseWorkingProject([failed], { sections: [] }, clear)).toBe(true);
     expect(clear).toHaveBeenCalledTimes(1);
-    expect(loadLocalProjects()).toHaveLength(0);
+    expect(loadLocalProjects(null)).toHaveLength(0);
   });
 });
 

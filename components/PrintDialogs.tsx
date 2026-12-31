@@ -1,16 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ICON_SIZE, TrashIcon, XIcon } from "@/components/icons";
+import { ICON_SIZE, TrashIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { Dialog } from "@/components/Dialog";
-import { track } from "@/lib/analytics";
+import { useBookKindWords } from "@/lib/bookKind";
 
 export function PrintDialogs({
-  showDonateDialog,
-  onCloseDonateDialog,
-  onPrintThisRecipe,
-  onAddMoreWithPro,
   showDeleteRecipeDialog,
   deleteItemTitle,
   deleteItemDescription,
@@ -21,12 +16,6 @@ export function PrintDialogs({
   onConfirmDeleteRecipe,
   onConfirmDeleteSectionRecipes,
 }: {
-  showDonateDialog: boolean;
-  onCloseDonateDialog: () => void;
-  /** Print the one recipe after all, inside this click. */
-  onPrintThisRecipe: () => void;
-  /** The Pro dialog "Add more recipes" opens, plan and period to choose. */
-  onAddMoreWithPro: () => void;
   showDeleteRecipeDialog: boolean;
   deleteItemTitle: string;
   deleteItemDescription: string;
@@ -39,6 +28,7 @@ export function PrintDialogs({
   onConfirmDeleteRecipe: () => void;
   onConfirmDeleteSectionRecipes?: () => void;
 }) {
+  const { say } = useBookKindWords();
   const [alsoDeleteSectionRecipes, setAlsoDeleteSectionRecipes] = useState(false);
   const showSectionRecipeCheckbox =
     sectionRecipeCount !== undefined && sectionRecipeCount > 0 && Boolean(onConfirmDeleteSectionRecipes);
@@ -56,46 +46,12 @@ export function PrintDialogs({
 
   return (
     <>
-      <Dialog
-        open={showDonateDialog}
-        onClose={onCloseDonateDialog}
-        labelledBy="print-success-title"
-        className="print-success-dialog no-print"
-        backdropClassName="print-success-dialog__backdrop"
-        panelClassName="print-success-dialog__panel"
-      >
-            <button
-              type="button"
-              className="print-success-dialog__close icon-close-btn"
-              aria-label="Close"
-              onClick={onCloseDonateDialog}
-            >
-              <XIcon size={ICON_SIZE.md} />
-            </button>
-            {/* In place of the first card print (Amelia, 2026-12-21; after it
-                from 2026-12-19): Pro puts the rest in the same print, or this
-                one prints now. */}
-            <h2 id="print-success-title" className="dialog-title another-recipe__title">Have more recipes to print?</h2>
-            <p className="another-recipe__body">Save yourself trips to the printer by adding all your recipes and printing them together.</p>
-            <div className="another-recipe__actions">
-              <button type="button" className="btn btn-primary w-full" onClick={() => {
-                  // As "Add more recipes" counts it, with where it came from.
-                  track("pro_feature_encountered", { feature: "batch_print", source: "before_print_dialog" });
-                  onAddMoreWithPro();
-                }}>
-                Add more recipes with Pro
-              </button>
-              <button type="button" className="btn btn-secondary w-full" onClick={onPrintThisRecipe}>
-                Print this recipe
-              </button>
-            </div>
-      </Dialog>
       {/* The shared confirm, not a second one built on the panel above. */}
       <ConfirmDialog
         open={showDeleteRecipeDialog}
         title={`${deleteVerb} ${deleteItemTitle}?`}
-        description={deleteItemDescription}
-        confirmLabel={deletePrimaryLabel ?? "Delete"}
+        description={say(deleteItemDescription)}
+        confirmLabel={say(deletePrimaryLabel ?? "Delete")}
         confirmIcon={<TrashIcon size={ICON_SIZE.md} />}
         autoFocusConfirm
         onCancel={onCancelDeleteRecipe}

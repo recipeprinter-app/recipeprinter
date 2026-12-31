@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
+import { useBookKindWords } from "@/lib/bookKind";
 import { useMenuAnchor, useMenuDismiss } from "@/lib/useMenuDismiss";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 
@@ -33,12 +34,14 @@ export interface MoveToSectionOption {
  * it from. Grouping is a cookbook feature (the headings only render in
  * organize mode, which is cookbook-only), a cookbook has chapters, and
  * "section" was only ever the name the CODE uses. It still is; nothing a
- * reader sees says it.
+ * reader sees says it. A recipe binder is the exception: its chapters are
+ * called sections everywhere at once (lib/bookKind.tsx).
  */
 export function MoveToSectionMenu({
   anchor: openedAt,
   heading,
   sections,
+  onStep,
   onMove,
   onNewSection,
   onPrintAsCards,
@@ -55,6 +58,9 @@ export function MoveToSectionMenu({
       simply not passed. */
   sections: MoveToSectionOption[];
   onMove: (sectionId: string) => void;
+  /** One place earlier (-1) or later (1) in its own chapter. Omit where there
+      is no order to change, or the recipes are in different chapters. */
+  onStep?: (step: -1 | 1) => void;
   /** Omit to hide the "Add chapter" row. */
   onNewSection?: () => void;
   /** A cookbook's "Print as recipe cards" for what was right-clicked. */
@@ -64,6 +70,7 @@ export function MoveToSectionMenu({
       it. Omit for a menu opened at a point (a right-click). */
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const { say } = useBookKindWords();
   const [anchor, follow] = useMenuAnchor(openedAt);
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -100,9 +107,27 @@ export function MoveToSectionMenu({
             onClose();
           }}
         >
-          {section.title?.trim() || "Untitled chapter"}
+          {section.title?.trim() || say("Untitled chapter")}
         </button>
       ))}
+      {onStep && (
+        <>
+          {([-1, 1] as const).map((step) => (
+            <button
+              key={step}
+              type="button"
+              role="menuitem"
+              className={`cp-menu__item ${step === -1 ? "cp-menu__item--make" : ""}`}
+              onClick={() => {
+                onStep(step);
+                onClose();
+              }}
+            >
+              {step === -1 ? "Move earlier" : "Move later"}
+            </button>
+          ))}
+        </>
+      )}
       {onNewSection && (
         <button
           type="button"
@@ -114,8 +139,8 @@ export function MoveToSectionMenu({
           }}
         >
           <PlusIcon size={ICON_SIZE.sm} />
-          Add chapter
-          <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+          {say("Add chapter")}
+          <StudioCrown tool="chapters" tooltip={say("Chapters are part of Studio")} />
         </button>
       )}
       {onPrintAsCards && (

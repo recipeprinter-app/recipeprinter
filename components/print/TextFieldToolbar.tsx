@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookKindWords } from "@/lib/bookKind";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { BulletListIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, MoreVerticalIcon, NumberListIcon, PlusIcon, TrashIcon } from "@/components/icons";
@@ -108,6 +109,7 @@ export function TextFieldToolbar({
       the book's (lib/pageLooks.tsx). Absent = no Size on this bar. */
   elementSize?: ElementSizeWiring;
 }) {
+  const { say } = useBookKindWords();
   // Own line / Same line, on Contributor, Source and Category: the book's
   // choice of where that fact prints, kept with its other field switches.
   const fieldSwitches = useFieldSwitches();
@@ -299,12 +301,12 @@ export function TextFieldToolbar({
     return (
       <TextBar
         barRef={barRef}
-        label="Chapter description"
+        label={say("Chapter description")}
         zoom={zoom}
         items={[
           introReset && {
             key: "intro-reset",
-            label: "Chapter description",
+            label: say("Chapter description"),
             priority: PRIORITY.introReset,
             node: (
               <button

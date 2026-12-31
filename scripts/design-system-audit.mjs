@@ -110,7 +110,7 @@ const cssTargets = [
       // range, which is why its backdrop kept a hand-mixed gray-900 scrim long
       // after --cp-scrim existed to be the one scrim.
       [".image-picker__trigger {", ".recipe-card__cover-photo--grid {"],
-      [".print-success-dialog {", "@page rp-card-6x4 {"],
+      [".rp-long-press {", "@page rp-card-6x4 {"],
     ],
   },
 ];
@@ -123,7 +123,7 @@ const cssTargets = [
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
   ["app/globals.css", 75],
-  ["app/print/print.css", 77],
+  ["app/print/print.css", 74],
 ]);
 const spacingLiteralCounts = new Map();
 
@@ -481,7 +481,6 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/FeedbackButton.tsx", 1],
     ["components/FoundRecipesDialog.tsx", 1],
     ["components/ImagePicker.tsx", 1],
-    ["components/PrintDialogs.tsx", 1],
     ["components/RenameProjectDialog.tsx", 1],
     ["components/gift/GiftPage.tsx", 3],
     ["components/import/RecipeAppsPanel.tsx", 1],

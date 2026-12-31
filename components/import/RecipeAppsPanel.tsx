@@ -13,7 +13,8 @@ import {
 } from "@/lib/recipeAppsSource";
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
-import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
+import { SavedRecipesSource } from "@/components/import/SavedRecipesSource";
+import { useSavedRecipesSource } from "@/components/import/savedRecipesContext";
 import {
   PaprikaImportSource,
   readPaprikaExport,
@@ -25,17 +26,14 @@ import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import { cachedPaprikaLibrary } from "@/lib/paprikaLibrary";
 import { useSingleRecipeOnly } from "@/lib/useSingleRecipeOnly";
 import { useStandaloneProUpgrade } from "@/lib/useStandaloneProUpgrade";
-import type { ImportTab, QueueItem } from "@/types/recipe";
+import type { QueueItem } from "@/types/recipe";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CookPilotLogoIcon,
   ICON_SIZE,
-  ImageIcon,
   InfoIcon,
-  LinkIcon,
   PaprikaLogoIcon,
-  TextIcon,
   UploadIcon,
 } from "@/components/icons";
 import { track } from "@/lib/analytics";
@@ -210,36 +208,6 @@ function AppRow({
   );
 }
 
-const OTHER_APP_WAYS: ReadonlyArray<{ way: ImportTab; label: string; icon: typeof LinkIcon }> = [
-  { way: "url", label: "Paste a link", icon: LinkIcon },
-  { way: "text", label: "Paste the text", icon: TextIcon },
-  { way: "image", label: "Add a screenshot or PDF", icon: ImageIcon },
-];
-
-/** For a cook whose app isn't in the list: the ways its recipes can come in,
-    one at a time. No other app is named, because none can be read. */
-function OtherAppWays({ onPick }: { onPick: (way: ImportTab) => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-cp-1 gap-y-cp-1">
-      <span className="w-full text-cp-small text-ink-soft">Using a different app? Add one recipe at a time:</span>
-      {OTHER_APP_WAYS.map(({ way, label, icon: Icon }) => (
-        <button
-          key={way}
-          type="button"
-          className="btn-ghost btn-compact"
-          onClick={() => {
-            track("other_app_way_pressed", { way });
-            onPick(way);
-          }}
-        >
-          <Icon size={ICON_SIZE.sm} />
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Paprika's own screen until a file is open, from the list of apps and on the
  * Paprika pages. Drop the export here or choose it; the export steps fold open underneath for anyone who hasn't made one yet.
@@ -362,7 +330,6 @@ export function RecipeAppsPanel({
   primarySource,
   openSaved = false,
   onViewChange,
-  onOtherWay,
 }: {
   items: QueueItem[];
   onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
@@ -407,9 +374,6 @@ export function RecipeAppsPanel({
   /** What is on screen, and whether the cook has RecipePrinter recipes to
       offer, for ImportPanel's other-ways row. */
   onViewChange?: (view: { source: RecipeAppsSourceId | null; yourRecipes: boolean }) => void;
-  /** Switches ImportPanel to another tab, for someone whose app isn't listed.
-      Left out where ImportPanel has its own other-ways row (`primarySource`). */
-  onOtherWay?: (way: ImportTab) => void;
 }) {
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
@@ -770,7 +734,6 @@ export function RecipeAppsPanel({
           onOpen={() => open("cookpilot")}
         />
       </ul>
-      {onOtherWay && <OtherAppWays onPick={onOtherWay} />}
       {proMessage && (
         <p className="text-cp-caption text-ink-soft" role="status">
           {proMessage}

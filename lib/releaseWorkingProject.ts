@@ -1,6 +1,8 @@
-import { fileProjectLocally } from "@/lib/localProjects";
+import { fileProjectLocally, fileRefusedCopy } from "@/lib/localProjects";
 import type { ProjectMeta } from "@/lib/project";
-import { accountHoldsWorkingCopy } from "@/lib/workingBase";
+import { forgetAllProjectIds } from "@/lib/projectIdentity";
+import { accountHoldsWorkingCopy, markWorkingCopyEdited, workingCopyRefused } from "@/lib/workingBase";
+import { holdsLocalPhotos } from "@/lib/workingDraft";
 import type { QueueItem } from "@/types/recipe";
 
 /**
@@ -31,7 +33,9 @@ export function releaseWorkingProject(
   clear: () => void,
 ): boolean {
   const hasPrintable = items.some((item) => item.status === "ready" && item.recipe);
-  if (hasPrintable && !fileProjectLocally(items, meta) && !accountHoldsWorkingCopy(meta.projectId)) return false;
+  // Asked either way: a cookbook with no recipes yet can still hold unsaved work.
+  const filed = fileProjectLocally(items, meta);
+  if (hasPrintable && !filed && !accountHoldsWorkingCopy(meta.projectId)) return false;
   if (items.length > 0) clear();
   return true;
 }
@@ -54,5 +58,34 @@ export function startInPlaceOfWorkingProject(
 ): boolean {
   if (!releaseWorkingProject(items, meta, clear)) return false;
   start();
+  return true;
+}
+
+/**
+ * Takes `owner`'s project off the screen because someone else signed in
+ * (lib/workOwner). What their account holds is simply closed; anything it
+ * doesn't is filed on this browser first, for them alone.
+ *
+ * Returns false, with everything left where it was, when there is something to
+ * file and the browser has no room for it. Losing it would be worse than
+ * leaving it up, and a save into the wrong account is still refused.
+ */
+export function closeAccountWork(
+  items: QueueItem[],
+  meta: ProjectMeta,
+  owner: string,
+  clear: () => void,
+  start: () => void,
+): boolean {
+  // Its version is saved, but a photo in it only ever got as far as this browser.
+  if (holdsLocalPhotos(JSON.stringify([items, meta]))) markWorkingCopyEdited();
+  if (!accountHoldsWorkingCopy(meta.projectId)) {
+    const filed = workingCopyRefused(meta.projectId) ? fileRefusedCopy(items, meta, owner) : fileProjectLocally(items, meta);
+    if (!filed && items.some((item) => item.status === "ready" && item.recipe)) return false;
+  }
+  clear();
+  start();
+  // The next person's recipes must not file into one of these projects.
+  forgetAllProjectIds();
   return true;
 }
