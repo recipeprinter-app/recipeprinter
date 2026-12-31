@@ -8,7 +8,7 @@ I'm reorganizing the cookbook pages on recipeprinter.com so each page targets on
 - If a page has FAQ schema, keep it matched exactly to the visible FAQ.
 - Title tags must stay unique across the site.
 - Copy style: plain, friendly, specific. No em dashes. Don't invent stats, testimonials, prices, features or claims about competitors.
-- Facts: RecipePrinter doesn't print or ship books; it makes the print-ready files. Building and previewing a cookbook is free with up to 10 recipes. $19.99 per cookbook unlocks the PDF download and more than 10 recipes. Updated downloads of the same cookbook are free. Each new cookbook is a separate purchase. Pro isn't required for cookbooks. If existing copy contradicts these, flag it instead of guessing.
+- Facts: RecipePrinter doesn't print or ship books; it makes the print-ready files. Prices, limits and what each plan includes come from `lib/marketingFacts.ts` and [marketing-accuracy.md](marketing-accuracy.md), never from memory. If existing copy contradicts them, flag it instead of guessing.
 - After each change: run the build and lint, show me the diff, and wait for my OK before committing.
 
 # Page jobs

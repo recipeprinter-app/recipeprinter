@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
 import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindPhoneTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { HomeSnow, HomeSnowToggle } from "@/components/HomeSnow";
 import { homeJsonLd } from "@/lib/seo";
+
+// Title and description are the site's defaults (app/layout.tsx); only the address
+// is the homepage's own.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // The homepage is a focused utility: understand what RecipePrinter does and
 // start printing without scrolling past marketing. Deeper explanations and the
