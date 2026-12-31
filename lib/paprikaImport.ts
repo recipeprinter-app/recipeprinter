@@ -108,6 +108,9 @@ export const MAX_ENTRIES = 5_000;
 export const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
 export const MAX_TOTAL_BYTES = 400 * 1024 * 1024;
 
+/** How long a large library is read before the page gets a turn (its spinner, a press of Cancel). */
+const READ_SLICE_MS = 30;
+
 const UNREADABLE =
   "That file isn't a Paprika export we can read. In Paprika, choose Export Recipes and " +
   "the Paprika Recipe Format, then pick the file it saves.";
@@ -213,7 +216,20 @@ export async function readPaprikaArchive(
   if (bytes.length === 0) throw new PaprikaImportError(UNREADABLE);
   if (bytes.length > MAX_FILE_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
 
-  const documents: unknown[] = [];
+  const entries: PaprikaEntry[] = [];
+  let skipped = 0;
+  // Each recipe is taken out of its document as it's read, its photo moved into
+  // a Blob, so the document (mostly base64 photo) can go before the next one: a
+  // thousand of them held together is hundreds of megabytes.
+  const take = (document: unknown) => {
+    // A few exports hold an array of recipes in one document rather than one
+    // recipe per archive entry.
+    for (const candidate of Array.isArray(document) ? document : [document]) {
+      const entry = toEntry(candidate);
+      if (entry) entries.push(entry);
+      else skipped += 1;
+    }
+  };
 
   if (isZip(bytes)) {
     const { unzipSync } = await import("fflate");
@@ -256,25 +272,17 @@ export async function readPaprikaArchive(
         fileName,
       );
     }
-    for (const entry of Object.values(unzipped)) {
-      documents.push(await entryJson(entry));
+    let restedAt = performance.now();
+    for (const name of names) {
+      take(await entryJson(unzipped[name]));
+      delete unzipped[name];
+      if (performance.now() - restedAt > READ_SLICE_MS) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        restedAt = performance.now();
+      }
     }
   } else {
-    documents.push(await entryJson(bytes));
-  }
-
-  const entries: PaprikaEntry[] = [];
-  let skipped = 0;
-
-  for (const document of documents) {
-    // A few exports hold an array of recipes in one document rather than one
-    // recipe per archive entry.
-    const candidates = Array.isArray(document) ? document : [document];
-    for (const candidate of candidates) {
-      const entry = toEntry(candidate);
-      if (entry) entries.push(entry);
-      else skipped += 1;
-    }
+    take(await entryJson(bytes));
   }
 
   if (entries.length === 0) throw new PaprikaImportError(NO_RECIPES);
