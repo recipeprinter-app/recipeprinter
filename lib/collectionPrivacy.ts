@@ -8,7 +8,11 @@ import type { CaptureResult, SessionRecordingOptions } from "posthog-js";
  * - no event or recording carries the token, from any page: the contributor's
  *   address, an organizer's share buttons, the page someone came from;
  * - a recording of a contributor's page shows where they press and get stuck,
- *   with every word hidden and every picture blank.
+ *   with every word hidden and every picture blank;
+ * - in the organizer's own view of what was sent, a contributor's name, their
+ *   note and their photos are hidden (`CONTRIBUTED`), and nothing else is: the
+ *   recipe, the buttons and what the organizer does with them stay in the
+ *   recording (Amelia, 2026-12-31).
  *
  * The ad tags never load there at all (lib/adTags.ts), and the page tells no
  * other page its address (its Referrer-Policy, next.config.mjs).
@@ -18,6 +22,9 @@ import type { CaptureResult, SessionRecordingOptions } from "posthog-js";
     always 22 characters, so a site's own `/c/` addresses (an old YouTube
     channel) stay as they are. */
 const TOKEN_IN_TEXT = /(\/|%2F)c(\/|%2F)[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/gi;
+
+/** A waiting photo's address, whose download token is all it takes to open it. */
+const SUBMITTED_PHOTO = /(recipeprinter(?:%2F|\/)collections(?:%2F|\/)).*$/i;
 
 export function withoutCollectionToken(text: string): string {
   // A picture written out as text holds no addresses.
@@ -48,6 +55,14 @@ export function keepCollectionsPrivate(event: CaptureResult | null): CaptureResu
   return clean;
 }
 
+/** On an element holding only what a contributor said about themselves: its
+    text, and the addresses it links to, stay out of recordings. */
+export const CONTRIBUTED = { "data-contributed": "" } as const;
+/** On a contributor's photo: a blank of the same size in recordings. PostHog
+    records no press on one, so it also takes `pointer-events-none`, and the
+    button or link around it gets the press. */
+export const CONTRIBUTED_PHOTO = { "data-contributed-photo": "" } as const;
+
 /** Attributes that say something in words. */
 const WORDED = new Set(["alt", "aria-description", "aria-label", "content", "placeholder", "title"]);
 
@@ -56,15 +71,17 @@ export function recordingPrivacy(pathname: string): SessionRecordingOptions {
   const contributor = isCollectionPage(pathname);
   return {
     maskAllInputs: true,
-    maskCapturedNetworkRequestFn: (request) => ({ ...request, name: withoutCollectionToken(request.name) }),
-    maskAttributeFn: (name, value) =>
-      contributor && WORDED.has(name) ? "***" : withoutCollectionToken(value),
+    maskCapturedNetworkRequestFn: (request) => ({ ...request, name: withoutCollectionToken(request.name).replace(SUBMITTED_PHOTO, "$1photo") }),
+    maskAttributeFn: (name, value, element) =>
+      (contributor && WORDED.has(name)) || (name === "href" && element?.hasAttribute("data-contributed"))
+        ? "***"
+        : withoutCollectionToken(value),
     ...(contributor
       ? {
           maskTextSelector: "*",
           // Pictures, and the tags in <head> that name or preload them.
           blockSelector: 'img, picture, video, canvas, link[as="image"]',
         }
-      : {}),
+      : { maskTextSelector: "[data-contributed]", blockSelector: "[data-contributed-photo]" }),
   };
 }

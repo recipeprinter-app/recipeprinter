@@ -1094,6 +1094,8 @@ export type EventProps = {
     collectionId: string;
     method: "copy" | "native_share" | "text" | "email" | "facebook" | "whatsapp";
   };
+  /** The organizer replaced the link: the old one reached someone it shouldn't have. */
+  collection_link_replaced: { collectionId: string };
   /** Someone opened a collection's link. */
   collection_viewed: { collectionId: string; status: "open" | "closed" };
   /** Collecting asked for a plan the organizer doesn't have (create, reopen). */
@@ -1390,9 +1392,9 @@ function bootPostHog(
     // pictures, and no collection's private link gets out (lib/collectionPrivacy).
     session_recording: recordingPrivacy(window.location.pathname),
     before_send: keepCollectionsPrivate,
-    // We use no feature flags, and asking for them sends the page's address
-    // straight from the browser, past `before_send`.
-    advanced_disable_feature_flags: isCollectionPage(window.location.pathname),
+    // We use no feature flags, and asking for them sends the first address this
+    // browser ever opened, past `before_send`: on any page, long after `/c/`.
+    advanced_disable_feature_flags: true,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

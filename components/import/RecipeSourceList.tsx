@@ -2,6 +2,7 @@
 
 import { useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
 import type { ImportSummary } from "@/lib/importSummary";
+import { CONTRIBUTED_PHOTO } from "@/lib/collectionPrivacy";
 import { formatRecipeTime } from "@/lib/time";
 import { EmptyState } from "@/components/EmptyState";
 import { ProBadge } from "@/components/ProBadge";
@@ -73,7 +74,8 @@ function RowPicture({
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover"
+          {...(summary.contributed ? CONTRIBUTED_PHOTO : {})}
+          className={`h-full w-full object-cover${summary.contributed ? " pointer-events-none" : ""}`}
         />
       ) : (
         <FallbackIcon size={22} />

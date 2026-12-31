@@ -8,7 +8,7 @@ import { SegmentedControl, Switch } from "@/components/Controls";
 import { cropStyle, PHOTO_ASPECT, type CroppedPhoto } from "@/components/PhotoField";
 import { ProBadge } from "@/components/ProBadge";
 import { ArrowLeftIcon, ICON_SIZE, ShareIcon, SpinnerIcon } from "@/components/icons";
-import type { RecipeCollection } from "@/lib/book/collection";
+import { collectionFull, type RecipeCollection } from "@/lib/book/collection";
 import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 
@@ -24,6 +24,8 @@ export function CollectionEditor({
   collection,
   justPublished = false,
   canCollect = true,
+  declined = 0,
+  onNewLink,
   initial,
   bookPhotos,
   submitLabel,
@@ -36,6 +38,10 @@ export function CollectionEditor({
   /** Made a moment ago: opens on sharing it, the next thing to do. */
   justPublished?: boolean;
   canCollect?: boolean;
+  /** How many sent recipes were declined: each gave its place back. */
+  declined?: number;
+  /** Replaces the link; answers with what to tell them when it didn't, or null. */
+  onNewLink?: () => Promise<string | null>;
   initial: CollectionDetails;
   bookPhotos: string[];
   submitLabel: string;
@@ -49,7 +55,7 @@ export function CollectionEditor({
   const [cover, setCover] = useState<CroppedPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
   // Paused (no plan) takes nothing, so it reads as off.
   const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
-  const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
+  const full = Boolean(collection && collectionFull(collection, declined));
   const [side, setSide] = useState<"edit" | "preview">("edit");
   const [sharing, setSharing] = useState(false);
   // Once the editor is up, not with it: opened together, this one goes under
@@ -216,6 +222,8 @@ export function CollectionEditor({
           collection={collection}
           published={justPublished}
           paused={!canCollect || collection.status === "closed"}
+          // Nobody has the first link yet, and a new one takes a plan.
+          onNewLink={justPublished || !canCollect ? undefined : onNewLink}
           onClose={() => setSharing(false)}
         />
       ) : null}

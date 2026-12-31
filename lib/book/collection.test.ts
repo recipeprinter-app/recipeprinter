@@ -12,6 +12,8 @@ import {
   submittedFieldsOf,
   type CollectionSubmission,
 } from "@/lib/book/collection";
+import { combineConflictingBooks } from "@/lib/book/conflictMerge";
+import type { ProjectMeta } from "@/lib/project";
 import type { QueueItem, Recipe } from "@/types/recipe";
 
 const submission = (over: Partial<CollectionSubmission> = {}): CollectionSubmission => ({
@@ -78,7 +80,7 @@ describe("the inbox", () => {
     expect(inbox.waiting.map((s) => s.id)).toEqual(["new", "old"]);
     expect(inbox.declined.map((s) => s.id)).toEqual(["no"]);
     expect(inbox.added.map((s) => s.id).sort()).toEqual(["lost", "removed", "yes"]);
-    expect(inbox.toMarkApproved).toEqual(["lost"]);
+    expect(inbox.toMarkApproved.map((s) => s.id)).toEqual(["lost"]);
   });
 });
 
@@ -182,7 +184,6 @@ describe("the contributor's form", () => {
 describe("approving", () => {
   function book(opts: { adopt?: () => Promise<string[] | null>; add?: (items: QueueItem[]) => Promise<number> } = {}) {
     const items: QueueItem[] = [];
-    const marked: string[] = [];
     const deps = {
       adoptPhotos: vi.fn(opts.adopt ?? (async () => ["https://storage.example/users/u1/collections/s1-0.jpg"])),
       addToBook: vi.fn(
@@ -194,14 +195,14 @@ describe("approving", () => {
           }),
       ),
       bookHas: (id: string) => items.some((item) => item.id === id),
-      markApproved: vi.fn(async (id: string) => void marked.push(id)),
+      stillWaiting: () => true,
       now: () => 7,
     };
-    return { items, marked, deps };
+    return { items, deps };
   }
 
   it("adds the recipe once with the organizer's photo, however often it is pressed", async () => {
-    const { items, marked, deps } = book();
+    const { items, deps } = book();
     const [first, second] = await Promise.all([
       approveSubmission(submission(), { includeNote: false }, deps),
       approveSubmission(submission(), { includeNote: false }, deps),
@@ -210,7 +211,6 @@ describe("approving", () => {
     expect(await approveSubmission(submission(), { includeNote: false }, deps)).toBe("already");
     expect(items).toHaveLength(1);
     expect(items[0]!.recipe!.image).toBe("https://storage.example/users/u1/collections/s1-0.jpg");
-    expect(new Set(marked)).toEqual(new Set(["s1"]));
   });
 
   it("puts nothing in the book when the photos can't be copied, and tries again cleanly", async () => {
@@ -218,14 +218,12 @@ describe("approving", () => {
     const { items, deps } = book({ adopt: async () => (refuse ? null : ["https://storage.example/own.jpg"]) });
     expect(await approveSubmission(submission(), { includeNote: false }, deps)).toBe("failed");
     expect(items).toHaveLength(0);
-    expect(deps.markApproved).not.toHaveBeenCalled();
     refuse = false;
     expect(await approveSubmission(submission(), { includeNote: false }, deps)).toBe("added");
   });
 
-  it("asks nothing of storage for a typed recipe, and keeps it added when the status write fails", async () => {
+  it("asks nothing of storage for a typed recipe", async () => {
     const { items, deps } = book();
-    deps.markApproved.mockRejectedValueOnce(new Error("offline"));
     expect(await approveSubmission(submission({ photoUrls: [] }), { includeNote: true }, deps)).toBe("added");
     expect(deps.adoptPhotos).not.toHaveBeenCalled();
     expect(items[0]!.recipe!.image).toBeUndefined();
@@ -234,6 +232,15 @@ describe("approving", () => {
   it("says so when the book refuses it", async () => {
     const { deps } = book({ add: async () => 0 });
     expect(await approveSubmission(submission(), { includeNote: false }, deps)).toBe("failed");
-    expect(deps.markApproved).not.toHaveBeenCalled();
+  });
+
+  it("is one recipe when two tabs or devices add it before either has saved", async () => {
+    const [here, there] = [book(), book()];
+    there.deps.now = () => 9_000;
+    for (const { deps } of [here, there]) await approveSubmission(submission(), { includeNote: false }, deps);
+    const state = (items: QueueItem[]) => ({ items, meta: { sections: [] } as unknown as ProjectMeta, layout: {} });
+    // The second to save is refused, and its book combined with the first's.
+    const outcome = combineConflictingBooks({ base: state([]), here: state(here.items), there: state(there.items) });
+    expect(outcome).toMatchObject({ kind: "combined", book: { items: [{ id: "col-s1" }] } });
   });
 });

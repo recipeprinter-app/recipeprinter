@@ -101,9 +101,38 @@ describe("a collection's page in PostHog", () => {
 
     const { session_recording: others } = await configAt("/cookbook-maker");
     expect(others.maskAllInputs).toBe(true);
-    expect(others.maskTextSelector).toBeUndefined();
-    expect(others.blockSelector).toBeUndefined();
+    // Only what a contributor sent (app/print/features/collect/collectionRecording.test.tsx).
+    document.body.innerHTML = '<main><p>Lemon Bars</p><button>Add</button><img src="x"><b data-contributed>Carol</b><img data-contributed-photo></main>';
+    const hidden = `${others.maskTextSelector}, ${others.blockSelector}`;
+    expect([...document.querySelectorAll(hidden)].map((el) => el.outerHTML)).toEqual([
+      '<b data-contributed="">Carol</b>',
+      '<img data-contributed-photo="">',
+    ]);
     expect(others.maskAttributeFn("aria-label", "Close")).toBe("Close");
+  });
+
+  test("opening one, then any other page, never sends its address with a request for flags", async () => {
+    // PostHog's own library: that request goes out past `before_send`.
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, options?: { body?: unknown }) => {
+      sent.push(`${url} ${typeof options?.body === "string" ? options.body : ""}`);
+      return new Response("{}", { status: 200 });
+    });
+    const configs = [await configAt(`/c/${TOKEN}`), await configAt("/")];
+    const { default: posthog } = await vi.importActual<{
+      default: { init: (key: string, config: object, name: string) => { capture: (event: string) => void } };
+    }>("posthog-js");
+    for (const [index, path] of [`/c/${TOKEN}`, "/"].entries()) {
+      window.history.replaceState(null, "", path);
+      const quiet = { disable_compression: true, disable_session_recording: true, request_batching: false, opt_out_useragent_filter: true };
+      posthog.init("phc_test", { ...configs[index], ...quiet }, `page${index}`).capture("$pageview");
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    vi.unstubAllGlobals();
+    // It did talk to PostHog, about both pages.
+    expect(sent.filter((request) => request.includes("$pageview"))).toHaveLength(2);
+    expect(sent.filter((request) => request.includes("/flags"))).toEqual([]);
+    expect(decodeURIComponent(sent.join("\n"))).not.toContain(TOKEN);
   });
 
   test("a page opened from it isn't told the address it came from", async () => {

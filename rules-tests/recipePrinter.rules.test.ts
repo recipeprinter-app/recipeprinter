@@ -8,6 +8,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDoc,
@@ -820,6 +821,37 @@ describe("Collect recipes", () => {
     await assertFails(updateDoc(ref, { status: "pending", decidedAt: serverTimestamp() }));
   });
 
+  test("whoever sent a recipe reads nobody's, their own included; only its organizer lists or decides", async () => {
+    await seed();
+    // Signed out, signed in, and an organizer of their own books.
+    const others = [
+      environment.unauthenticatedContext().firestore(),
+      environment.authenticatedContext("contributor").firestore(),
+      environment.authenticatedContext("other-organizer").firestore(),
+    ];
+    for (const db of others) {
+      await assertFails(getDocs(collection(db, "products/recipePrinter/users/organizer/collections")));
+      await assertFails(getDocs(collection(db, `${base}/submissions`)));
+      await assertFails(getDocs(collectionGroup(db, "submissions")));
+      await assertFails(getDoc(doc(db, submission)));
+      await assertFails(updateDoc(doc(db, submission), { status: "approved", decidedAt: serverTimestamp() }));
+    }
+  });
+
+  test("of two devices deciding on one, an approval stands whichever comes second", async () => {
+    const [first, second] = [1, 2].map(() => environment.authenticatedContext("organizer").firestore());
+    const decide = (db: typeof first, status: string) =>
+      updateDoc(doc(db!, submission), { status, decidedAt: serverTimestamp() });
+    await seed();
+    await assertSucceeds(decide(first, "approved"));
+    for (const later of ["approved", "declined", "pending"]) await assertFails(decide(second, later));
+    // Declined on one while its recipe was going in the book on the other: it is
+    // in the book, and the approval can still say so.
+    await seed();
+    await assertSucceeds(decide(first, "declined"));
+    await assertSucceeds(decide(second, "approved"));
+  });
+
   test("a link can be read by its token alone, never listed; the token index and counters are closed", async () => {
     await seed();
     const visitor = environment.unauthenticatedContext().firestore();
@@ -836,7 +868,7 @@ describe("Collect recipes", () => {
   });
 
   test("waiting photos are closed to every browser, the organizer's included", async () => {
-    const path = "recipeprinter/collections/book-1/sub-1/a-0.jpg";
+    const path = "recipeprinter/collections/organizer/book-1/sub-1/a-0.jpg";
     for (const context of [
       environment.unauthenticatedContext(),
       environment.authenticatedContext("organizer"),
@@ -844,7 +876,7 @@ describe("Collect recipes", () => {
       const storage = context.storage();
       await assertFails(Promise.resolve(storage.ref(path).putString("image", "raw", { contentType: "image/jpeg" })));
       await assertFails(Promise.resolve(storage.ref(path).getDownloadURL()));
-      await assertFails(Promise.resolve(storage.ref("recipeprinter/collections/book-1").listAll()));
+      await assertFails(Promise.resolve(storage.ref("recipeprinter/collections/organizer/book-1").listAll()));
     }
   });
 });

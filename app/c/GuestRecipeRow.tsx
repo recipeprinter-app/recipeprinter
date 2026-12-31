@@ -95,6 +95,9 @@ export function GuestRecipeRow({
               </button>
             </div>
           ) : null}
+          {recipe.photosLost ? (
+            <p role="status">The page reloaded and we couldn&apos;t keep every photo. Add yours again if it&apos;s missing.</p>
+          ) : null}
           <Lines heading="Ingredients" lines={linesOf(recipe.form.ingredients)} />
           <Lines heading="Steps" lines={linesOf(recipe.form.steps)} numbered />
           <Lines heading="Notes" lines={linesOf(recipe.form.notes)} />
@@ -102,7 +105,7 @@ export function GuestRecipeRow({
             <PhotoField
               name="Recipe photo"
               value={{ url: recipe.dishPhoto, crop: recipe.dishCrop ?? FULL_PHOTO }}
-              onChange={({ url, crop }) => onChange({ dishPhoto: url, dishCrop: crop })}
+              onChange={({ url, crop }) => onChange({ dishPhoto: url, dishCrop: crop, photosLost: undefined })}
               store={pickedPhoto}
               disabled={disabled}
               empty={(choose) => (

@@ -70,6 +70,7 @@ export function ContributorFlow({
   const linkState = preview?.state ?? answered;
   const guest = useGuestRecipes({
     token,
+    draftId: previewing ? null : link.collectionId,
     onLinkState: setLinkState,
     onReadFailed: (method, reason) => track("collection_read_failed", { collectionId: link.collectionId, method, reason }),
   });
@@ -89,6 +90,8 @@ export function ContributorFlow({
   const [held, setHeld] = useState(false);
   const wait = held && guest.reading ? "We're still reading your recipe. Give it a moment." : null;
   const [sent, setSent] = useState<SubmittedRecipe[]>([]);
+  /** Send was pressed and the collection had stopped taking them: how many it refused. */
+  const [unsent, setUnsent] = useState(0);
   const nameInput = useRef<HTMLInputElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const open = linkState === "open";
@@ -178,15 +181,20 @@ export function ContributorFlow({
       // Fine: they type it next time.
     }
     const batch = recipes;
+    guest.keep();
     for (const [index, recipe] of batch.entries()) {
       const outcome = await sendOne(recipe, recipe.note);
-      if (outcome === "ok") continue;
+      if (outcome === "ok") {
+        guest.delivered(recipe.submissionKey);
+        continue;
+      }
       track("collection_send_failed", { collectionId: link.collectionId, method: recipe.method, reason: outcome });
       // What went is out of the list; the rest stays to be sent again.
       batch.slice(0, index).forEach((done) => guest.remove(done.id));
       setPhase("form");
       const state = linkStateOf(outcome);
       if (state) {
+        setUnsent(batch.length - index);
         setLinkState(state);
         return;
       }
@@ -281,6 +289,11 @@ export function ContributorFlow({
             <p className="break-words text-cp-body text-ink-soft">{link.title}</p>
             <h1 className="mt-cp-1 text-balance text-cp-h2-lg font-bold leading-tight">{notTaking(linkState, owner).title}</h1>
             <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, owner).body}</p>
+            {unsent > 0 ? (
+              <p role="alert" className="mt-cp-3 text-cp-body">
+                {unsent === 1 ? "Your recipe wasn't sent." : `${unsent} of your recipes weren't sent.`}
+              </p>
+            ) : null}
             {sent.length > 0 ? (
               <p className="mt-cp-3 text-cp-body">
                 {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.

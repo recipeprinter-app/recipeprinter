@@ -40,14 +40,21 @@ export interface GuestRecipe {
   note: string;
   /** Something to know about this one, like a read that didn't work. */
   notice?: string;
+  /** The text being read, so a reload before it has been doesn't lose it. */
+  pasted?: string;
+  /** It came back after a reload without some of its photos (lib/guestDraft). */
+  photosLost?: boolean;
 }
 
 export function roomFor(list: readonly GuestRecipe[]): number {
   return Math.max(0, MAX_GUEST_RECIPES - list.length);
 }
 
-export function readingRecipe(id: string, method: SubmissionMethod, label: string): GuestRecipe {
-  return { id, submissionKey: id, status: "reading", method, label, form: EMPTY_SUBMISSION_FORM, read: null, photos: [], dishPhoto: null, note: "" };
+export function readingRecipe(id: string, method: SubmissionMethod, label: string, pasted?: string): GuestRecipe {
+  return {
+    id, submissionKey: id, status: "reading", method, label, form: EMPTY_SUBMISSION_FORM, read: null, photos: [], dishPhoto: null, note: "",
+    ...(pasted ? { pasted } : {}),
+  };
 }
 
 export function readyRecipe(
@@ -106,6 +113,17 @@ export function withReadFailed(
   const form = { ...EMPTY_SUBMISSION_FORM, title: named ? lines[0]! : "", steps: lines.slice(named ? 1 : 0).join("\n") };
   return list.map((entry) =>
     entry.id === id ? { ...entry, status: "ready" as const, form, read: null, photos: kept.photos ?? [], notice } : entry,
+  );
+}
+
+/**
+ * What a reload brings back (lib/guestDraft). One that was still being read
+ * never will be now, so it is one to type in, with any text they had pasted.
+ */
+export function withReadsStopped(list: readonly GuestRecipe[], notice: string): GuestRecipe[] {
+  return list.reduce<GuestRecipe[]>(
+    (all, entry) => (entry.status === "reading" ? withReadFailed(all, entry.id, notice, { text: entry.pasted }) : all),
+    [...list],
   );
 }
 

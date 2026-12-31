@@ -1,12 +1,14 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import {
   ExternalIcon,
   FacebookIcon,
   ICON_SIZE,
+  LinkIcon,
   MailIcon,
   MessageIcon,
   MoreHorizontalIcon,
@@ -27,6 +29,7 @@ export function ShareCollectionDialog({
   collection,
   published,
   paused,
+  onNewLink,
   onClose,
 }: {
   collection: RecipeCollection;
@@ -34,9 +37,23 @@ export function ShareCollectionDialog({
   published: boolean;
   /** Its page takes nothing now, whoever it is sent to. */
   paused: boolean;
+  /** Replaces the link. Absent when there's no reason to, or no plan for it. */
+  onNewLink?: () => Promise<string | null>;
   onClose: () => void;
 }) {
   const titleId = useId();
+  const [asking, setAsking] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function replaceLink() {
+    if (!onNewLink || replacing) return;
+    setReplacing(true);
+    setError(await onNewLink());
+    setReplacing(false);
+    setAsking(false);
+  }
+
   const url = collectionUrl(collection.token);
   const words = `I'm collecting recipes for ${collection.title}. Add yours here:`;
   const message = encodeURIComponent(`${words} ${url}`);
@@ -102,6 +119,26 @@ export function ShareCollectionDialog({
         <ExternalIcon size={ICON_SIZE.md} />
         Open page
       </a>
+      {onNewLink ? (
+        <button type="button" className="btn btn-ghost w-full" onClick={() => setAsking(true)}>
+          <LinkIcon size={ICON_SIZE.md} />
+          Get a new link
+        </button>
+      ) : null}
+      {error ? (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      ) : null}
+      <ConfirmDialog
+        open={asking}
+        title="Get a new link?"
+        description="Your current link stops working, so anyone who still wants to send a recipe needs the new one. Recipes you already have stay here."
+        confirmLabel="Get a new link"
+        busy={replacing}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void replaceLink()}
+      />
     </Dialog>
   );
 }

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * One row in a library you're importing from.
  *
@@ -18,7 +20,9 @@ export interface ImportSummary {
   totalTimeMinutes?: number;
   /** The line under the title in a row that opens (RecipeSourceList's
       `onOpen`): who sent it, for recipes people sent to a cookbook. */
-  caption?: string;
+  caption?: ReactNode;
+  /** Sent by someone with no account: its picture stays out of recordings. */
+  contributed?: boolean;
   /** Everything this row can be found by, lowercased and joined by its source
       (title, tags, ingredient names…). Built where the data is, because only
       the source knows what it has. */
