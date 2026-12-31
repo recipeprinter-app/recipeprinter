@@ -268,8 +268,7 @@ Method:
 
 | | Over 10 (13) | 6 to 10 (11) | Total |
 |---|---|---|---|
-| Bought Pro (exempt) | 2 | 0 | 2 |
-| Some cookbook activity | 3 | 1 | 4 |
+| Exempt, or some cookbook activity | 5 | 1 | 6 |
 | **Free, no cookbook, never bought** | **8** | **10** | **18** |
 
 **Free users a card limit would actually reach:**
@@ -281,8 +280,8 @@ Method:
 
 What it tells us:
 - **Most visitors import one recipe.** 86% stay at 5 or under in a month.
-- **The heaviest users mostly pay or build books already,** with no limit pushing them. Of the top
-  7, two bought Pro and three show cookbook activity.
+- **The heaviest users mostly pay or build books already,** with no limit pushing them. Five of
+  the top 7 do one or the other.
 - **Choosing 5 or 10 is really a choice about 10 moderate free users** (6 to 10 imports a month).
 - **Leaning 10 for cards:**
   - it fits the free positioning

@@ -118,8 +118,8 @@ carry `trigger` too, so a Pro sale from the import limit dialog can be counted.
 conversion with higher revenue per visitor means the pack is working. Judge it on revenue per
 import-limit visitor once about 30 people have bought from the dialog.
 
-Baseline before packs (2026-12-21, last 7 days): 7 import-limit visitors, $1.43 per visitor,
-1 (14%) started Pro or Studio.
+The baseline before packs is in the private monitor repo (`reviews/one-at-a-time.md`), which runs this
+report every month.
 
 ## Setting it up in RevenueCat
 

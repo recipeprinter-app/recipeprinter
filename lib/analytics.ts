@@ -819,8 +819,7 @@ export type EventProps = {
   /**
    * The checkout UX signal, NOT the revenue count. It fires from the buyer's
    * browser only if the tab survives checkout with analytics loaded, so ad
-   * blockers, closed tabs and dropped connections lose some (RevenueCat had 12
-   * one-time purchases over 45 days to 2026-12-05, this event 11). Use it for
+   * blockers, closed tabs and dropped connections lose some. Use it for
    * funnels: started → completed, cancel rates, which discount was shown.
    *
    * Revenue truth is the purchase events RevenueCat sends to PostHog itself
