@@ -2,12 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BookIcon, CheckIcon, MoveToSectionIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
+import { useBookKindWords } from "@/lib/bookKind";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
-import { selectionCount } from "@/components/print/OrganizeSelectionBar";
+import { OrganizeSortMenu } from "@/components/print/OrganizeSortMenu";
+import { SearchField } from "@/components/SearchField";
+import { isOrganizeViewActive, matchesFilter, matchesOrganizeView, organizeContextsOf, type OrganizeFilter } from "@/lib/organizeFilter";
+import type { ProjectMeta } from "@/lib/project";
+import { selectionCount } from "@/lib/importSelection";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import type { PageLooks } from "@/lib/pageLooks";
 import type { PhotoScale } from "@/lib/photoScale";
@@ -18,12 +23,12 @@ import { PAGE_DIMS } from "@/lib/printGeometry";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import type { FontScale } from "@/lib/fontScale";
 import { NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
-import { bookCategories, inCategories } from "@/lib/recipeCategories";
+import { bookCategories } from "@/lib/recipeCategories";
 import { useLongPress } from "@/lib/useLongPress";
 import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
-import type { CookbookPresetId, Section } from "@/types/recipe";
+import type { CookbookPresetId, RailSortMode, Section } from "@/types/recipe";
 import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
@@ -98,8 +103,8 @@ export function LazyThumb({ root, ready, children }: { root: HTMLElement | null;
  * cookbook's Organize button turns on the rest, the way Pinterest organizes
  * a board: tick recipes and move them to a chapter or delete them from the
  * bar at the bottom, or press and hold a recipe and drag it to a new spot.
- * When the recipes came with categories, a filter lists the matching ones
- * across the whole book, to select and move together.
+ * Search, sort and filter are the desktop organizer's. A search or a filter
+ * lists the matching recipes across the whole book, to select and move together.
  * Chapter names can be typed over, and each chapter's "⋯" holds its own
  * moves and Delete. Done, or closing the view, goes back to the list.
  */
@@ -140,6 +145,9 @@ export function MobilePagesPanel({
   addRecipeLabel,
   onReorderChapter,
   onDeleteChapter,
+  organizeMeta,
+  sortMode,
+  onSort,
 }: {
   open: boolean;
   onClose: () => void;
@@ -196,7 +204,13 @@ export function MobilePagesPanel({
   onReorderChapter: (sectionId: string, beforeId: string | null) => void;
   /** A ticked chapter's Delete: the confirm the chapter menu's Delete asks. */
   onDeleteChapter: (sectionId: string) => void;
+  /** What Organize's filters read about the book's photos. */
+  organizeMeta: Pick<ProjectMeta, "itemPlacements" | "ownPhotosOnly" | "websitePhotos">;
+  sortMode: RailSortMode;
+  /** Refused by Studio, it asks and nothing moves. */
+  onSort: (mode: RailSortMode) => void;
 }) {
+  const { say } = useBookKindWords();
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);
@@ -232,6 +246,14 @@ export function MobilePagesPanel({
   const [selected, setSelected] = useState<string[]>([]);
   /** Organize's category filter: the keys chosen (lib/recipeCategories). */
   const [filter, setFilter] = useState<string[]>([]);
+  /** Its search, and the "Show recipes" filters, as the desktop organizer has them. */
+  const [query, setQuery] = useState("");
+  const [readiness, setReadiness] = useState<OrganizeFilter[]>([]);
+  const clearView = () => {
+    setQuery("");
+    setReadiness([]);
+    setFilter([]);
+  };
   const moveButtonRef = useRef<HTMLButtonElement | null>(null);
   const [moveAt, setMoveAt] = useState<{ x: number; y: number; above?: number } | null>(null);
   const [drop, setDrop] = useState<{
@@ -415,7 +437,7 @@ export function MobilePagesPanel({
     if (!organizing) {
       setSelected([]);
       setSelectedChapter(null);
-      setFilter([]);
+      clearView();
       setMoveAt(null);
     }
   }, [organizing]);
@@ -427,7 +449,7 @@ export function MobilePagesPanel({
     const made = sections.find((section) => !awaiting.before.has(section.id));
     if (!made) return;
     awaitingNewChapter.current = null;
-    setFilter([]);
+    clearView();
     setOpenChapter(made.id);
     // The opened chapter, and its name field, are drawn a render or two
     // later; waiting one frame found nothing, so the name never opened.
@@ -795,12 +817,14 @@ export function MobilePagesPanel({
   const bookRecipes = organizing ? sections.flatMap((section) => section.items).filter((item) => !item.pageKind) : [];
   const categories = bookCategories(bookRecipes.map((item) => item.recipe));
   const chosenCategories = filter.filter((key) => categories.some((category) => category.key === key));
-  const filtering = chosenCategories.length > 0;
-  // Filtering lists the matching recipes across the whole book, each under its
-  // chapter's name, in place of the board: a chapter's card can't show which of
-  // its recipes match.
+  const view = { query, filters: readiness, categories: chosenCategories };
+  const filtering = organizing && isOrganizeViewActive(view);
+  const contexts = organizing ? organizeContextsOf(sections, navItems, organizeMeta) : new Map<string, never>();
+  // Searching or filtering lists the matching recipes across the whole book,
+  // each under its chapter's name, in place of the board: a chapter's card
+  // can't show which of its recipes match.
   const matching = new Set(
-    bookRecipes.filter((item) => inCategories(item.recipe, chosenCategories)).map((item) => item.id),
+    bookRecipes.filter((item) => matchesOrganizeView(view, contexts.get(item.id)!)).map((item) => item.id),
   );
   const matchingGroups = groups.flatMap((group) => {
     const tiles = group.tiles.filter((tile) => "nav" in tile && tile.nav.kind === "recipe" && matching.has(tile.nav.recipeId));
@@ -826,15 +850,13 @@ export function MobilePagesPanel({
     );
   const countLabel = (count: number) => (count === 1 ? "1 recipe" : `${count} recipes`);
   const recipeCountLabel = (group: Group) => countLabel(recipeIdsOf(group).length);
-  /** The recipes that can be selected as listed now; none on the board, whose
-      cards are chapters. */
+  /** The recipes that can be selected as listed now: on the board, whose cards
+      are chapters, the ones in no chapter. */
   const listedIds = filtering
     ? matchingGroups.flatMap(recipeIdsOf)
     : openGroup
       ? recipeIdsOf(openGroup)
-      : boards
-        ? []
-        : groups.flatMap(recipeIdsOf);
+      : groups.filter((group) => !boards || !isChapter(group)).flatMap(recipeIdsOf);
   /** True on the board too, where recipes selected under a filter that is now
       off have no checkbox left to deselect them by. */
   const allListedSelected = selected.length > 0 && listedIds.every((id) => selected.includes(id));
@@ -845,8 +867,9 @@ export function MobilePagesPanel({
       ...(allListedSelected ? [] : listedIds),
     ]);
   };
-  const changeFilter = (keys: string[]) => {
-    setFilter(keys);
+  /** The list under a new search or filter starts at its top. */
+  const changeView = (change: () => void) => {
+    change();
     setSelectedChapter(null);
     if (scroller) scroller.scrollTop = 0;
   };
@@ -882,7 +905,7 @@ export function MobilePagesPanel({
   const renderChapterCards = (chapterGroups: Group[]) => (
     <div key={`chapters-${chapterGroups[0]!.key}`} className="recipe-pages-view__group">
       <div className="recipe-pages-view__heading">
-        <h3>Chapters</h3>
+        <h3>{say("Chapters")}</h3>
       </div>
       <ol className="recipe-pages-view__boards" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {chapterGroups.map((group) => {
@@ -974,8 +997,8 @@ export function MobilePagesPanel({
                     data-chapter-name-input={group.sectionId}
                     className="recipe-pages-view__chapter-name"
                     value={sections.find((section) => section.id === group.sectionId)?.title ?? ""}
-                    placeholder="Chapter name"
-                    aria-label="Chapter name"
+                    placeholder={say("Chapter name")}
+                    aria-label={say("Chapter name")}
                     onRename={(value) => onRenameChapter(group.sectionId!, value)}
                   />
                 ) : (
@@ -1143,6 +1166,28 @@ export function MobilePagesPanel({
         )}
       </div>
       {!organizing && bookStatus ? <div className="recipe-pages-view__status">{bookStatus}</div> : null}
+      {organizing && bookRecipes.length > 0 && (
+        <div className="recipe-pages-view__find">
+          <SearchField
+            placeholder="Search recipes"
+            label="Search recipes"
+            value={query}
+            onChange={(value) => changeView(() => setQuery(value))}
+          />
+          <OrganizeSortMenu mode={sortMode} onSort={onSort} align="end" />
+          <OrganizeFilterMenu
+            readiness={{
+              chosen: readiness,
+              onChange: (filters) => changeView(() => setReadiness(filters)),
+              count: (value) => bookRecipes.filter((item) => matchesFilter(value, contexts.get(item.id)!)).length,
+            }}
+            categories={categories}
+            chosenCategories={chosenCategories}
+            onCategories={(keys) => changeView(() => setFilter(keys))}
+            align="end"
+          />
+        </div>
+      )}
       {organizing && (
         <div className="recipe-pages-view__organize">
           <p className="recipe-pages-view__hint" role="status">
@@ -1150,29 +1195,23 @@ export function MobilePagesPanel({
               ? selectionCount(selected.length, selected.filter((id) => !listedIds.includes(id)).length)
               : filtering
                 ? countLabel(listedIds.length)
-                : boards && !openGroup
+                : boards && !openGroup && listedIds.length === 0
                   ? "Drag to reorder, or select one to delete it."
-                  : "Drag to reorder, or select to move into a chapter."}
+                  : say("Drag to reorder, or select to move into a chapter.")}
           </p>
           {(listedIds.length > 0 || selected.length > 0) && (
             <button type="button" className="btn-ghost recipe-pages-view__select-all" onClick={toggleAllListed}>
               {allListedSelected ? "Deselect all" : "Select all"}
             </button>
           )}
-          {categories.length > 0 && (
-            <OrganizeFilterMenu
-              categories={categories}
-              chosenCategories={chosenCategories}
-              onCategories={changeFilter}
-              align="end"
-            />
-          )}
         </div>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
         {cookbookMode && !organizing && !openGroup && <BookDesignerIntro className="book-designer--pages" />}
         {filtering ? (
-          matchingGroups.map(renderGroup)
+          matchingGroups.length > 0
+            ? matchingGroups.map(renderGroup)
+            : <p className="recipe-organize-empty">No recipes match.</p>
         ) : openGroup ? (
           <div className="recipe-pages-view__chapter-view">
             <div className="recipe-pages-view__chapter-bar">
@@ -1194,8 +1233,8 @@ export function MobilePagesPanel({
                 data-chapter-name-input={openGroup.sectionId!}
                 className="recipe-pages-view__chapter-title"
                 value={sections.find((section) => section.id === openGroup.sectionId)?.title ?? ""}
-                placeholder="Chapter name"
-                aria-label="Chapter name"
+                placeholder={say("Chapter name")}
+                aria-label={say("Chapter name")}
                 onRename={(value) => onRenameChapter(openGroup.sectionId!, value)}
               />
               <span className="recipe-pages-view__board-count">{recipeCountLabel(openGroup)}</span>
@@ -1230,7 +1269,7 @@ export function MobilePagesPanel({
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
-                aria-label="Delete chapter"
+                aria-label={say("Delete chapter")}
                 onClick={() => {
                   onDeleteChapter(selectedChapter);
                   setSelectedChapter(null);

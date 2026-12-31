@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./guarded";
+import { pickTheme } from "./workspace";
 
 /**
  * A recipe long enough to need a back, opened straight onto /print from
@@ -36,6 +37,18 @@ export async function openPrint(
   }, JSON.stringify(queue));
   await page.goto(`/print?ids=r1&size=${size}&template=${template}`);
   await expect(page.locator("#recipe-page-deck .recipe-card").first()).toBeVisible();
+  await showTheme(page, template);
+}
+
+/**
+ * Puts the deck in this theme and makes sure of it. A Pro theme in the address
+ * goes back to Document once the purchase check answers (lib/useFreeThemeOnOpen),
+ * so a test that trusts the address measures Document under another theme's
+ * name (quality audit 2026-12-30). One picked on the page stays.
+ */
+export async function showTheme(page: Page, template: string) {
+  if (template !== "document") await pickTheme(page, template);
+  await expect(page.locator(`#recipe-page-deck .recipe-template--${template}`).first()).toBeVisible();
   await expect(page.locator(".recipe-print-shell--measuring")).toHaveCount(0);
 }
 
@@ -56,8 +69,8 @@ export function deckFontScale(page: Page) {
 }
 
 /**
- * Every card's content that reaches past the card's bottom edge or under its
- * footer, as print would draw it.
+ * Every card's content that reaches past the card's bottom or side edges, or
+ * under its footer, as print would draw it.
  *
  * All in one synchronous call on purpose. A print is a snapshot taken right
  * after `beforeprint`: no script or ResizeObserver runs between the hidden
@@ -85,7 +98,18 @@ export async function overflowAsPrinted(page: Page) {
           .filter((el) => !outside(el) && el.getBoundingClientRect().height > 0)
           .filter((el) => el.getBoundingClientRect().bottom > footerTop + 1)
           .map((el) => `card ${index + 1}: "${el.textContent!.trim().slice(0, 40)}" under the footer`);
-        return [...pastBottom, ...underFooter];
+        // Words, not boxes: a long web address runs out of a box that fits.
+        const { left, right } = card.getBoundingClientRect();
+        const pastSide: string[] = [];
+        const words = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        for (let node = words.nextNode(); node; node = words.nextNode()) {
+          if (!node.textContent?.trim() || outside(node.parentElement!) || node.parentElement!.closest("button")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const spills = Array.from(range.getClientRects()).some((box) => box.width > 0 && (box.right > right + 1 || box.left < left - 1));
+          if (spills) pastSide.push(`card ${index + 1}: "${node.textContent.trim().slice(0, 40)}" past the side`);
+        }
+        return [...pastBottom, ...underFooter, ...pastSide];
       });
     } finally {
       hidden.forEach((el) => el.setAttribute("data-preview-hidden", "true"));

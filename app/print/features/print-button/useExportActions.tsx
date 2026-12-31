@@ -10,6 +10,7 @@
 import { recordFinishedPrint } from "@/lib/soloPrintCount";
 import { type PreparedCookbookPages, CookbookPdfError, cookbookExportFailure, cookbookPdfFileName, downloadPreparedFile, prepareCookbookCover, prepareCookbookPages } from "@/lib/cookbookPdfExport";
 import type { CoverSheetSpec } from "@/types/export";
+import { bookKindOf, wordsFor } from "@/lib/bookKind";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, PrintLayoutSettings, projectContentFromMeta } from "@/lib/printProjects";
@@ -27,7 +28,7 @@ import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { useEffect, useRef } from "react";
 import { printedScale } from "@/lib/themeLooks";
-import { useBookSettingsStore, useCookbookExportStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, useCookbookExportStore, usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
   proLocked: boolean;
@@ -43,6 +44,8 @@ export interface ExportActionsDeps {
   /** A purchase is in flight: the only time the download half is disabled. */
   printBusy: boolean;
   /** Pressed with nothing on the deck: open Add recipe instead. */
+  /** No recipe is ready to print yet (page.tsx). */
+  nothingToPrint?: boolean;
   onNothingToPrint?: () => void;
   sheets: PageSheet[];
   cookbookAccessReady: () => Promise<boolean>;
@@ -53,7 +56,7 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
+export function useExportActions({ nothingToPrint = false, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy, setCardDownloadBusy, downloadPending, setDownloadPending } = usePrintOutputStore();
   /** The file Download stopped on, for a purchase from its dialog to make. */
@@ -65,6 +68,17 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
   const { themeLook } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { setToastTone, setToastMessage, showErrorToast } = useToastStore();
+  const { showCookbookPrintDialog, setShowCookbookPrintDialog } = usePageDialogsStore();
+  // As it is when the file fails, not when it was asked for.
+  const exportDialogOpen = useRef(showCookbookPrintDialog);
+  useEffect(() => {
+    exportDialogOpen.current = showCookbookPrintDialog;
+  }, [showCookbookPrintDialog]);
+  /** The dialog shows its own failure. Closed, the page has to. */
+  function tellIfDialogClosed(message: string) {
+    if (exportDialogOpen.current) return;
+    showErrorToast(message, { label: "Open", run: () => setShowCookbookPrintDialog(true) });
+  }
   /**
    * The cards as a file, from the arrow on Print.
    *
@@ -76,7 +90,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    */
   async function handleDownloadCards(output: ExportOutput) {
     if (cardDownloadBusy) return;
-    if (!items?.length) {
+    if (nothingToPrint || !items?.length) {
       onNothingToPrint?.();
       return;
     }
@@ -200,6 +214,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       downloadPreparedFile(pages.file);
       dispatchExport({ type: "interior_downloaded", presetId, file: pages.file });
       track("cookbook_export_ready", {
+        bookKind: bookKindOf(projectMeta.meta),
         preset: presetId,
         files: 1,
         recipeCount: items?.filter(isRecipeEntry).length ?? 0,
@@ -231,9 +246,11 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       if (coverStep === "download") await renderCookbookCover(pages);
     } catch (error) {
       track("cookbook_export_failed", { preset: presetId, role: "pages", ...cookbookExportFailure(error) });
+      const message = error instanceof CookbookPdfError ? error.message : wordsFor(bookKindOf(projectMeta.meta)).say("The cookbook couldn't be exported. Try again.");
+      tellIfDialogClosed(message);
       dispatchExport({
         type: "export_failed",
-        error: error instanceof CookbookPdfError ? error.message : "The cookbook couldn't be exported. Try again.",
+        error: message,
         needsAuth: error instanceof CookbookPdfError && error.needsAuth,
         needsAccount: error instanceof CookbookPdfError && error.needsAccount,
       });
@@ -252,13 +269,12 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       track("cookbook_export_download_started", { preset: presetId, role: "cover" });
     } catch (error) {
       track("cookbook_export_failed", { preset: presetId, role: "cover", ...cookbookExportFailure(error) });
-      dispatchExport({
-        type: "cover_failed",
-        error:
-          error instanceof CookbookPdfError
-            ? `Your interior pages PDF downloaded, but the cover couldn't be prepared. ${error.message}`
-            : "Your interior pages PDF downloaded, but the cover couldn't be prepared. Try again.",
-      });
+      const message =
+        error instanceof CookbookPdfError
+          ? `Your interior pages PDF downloaded, but the cover couldn't be prepared. ${error.message}`
+          : "Your interior pages PDF downloaded, but the cover couldn't be prepared. Try again.";
+      tellIfDialogClosed(message);
+      dispatchExport({ type: "cover_failed", error: message });
     } finally {
       dispatchExport({ type: "settled" });
     }

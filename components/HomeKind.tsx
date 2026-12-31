@@ -76,11 +76,11 @@ export function HomeHeadline() {
 export function HomeSubhead() {
   const { kind } = useHomeKind();
   return kind === "cookbook"
-    ? <>All you need are your recipes. RecipePrinter automatically imports them and designs your cookbook for you.</>
+    ? <>Bring your favorite recipes together in a personalized cookbook or recipe binder. RecipePrinter handles the importing and formatting for you.</>
     : (
       <>
         Automatically import recipes from anywhere and have them ready to print in seconds.
-        <span className="block mt-cp-2 text-cp-small text-ink-soft/70">Free printing • No account needed</span>
+        <span className="block mt-cp-2 text-cp-small text-ink-soft">Free printing • No account needed</span>
       </>
     );
 }
@@ -205,7 +205,7 @@ export function HomeKindTabs({ variant = "hero" }: {
            drop so label and line together sit centred on the bar. */
         ? "h-full pb-[0.55em]"
         : compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
-    } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
+    } ${selected ? "opacity-100" : "opacity-70 hover:opacity-100"}`;
 
   // In a top bar (compact), a tab also takes you back up to the hero: the
   // whole page changes with it, and what changes first is up there.

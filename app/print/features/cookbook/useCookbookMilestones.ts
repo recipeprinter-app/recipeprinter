@@ -13,6 +13,7 @@
 import { useEffect, useRef } from "react";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { milestonesCrossed } from "@/lib/cookbookMilestones";
+import type { BookKind } from "@/lib/bookKind";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
 
@@ -20,11 +21,13 @@ export function useCookbookMilestones({
   cookbookMode,
   cookbookId,
   items,
+  bookKind,
   recipeStep,
 }: {
   cookbookMode: boolean;
   cookbookId: string | null;
   items: QueueItem[];
+  bookKind: BookKind;
   /** Which last step this book's welcome showed in this visit, if it did. */
   recipeStep: () => "pick" | "import" | undefined;
 }) {
@@ -43,7 +46,7 @@ export function useCookbookMilestones({
     if (arrived === 0) return;
     for (const count of milestonesCrossed(ready.size - arrived, ready.size)) {
       const step = recipeStep();
-      track("cookbook_recipes_reached", { count, ...(cookbookId ? { cookbookId } : {}), ...(step ? { recipeStep: step } : {}) });
+      track("cookbook_recipes_reached", { count, bookKind, ...(cookbookId ? { cookbookId } : {}), ...(step ? { recipeStep: step } : {}) });
     }
     // `recipeStep` is read when a size is passed, not a reason to look again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

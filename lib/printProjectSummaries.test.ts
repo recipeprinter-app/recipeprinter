@@ -49,9 +49,12 @@ vi.mock("firebase/firestore/lite", () => ({
     return reads.namespaced === "never" ? new Promise<never>(() => {}) : Promise.reject(new Error("unavailable"));
   },
 }));
+vi.mock("@/lib/firebase/oneShot", () => ({
+  getOneShotDb: async () => ({}),
+  readCollectionOnce: () => Promise.reject(new Error("unavailable")),
+}));
 vi.mock("@/lib/firebase/db", () => ({
   getDb: () => ({}),
-  getOneShotDb: async () => ({}),
   restartFirestoreNetwork: () => {
     network.restarts += 1;
   },

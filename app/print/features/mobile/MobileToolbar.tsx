@@ -5,6 +5,7 @@
  * its tools, and Print under them.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { DESIGN_SHEET_TITLES, type DesignSheet } from "@/components/print/designSheet";
 import { ProBadge } from "@/components/ProBadge";
 import type { JSX } from "react";
@@ -60,6 +61,7 @@ export interface MobileToolbarProps {
 }
 
 export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy, printSpinner, cookbookLocked, downloadSellsStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
+  const { say } = useBookKindWords();
   const { primary, copy: copyRecipeText } = useCopyPrimary(printPrimary, openRecipe, choosePrintPrimary);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy } = usePrintOutputStore();
@@ -202,7 +204,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
         )}
         {cookbookLocked && downloadSellsStudio ? (
           <>
-            Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
+            Download <ProBadge variant="inline" plan="studio" tooltip={say("Downloading a cookbook is part of Studio")} />
           </>
         ) : cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
       </button>

@@ -20,6 +20,7 @@ import {
   type LibraryRow,
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
+import { clearOwedSave, owedSaveIds } from "@/lib/owedSaves";
 import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
 import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
@@ -33,7 +34,9 @@ import {
   loadPrintProjectSummaries,
   renamePrintProject,
   summarizePrintProject,
+  warmSavedProjectsRead,
 } from "@/lib/printProjects";
+import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { followRenamedRevision } from "@/lib/workingBase";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import { track } from "@/lib/analytics";
@@ -211,6 +214,7 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PrintProjectSummary | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [pendingRename, setPendingRename] = useState<PrintProjectSummary | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -272,9 +276,15 @@ export default function ProjectsPage() {
     }
   }
 
+  // Whoever is signed in, and nobody before them: signing out, or in as someone
+  // else, on this page starts its lists again.
   useEffect(() => {
-    setLocalProjects(loadLocalProjects().map(summarizePrintProject));
-  }, []);
+    setAccountProjects([]);
+    setPurchasedIds(new Set());
+    setPartnerIds(new Set());
+    setLibrary(null);
+    setLocalProjects(loadLocalProjects(user?.uid ?? null).map(summarizePrintProject));
+  }, [user?.uid]);
 
   const localOnlyIds = useMemo(() => {
     const inAccount = new Set(accountProjects.map((project) => project.id));
@@ -293,8 +303,8 @@ export default function ProjectsPage() {
    * draft you didn't save simply stops pretending it is filed.
    */
   const projects = useMemo(
-    () => libraryProjects({ accountProjects, localProjects }),
-    [accountProjects, localProjects],
+    () => libraryProjects({ accountProjects, localProjects, owedIds: owedSaveIds(user?.uid) }),
+    [accountProjects, localProjects, user?.uid],
   );
 
   // This page holds the whole list, so it is the account menu's count too
@@ -309,17 +319,27 @@ export default function ProjectsPage() {
   const recipeCardProjects = projects.filter((project) => project.kind === "printProject");
   const showingRecipes = Boolean(user) && view === "recipes";
 
+  useEffect(() => {
+    if (readCookPilotWasSignedIn()) warmSavedProjectsRead();
+  }, []);
+
+  /** Who the page is for right now, for a read that answers after they left. */
+  const uidNow = useRef<string | null>(null);
+  uidNow.current = user?.uid ?? null;
   const refresh = useCallback(async () => {
     if (!user) return;
+    const stillHere = () => uidNow.current === user.uid;
     setLoading(true);
     setError(null);
     try {
+      const unlocksRead = loadCookbookProjectUnlocks(user.uid);
       const next = await loadPrintProjectSummaries(user.uid);
       // No local→server unlock backfill here any more: unlocks are written by
       // the RevenueCat webhook, and the client is denied write access to them.
       // Two collection reads for the whole account, not two point lookups per
       // project — see `loadCookbookProjectUnlocks`.
-      const { ids: unlockedIds, partnerIds: partnerUnlockIds } = await loadCookbookProjectUnlocks(user.uid);
+      const { ids: unlockedIds, partnerIds: partnerUnlockIds } = await unlocksRead;
+      if (!stillHere()) return;
       const purchasedProjectIds = new Set(
         next.filter((project) => unlockedIds.has(project.id)).map((project) => project.id),
       );
@@ -334,12 +354,12 @@ export default function ProjectsPage() {
       // redundant. Only ever after a SUCCESSFUL read — a failed one is the
       // absence of an answer, not proof the account has anything, and the whole
       // point of the shelf is that it doesn't lose books to a bad connection.
-      pruneLocalProjects(next);
-      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      pruneLocalProjects(next, user.uid);
+      setLocalProjects(loadLocalProjects(user?.uid ?? null).map(summarizePrintProject));
     } catch {
-      setError("We couldn’t load your projects. Try again.");
+      if (stillHere()) setError("We couldn’t load your projects. Try again.");
     } finally {
-      setLoading(false);
+      if (stillHere()) setLoading(false);
     }
     // Keyed on the uid, not the User object: Firebase hands `onAuthStateChanged`
     // a fresh object on every token refresh (roughly hourly), and depending on
@@ -376,6 +396,7 @@ export default function ProjectsPage() {
       // load is applied to each later part too, so it doesn't come back.
       libraryEditsRef.current = { gone: new Set(), hidden: [] };
       await loadLibrary(user.uid, accountProjectIds ? accountProjectIds.split(",") : [], (part) => {
+        if (uidNow.current !== user.uid) return;
         const { gone, hidden } = libraryEditsRef.current;
         const replaced = new Set(hidden.map((entry) => entry.id));
         setLibrary({
@@ -496,17 +517,19 @@ export default function ProjectsPage() {
     // deleted, and the deletion would look like it had not worked.
     forgetProjectId(pendingDelete.id);
     noteDiscarded([pendingDelete.id], []);
+    clearOwedSave(pendingDelete.id);
     // A book that only exists on this device has no account document to delete
     // — drop it from the shelf and we're done. No sign-in required to remove
     // something that was never in an account.
     if (localOnlyIds.has(pendingDelete.id)) {
       deleteLocalProject(pendingDelete.id);
-      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      setLocalProjects(loadLocalProjects(user?.uid ?? null).map(summarizePrintProject));
       setPendingDelete(null);
       return;
     }
     if (!user) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await deletePrintProject(user.uid, pendingDelete.id);
       // Its collection, link, submissions and their photos go with it. Best
@@ -516,7 +539,8 @@ export default function ProjectsPage() {
       setAccountProjects((current) => current.filter((project) => project.id !== pendingDelete.id));
       setPendingDelete(null);
     } catch {
-      setError("That project couldn’t be deleted. Try again.");
+      // In the dialog, which is still open over the page.
+      setDeleteError("We couldn’t delete that project. Check your connection and try again.");
     } finally {
       setDeleting(false);
     }
@@ -538,7 +562,7 @@ export default function ProjectsPage() {
     if (localOnlyIds.has(project.id)) {
       renameLocalProject(project.id, name);
       if (isWorkingCopy) setProjectTitle(name);
-      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      setLocalProjects(loadLocalProjects(user?.uid ?? null).map(summarizePrintProject));
       setPendingRename(null);
       return;
     }
@@ -559,7 +583,7 @@ export default function ProjectsPage() {
             : entry,
         ),
       );
-      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      setLocalProjects(loadLocalProjects(user?.uid ?? null).map(summarizePrintProject));
       track("project_renamed", { from: "projects", kind: project.kind ?? "printProject" });
       setPendingRename(null);
     } catch {
@@ -896,7 +920,11 @@ export default function ProjectsPage() {
         confirmLabel="Delete project"
         confirmIcon={<TrashIcon size={ICON_SIZE.sm} />}
         busy={deleting}
-        onCancel={() => setPendingDelete(null)}
+        error={deleteError}
+        onCancel={() => {
+          setDeleteError(null);
+          setPendingDelete(null);
+        }}
         onConfirm={() => void confirmDelete()}
       />
 

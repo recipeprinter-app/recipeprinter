@@ -12,6 +12,11 @@ export type PendingDelete =
   | { kind: "section"; id: string; title: string; recipeIds: string[] }
   | { kind: "cover"; side: "front" | "back" | "dedication"; title: string };
 
+/** Asking to delete the recipes selected in Organize, on either device. */
+export function deleteOfRecipes(ids: string[]): PendingDelete {
+  return { kind: "recipes", ids, title: ids.length === 1 ? "this recipe" : `${ids.length} recipes` };
+}
+
 /** What a confirmed delete takes out of the book. */
 export interface DeleteEdits {
   /** Recipes and book pages leaving the job and the queue (`null`: none). */

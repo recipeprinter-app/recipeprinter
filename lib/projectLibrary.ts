@@ -23,8 +23,9 @@ import type { PrintProjectSummary } from "@/types/recipe";
  *    and deleted "forks" of an old autosave bug; it also caught deliberate
  *    books, and was retired in December 2026.)
  * 2. The device shelf is a safety net, not a list of your saved work, so the
- *    only local-only thing that surfaces is a cookbook that has been PAID FOR.
- *    See `listableLocalProjects` for why that exception is not a half-measure.
+ *    only local-only things that surface are a cookbook that has been PAID FOR
+ *    and a project whose first save into this account hasn't landed
+ *    (`owedIds`, lib/owedSaves). See `listableLocalProjects`.
  * 3. Newest first.
  *
  * `isPaidCookbook` is injected for the same reason `listableLocalProjects`
@@ -35,15 +36,18 @@ export function libraryProjects({
   accountProjects,
   localProjects,
   isPaidCookbook = isCookbookProjectUnlocked,
+  owedIds,
 }: {
   accountProjects: readonly PrintProjectSummary[];
   /** Signed out this is the whole library; signed in it is checked against the
       account so a book held in both places is listed once. */
   localProjects: readonly PrintProjectSummary[];
   isPaidCookbook?: (projectId: string) => boolean;
+  /** Projects waiting to reach the signed-in account (`owedSaveIds`). */
+  owedIds?: ReadonlySet<string>;
 }): PrintProjectSummary[] {
   const accountIds = new Set(accountProjects.map((project) => project.id));
-  return [...accountProjects, ...listableLocalProjects(localProjects, accountIds, isPaidCookbook)].sort(
+  return [...accountProjects, ...listableLocalProjects(localProjects, accountIds, isPaidCookbook, owedIds)].sort(
     (a, b) => Number(b.updatedAt ?? b.createdAt ?? 0) - Number(a.updatedAt ?? a.createdAt ?? 0),
   );
 }

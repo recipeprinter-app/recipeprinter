@@ -667,8 +667,11 @@
   position: fixed;
   min-width: 184px;
   max-width: 260px;
-  /* A long book can have more chapters than fit beside the pointer. */
-  max-height: min(60vh, 420px);
+  /* A long book can have more chapters than fit beside the pointer, so it
+     takes the whole window before it scrolls (8px clear at each end, as the
+     menu places itself): at 420px a book of a dozen chapters hid the last
+     ones, and filing each recipe meant scrolling the menu again. */
+  max-height: calc(100dvh - 16px);
   overflow-y: auto;
 }
 /* The Move menu is also the Add dialog's chapter choice (ChapterSelect), so
@@ -4585,6 +4588,7 @@ textarea.recipe-page-fields__input {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  min-height: 24px;
   padding: 2px 4px 2px 8px;
   border: 1px solid var(--cp-selected-border);
   border-radius: 999px;
@@ -6031,6 +6035,8 @@ textarea.recipe-page-fields__input {
    the top bar and the bottom tools, covering the preview, and lays the book
    out three pages to a row under chapter headings. Organize happens in it. */
 .recipe-pages-view {
+  /* The whole view is tinted, so its muted text takes the darker of the two. */
+  --cp-ink-soft: var(--cp-ink-soft-on-tint);
   position: fixed;
   /* The whole screen, over the gift banner too (Amelia, 2026-12-03). */
   inset: 0;
@@ -6311,15 +6317,25 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   flex: none;
   padding: 0 14px 6px;
 }
-/* Organize's one line: what to do or what is selected, Select all, and the
-   category filter when the recipes came with categories. */
+/* Organize's search, sort and filter, level with each other. */
+.recipe-pages-view__find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cp-space-2);
+  /* Room above for the filter's badge, clear of Done. */
+  padding: var(--cp-space-1) var(--cp-space-4);
+}
+.recipe-pages-view__find .search-field {
+  flex: 1 1 auto;
+}
+/* Organize's one line: what to do or what is selected, and Select all. */
 .recipe-pages-view__organize {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--cp-space-2);
   min-height: 44px;
-  /* Room above for the filter's badge, clear of Done. */
   padding: var(--cp-space-1) var(--cp-space-4);
 }
 .recipe-pages-view__select-all {
@@ -6725,6 +6741,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   background: var(--recipe-bg);
   color: var(--recipe-ink);
   overflow: visible;
+  /* A web address or one long word breaks at the edge of its line rather than
+     running off the paper, where the printer cuts it. `anywhere`, not
+     `break-word`: a step and a title sit in columns that otherwise refuse to
+     be narrower than their longest word. */
+  overflow-wrap: anywhere;
   /* On-screen the card looks like a physical card; print strips this. */
   border: 1px solid var(--recipe-line);
   border-radius: var(--recipe-radius);
@@ -8360,8 +8381,22 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   bottom: calc(40 * var(--poster-u) + 0.12in);
 }
 
+/* In a book, the tab's title and the photo start where the recipe's own lines
+   do, on their colour, which still runs to the edge. At a card's 32 and 16
+   units the title was 0.07in from the trim on the side the book is bound and
+   the photo was in the bleed, so a coil's holes, the spine or the cut at the
+   top took them. */
 .recipe-card-set.recipe-template--poster .recipe-card[data-in-book] {
+  --poster-tab-top: var(--poster-pad-top);
+  --poster-photo-top: var(--poster-pad-top);
   --recipe-card-padding-bottom: calc(40 * var(--poster-u) + 0.48in);
+}
+
+/* Read right to left, the tab and the photo already stand in the recipe's
+   column, clear of both edges. */
+.recipe-card-set.recipe-template--poster .recipe-card[data-in-book]:not([dir="rtl"]) {
+  --poster-tab-edge: var(--poster-pad-x);
+  --poster-photo-edge: var(--poster-pad-x);
 }
 
 .recipe-template--quilt .recipe-card-page {
@@ -9862,10 +9897,11 @@ textarea.recipe-card__toc-title {
 
    The cap is only a backstop against a runaway value; `field-sizing` does the
    real sizing. It was 1.05in, which Full Page's larger meta type overran:
-   "Serves 48 bars" was clipped on every theme there, most on the wider faces. */
+   "Serves 48 bars" was clipped on every theme there, most on the wider faces.
+   Then 2.4in, which "Prep 1 hr 30 min, cook 2 hr 45 min" overran: now the card. */
 .recipe-card__inline-input--meta {
   width: auto;
-  max-width: 2.4in;
+  max-width: 100%;
   field-sizing: content;
   letter-spacing: inherit;
   text-transform: inherit;
@@ -10010,6 +10046,9 @@ textarea.recipe-card__toc-title {
 }
 
 .recipe-card__fact-label {
+  /* The card's `anywhere` would let a long credit line beside it squeeze this
+     to "SOURC / E"; `break-word` keeps the label's own width. */
+  overflow-wrap: break-word;
   font-size: calc(7.5pt * var(--recipe-font-scale, 1));
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -10018,11 +10057,11 @@ textarea.recipe-card__toc-title {
 }
 
 /* The cap only binds the field (the printed <strong> is inline and ignores
-   it), so it is the plain card's 2.4in backstop: at 1.15in "1 big loaf (10
-   slices)" or "425°F, then 375°F" was cut off while typing and printed whole. */
+   it), so it is the page's own width: at 1.15in "1 big loaf (10 slices)" or
+   "425°F, then 375°F" was cut off while typing and printed whole. */
 .recipe-card__fact-value {
   width: auto;
-  max-width: 2.4in;
+  max-width: 100%;
   field-sizing: content;
   font-family: var(--recipe-title-font);
   font-synthesis: none;
@@ -10209,8 +10248,28 @@ textarea.recipe-card__toc-title {
   outline-offset: 2px;
   border-radius: 3px;
 }
+.recipe-card__label-edit {
+  display: inline-grid;
+  min-width: 1em;
+  max-width: 100%;
+  vertical-align: top;
+}
+.recipe-card__label-edit > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.recipe-card__label-edit-size {
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
 .recipe-card__label-input {
-  width: 100%;
+  /* Adds no width of its own (a textarea asks for 20 characters), then fills
+     what the hidden copy makes. */
+  width: 0;
+  min-width: 100%;
+  height: 100%;
+  field-sizing: fixed;
   padding: 0;
   border: 0;
   background: transparent;
@@ -10861,6 +10920,12 @@ img[data-photo-zoom] {
    always travels with its step. Absolutely-positioned elements inside a CSS
    multi-column flow can render in the wrong column, which detached the number
    from its text. */
+/* The rest of a step begun on the face before (lib/stepParts.ts): its words
+   line up under the step's, and the number isn't printed twice. */
+.recipe-card [data-step-continued] > .recipe-card__step-number {
+  visibility: hidden;
+}
+
 .recipe-card__step-number {
   display: grid;
   place-items: center;
@@ -11333,129 +11398,6 @@ img[data-photo-zoom] {
   color: var(--recipe-bg);
 }
 
-.print-success-dialog {
-  position: fixed;
-  inset: 0;
-  /* var(--z-dialog), not a local number: at the old z-index: 85 this sat
-     below the sticky header's z-index: 100, so the scrim dimmed the page
-     but left the header untouched. */
-  z-index: var(--z-dialog);
-  display: grid;
-  place-items: center;
-  padding: var(--cp-space-6);
-}
-
-.print-success-dialog__backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--cp-scrim);
-  backdrop-filter: var(--cp-scrim-blur);
-  animation: print-success-fade 180ms ease-out both;
-}
-
-.print-success-dialog__panel {
-  position: relative;
-  width: min(100%, 440px);
-  max-height: calc(100dvh - 48px);
-  padding: 28px;
-  overflow-y: auto;
-  border: 1px solid color-mix(in srgb, var(--cp-line) 72%, transparent);
-  /* Matches .panel's rounded-2xl (28px) so every centered modal shares the
-     same corner radius instead of each picking its own. */
-  border-radius: 28px;
-  background: var(--cp-card);
-  color: var(--cp-ink);
-  /* Left, like every other dialog in the app. Centred text is the shape of an
-     announcement; these are questions ("Delete this recipe?") and receipts,
-     and a centred one made the pair of dialogs that share this panel read as a
-     different species from the confirm dialogs they sit beside. */
-  text-align: left;
-  box-shadow: var(--cp-shadow-xl);
-  animation: print-success-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.print-success-dialog__close {
-  /* Visual style lives on the shared .icon-close-btn class; this override
-     only needs to position it inside the dialog panel. */
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-/* NOT full-screen on a phone. This panel is shared by the short confirmations —
-   "Delete X?", "Sent to your printer" — and a whole screen given over to one
-   sentence and two buttons reads as a page you have navigated to rather than a
-   question you can dismiss. It stays the same centred card it is on a desktop
-   at every width; only the long `.recipe-add-dialog` form earns the full
-   screen. The cap below is what a card needs instead: tall content scrolls
-   inside it rather than pushing off the viewport. */
-
-.print-success-dialog__icon {
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  /* Left with the text it heads, not centred over it. */
-  margin: 0 0 14px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--cp-accent) 16%, var(--cp-card));
-  animation: print-success-bounce 600ms ease-out 100ms both;
-}
-
-.print-success-dialog__logo {
-  width: 58px;
-  height: 58px;
-  object-fit: contain;
-}
-
-.print-success-dialog h2 {
-  margin: 0;
-  /* Clear the absolutely-positioned close button (top/right: 12px, 34px wide,
-     so it reaches ~46px in from the panel edge) — the title wraps a line
-     earlier instead of running under it. Right side only now the title is
-     left-aligned; the symmetric version was there to keep centred text
-     visually centred. */
-  padding: 0 28px 0 0;
-  /* Fixed, not the vw-based --cp-fs-h2-lg: this heading lives in a
-     fixed-width modal (390px max), not full page width, so it shouldn't
-     track viewport size. */
-  font-size: var(--cp-fs-dialog-title);
-  line-height: 1.18;
-  font-weight: 850;
-}
-
-.print-success-dialog p {
-  margin-top: 10px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-body);
-  line-height: 1.5;
-}
-
-.print-success-dialog__actions {
-  display: flex;
-  /* Right, with the commit action furthest right — the app's dialog order is
-     cancel-left / commit-right, and centring these put the two buttons
-     nowhere in particular. */
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  margin-top: 20px;
-  /* One row while they fit, stacked when they do not.
-     This was `nowrap` plus buttons free to shrink below their own content,
-     which kept them side by side by letting the LABELS out of the boxes: a
-     `.btn` is `white-space: nowrap`, so a narrowed button does not reflow its
-     text, it spills it past its own rounded edge. A long label on a phone was
-     sitting outside the button it belongs to. Wrapping is the part
-     worth giving up. */
-  flex-wrap: wrap;
-}
-.print-success-dialog__actions .btn {
-  /* No `min-width: 0`. That is what let a button be drawn narrower than the
-     words inside it. */
-  flex: 0 0 auto;
-  max-width: 100%;
-}
-
 /* Rows a long press opens a menu on (lib/useLongPress): iOS would otherwise
    put its own copy/select callout over that menu, and start a text
    selection under the finger. */
@@ -11463,23 +11405,6 @@ img[data-photo-zoom] {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-}
-
-/* "Have more recipes to print?" (PrintDialogs): title clear of the close
-   button, both actions full width. */
-.another-recipe__title {
-  /* Clear of the close button. */
-  padding-right: var(--cp-space-7);
-}
-.another-recipe__body {
-  margin-top: var(--cp-space-3);
-}
-.another-recipe__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cp-space-3);
-  margin-top: var(--cp-space-5);
 }
 
 @keyframes print-success-fade {
@@ -11502,19 +11427,7 @@ img[data-photo-zoom] {
   }
 }
 
-@keyframes print-success-bounce {
-  0% {
-    transform: scale(0.86);
-  }
-  58% {
-    transform: scale(1.07);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-/* Add-recipe dialog: same fixed/backdrop scaffold as .print-success-dialog,
+/* Add-recipe dialog: a fixed, scrimmed scaffold,
    just wider and taller since it hosts the full import form + queue grid
    instead of a couple lines of copy. */
 .recipe-add-dialog {
@@ -13272,6 +13185,11 @@ img[data-photo-zoom] {
   --poster-inset: calc(24 * var(--poster-u));
   --poster-pad-x: calc(76 * var(--poster-u));
   --poster-pad-top: calc(70 * var(--poster-u));
+  /* From the card's edge to the tab's title, and to the photo. */
+  --poster-tab-edge: calc(32 * var(--poster-u));
+  --poster-photo-edge: calc(16 * var(--poster-u));
+  --poster-tab-top: calc(32 * var(--poster-u));
+  --poster-photo-top: calc(16 * var(--poster-u));
   font-family: var(--font-dm-sans), system-ui, sans-serif;
 }
 
@@ -13343,6 +13261,8 @@ img[data-photo-zoom] {
   max-width: calc(100% + var(--poster-pad-x));
   margin: calc(var(--poster-pad-top) * -1) 0 0 calc(var(--poster-pad-x) * -1);
   padding: calc(32 * var(--poster-u));
+  padding-top: var(--poster-tab-top);
+  padding-left: var(--poster-tab-edge);
   background: var(--poster-color);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -13376,19 +13296,21 @@ img[data-photo-zoom] {
 .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
   margin: calc(var(--poster-pad-top) * -1) calc(var(--poster-pad-x) * -1) 0 0;
   padding: calc(16 * var(--poster-u));
+  padding-top: var(--poster-photo-top);
+  padding-right: var(--poster-photo-edge);
   background: var(--poster-color);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .recipe-print-preview--card-6x4 .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
-  width: calc(0.72in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
-  height: calc(0.72in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+  width: calc(0.72in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-edge));
+  height: calc(0.72in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-top));
 }
 
 .recipe-print-preview--letter .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
-  width: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
-  height: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+  width: calc(1.3in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-edge));
+  height: calc(1.3in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-top));
 }
 
 /* With the photo above the recipe, the photo hangs from the top instead and
@@ -14767,6 +14689,17 @@ button.rp-project-title:hover {
   font-size: var(--cp-fs-small);
   line-height: 1.4;
   animation: rp-signin-hint-in 180ms ease-out;
+}
+/* On a phone it stands above the top bar (71) and under everything that opens
+   over the page: the bottom bar and every sheet, which start at 75. On the
+   menu's layer it covered an open sheet's title and Close. It hangs below the
+   page toolbar, which rests under the top bar on every page: any higher and it
+   took the taps for the toolbar's buttons. */
+@media (max-width: 820px) and (pointer: fine), (max-width: 820px) and (pointer: none), (pointer: coarse) and (max-width: 819.98px), (pointer: coarse) and (max-device-width: 999px), (pointer: coarse) and (max-device-height: 999px) {
+  .rp-signin-hint {
+    z-index: 72;
+    margin-top: 48px;
+  }
 }
 /* The Pages view covers the account button this points at, so it waits
    underneath rather than pointing at Done and covering the filter. */

@@ -517,6 +517,15 @@ describe("pasted text and photos — a failure CookPilot explained", () => {
     ["resource-exhausted", "output-too-long", "That was more than we can read in one go."],
   ];
 
+  // Reading a photo that ran out of time blamed "that website" (2026-12-31).
+  it.each(imports)("%s: running out of time never blames a website", async (_, run) => {
+    callable.mockReset();
+    callable.mockRejectedValue(Object.assign(new Error("deadline"), { code: "functions/deadline-exceeded" }));
+    const err = await run().catch((e) => e);
+    expect((err as ImportError).code).toBe("timeout");
+    expect((err as ImportError).message).not.toMatch(/website/i);
+  });
+
   it.each(imports)("%s: shows CookPilot's message, whatever the code", async (_, run) => {
     for (const [code, reason, message] of explained) {
       callable.mockReset();

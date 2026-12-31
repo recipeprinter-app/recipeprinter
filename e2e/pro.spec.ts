@@ -59,3 +59,30 @@ test("a Pro subscriber adds a second recipe without being asked to pay", async (
   await expect(proDialog(page)).toHaveCount(0);
   await expect(addMoreChoice(page)).toHaveCount(0);
 });
+
+test("the next person at the browser gets their own plan, not the last one's", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const member = await returningUser(request);
+  await grantPro(request, member.uid);
+  await signIn(page, member.email);
+  await printOneRecipe(page);
+  await askForAnotherRecipe(page);
+  await expect(addRecipeDialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Open account menu" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open account or sign in" })).toBeVisible();
+
+  // The recipe stays on screen after signing out. The plan doesn't.
+  await askForAnotherRecipe(page);
+  await expect(proDialog(page)).toBeVisible();
+  await expect(addRecipeDialog(page)).toHaveCount(0);
+
+  const next = await returningUser(request);
+  await signIn(page, next.email);
+  await printOneRecipe(page);
+  await askForAnotherRecipe(page);
+  await expect(proDialog(page)).toBeVisible();
+  await expect(addRecipeDialog(page)).toHaveCount(0);
+});

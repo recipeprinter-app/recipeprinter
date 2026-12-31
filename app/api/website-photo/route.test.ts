@@ -9,6 +9,8 @@ import { __resetRateLimitsForTest } from "@/lib/server/rateLimit";
  * isn't a raster image, and anything over the cap. */
 
 const access = vi.hoisted(() => ({ signedIn: true }));
+// The photo's own fetch goes through undici (lib/server/publicFetch); the same stub plays both.
+vi.mock("undici", () => ({ Agent: class {}, fetch: (...args: Parameters<typeof fetch>) => fetch(...args) }));
 vi.mock("@/lib/server/cookbookAccess", () => ({
   bearerToken: (request: Request) => request.headers.get("authorization")?.replace(/^Bearer /, "") || null,
   checkIdToken: async () => (access.signedIn ? { ok: true, uid: "cook" } : { ok: false, kind: "invalid" }),

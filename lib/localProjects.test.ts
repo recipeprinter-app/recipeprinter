@@ -8,7 +8,9 @@ import {
   loadLocalProjects,
   pruneLocalProjects,
   saveLocalProject,
+  workingCopyAsProject,
 } from "@/lib/localProjects";
+import { noteOwedSave } from "@/lib/owedSaves";
 import { markCookbookProjectUnlockedLocal } from "@/lib/cookbookUnlocks";
 import type { ProjectMeta } from "@/lib/project";
 import type { PrintProject, QueueItem } from "@/types/recipe";
@@ -26,13 +28,15 @@ class MemoryStorage {
 }
 
 const memory = new MemoryStorage();
+const session = new MemoryStorage();
 
 beforeEach(() => {
   memory.clear();
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: { localStorage: memory },
+    value: { localStorage: memory, sessionStorage: session },
   });
+  session.clear();
 });
 
 function recipeItem(id: string, title: string): QueueItem {
@@ -89,7 +93,7 @@ describe("the on-device project shelf", () => {
     const items = [recipeItem("r1", "Sourdough"), recipeItem("r2", "Focaccia")];
     expect(fileProjectLocally(items, cookbookMeta())).toBe("book-a");
 
-    const shelved = loadLocalProject("book-a");
+    const shelved = loadLocalProject("book-a", null);
     expect(shelved?.title).toBe("Nana’s Kitchen");
     expect(shelved?.kind).toBe("cookbook");
     expect(shelved?.sections.flatMap((section) => section.items)).toHaveLength(2);
@@ -105,7 +109,7 @@ describe("the on-device project shelf", () => {
     const items = [recipeItem("r1", "Sourdough"), recipeItem("r2", "Focaccia")];
     fileProjectLocally(items, cookbookMeta({ railSortMode: "title", tocTitle: "Contents" }));
 
-    const shelved = loadLocalProject("book-a");
+    const shelved = loadLocalProject("book-a", null);
     expect(shelved?.settings.railSortMode).toBe("title");
     expect(shelved?.settings.tocTitle).toBe("Contents");
   });
@@ -114,7 +118,7 @@ describe("the on-device project shelf", () => {
   // to destroy a book, so filing has to actually report whether it worked.
   it("reports failure rather than silently dropping a book it cannot file", () => {
     expect(fileProjectLocally([], cookbookMeta())).toBeNull();
-    expect(loadLocalProjects()).toHaveLength(0);
+    expect(loadLocalProjects(null)).toHaveLength(0);
   });
 
   it("keeps only ready recipes, so a mid-parse import is never shelved as a page", () => {
@@ -123,7 +127,7 @@ describe("the on-device project shelf", () => {
       { id: "r2", method: "url", source: "example.com", status: "parsing", title: "example.com", addedAt: 2 },
     ];
     fileProjectLocally(items, cookbookMeta());
-    expect(loadLocalProject("book-a")?.sections.flatMap((s) => s.items)).toHaveLength(1);
+    expect(loadLocalProject("book-a", null)?.sections.flatMap((s) => s.items)).toHaveLength(1);
   });
 
   // "Print as recipe cards instead" empties the live cookbook fields into
@@ -138,7 +142,7 @@ describe("the on-device project shelf", () => {
       },
     });
     expect(fileProjectLocally([recipeItem("r1", "Sourdough")], meta)).toBe("book-a");
-    expect(loadLocalProject("book-a")?.cover?.title).toBe("The Stashed Book");
+    expect(loadLocalProject("book-a", null)?.cover?.title).toBe("The Stashed Book");
   });
 
   // The shelf used to take documents only, on the reasoning that nobody named
@@ -146,7 +150,7 @@ describe("the on-device project shelf", () => {
   // the desk: an unfiled card job is now a DESTROYED card job.
   it("shelves a plain card run, which leaving the workspace would otherwise destroy", () => {
     expect(saveLocalProject(project({ kind: "printProject", stashedCookbook: undefined }))).toBe(true);
-    expect(loadLocalProjects()).toHaveLength(1);
+    expect(loadLocalProjects(null)).toHaveLength(1);
   });
 
   it("names a card run after its recipes, so it can be found again", () => {
@@ -154,7 +158,7 @@ describe("the on-device project shelf", () => {
     const meta = { ...cookbookMeta(), cookbookMode: false, cover: undefined, stashedCookbook: undefined };
     expect(fileProjectLocally(items, meta)).toBe("book-a");
 
-    const shelved = loadLocalProject("book-a");
+    const shelved = loadLocalProject("book-a", null);
     expect(shelved?.kind).toBe("printProject");
     expect(shelved?.title).toBe("Sourdough + 1 more");
   });
@@ -162,20 +166,20 @@ describe("the on-device project shelf", () => {
   it("names a single-recipe card run after that recipe alone", () => {
     const meta = { ...cookbookMeta(), cookbookMode: false, cover: undefined, stashedCookbook: undefined };
     fileProjectLocally([recipeItem("r1", "Sourdough")], meta);
-    expect(loadLocalProject("book-a")?.title).toBe("Sourdough");
+    expect(loadLocalProject("book-a", null)?.title).toBe("Sourdough");
   });
 
   it("returns books newest first", () => {
     saveLocalProject(project({ id: "old", updatedAt: 100 }));
     saveLocalProject(project({ id: "new", updatedAt: 900 }));
-    expect(loadLocalProjects().map((entry) => entry.id)).toEqual(["new", "old"]);
+    expect(loadLocalProjects(null).map((entry) => entry.id)).toEqual(["new", "old"]);
   });
 
   it("replaces a book in place rather than accumulating copies of it", () => {
     saveLocalProject(project({ updatedAt: 100, title: "First name" }));
     saveLocalProject(project({ updatedAt: 200, title: "Renamed" }));
-    expect(loadLocalProjects()).toHaveLength(1);
-    expect(loadLocalProject("book-a")?.title).toBe("Renamed");
+    expect(loadLocalProjects(null)).toHaveLength(1);
+    expect(loadLocalProject("book-a", null)?.title).toBe("Renamed");
   });
 
   it("caps the shelf, dropping the oldest project", () => {
@@ -183,11 +187,11 @@ describe("the on-device project shelf", () => {
     for (let i = 0; i < MAX_LOCAL_PROJECTS + overflow; i++) {
       saveLocalProject(project({ id: `book-${i}`, updatedAt: i }));
     }
-    const shelved = loadLocalProjects();
+    const shelved = loadLocalProjects(null);
     expect(shelved).toHaveLength(MAX_LOCAL_PROJECTS);
     // Newest first, so the last survivor is the oldest one that fit.
     expect(shelved.at(-1)?.id).toBe(`book-${overflow}`);
-    expect(loadLocalProject("book-0")).toBeNull();
+    expect(loadLocalProject("book-0", null)).toBeNull();
   });
 
   // A book so old the cap would evict it must not report "filed" — the caller
@@ -198,14 +202,14 @@ describe("the on-device project shelf", () => {
       saveLocalProject(project({ id: `book-${i}`, updatedAt: 1000 + i }));
     }
     expect(saveLocalProject(project({ id: "ancient", updatedAt: 1 }))).toBe(false);
-    expect(loadLocalProject("ancient")).toBeNull();
+    expect(loadLocalProject("ancient", null)).toBeNull();
   });
 
   it("sweeps books the account already holds, and leaves the rest alone", () => {
     saveLocalProject(project({ id: "adopted" }));
     saveLocalProject(project({ id: "device-only" }));
-    pruneLocalProjects([{ id: "adopted", revision: 2 }]);
-    expect(loadLocalProjects().map((entry) => entry.id)).toEqual(["device-only"]);
+    pruneLocalProjects([{ id: "adopted", revision: 2 }], "alice");
+    expect(loadLocalProjects(null).map((entry) => entry.id)).toEqual(["device-only"]);
   });
 
   // A copy that recorded the revision it was edited from holds edits the
@@ -213,33 +217,33 @@ describe("the on-device project shelf", () => {
   // it was what lost them; opening the book applies it instead.
   it("keeps a copy holding edits made from the account's current version", () => {
     saveLocalProject(project({ id: "edited", revision: 2 }));
-    pruneLocalProjects([{ id: "edited", revision: 2 }]);
-    expect(loadLocalProject("edited")).not.toBeNull();
+    pruneLocalProjects([{ id: "edited", revision: 2 }], "alice");
+    expect(loadLocalProject("edited", null)).not.toBeNull();
   });
 
   it("still sweeps a copy edited from a version the account has moved past", () => {
     saveLocalProject(project({ id: "stale", revision: 2 }));
-    pruneLocalProjects([{ id: "stale", revision: 3 }]);
-    expect(loadLocalProject("stale")).toBeNull();
+    pruneLocalProjects([{ id: "stale", revision: 3 }], "alice");
+    expect(loadLocalProject("stale", null)).toBeNull();
   });
 
   it("still sweeps a copy that recorded no version (filed with nothing unsaved)", () => {
     saveLocalProject(project({ id: "clean", revision: undefined }));
-    pruneLocalProjects([{ id: "clean", revision: 2 }]);
-    expect(loadLocalProject("clean")).toBeNull();
+    pruneLocalProjects([{ id: "clean", revision: 2 }], "alice");
+    expect(loadLocalProject("clean", null)).toBeNull();
   });
 
   it("removes one book without disturbing its neighbours", () => {
     saveLocalProject(project({ id: "keep", updatedAt: 2 }));
     saveLocalProject(project({ id: "drop", updatedAt: 1 }));
     deleteLocalProject("drop");
-    expect(loadLocalProjects().map((entry) => entry.id)).toEqual(["keep"]);
+    expect(loadLocalProjects(null).map((entry) => entry.id)).toEqual(["keep"]);
   });
 
   it("survives unusable storage without throwing", () => {
     Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
-    expect(() => loadLocalProjects()).not.toThrow();
-    expect(loadLocalProjects()).toEqual([]);
+    expect(() => loadLocalProjects(null)).not.toThrow();
+    expect(loadLocalProjects(null)).toEqual([]);
     expect(saveLocalProject(project())).toBe(false);
   });
 });
@@ -259,14 +263,68 @@ describe("filing the same recipes twice", () => {
     const second = fileProjectLocally(items, { ...cards, projectId: "a-different-id" });
 
     expect(second).toBe(first);
-    expect(loadLocalProjects()).toHaveLength(1);
+    expect(loadLocalProjects(null)).toHaveLength(1);
   });
 
   it("still files a genuinely different set as its own project", () => {
     const cards = { ...cookbookMeta(), cookbookMode: false, cover: undefined, stashedCookbook: undefined };
     fileProjectLocally([recipeItem("r1", "Sourdough")], cards);
     fileProjectLocally([recipeItem("r2", "Focaccia")], { ...cards, projectId: "second-project" });
-    expect(loadLocalProjects()).toHaveLength(2);
+    expect(loadLocalProjects(null)).toHaveLength(2);
+  });
+});
+
+describe("a filed copy that exists nowhere else", () => {
+  const cards = { ...cookbookMeta(), cookbookMode: false, cover: undefined, stashedCookbook: undefined };
+  const items = [recipeItem("r1", "Sourdough")];
+  const basedOn = (projectId: string, revision: number, unsaved: boolean) =>
+    session.setItem("recipeprinter:working-base:v1", JSON.stringify({ projectId, revision, unsaved }));
+
+  // Two saved projects can hold the same recipes. An unsaved edit to the
+  // second was filed as the first, with no version on it, so reopening the
+  // second showed it without the edit (2026-12-30).
+  it("is filed as the account project it was edited from, whatever else holds its recipes", () => {
+    fileProjectLocally(items, { ...cards, projectId: "first" });
+    basedOn("second", 3, true);
+    expect(fileProjectLocally(items, { ...cards, projectId: "second" })).toBe("second");
+    expect(loadLocalProject("second", null)?.revision).toBe(3);
+    expect(loadLocalProject("first", null)).not.toBeNull();
+  });
+
+  it("is never filed over by another set of the same recipes: unsaved edits, or a save not landed yet", () => {
+    for (const how of ["edited", "owed"] as const) {
+      memory.clear();
+      session.clear();
+      if (how === "edited") basedOn("kept", 3, true);
+      else noteOwedSave("alice", "kept");
+      fileProjectLocally(items, { ...cards, projectId: "kept", projectTitle: "The kept one" });
+      session.clear();
+      expect(fileProjectLocally(items, { ...cards, projectId: "reprint" }), how).toBe("reprint");
+      expect(loadLocalProject("kept", "alice")?.title, how).toBe("The kept one");
+    }
+  });
+
+  it("is filed and reopened with no recipes in it yet, once the cook has worked on the book", () => {
+    // A new cookbook's cover, renamed while the account couldn't be reached.
+    const book = cookbookMeta({ sections: [] });
+    expect(fileProjectLocally([], book)).toBeNull();
+    basedOn("book-a", 2, true);
+    expect(workingCopyAsProject([], book)?.revision).toBe(2);
+    expect(fileProjectLocally([], book)).toBe("book-a");
+    session.clear();
+    memory.clear();
+    noteOwedSave("alice", "book-a");
+    expect(fileProjectLocally([], book)).toBe("book-a");
+  });
+
+  it("is the last thing the full shelf lets go of", () => {
+    noteOwedSave("alice", "owed");
+    markCookbookProjectUnlockedLocal("bought");
+    const only: Array<Partial<PrintProject> & { id: string }> = [{ id: "owed" }, { id: "bought" }, { id: "edited", revision: 2 }];
+    for (const entry of only) saveLocalProject(project({ ...entry, updatedAt: 1 }));
+    for (let i = 0; i < MAX_LOCAL_PROJECTS + 5; i++) saveLocalProject(project({ id: `print-${i}`, updatedAt: 100 + i }));
+    expect(loadLocalProjects("alice")).toHaveLength(MAX_LOCAL_PROJECTS);
+    for (const { id } of only) expect(loadLocalProject(id, "alice"), id).not.toBeNull();
   });
 });
 
@@ -326,7 +384,7 @@ describe("filing a book a purchase is riding on", () => {
     // Same recipes, a different working copy, no purchase behind it.
     expect(fileProjectLocally(items(), cookbookMeta({ projectId: "book-free" }))).toBe("book-free");
     // And the paid book is still on the shelf, unwritten-over.
-    expect(loadLocalProject("book-paid")).not.toBeNull();
+    expect(loadLocalProject("book-paid", null)).not.toBeNull();
   });
 
   it("still files repeat prints of unpaid content back into one document", () => {
@@ -347,14 +405,14 @@ describe("a filed book keeps the date it was first filed", () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000);
     fileProjectLocally([recipeItem("r1", "Sourdough")], cookbookMeta());
-    expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
+    expect(loadLocalProject("book-a", null)?.createdAt).toBe(1_000);
 
     vi.setSystemTime(5_000);
     fileProjectLocally([recipeItem("r1", "Sourdough"), recipeItem("r2", "Focaccia")], cookbookMeta());
-    expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
+    expect(loadLocalProject("book-a", null)?.createdAt).toBe(1_000);
 
     saveLocalProject(project({ createdAt: 9_000, updatedAt: 9_000 }));
-    expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
+    expect(loadLocalProject("book-a", null)?.createdAt).toBe(1_000);
   });
 });
 
@@ -429,13 +487,13 @@ describe("filing on a device the shelf has filled", () => {
         const open = recipes(id, 5);
 
         expect(fileProjectLocally(open, meta), label).toBe(id);
-        const shelved = loadLocalProject(id);
+        const shelved = loadLocalProject(id, null);
         expect(shelved?.sections.flatMap((section) => section.items).map((item) => item.id), label).toEqual(
           open.map((item) => item.id),
         );
         // Room came from the oldest copies, never a book somebody paid for
         // while an unpaid one could go instead.
-        const ids = loadLocalProjects().map((entry) => entry.id);
+        const ids = loadLocalProjects(null).map((entry) => entry.id);
         expect(ids, label).toContain(`older-${filed}`);
         expect(ids, label).not.toContain("older-1");
         if (paid) expect(ids, label).toContain("older-2");

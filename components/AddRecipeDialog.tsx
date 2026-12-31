@@ -14,6 +14,9 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
+import type { ReactNode } from "react";
+import { SelectedCountContext } from "@/components/import/RecipeSourceList";
+import { withRecipeCount } from "@/lib/importSelection";
 
 // A lighter version of the homepage's import panel, for adding to a print job
 // or a cookbook without leaving the deck.
@@ -41,6 +44,7 @@ export function AddRecipeDialog({
   title,
   replacing = false,
   primarySource,
+  footnote,
 }: {
   open: boolean;
   /** `added` when it closed because something went in (Add, or a form that
@@ -99,6 +103,8 @@ export function AddRecipeDialog({
   /** Opens on this app's export alone (see ImportPanel's own
       `primarySource`): someone who came from a Paprika page (lib/paprikaLead). */
   primarySource?: PrimaryImportSource;
+  /** One quiet line under the button (SeveralRecipesLine). */
+  footnote?: ReactNode;
 }) {
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
@@ -132,6 +138,8 @@ export function AddRecipeDialog({
       is up. Some cooks take ticking for adding, so closing on recipes ticked
       and not added asks first (Amelia, 2026-12-23). */
   const [askingToAdd, setAskingToAdd] = useState<number | null>(null);
+  /** Selected in the open library or book list, for the button to say. */
+  const [selectedCount, setSelectedCount] = useState(0);
   /** Done is adding the recipes ticked in a library, which takes a moment. */
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
@@ -297,6 +305,7 @@ export function AddRecipeDialog({
           <XIcon size={ICON_SIZE.md} />
         </button>
       </div>
+      <SelectedCountContext.Provider value={setSelectedCount}>
       <div className="recipe-add-dialog__body">
         {fromBook ? (
           <>
@@ -345,6 +354,7 @@ export function AddRecipeDialog({
         />
         )}
       </div>
+      </SelectedCountContext.Provider>
 
       {/* One action. The panel's own submit is hidden (`hideSubmit`) and this
           button drives it, so there is no "Add, then Done" pair to work out
@@ -374,16 +384,21 @@ export function AddRecipeDialog({
         >
           {finishing && <SpinnerIcon size={ICON_SIZE.md} />}
           {fromBook
-            ? "Add to chapter"
+            ? selectedCount > 0
+              ? `${withRecipeCount("Add", selectedCount)} to chapter`
+              : "Add to chapter"
             : mode === "image"
               ? IMAGE_SUBMIT_LABEL
               : replacing
                 ? "Replace"
-                : "Add"}
+                : selectedCount > 0 && !librarySingleSelect
+                  ? withRecipeCount("Add", selectedCount)
+                  : "Add"}
         </button>
         {/* Other people's recipes, not one of the cook's own sources, so it
             sits under the tabs rather than among the apps (Amelia, 2026-12-28). */}
         {offersCollect && <CollectRecipesCard />}
+        {footnote}
       </div>
       </div>
       {/* Inside the dialog, so closing both at once closes this one first

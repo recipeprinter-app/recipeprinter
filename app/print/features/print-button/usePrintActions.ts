@@ -51,12 +51,9 @@ export interface PrintActionsDeps {
   proLockFeature: () => "batch_print" | "card_size" | "font_size" | "theme";
   openProUpgradeDialog: (trigger: string) => void;
   activePreset: CookbookPreset;
-  /** "Have more recipes to print?" in place of this press, once per person
-      (usePrintReadiness). True when it opened. */
-  offerMoreBeforePrint: (proLocked: boolean) => boolean;
 }
 
-export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint = false, onNothingToPrint, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio = false, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset, offerMoreBeforePrint }: PrintActionsDeps) {
+export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint = false, onNothingToPrint, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio = false, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset }: PrintActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookJustPurchased, cookbookJustPurchased, setShowCookbookPrintDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -195,19 +192,6 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
     }
     printNow();
   }
-  /**
-   * The cook's own press of a Print button (the header's, its menu's, the
-   * phone bar's). The first one may open "Have more recipes to print?"
-   * instead, whose "Print this recipe" calls `handlePrint` inside its own
-   * click. Resumes and auto-prints call `handlePrint` and are never asked.
-   */
-  async function printFromButton() {
-    if (!cookbookMode && !printBlocked && !proBusy && !cookbookPurchaseBusy && offerMoreBeforePrint(proLocked)) {
-      releasePrintPress();
-      return;
-    }
-    await handlePrint();
-  }
   function openCookbookPrintDialog() {
     track("cookbook_print_options_shown", { preset: activePreset.id });
     track("cookbook_ready_shown", { freshPurchase: cookbookJustPurchased });
@@ -260,5 +244,5 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
     });
   }
 
-  return { handlePrint, printFromButton, handlePrintRef, pressPrint, warmPrint };
+  return { handlePrint, handlePrintRef, pressPrint, warmPrint };
 }

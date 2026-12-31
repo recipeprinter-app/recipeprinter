@@ -16,6 +16,7 @@ vi.mock("@/app/print/state/stores", () => {
     usePrintJobStore: store({ items: [] }),
     useProjectMetaStore: store({ moveItems, addSection }),
     useQueueStore: store({ items: [] }),
+    useToastStore: store({}),
   };
 });
 import { useAddFlow, type AddFlowDeps } from "@/app/print/features/add/useAddFlow";

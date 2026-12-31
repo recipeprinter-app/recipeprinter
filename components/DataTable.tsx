@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ChangeEvent, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { selectionCount } from "@/lib/importSelection";
 
 export interface DataTableColumn<T> {
   id: string;
@@ -21,6 +22,9 @@ export interface DataTableColumn<T> {
 
 export interface DataTableSelection<T> {
   selected: Set<string>;
+  /** Every row the search and filter keep, when only the first of them are
+      drawn. What is selected outside it is counted as not shown. */
+  matching?: readonly string[];
   onToggle: (key: string) => void;
   /** The header checkbox: clears the selection while there is one, otherwise
       selects every row. */
@@ -68,6 +72,10 @@ export function DataTable<T>({
   bleedOnPhone?: boolean;
 }) {
   const selectedCount = selection?.selected.size ?? 0;
+  // Selected under one search and hidden by the next: still in what a bulk
+  // action takes, so still counted.
+  const matching = new Set(selection?.matching ?? rows.map(rowKey));
+  const hiddenCount = Array.from(selection?.selected ?? []).filter((key) => !matching.has(key)).length;
   const bulk = selectedCount > 0;
   const allChosen = Boolean(selection) && rows.length > 0 && rows.every((row) => selection!.selected.has(rowKey(row)));
   const someChosen = Boolean(selection) && !allChosen && rows.some((row) => selection!.selected.has(rowKey(row)));
@@ -129,7 +137,7 @@ export function DataTable<T>({
             {bulk ? (
               <th colSpan={columns.length} className="data-table__bulk">
                 <div className="data-table__bulk-row">
-                  <span className="data-table__bulk-count" role="status">{selectedCount} selected</span>
+                  <span className="data-table__bulk-count" role="status">{selectionCount(selectedCount, hiddenCount)}</span>
                   <div className="data-table__bulk-actions">{selectionActions}</div>
                 </div>
               </th>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
+import { selectionCount } from "@/lib/importSelection";
 import type { ImportSummary } from "@/lib/importSummary";
 import { formatRecipeTime } from "@/lib/time";
 import { EmptyState } from "@/components/EmptyState";
@@ -144,6 +145,9 @@ function OpenableRow({
     </div>
   );
 }
+/** Given by a dialog whose own button adds the selection, told how many are
+    selected as it changes. */
+export const SelectedCountContext = createContext<((count: number) => void) | null>(null);
 
 function RecipeRow({
   summary,
@@ -389,6 +393,17 @@ export function RecipeSourceList({
 }) {
   const isSearching = queryText.trim().length > 0;
   const selectedCount = selectedIds.size;
+  const listed = new Set(summaries.map((summary) => summary.queueId));
+  const hiddenCount = Array.from(selectedIds).filter((id) => !listed.has(id)).length;
+  // The dialog's own button says the number, where a long list can't scroll it
+  // out of sight.
+  const reportSelected = useContext(SelectedCountContext);
+  useEffect(() => {
+    reportSelected?.(selectedCount);
+    return () => reportSelected?.(0);
+  }, [reportSelected, selectedCount]);
+  // The pinned button counts too, for the same reason.
+  const commitText = selectedCount > 1 ? `${commitLabel} (${selectedCount})` : commitLabel;
   // The commit button stays pressable with nothing ticked; a press then says
   // to tick a recipe (docs/design-system.md, Disabled controls).
   const [nothingTried, setNothingTried] = useState(false);
@@ -465,7 +480,7 @@ export function RecipeSourceList({
               highlight (and the checkmark next to it) already says. */}
           {!singleSelect && !onOpen && selectedCount > 0 && (
             <span className="text-cp-caption font-bold text-ink" role="status">
-              {selectedCount} selected
+              {selectionCount(selectedCount, hiddenCount)}
               {alreadyAdded > 0 && (
                 <span className="font-medium text-ink-soft">
                   {" "}
@@ -598,7 +613,7 @@ export function RecipeSourceList({
                   mid-commit. */}
               {commitLeavesPage ? (
                 <>
-                  {commitLabel}
+                  {commitText}
                   {committing ? (
                     <SpinnerIcon size={ICON_SIZE.md} />
                   ) : (
@@ -612,7 +627,7 @@ export function RecipeSourceList({
                   ) : onOpen ? null : (
                     <PlusIcon size={ICON_SIZE.md} />
                   )}
-                  {commitLabel}
+                  {commitText}
                 </>
               )}
             </button>

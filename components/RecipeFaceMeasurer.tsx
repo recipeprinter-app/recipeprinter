@@ -19,6 +19,7 @@ import {
   blankFace,
   colsOverflowPx,
   faceMeasureDetail,
+  fittingStepLetters,
   isEmptyFace,
   labelHeightPx,
   realItemHeights,
@@ -26,6 +27,8 @@ import {
 } from "@/lib/faceMeasure";
 import { fontScaleVars, type FontScale } from "@/lib/fontScale";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
+import { stripRichText } from "@/lib/richText";
+import { isLongStep, joinParts, longStep, splitStep, stepBreak } from "@/lib/stepParts";
 import type { Recipe } from "@/types/recipe";
 
 // getRecipeFaces' character-count budget is a guess, not a measurement, so it
@@ -76,6 +79,14 @@ const MAX_STABILITY_POLLS = 6;
 // 37 combos, all fuller earlier faces, 10 of them a page shorter (a last page
 // holding one step is gone), none newly failing or shrunk.
 const MAX_SETTLE_PASSES = 24;
+
+// How many times one recipe may have a step cut in two (lib/stepParts.ts).
+// Each cut moves the rest on by a face, so it doesn't count against the passes
+// above; this only stops a layout that never agrees with itself.
+const MAX_STEP_CUTS = 60;
+
+// Fewer letters than this on a face isn't worth starting a step there for.
+const MIN_STEP_LETTERS = 160;
 
 // Extra room, beyond the line's own height, that a face must have spare before
 // the pull will move content up into it. See the pull site for why.
@@ -170,7 +181,7 @@ function prependItems(
     return { ...face, tail: [...(items as string[]), ...(face.tail ?? [])] };
   }
   if (kind === "instructions") {
-    return { ...face, instructions: [...(items as Recipe["instructions"]), ...face.instructions] };
+    return { ...face, instructions: joinParts([...(items as Recipe["instructions"]), ...face.instructions]) };
   }
   return { ...face, ingredients: [...(items as Recipe["ingredients"]), ...face.ingredients] };
 }
@@ -281,7 +292,7 @@ function pullLeadingItems(face: RecipeFace, nextFace: RecipeFace, slackPx: numbe
     const taken = takeLeadingItems(nextFace.instructions, budget, heights);
     if (taken.length === 0) return null;
     return {
-      grown: { ...face, instructions: [...face.instructions, ...taken] },
+      grown: { ...face, instructions: joinParts([...face.instructions, ...taken]) },
       shrunkNext: { ...nextFace, instructions: nextFace.instructions.slice(taken.length) },
     };
   }
@@ -380,6 +391,7 @@ export function RecipeFaceMeasurer({
   const passRef = useRef(0);
   const forcedStackedRef = useRef(false);
   const settledRef = useRef(false);
+  const stepCutsRef = useRef(0);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   // The last measured page arrangement in which every face actually fit. The
   // pop/pull loop can oscillate near a boundary (the pull re-grows a face the
@@ -445,6 +457,7 @@ export function RecipeFaceMeasurer({
     forcedStackedRef.current = false;
     settledRef.current = false;
     bestFitRef.current = null;
+    stepCutsRef.current = 0;
     setPages(initialPages);
   }
 
@@ -607,6 +620,18 @@ export function RecipeFaceMeasurer({
       if (itemCount(page) === 1) {
         const { availableHeightPx } = faceMeasureDetail(cardEl);
         const contentHeight = availableHeightPx + overflowPx;
+        const step = page.instructions[0];
+        if (step && isLongStep(step) && stepCutsRef.current < MAX_STEP_CUTS) {
+          const cut = splitStep(step, stepBreak(stripRichText(step.text), fittingStepLetters(cardEl)));
+          if (cut) {
+            stepCutsRef.current += 1;
+            passRef.current -= 1;
+            next[i] = { ...page, instructions: [cut[0]] };
+            next[i + 1] = prependItems(next[i + 1] ?? blankFace(page.layout), "instructions", [cut[1]]);
+            changed = true;
+            continue;
+          }
+        }
         // Except on the front. Its header takes room no later face gives up,
         // so once its one line is down to the smallest type and still doesn't
         // fit beside the header (a description and a byline under a photo on
@@ -614,6 +639,19 @@ export function RecipeFaceMeasurer({
         // the next face, which has the whole card, and the front keeps its
         // header. Only a face that would otherwise settle clipped gets here.
         const atFloor = (page.contentScale ?? 1) <= minContentScale(floorScale ?? fontScale) + 0.001;
+        // Too long for a face at any size we'd print: back to its own size
+        // across the whole card, and the next pass cuts it where this face
+        // ends if it still doesn't fit (lib/stepParts.ts). On the front, only
+        // a step the next face couldn't take whole either.
+        if (step && !isLongStep(step) && atFloor && availableHeightPx > 0) {
+          const letters = stripRichText(step.text).length;
+          const fitting = fittingStepLetters(cardEl);
+          if (i > 0 || (fitting >= MIN_STEP_LETTERS && letters > fitting * 3)) {
+            next[i] = { ...page, contentScale: undefined, instructions: [longStep(step)] };
+            changed = true;
+            continue;
+          }
+        }
         if (i === 0 && (atFloor || availableHeightPx <= 0)) {
           const popped = popTrailingItems(page, overflowPx, cardEl);
           if (popped) {

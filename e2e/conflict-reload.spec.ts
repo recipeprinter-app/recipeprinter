@@ -37,8 +37,9 @@ test("a refused edit is still there, and still asked about, after a reload", asy
 
   // The laptop, opened before that save, edits another field and is refused.
   await openRecipePage(laptop);
-  await field(laptop, "Cook time").fill("40 min");
-  await field(laptop, "Cook time").press("Tab");
+  // "Time" until it's typed over: the recipe has a prep and a cook time.
+  await field(laptop, "Time").fill("40 min");
+  await laptop.keyboard.press("Tab");
   await expect(conflictShown(laptop)).toBeVisible({ timeout: 45_000 });
 
   await laptop.reload();
@@ -56,5 +57,5 @@ test("a refused edit is still there, and still asked about, after a reload", asy
   await deckSettled(laptop);
   await openRecipePage(laptop);
   await expect(field(laptop, "Servings")).toHaveValue("6");
-  await expect(field(laptop, "Cook time")).not.toHaveValue("40 min");
+  await expect(field(laptop, "Time")).toHaveValue(/cook 25 min/);
 });

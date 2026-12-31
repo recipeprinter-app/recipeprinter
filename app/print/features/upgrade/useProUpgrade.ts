@@ -7,6 +7,7 @@
  * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
  * of the page unchanged; its one effect only registers a window listener.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { isStudioTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type UpgradeOffer } from "@/lib/upgradeOffer";
 import type { PlanId } from "@/lib/access/plans";
@@ -23,6 +24,7 @@ import { cardPlansPresentation, comparesCardPlans } from "@/lib/cardPlansTest";
 import { paywallViewed } from "@/lib/paywallSeen";
 import { useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 import { printedOneAtATime } from "@/lib/soloPrintCount";
+import { isAddMoreTrigger } from "@/lib/addMoreTrigger";
 import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { revertProChoices } from "./revertProChoices";
 
@@ -41,6 +43,7 @@ export interface ProUpgradeDeps {
 }
 
 export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, designProChanges, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
+  const bookWords = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();
@@ -88,7 +91,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   const upgradeGeneral = isGeneralUpgradeTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways
       (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
-  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable" | "exampleBook">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable" | "exampleBook">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general, bookWords) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just
@@ -142,16 +145,15 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     setProUpgradeTrigger(trigger);
     setBatchAtOpen(batch);
     setProSignInCycle(undefined);
-    const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
+    const printed = isAddMoreTrigger(trigger) ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
     setPrintedAtOpen(printed);
-    // Which Add more the cook saw, so the count variant can be compared
-    // with the general one. Only when the dialog says it (2 or more).
+    // From 2, and the title speaks to it, so the two titles can be compared.
     paywallViewed({
       trigger,
       ...paywallOffer(opening),
       ...printPaywallReason(trigger),
       ...(comparesCardPlans(trigger, opening) ? { presentation: cardPlansPresentation() } : {}),
-      ...(printed ? { printed_one_at_a_time: printed } : {}),
+      ...(printed ? { printed_one_at_a_time: printed, title: "print_the_rest" as const } : {}),
       ...(offersImportPack(trigger, opening.plans, inCookbook) ? { packOffered: true as const } : {}),
     });
     setShowProUpgradeDialog(true);

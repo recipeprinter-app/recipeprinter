@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageTextKeys } from "@/lib/usePageTextKeys";
+import { pressFacingPage } from "@/lib/facingPagePress";
 import { contentsInlineEdit } from "@/lib/book/contentsHeading";
 import { heroCrop } from "@/lib/bookPhotos";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -29,7 +31,7 @@ import {
 } from "@/components/icons";
 import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
-import { formatRecipeTime } from "@/lib/time";
+import { formatRecipeTime, recipeTime } from "@/lib/time";
 import { AddLineMenu } from "@/components/print/AddLineMenu";
 import { useHistoryFold } from "@/components/print/useHistoryFold";
 import { PhotoHoverHint } from "@/components/print/PhotoHoverHint";
@@ -39,6 +41,7 @@ import { ScaledPage } from "@/components/print/ScaledPage";
 import { TwoUpPrintPages } from "@/components/print/TwoUpPrintPages";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { gutterSideForRole } from "@/lib/cookbookPresets";
+import { useBookKindWords } from "@/lib/bookKind";
 import { recipeNamesIntro } from "@/lib/chapterIntro";
 import {
   RECIPE_FIELDS,
@@ -438,6 +441,7 @@ function focusFirstMissingField() {
 }
 
 export function PrintDeck(props: PrintDeckProps) {
+  const { say } = useBookKindWords();
   // Where the shared move menu should open, or null when it is closed. The
   // menu closes itself on an outside press, Escape, a scroll or a resize.
   const [moveMenuAt, setMoveMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -552,6 +556,7 @@ export function PrintDeck(props: PrintDeckProps) {
   const [deckEl, setDeckEl] = useState<HTMLDivElement | null>(null);
   // Where the page count goes: the middle of the phone's top bar.
   const [pageCountSlot, setPageCountSlot] = useState<HTMLElement | null>(null);
+  usePageTextKeys(deckEl);
   const attachDeck = useCallback(
     (node: HTMLDivElement | null) => {
       deckRef(node);
@@ -640,13 +645,13 @@ export function PrintDeck(props: PrintDeckProps) {
       case "toc":
         return "Contents";
       case "divider":
-        return "Chapter";
+        return say("Chapter");
       case "recipe":
         return "Recipe";
       case "image":
         return "Photo page";
       case "section-photo":
-        return "Chapter photo";
+        return say("Chapter photo");
       case "blank":
         return "Blank page";
     }
@@ -730,7 +735,7 @@ export function PrintDeck(props: PrintDeckProps) {
           contributedBy: () => field("contributedBy"),
           contributor: () => field("contributor"),
           category: () => field("category"),
-          time: () => line("time", Boolean(formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime))),
+          time: () => line("time", Boolean(formatRecipeTime(recipeTime(recipe)))),
           servings: () => line("servings", Boolean(recipe.servings ?? recipe.yield)),
           oven: () => line("oven", Boolean(recipe.ovenTemp?.trim())),
           ingredients: () => line("ingredients", recipe.ingredients.length > 0),
@@ -1106,7 +1111,7 @@ export function PrintDeck(props: PrintDeckProps) {
               chapter to be moved between. */}
           {moveSections && (
             <PageToolbarItem
-              menuLabel="Move to another chapter"
+              menuLabel={say("Move to another chapter")}
               menuIcon={<MoveToSectionIcon size={ICON_SIZE.sm} />}
               priority={1}
             >
@@ -1118,8 +1123,8 @@ export function PrintDeck(props: PrintDeckProps) {
                 }`}
                 aria-haspopup="menu"
                 aria-expanded={Boolean(moveMenuAt)}
-                aria-label="Move to another chapter"
-                title="Move to another chapter"
+                aria-label={say("Move to another chapter")}
+                title={say("Move to another chapter")}
                 onClick={(event) => {
                   event.stopPropagation();
                   if (moveMenuAt) {
@@ -2060,7 +2065,7 @@ export function PrintDeck(props: PrintDeckProps) {
                         false,
                         isBlankLeaf
                           ? besideChapter
-                            ? "Give this chapter a photo page, or start it with a recipe."
+                            ? say("Give this chapter a photo page, or start it with a recipe.")
                             : blankPageReason(sheets, sheetIndex)
                           : undefined,
                         isOpeningPage && onAddDedication ? (
@@ -2098,6 +2103,11 @@ export function PrintDeck(props: PrintDeckProps) {
                           // spread: the page facing it was already there.
                           (pageNav?.recipeId && settlingIds?.has(pageNav.recipeId) ? "is-settling" : "")
                         }`}
+                        role="group"
+                        aria-label={pageNav?.label ?? "Page"}
+                        aria-current={isFocused ? "page" : undefined}
+                        tabIndex={isActive ? 0 : -1}
+                        data-deck-page=""
                         onPointerDown={notePhotoPointer}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -2107,10 +2117,9 @@ export function PrintDeck(props: PrintDeckProps) {
                           // an image spread). A section spread has no such override
                           // — `linkedFocusSheet` is null for it — so this focuses
                           // whichever half was actually clicked.
-                          focusSheetInSpread(
-                            index,
-                            linkedSpread ? linkedFocusSheet ?? sheetIndex : sheetIndex,
-                          );
+                          const select = () => focusSheetInSpread(index, linkedSpread ? linkedFocusSheet ?? sheetIndex : sheetIndex);
+                          if (isActive && !isFocused) pressFacingPage(event, select);
+                          else select();
                         }}
                         // Per HALF, not per spread: double-clicking the recipe
                         // opens its editor, and double-clicking the facing photo
@@ -2134,11 +2143,8 @@ export function PrintDeck(props: PrintDeckProps) {
                       onClick={() => {
                         if (!isActive) goToSlide(index);
                       }}
-                      role="button"
-                      tabIndex={0}
-                      aria-current={isActive}
+                      role="group"
                       aria-label={`Spread ${index + 1}`}
-                      data-action-hint={`${isActive ? "View" : "Go to"} spread ${index + 1}`}
                     >
                       {isActive && !activeImportId && activeNavItem &&
                         renderActiveControls(
@@ -2183,7 +2189,7 @@ export function PrintDeck(props: PrintDeckProps) {
                                 ? renderBlank(
                                     !designedBlank,
                                     chapterBlankActions
-                                      ? "Give this chapter a photo page, or start it with a recipe."
+                                      ? say("Give this chapter a photo page, or start it with a recipe.")
                                       : undefined,
                                     chapterBlankActions,
                                   )
@@ -2267,29 +2273,11 @@ export function PrintDeck(props: PrintDeckProps) {
                     }
                     openPhotoOnClick(navItem, true)(event);
                   }}
-                  role="button"
-                  tabIndex={0}
-                  aria-current={isActive}
+                  role="group"
+                  tabIndex={isActive ? 0 : -1}
+                  aria-current={isActive ? "page" : undefined}
                   aria-label={navItem.label}
-                  data-action-hint={`${isActive ? "View" : "Go to"} ${navItem.label ?? "page"}`}
-                  onKeyDown={(event) => {
-                    if (
-                      event.target instanceof HTMLInputElement ||
-                      event.target instanceof HTMLTextAreaElement ||
-                      event.target instanceof HTMLButtonElement ||
-                      // The inline rich fields are contentEditable divs, not
-                      // inputs. Without this the slide's own Space shortcut
-                      // preventDefault()s every space typed into a recipe:
-                      // "noodles, cooked" could not be typed at all.
-                      (event.target instanceof HTMLElement && event.target.isContentEditable)
-                    ) {
-                      return;
-                    }
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    if (isActive) return;
-                    goToSlide(index);
-                  }}
+                  data-deck-page=""
                 >
                   {/* Same bar as the spread view, from the same function —
                       this copy had been hand-maintained alongside it and had

@@ -186,13 +186,20 @@ export function useSaveState(accountProjectId: string | null) {
    */
   const queuedSaveRef = useRef<PendingSave | null>(null);
   const flushOnHideRef = useRef<() => void>(() => undefined);
+  /** Whether the open project holds changes its account doesn't, asked as the
+      account changes (accountWork.ts). Answered by signOutSave.ts. */
+  const unsavedOnScreenRef = useRef<() => boolean>(() => false);
   /** The cook answered the "Newer version found" prompt by choosing to
       overwrite, and this save is that answer. Read once by the adoption path,
       which otherwise refuses to replace a document it has never written, and
       cleared as soon as the save it authorized has been attempted — an approval
       is for one write, not a standing permission. */
   const adoptionOverwriteApprovedRef = useRef(false);
+  /** The reason of a failed save that may pass, or null. Set as it is
+      reported, and read by the automatic retry (saveRetry.ts). */
+  const passingFailureRef = useRef<string | null>(null);
   return {
+    passingFailureRef,
     saveStatus,
     setSaveStatus,
     projectLoading,
@@ -206,6 +213,7 @@ export function useSaveState(accountProjectId: string | null) {
     saveGenerationRef,
     queuedSaveRef,
     flushOnHideRef,
+    unsavedOnScreenRef,
     adoptionOverwriteApprovedRef,
   };
 }

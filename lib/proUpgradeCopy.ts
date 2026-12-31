@@ -1,3 +1,4 @@
+import { isAddMoreTrigger } from "@/lib/addMoreTrigger";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import {
   COOKBOOK_DISCOUNT_BENEFIT,
@@ -180,7 +181,7 @@ function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail
     case "card_size":
       return `${verb} this as a 4×6 recipe card`;
     case "multi_recipe": {
-      if (trigger === "add_more_recipes")
+      if (isAddMoreTrigger(trigger))
         return printedOneAtATimeShown(detail) ? "Print the rest all at once" : "Print all your recipes at once";
       const count = detail.recipes?.length ?? 0;
       if (count === 2) return `${verb} both recipes at once`;
@@ -221,7 +222,7 @@ function lockContext(reasons: ProLockReason[], trigger: string): Pick<ProUpgrade
     case "card_size":
       return { context: "4×6 cards are included with Pro.", freeNote: `Full pages are free to ${verb}.` };
     case "multi_recipe":
-      return trigger === "add_more_recipes"
+      return isAddMoreTrigger(trigger)
         ? { context: "Adding more recipes is included with Pro and Studio.", freeNote: "Printing one at a time is free." }
         : { context: `${capitalized(verb)}ing several recipes at once is included with Pro.`, freeNote: "One at a time is free." };
     case "font_size":
@@ -233,10 +234,12 @@ function lockContext(reasons: ProLockReason[], trigger: string): Pick<ProUpgrade
 /** Add more, and several recipes stopped at Print or Download, in a Pro-led
     dialog. Add more is someone deciding what to make, so both plans are there
     to pick from; at Print they're making recipe pages, so Pro leads. */
-function severalRecipes(trigger: string, cardPlans: "both" | "pro"): Partial<ProUpgradeCopy> {
-  if (trigger === "add_more_recipes") {
+function severalRecipes(trigger: string, cardPlans: "both" | "pro", detail: ProLockDetail): Partial<ProUpgradeCopy> {
+  if (isAddMoreTrigger(trigger)) {
     return {
-      proLedTitle: "Add more recipes",
+      // Someone printing a stack one at a time is told what this saves them
+      // (Amelia, 2026-12-15, and again 2026-12-30).
+      proLedTitle: printedOneAtATimeShown(detail) ? lockTitle("multi_recipe", trigger, detail) : "Add more recipes",
       studioLed: studioBenefits(proLedBenefit("multi_recipe")),
       proLedPlans: "both",
     };
@@ -287,7 +290,7 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
         ? `4×6 cards come with Pro. Get Pro to ${verb} them, or switch to Full page to ${verb} free.`
         : `4×6 cards come with Pro. Get Pro to ${verb} them.`;
     case "multi_recipe":
-      if (trigger === "add_more_recipes") {
+      if (isAddMoreTrigger(trigger)) {
         // The free way is the swap link when there is one; otherwise the
         // body names Change recipe itself.
         const orSwap = detail.swappable ? "" : " Or use Change recipe to print a different one.";
@@ -329,7 +332,7 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
 function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): ProFreeWay | undefined {
   if (reasons.length === 0) return undefined;
   if (reasons.includes("multi_recipe")) {
-    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead", sentence: "Replace this recipe for free" } : undefined;
+    if (isAddMoreTrigger(trigger)) return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead", sentence: "Replace this recipe for free" } : undefined;
     return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own`, sentence: reasons.length === 1 ? `${capitalized(lockVerb(trigger))} one recipe for free` : `${capitalized(lockVerb(trigger))} just this one.` } : undefined;
   }
   if (!detail.revertable) return undefined;
@@ -707,7 +710,7 @@ export function proUpgradeCopy(
     proLed: proLedBenefits(...ledBy),
     studioLed: studioBenefits(...ledBy.map(proLedBenefit)),
     proLedPlans: cardPlans,
-    ...(single === "multi_recipe" ? severalRecipes(trigger, cardPlans) : {}),
+    ...(single === "multi_recipe" ? severalRecipes(trigger, cardPlans, detail) : {}),
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${
@@ -716,11 +719,11 @@ export function proUpgradeCopy(
     freeWay,
     // Add more's line says what Pro saves them, not how to get it, so it
     // shows beside the plans (Amelia's mockup, 2026-12-18).
-    bodyRestatesOffer: Boolean(single) && trigger !== "add_more_recipes",
+    bodyRestatesOffer: Boolean(single) && !isAddMoreTrigger(trigger),
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
     ctaLabel:
-      trigger === "add_more_recipes"
+      isAddMoreTrigger(trigger)
         ? "Get Pro and add recipes"
         : trigger === "print_button"
           ? "Get Pro and print"

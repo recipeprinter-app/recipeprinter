@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // A hostname whose DNS answer we control, so the test can play the part of an
 // attacker's AAAA record without a network.
 const lookup = vi.fn();
+// The page's own fetch goes through undici (lib/server/publicFetch); the same stub plays both.
+vi.mock("undici", () => ({ Agent: class {}, fetch: (...args: Parameters<typeof fetch>) => fetch(...args) }));
 vi.mock("node:dns/promises", () => ({ lookup: (...args: unknown[]) => lookup(...args) }));
 
 import { POST } from "@/app/api/parse/route";

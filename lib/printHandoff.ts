@@ -4,6 +4,7 @@ import { PROJECT_META_STORAGE_KEY, type ProjectMeta } from "@/lib/project";
 import { PRINT_SETTINGS_STORAGE_KEY } from "@/lib/printSettings";
 import { PRINT_DECK_FRAGMENT } from "@/lib/printLinkAddress";
 import { localStore, sessionStore } from "@/lib/storage";
+import { takeDraftSavedAt } from "@/lib/workingDraft";
 import {
   analyticsIdentityToCarry,
   continueCarriedAnalyticsIdentity,
@@ -155,6 +156,8 @@ export function seedPrintHandoff(): boolean {
   if (handoff.pass) sessionStore.set(PRINT_PASS_STORAGE_KEY, handoff.pass);
   if (handoff.analytics) continueCarriedAnalyticsIdentity(handoff.analytics);
   continueCarriedImportIdentity(handoff.imports);
+  // This deck was just sent here; it isn't old work of this browser's.
+  takeDraftSavedAt();
   // The recipes have no business in the address bar, history or a shared link.
   window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
   return true;

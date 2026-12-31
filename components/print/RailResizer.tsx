@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   ORGANIZE_COLLAPSE_WIDTH,
   ORGANIZE_EXPAND_WIDTH,
@@ -58,6 +58,10 @@ export function RailResizer({
 }) {
   const side = mode === "settings" ? "right" : "left";
   const [dragging, setDragging] = useState(false);
+  const line = useRef<HTMLDivElement | null>(null);
+  /** The width on screen, for a screen reader: until the cook sets one it is
+      the layout's own, which only the page knows. */
+  const [shown, setShown] = useState(width ?? RAIL_MIN_WIDTH[mode]);
   const drag = useRef<{
     shell: HTMLElement;
     other: number;
@@ -164,12 +168,22 @@ export function RailResizer({
     onCommit(mode, clampRailWidth(ownWidth + step, mode, { shellWidth, otherWidth }));
   };
 
+  useLayoutEffect(() => {
+    const shell = line.current?.closest<HTMLElement>(".recipe-print-shell");
+    const measured = shell ? Math.round(room(shell).ownWidth) : 0;
+    setShown(width ?? (measured > 0 ? measured : RAIL_MIN_WIDTH[mode]));
+    // `room` reads only `mode`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, width]);
+
   return (
     <div
+      ref={line}
       role="separator"
       aria-orientation="vertical"
       aria-label={LABEL[mode]}
-      aria-valuenow={width}
+      aria-valuenow={shown}
+      aria-valuemin={Math.min(shown, RAIL_MIN_WIDTH[mode])}
       tabIndex={0}
       title="Drag to resize. Double-click to reset."
       className={`recipe-rail-resizer recipe-rail-resizer--${side} no-print ${dragging ? "is-dragging" : ""}`}

@@ -6,26 +6,29 @@ import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { Dialog } from "@/components/Dialog";
 import { emailNeedsConfirming } from "@/lib/accountPassword";
 import { currentFirebaseAuth } from "@/lib/firebase/client";
+import { UpgradeQuestion } from "@/components/UpgradeQuestion";
 import { CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
 
 const WELCOME = {
   pro: {
-    title: "You're on Pro",
-    body: "Every theme, every card size, and printing several recipes at once are yours now.",
+    title: "Welcome to Pro!",
+    body: "Enjoy unlimited imports, every theme and card size, and printing multiple recipes at once.",
   },
   studio: {
-    title: "You're on Studio",
+    title: "Welcome to Studio!",
     body: whenCollecting(
-      "Everything in Pro, plus cookbooks you can design and download, and one link to collect recipes from everyone.",
-      "Everything in Pro, plus cookbooks you can design, download and print.",
+      "Enjoy everything in Pro, plus cookbooks you can design and download, and one link to collect recipes from everyone.",
+      "Enjoy everything in Pro, plus cookbooks you can design, download and print.",
     ),
   },
 } as const;
 
 /**
- * "You're on Pro" or "You're on Studio": shown once, right after a purchase,
+ * "Welcome to Pro!" or "Welcome to Studio!": shown once, right after a purchase,
  * or after redeeming a gift, when it sends them home to start (Amelia,
- * 2026-12-02). It names the plan bought (Amelia, 2026-12-11).
+ * 2026-12-02). It names the plan bought (Amelia, 2026-12-11). A buyer is asked
+ * what almost stopped them (Amelia, 2026-12-30); a gift's redeemer didn't
+ * decide to upgrade, so they aren't.
  */
 export function ProWelcomeDialog({
   onClose,
@@ -83,9 +86,7 @@ export function ProWelcomeDialog({
           Start adding recipes
         </button>
       ) : (
-        <button type="button" className="btn btn-primary w-full" onClick={onClose}>
-          Got it
-        </button>
+        <UpgradeQuestion plan={plan} onDone={onClose} />
       )}
     </Dialog>
   );

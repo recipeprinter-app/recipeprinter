@@ -94,6 +94,9 @@ export function normalizeGiftCode(raw: string): string | null {
   return GIFT_CODE_PATTERN.test(code) ? code : null;
 }
 
+/** Holds the code from a gift card's link, so it isn't in an address (app/redeem/[code]/route.ts). */
+export const GIFT_CODE_COOKIE = "rp_gift_code";
+
 /** `ABCD-EFGH`: easier to read off a card and type back in. */
 export function formatGiftCode(code: string): string {
   return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;

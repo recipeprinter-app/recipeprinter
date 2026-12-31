@@ -6,10 +6,10 @@ import type { ImportMethod, QueueItem, Recipe } from "@/types/recipe";
 import { track, truncateReason, type ImportContextProps } from "@/lib/analytics";
 import { ImportError, parseImages, parseText, parseUrlAll, titleOnlyPaste } from "@/lib/parser";
 import { captureFailedImportImages, recordFailedImport } from "@/lib/failedImportCapture";
-import { noteImported, noteRecipeEdited } from "@/lib/importCorrections";
+import { importCorrections, savedWorkReturn } from "@/lib/countedLater";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
-import { prepareImageDataUrls } from "@/lib/imageImport";
+import { prepareImages } from "@/lib/imageImport";
 import { fetchLinkedPdf, isPdf } from "@/lib/pdfImport";
 import { looksLikePdfLink, PDF_LINK_REASON } from "@/lib/pdfLink";
 import { normalizeImportURL, withoutWebsiteDescription } from "@/lib/cookpilot";
@@ -57,6 +57,7 @@ import {
 } from "@/lib/importTiming";
 import { keepImportedRecipes } from "@/lib/recipeLibrary";
 import { completenessFields, takeCompleteness } from "@/lib/importCompleteness";
+import { importCutShort, type ImportCutShort } from "@/lib/importCutShort";
 import { takeRecovery } from "@/lib/importRecovery";
 import { otherWaysFor } from "@/lib/importFailureReason";
 
@@ -646,6 +647,7 @@ export function useQueueState() {
   const onBookCapReachedRef = useRef<((info: BookCapInfo) => void) | undefined>(undefined);
   const onBatchAddedRef = useRef<((count: number) => void) | undefined>(undefined);
   const onProjectFullRef = useRef<((info: ProjectFullInfo) => void) | undefined>(undefined);
+  const onImportCutShortRef = useRef<((cut: ImportCutShort) => void) | undefined>(undefined);
   const onRecipesFoundRef = useRef<((choice: RecipeChoice) => void) | undefined>(undefined);
   /** How many more recipes the book can take right now; null for no cap. */
   const bookRoom = (): number | null =>
@@ -709,6 +711,8 @@ export function useQueueState() {
       /** Adding stopped because the project's saved copy is full
           (lib/projectCapacity.ts): nothing landed, or some of a batch. */
       onProjectFull?: (info: ProjectFullInfo) => void;
+      /** An import landed, but one of our limits left some of its source unread. */
+      onImportCutShort?: (cut: ImportCutShort) => void;
       importContext?: ImportContextProps;
     }) => {
       singleRecipeOnlyRef.current = config.singleRecipeOnly;
@@ -723,6 +727,7 @@ export function useQueueState() {
       onBookCapReachedRef.current = config.onBookCapReached;
       onBatchAddedRef.current = config.onBatchAdded;
       onProjectFullRef.current = config.onProjectFull;
+      onImportCutShortRef.current = config.onImportCutShort;
       importContextRef.current = config.importContext;
     },
     [],
@@ -854,7 +859,13 @@ export function useQueueState() {
   const updateRecipe = useCallback(
     (id: string, recipe: Recipe) => {
       const nextRecipe = printableRecipe(recipe);
-      noteRecipeEdited(id, nextRecipe);
+      // Leaving a line saves it back even when nothing in it changed. That is
+      // no edit: Undo would light up over nothing, and the project save again.
+      // Compared as stored, so a field left out and one set to nothing match.
+      const current = itemsRef.current.find((it) => it.id === id);
+      if (current?.recipe && JSON.stringify(printableRecipe(current.recipe)) === JSON.stringify(nextRecipe)) return;
+      importCorrections((watch) => watch.noteRecipeEdited(id, nextRecipe));
+      savedWorkReturn((work) => work.noteReturnedRecipeEdited(id));
       const next = itemsRef.current.map((it) =>
         it.id === id
           ? { ...it, recipe: nextRecipe, title: nextRecipe.title || "Untitled recipe" }
@@ -1071,6 +1082,11 @@ export function useQueueState() {
             count: recipes.length,
           });
         }
+        // Said last, over any count of what landed: it's the one that needs acting on.
+        const cut = importCutShort(parseTiming);
+        const sayCutShort = () => {
+          if (cut) onImportCutShortRef.current?.(cut);
+        };
         // More recipes than can be added: a free account outside a cookbook
         // adds one (see `singleRecipeOnly` on this hook's options), and an
         // unbought cookbook has its free size. The cook chooses which, or takes
@@ -1110,6 +1126,7 @@ export function useQueueState() {
             ...(importsLeft !== null ? { importsLeft } : {}),
             ...(opts?.dedupeInput ? { dedupeInput: opts.dedupeInput } : {}),
           });
+          sayCutShort();
           return;
         }
         // Nobody to ask (a page that never wired the picker): the first ones
@@ -1125,7 +1142,8 @@ export function useQueueState() {
         // Watch for the cook rewriting it, the sign this "success" read the
         // recipe wrong (lib/importCorrections). Against the printable form,
         // the same one their edits arrive in.
-        noteImported(id, origin.source, opts?.failedText ?? "", printableRecipe(first), parseTiming.fileKind ?? origin.fileKind);
+        const asRead = printableRecipe(first);
+        importCorrections((watch) => watch.noteImported(id, origin.source, opts?.failedText ?? "", asRead, parseTiming.fileKind ?? origin.fileKind));
         if (kept.length < allowed.length) {
           reportProjectFull(recipes.length, kept.length);
         } else if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {
@@ -1141,6 +1159,7 @@ export function useQueueState() {
           if (counts) countExtraImports(id, origin.source as MeteredMethod, opts?.dedupeInput, rest);
           if (kept.length === recipes.length) onBatchAddedRef.current?.(kept.length);
         }
+        sayCutShort();
         // After the extras are in, so a cookbook's `bookRecipes` counts them.
         // One event per recipe, with the bloomed ones marked `extra`.
         const landing = {
@@ -1280,7 +1299,13 @@ export function useQueueState() {
     async (id: string, file: File, opts: AddImportOptions | undefined, failedImages: Array<Blob | string>) => {
       const { readPdfForImport } = await import("@/lib/pdfImport");
       const input = await readPdfForImport(file, (preview) => setImportPreview(id, preview));
-      noteImportTiming(id, { fileKind: input.kind === "text" ? "pdf-text" : "pdf-scan", pageCount: input.pageCount });
+      const { pageCount, pagesRead, picturePagesSkipped } = input;
+      noteImportTiming(id, {
+        fileKind: input.kind === "text" ? "pdf-text" : "pdf-scan",
+        pageCount,
+        ...(pagesRead < pageCount ? { pagesRead } : {}),
+        ...(picturePagesSkipped > 0 ? { picturePagesSkipped } : {}),
+      });
       const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
       if (input.kind === "text") {
         if (input.preview) failedImages.push(input.preview);
@@ -1441,7 +1466,8 @@ export function useQueueState() {
         id,
         { source: "image", fileKind: "photo", pageCount: files.length },
         async () => {
-          const images = await prepareImageDataUrls(files);
+          const { images, unread } = await prepareImages(files);
+          if (unread > 0) noteImportTiming(id, { photosUnread: unread });
           failedImages.splice(0, failedImages.length, ...images);
           const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
           return withImportedPhoto(await parseImages(images, { forCookbook, importId: id }), storedPhoto);

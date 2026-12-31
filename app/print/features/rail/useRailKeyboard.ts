@@ -5,6 +5,7 @@
  * selection, and leaving a cookbook clears it. Called where these
  * three effects ran in the page, in the same order.
  */
+import { deleteOfRecipes } from "@/lib/book/deletion";
 import { NavItem } from "@/lib/usePrintSheets";
 import { useEffect } from "react";
 import { useAddDialogStore, usePageDialogsStore, usePendingDeleteStore } from "@/app/print/state/stores";
@@ -20,9 +21,9 @@ export interface RailKeyboardDeps {
 export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showAddRecipeDialog, addMenuOpen, addMenuRef, setAddMenuOpen } = useAddDialogStore();
-  const { showDonateDialog, showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
+  const { showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { pendingDelete } = usePendingDeleteStore();
+  const { pendingDelete, askToDelete } = usePendingDeleteStore();
   // Delete/Backspace on the selected recipe opens a confirm dialog rather
   // than deleting immediately — but only when focus isn't inside an editable
   // field (inline title/ingredient/step editing uses real inputs, where
@@ -49,20 +50,23 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
        */
       const selection = window.getSelection();
       if (selection && !selection.isCollapsed && selection.toString().trim()) return;
+      // Recipes selected in Organize are what the key is aimed at, not the page
+      // the deck was left on.
+      const selected = Array.from(effectiveRailSelection);
       // Null while an importing or failed card is the one being looked at
       // (app/print/page.tsx): the key must not reach the page above it.
-      if (!activeNavItem) return;
+      if (selected.length === 0 && !activeNavItem) return;
       if (
         showAddRecipeDialog ||
         pendingDelete ||
-        showDonateDialog ||
         showFeedbackDialog ||
         showCookPilotLogin
       ) {
         return;
       }
       event.preventDefault();
-      requestDeleteNavItem(activeNavItem);
+      if (selected.length > 0) askToDelete(deleteOfRecipes(selected));
+      else if (activeNavItem) requestDeleteNavItem(activeNavItem);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -70,10 +74,11 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
     activeNavItem,
     showAddRecipeDialog,
     pendingDelete,
-    showDonateDialog,
     showFeedbackDialog,
     showCookPilotLogin,
     requestDeleteNavItem,
+    askToDelete,
+    effectiveRailSelection,
   ]);
   /**
    * Close the rail's Add overflow on an outside click. Escape also clears any

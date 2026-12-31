@@ -5,7 +5,8 @@ import type { QueueItem, Recipe } from "@/types/recipe";
  * the categories it was imported with, and none of the rest an import brings
  * (nutrition, the author). The queue
  * (lib/queue) stores and reads its recipes through this, so two copies of a
- * recipe can only be compared in this form (lib/book/conflictMerge).
+ * recipe can only be compared in this form (lib/book/conflictMerge). A field
+ * left out here is lost at the cook's next edit: lib/recipeFieldsKept.test.ts.
  */
 
 export function printableRecipe(recipe: Recipe): Recipe {
@@ -20,6 +21,10 @@ export function printableRecipe(recipe: Recipe): Recipe {
     // made a photo picked in a book of the cook's own photos read as a
     // website's, and vanish from the page.
     imageChosen: recipe.imageChosen,
+    // Whose photo it is. Without it, a website's photo in a Paprika import
+    // turned up in a book of the cook's own photos after the first edit or
+    // reload (until 2026-12-31).
+    ...(recipe.imageFromWebsite ? { imageFromWebsite: true } : {}),
     sourceUrl: recipe.sourceUrl,
     sourceName: recipe.sourceName,
     language: recipe.language,

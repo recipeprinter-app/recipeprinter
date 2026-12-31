@@ -25,6 +25,8 @@ import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/
 export { useSettingsOverlay } from "./useSettingsOverlay";
 
 export interface ConfigPaneProps {
+  /** See `ThemePicker.cardsDrawn`. */
+  cardsDrawn: boolean;
   mobileDrawer: DesignSheet | null;
   setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   configPanelRef: RefObject<HTMLElement | null>;
@@ -63,7 +65,7 @@ export interface ConfigPaneProps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, photoSizeRequest, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings, designProChanges, openProUpgradeDialog }: ConfigPaneProps) {
+export function ConfigPane({ cardsDrawn, mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, photoSizeRequest, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings, designProChanges, openProUpgradeDialog }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetLayout, resetAppearance, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
@@ -83,6 +85,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
       
       <PrintConfigPanel
         configPanelRef={configPanelRef}
+        cardsDrawn={cardsDrawn}
         mobileDrawer={mobileDrawer}
         setMobileDrawer={setMobileDrawer}
         cookbookMode={cookbookMode}

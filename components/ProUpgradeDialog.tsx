@@ -5,20 +5,12 @@ import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
-import { track, type ProDeclineReason } from "@/lib/analytics";
+import { track } from "@/lib/analytics";
 import { comparesCardPlans, type PlanPresentation } from "@/lib/cardPlansTest";
 import { UPGRADE_DESIGN } from "@/lib/paywallSeen";
-import {
-  loadProDeclineAskedOnAccount,
-  markProDeclineAsked,
-  markProPaywallSeen,
-  proDeclineAskedOnDevice,
-  proPaywallSeenBefore,
-} from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { proLedBenefits, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
-import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
   PRO_PRICE_FALLBACKS,
   type ProBillingCycle,
@@ -54,14 +46,6 @@ const QUIET_LINK = "inline border-0 bg-transparent p-0 text-cp-small text-ink-so
     a phone it moves to its own line instead of breaking in two. */
 const TEXT_ACTION = "text-action touch:-my-3 touch:py-3";
 
-/** The one-tap answers to "Not upgrading today?", in display order. */
-const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: string }[] = [
-  { reason: "too_expensive", label: "Too expensive" },
-  { reason: "no_more_subscriptions", label: "I don't want another subscription" },
-  { reason: "free_is_enough", label: "Free does what I need" },
-  { reason: "not_used_enough", label: "I don't use it often enough" },
-];
-
 /**
  * The one Pro upsell screen in the app — one dialog, start to finish.
  *
@@ -70,13 +54,6 @@ const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: stri
  * (`CookPilotLoginDialog`, worded for Pro), and succeeding there starts
  * checkout for the plan already chosen, with no second "confirm your plan"
  * step. A signed-in cook goes straight from plan choice to checkout.
- *
- * Closing from the plan step, before Continue was ever pressed, turns the
- * dialog into one question: why not upgrade today. A tap on an answer records it
- * and closes; closing again closes for real. It never follows the sign-in
- * step (that is sign-in friction, not a no to the price), it is never asked on
- * the first opening of this dialog on a browser, and it is asked once per
- * person ever (lib/proDeclineAsked.ts).
  */
 
 export function ProUpgradeDialog({
@@ -191,7 +168,7 @@ export function ProUpgradeDialog({
   // Signing in for the import pack, not a plan: the sign-in step's words, and
   // nothing to start once it succeeds (the pack's hook carries on).
   const [signInForPack, setSignInForPack] = useState(false);
-  const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
+  const [step, setStep] = useState<"plan" | "signin">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
   );
   // Something Pro unlocks: a quick choice, not a pricing page (Amelia,
@@ -252,39 +229,7 @@ export function ProUpgradeDialog({
   const saleTitle = saleLive && title === GENERIC_COPY.title;
   const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(signInFor ?? null);
   const [pendingPlan, setPendingPlan] = useState<PaidPlan>(selectedPlan);
-  const uid = cookPilotUser?.uid ?? null;
-  // Whether this account has been asked on any device. Null until read, and
-  // the question waits for the answer: closing before it arrives just closes.
-  const [askedOnAccount, setAskedOnAccount] = useState<{ uid: string | null; asked: boolean } | null>(null);
   const [openedAt] = useState(() => Date.now());
-  // Read before this opening is recorded, so the first ever opening stays quiet.
-  const [seenBefore] = useState(proPaywallSeenBefore);
-
-  useEffect(() => {
-    markProPaywallSeen();
-  }, []);
-
-  useEffect(() => {
-    if (!uid) {
-      setAskedOnAccount({ uid: null, asked: false });
-      return;
-    }
-    let alive = true;
-    loadProDeclineAskedOnAccount(uid)
-      .then((asked) => {
-        if (!alive) return;
-        setAskedOnAccount({ uid, asked });
-        // Asked here while signed out, now signed in: carry it to the account
-        // so their other devices know.
-        if (!asked && proDeclineAskedOnDevice()) void markProDeclineAsked(uid);
-      })
-      .catch(() => {
-        if (alive) setAskedOnAccount({ uid, asked: true });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [uid]);
 
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
@@ -322,23 +267,6 @@ export function ProUpgradeDialog({
     if (step === "plan" && !pendingCycle && !busy) {
       track("paywall_closed", { trigger, plan: selectedPlan, cycle: selectedCycle, seconds: Math.round((Date.now() - openedAt) / 1000), design: UPGRADE_DESIGN, ...presentation });
     }
-    const mayAsk =
-      seenBefore &&
-      askedOnAccount !== null &&
-      askedOnAccount.uid === uid &&
-      !askedOnAccount.asked &&
-      !proDeclineAskedOnDevice();
-    if (step === "plan" && !pendingCycle && !busy && mayAsk) {
-      void markProDeclineAsked(uid);
-      track("pro_decline_asked", {});
-      setStep("decline");
-      return;
-    }
-    onClose();
-  }
-
-  function answerDecline(reason: ProDeclineReason, detail?: string) {
-    track("pro_decline_answered", detail ? { reason, detail } : { reason });
     onClose();
   }
 
@@ -497,13 +425,6 @@ export function ProUpgradeDialog({
       )}
     </div>
   );
-
-  // Asking why is its own small dialog once the pitch has closed (Amelia,
-  // 2026-11-22): left beside the product picture, it read as the pitch
-  // still holding on after a no.
-  if (step === "decline") {
-    return <ReasonQuestionDialog title="Not upgrading today?" reasons={DECLINE_REASONS} onAnswer={answerDecline} onClose={onClose} />;
-  }
 
   // A paying Pro Annual member offered Studio (Amelia, 2026-12-18; one list,
   // 2026-12-19): Studio added by the month beside their Pro year, or the year

@@ -1,7 +1,9 @@
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { bookRecipeImage } from "@/lib/bookPhotos";
 import { inCategories, recipeCategories } from "@/lib/recipeCategories";
-import type { QueueItem, RecipePagePlacement } from "@/types/recipe";
+import type { ProjectMeta } from "@/lib/project";
+import type { NavItem } from "@/lib/usePrintSheets";
+import type { QueueItem, RecipePagePlacement, Section } from "@/types/recipe";
 
 /**
  * Search and readiness filters for the cookbook organizer.
@@ -115,6 +117,30 @@ export function matchesSearch(query: string, context: OrganizeRecipeContext): bo
   if (words.length === 0) return true;
   const text = searchableText(context);
   return words.every((word) => text.includes(word));
+}
+
+/** What the search and filters read about each recipe in the book, by item id. */
+export function organizeContextsOf(
+  sections: readonly Section[],
+  navItems: readonly Pick<NavItem, "kind" | "recipeId">[],
+  meta: Pick<ProjectMeta, "itemPlacements" | "ownPhotosOnly" | "websitePhotos">,
+): Map<string, OrganizeRecipeContext> {
+  const pageCounts = new Map<string, number>();
+  navItems.forEach((nav) => {
+    if (nav.kind === "recipe") pageCounts.set(nav.recipeId, (pageCounts.get(nav.recipeId) ?? 0) + 1);
+  });
+  return new Map(
+    sections.flatMap((section) =>
+      section.items.map((item): [string, OrganizeRecipeContext] => [item.id, {
+        item,
+        chapterTitle: section.title ?? "",
+        placement: meta.itemPlacements?.[item.id],
+        ownPhotosOnly: meta.ownPhotosOnly,
+        websitePhotos: meta.websitePhotos,
+        pageCount: pageCounts.get(item.id) ?? 1,
+      }]),
+    ),
+  );
 }
 
 /** What the organizer is narrowed to: a search, plus any number of

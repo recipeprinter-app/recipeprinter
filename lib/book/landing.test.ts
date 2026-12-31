@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTargetFrom, chapterEndTarget, planLanding, swapOutcome, type AddTarget, type Swap } from "@/lib/book/landing";
+import { addTargetFrom, chapterEndTarget, noteAims, planLanding, swapOutcome, type AddTarget, type LandingAim, type Swap } from "@/lib/book/landing";
 
 /* Where imported recipes land, and how a Swap ends, used to be written inline
  * in the print page's effects (before A-2). Each test pins the new rule to
@@ -47,7 +47,7 @@ function after(
     newlyReady,
     target,
     sectionIds: Object.keys(sections),
-    sectionLength: (id) => sections[id]!.length,
+    sectionItems: (id) => sections[id]!,
     swap,
     navRecipeIds,
   });
@@ -93,6 +93,65 @@ describe("imported recipes landing in the book", () => {
     expect(chapterEndTarget({ id: "s1", title: "Soups", items: [{ id: "a" }, { id: "b" }] })).toEqual({ sectionId: "s1", index: 2, afterRecipeId: "b" });
     expect(chapterEndTarget({ id: "s1", title: "Soups", items: [] })).toEqual({ sectionId: "s1", index: 0, afterRecipeId: "s1" });
     expect(chapterEndTarget({ id: "s1", title: "  ", items: [] })).toEqual({ sectionId: "s1", index: 0, afterRecipeId: null });
+  });
+});
+
+/* Several recipes added while others were still importing used to share one
+ * target, the last one aimed, and land by who finished first: a book came out
+ * in a scrambled order, and a recipe asked for in one chapter could land in
+ * another (experience audit, 2026-12-31). */
+describe("several imports at once", () => {
+  type Ask = { id: string; target: AddTarget };
+  /** Asks for each recipe in turn, then lands them in the order given. */
+  function book(start: Record<string, string[]>, asks: Ask[], finish: string[]) {
+    const sections: Record<string, string[]> = structuredClone(start);
+    const aims = new Map<string, LandingAim>();
+    asks.forEach((ask, index) => noteAims(aims, asks.slice(0, index + 1).map(({ id }) => id), ask.target));
+    for (const id of finish) land(sections, aims, [id]);
+    return sections;
+  }
+  function land(sections: Record<string, string[]>, aims: Map<string, LandingAim>, ids: string[]) {
+    const plan = planLanding({
+      newlyReady: ids,
+      target: { sectionId: "s2", index: 0, afterRecipeId: "s2" },
+      aims,
+      sectionIds: Object.keys(sections),
+      sectionItems: (id) => sections[id]!,
+      swap: null,
+      navRecipeIds: [],
+    });
+    for (const move of plan!.moves) sections[move.sectionId]!.splice(move.index, 0, move.id);
+  }
+  const orders = [["a", "b", "c"], ["a", "c", "b"], ["b", "a", "c"], ["b", "c", "a"], ["c", "a", "b"], ["c", "b", "a"]];
+
+  it("keep the order they were asked for, whichever finishes first", () => {
+    const afterX = { sectionId: "s1", index: 1, afterRecipeId: "x" };
+    for (const finish of orders) {
+      const sections = book({ s1: ["x", "y"], s2: [] }, ["a", "b", "c"].map((id) => ({ id, target: afterX })), finish);
+      expect(sections.s1, finish.join()).toEqual(["x", "a", "b", "c", "y"]);
+    }
+  });
+
+  it("each go to the chapter they were asked for in", () => {
+    for (const finish of orders) {
+      const sections = book({ s1: ["x"], s2: ["z"] }, [
+        { id: "a", target: { sectionId: "s1", index: 1, afterRecipeId: "x" } },
+        { id: "b", target: { sectionId: "s2", index: 1, afterRecipeId: "z" } },
+        { id: "c", target: { sectionId: "s1", index: 1, afterRecipeId: "x" } },
+      ], finish);
+      expect(sections, finish.join()).toEqual({ s1: ["x", "a", "c"], s2: ["z", "b"] });
+    }
+  });
+
+  it("a recipe added later right after another still goes right after it", () => {
+    const aims = new Map<string, LandingAim>();
+    const sections = { s1: ["x"], s2: [] };
+    const afterX = { sectionId: "s1", index: 1, afterRecipeId: "x" };
+    noteAims(aims, ["a"], afterX);
+    land(sections, aims, ["a"]);
+    noteAims(aims, ["b"], afterX);
+    land(sections, aims, ["b"]);
+    expect(sections.s1).toEqual(["x", "b", "a"]);
   });
 });
 

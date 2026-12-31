@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -47,7 +47,9 @@ export function useModalFocus(
   const closeDisabledRef = useRef(closeDisabled);
   closeDisabledRef.current = closeDisabled;
 
-  useEffect(() => {
+  // Before the dialog is painted, not after: a slow device can show it for a
+  // while first, and an Escape or Tab in that time would be lost.
+  useLayoutEffect(() => {
     if (disabled) return;
     const root = ref.current;
     if (!root) return;

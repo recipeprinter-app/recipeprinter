@@ -23,8 +23,7 @@ export function OrganizeFilterMenu({
   onCategories,
   align = "start",
 }: {
-  /** "Show recipes" with no photo, no steps... Left out on a phone, whose
-      organizer has never offered them. */
+  /** "Show recipes" with no photo, no steps... */
   readiness?: {
     chosen: readonly OrganizeFilter[];
     onChange: (filters: OrganizeFilter[]) => void;

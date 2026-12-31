@@ -1,0 +1,74 @@
+name: Android
+
+# Presses in real Android Chrome (e2e/android), on an emulator GitHub's Linux
+# machines can run at full speed. Nobody here has an Android phone to hand, and
+# Playwright's "Pixel" is desktop Chromium in a small window.
+#
+# Its own workflow, not a job in ci.yml, because booting a phone takes minutes
+# and few changes can affect it: a pull request that touches how presses,
+# menus or the deck work, and every Monday, which also catches a new Chrome.
+# It isn't a required check, so a phone that won't boot never blocks a merge.
+on:
+  pull_request:
+    paths:
+      - "lib/useMenuDismiss.ts"
+      - "lib/useDeckScroller.ts"
+      - "lib/earlyPress.ts"
+      - "lib/pressWatch.ts"
+      - "e2e/android/**"
+      - "playwright.android.config.ts"
+      - ".github/workflows/android.yml"
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: system-images;android-35;google_apis;x86_64
+  # Said outright: avdmanager and the emulator look in different places otherwise.
+  ANDROID_AVD_HOME: /home/runner/.android/avd
+
+jobs:
+  presses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Start the phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n pixel -k "$IMAGE" -d pixel_6
+          nohup emulator -avd pixel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          sleep 15 && pgrep -f "avd pixel" > /dev/null || { cat emulator.log; exit 1; }
+      - run: npm ci
+      - name: Wait for the phone
+        run: |
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell dumpsys package com.android.chrome | grep -m1 versionName
+      - run: npm run test:android
+      - if: failure()
+        run: |
+          tail -50 emulator.log
+          mkdir -p playwright-report && timeout 20 adb exec-out screencap -p > playwright-report/phone.png || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-report
+          path: playwright-report/
+          retention-days: 7

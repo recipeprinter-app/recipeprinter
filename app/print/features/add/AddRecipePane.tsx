@@ -4,16 +4,23 @@
  * The Add dialog (the `add` feature, docs/print-architecture.md), with
  * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
-import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { heldAmong } from "@/lib/heldImports";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { Access } from "@/lib/access/plans";
 import { track } from "@/lib/analytics";
+import { CHANGE_RECIPE_TRIGGER } from "@/lib/addMoreTrigger";
+import { printedOneAtATimeShown } from "@/lib/proUpgradeCopy";
+import { printedOneAtATime } from "@/lib/soloPrintCount";
+import { SeveralRecipesLine } from "@/components/print/SeveralRecipesLine";
 import { endPaprikaLead, notePaprikaLeadImport, usePaprikaLeads } from "@/lib/paprikaLead";
-import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
+import { SavedRecipesContext } from "@/components/import/savedRecipesContext";
 import { QueueItem, Section } from "@/types/recipe";
 import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+
+// Opened by a press, so it isn't in the page's first load.
+const AddRecipeDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/AddRecipeDialog").then((m) => m.AddRecipeDialog));
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string | null; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;
@@ -35,6 +42,12 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const projectMeta = useProjectMetaStore();
+  // How many they've printed on their own today, when Pro would print the rest
+  // together; 0 anywhere else, and for the first couple of prints.
+  const printedAlone =
+    showAddRecipeDialog && swapDialogOpen && multiRecipeAddLocked
+      ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() })
+      : 0;
   return (
     <ImportsUncountedHere.Provider value={access.can({ kind: "unlimited_imports" })}>
       {/* "Your recipes" in the Add dialog: signed in only (it reads the
@@ -60,6 +73,18 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
         title={swapDialogOpen ? "Print a different recipe" : undefined}
         primarySource={paprikaLeads ? "paprika" : undefined}
         replacing={swapDialogOpen}
+        footnote={
+          printedAlone > 0 && (
+            <SeveralRecipesLine
+              printed={printedAlone}
+              onOpen={() => {
+                track("pro_feature_encountered", { feature: "batch_print", source: CHANGE_RECIPE_TRIGGER });
+                // On top of this dialog, so closing it comes straight back.
+                openProUpgradeDialog(CHANGE_RECIPE_TRIGGER);
+              }}
+            />
+          )
+        }
         items={queue.items}
         onAddUrl={(url) => {
           armSwap();

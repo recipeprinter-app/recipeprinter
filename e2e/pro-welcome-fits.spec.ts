@@ -3,7 +3,7 @@ import { expect, test } from "./guarded";
 import { returningUser, signIn } from "./account";
 
 /**
- * "You're on Pro" stays on screen however short the window is: a phone on its
+ * "Welcome to Pro!" stays on screen however short the window is: a phone on its
  * side, or a page zoomed in to read it. It was the one sheet dialog with no
  * height limit, so when it was taller than the window its title and close
  * button sat above the top edge, out of reach (the backdrop is fixed, so the
@@ -38,7 +38,7 @@ for (const entitlement of ["pro", "studio"] as const) {
     await signIn(page, email);
     await page.goto(`/redeem/${CODE}`);
     await page.getByRole("button", { name: "Redeem gift" }).click();
-    const dialog = page.getByRole("dialog", { name: entitlement === "pro" ? "You're on Pro" : "You're on Studio" });
+    const dialog = page.getByRole("dialog", { name: entitlement === "pro" ? "Welcome to Pro!" : "Welcome to Studio!" });
     await expect(dialog).toBeVisible();
 
     // Below 640px it's a sheet on the bottom edge; from 640px a centred card.

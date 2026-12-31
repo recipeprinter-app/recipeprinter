@@ -14,6 +14,7 @@ import {
   SpinnerIcon,
   XIcon,
 } from "@/components/icons";
+import { useBookKindWords } from "@/lib/bookKind";
 import type { PrinterOption } from "@/lib/cookbookPresets";
 import { getCookbookPreset } from "@/lib/cookbookPresets";
 import { coverSizeIsFixed } from "@/lib/coverWrap";
@@ -109,7 +110,10 @@ export function CookbookReadyDialog({
 }) {
   // Both optional: somebody can say how it is bound without saying where it goes.
   const [destinationId, setDestinationId] = useState<PrintDestinationId | null>(null);
-  const [choice, setChoice] = useState<BookChoice>(NO_BOOK_CHOICE);
+  const { kind, say } = useBookKindWords();
+  const [picked, setChoice] = useState<BookChoice>(NO_BOOK_CHOICE);
+  // A binder is US Letter pages in rings unless they say otherwise.
+  const choice: BookChoice = kind === "binder" && !picked.kind ? { ...picked, kind: "flat" } : picked;
   useEffect(() => {
     if (!open) {
       setDestinationId(null);
@@ -186,15 +190,17 @@ export function CookbookReadyDialog({
       <div className="cookbook-ready__head">
         <span className="cookbook-ready__title">
           <h2 id="cookbook-ready-title">
-            {exportingPreset
-              ? "Creating your cookbook PDF"
-              : awaitingCover
-                ? "Download your cover next"
-                : lastExport
-                  ? "Download started"
-                  : justPurchased
-                    ? "Your cookbook is ready"
-                    : "Print your cookbook"}
+            {say(
+              exportingPreset
+                ? "Creating your cookbook PDF"
+                : awaitingCover
+                  ? "Download your cover next"
+                  : lastExport
+                    ? "Download started"
+                    : justPurchased
+                      ? "Your cookbook is ready"
+                      : "Print your cookbook",
+            )}
           </h2>
         </span>
       </div>
@@ -330,7 +336,8 @@ function PagesProgress({ presetId, recipeCount }: { presetId: CookbookPresetId; 
 
   const recipes = recipeCount === 1 ? "1 recipe" : `${recipeCount.toLocaleString()} recipes`;
   const preset = getCookbookPreset(presetId);
-  const steps = PAGE_STAGES.map((stage) => ({ ...stage, detail: stage.detail(recipes) }));
+  const { say } = useBookKindWords();
+  const steps = PAGE_STAGES.map((stage) => ({ ...stage, detail: say(stage.detail(recipes)) }));
   const currentIndex = pageStageIndex;
 
   return (
@@ -462,6 +469,7 @@ function ChooseBook({
   onExport: (presetId: CookbookPresetId, photoFinish: BookPhotos, singleFile: boolean) => void;
   onPrinterClick: (printer: string, url: string) => void;
 }) {
+  const binder = useBookKindWords().kind === "binder";
   const preset = presetForChoice(choice, destination ? destinationPresets(destination) : undefined);
   const singleFile = exportsAsOneFile(destination);
   const busy = exportingPreset !== null;
@@ -516,14 +524,27 @@ function ChooseBook({
         label="How it will be bound"
         name="cookbook-kind"
         disabled={busy}
-        options={[
-          { value: "hardcover", label: "Hardcover" },
-          { value: "flat", label: "Spiral, comb or 3-ring" },
-        ]}
+        options={
+          binder
+            ? [
+                { value: "flat", label: "3-ring binder" },
+                { value: "hardcover", label: "Hardcover" },
+              ]
+            : [
+                { value: "hardcover", label: "Hardcover" },
+                { value: "flat", label: "Spiral, comb or 3-ring" },
+              ]
+        }
         selected={choice.kind}
         onSelect={(kind) => onChangeChoice({ kind: kind as BookChoice["kind"] })}
       />
       {missingNote("kind", "Choose how your book will be bound.")}
+      {/* Not a hole punch: these pages have an even half-inch margin, and a
+          standard punch reaches 0.64in, through the first letters of a line on
+          most themes (measured 2026-12-30). */}
+      {binder && choice.kind === "flat" && (
+        <p className="cookbook-ready__note">Prints on US Letter paper. Slide the pages into sheet protectors.</p>
+      )}
 
       {choice.kind === "hardcover" && (
         <>

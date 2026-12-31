@@ -10,13 +10,6 @@ import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ track }));
 vi.mock("@/components/CookPilotAuth", () => ({ CookPilotLoginDialog: () => null }));
-vi.mock("@/lib/proDeclineAsked", () => ({
-  loadProDeclineAskedOnAccount: async () => true,
-  markProDeclineAsked: async () => {},
-  markProPaywallSeen: () => {},
-  proDeclineAskedOnDevice: () => true,
-  proPaywallSeenBefore: () => false,
-}));
 
 afterEach(() => {
   cleanup();

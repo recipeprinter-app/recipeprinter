@@ -1,7 +1,7 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, grantStudio, returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
-import { deckSettled, openRecipePage, selectedPage, openThemes, startCookbook } from "./workspace";
+import { deckSettled, openRecipePage, RECIPE_TITLE, selectedPage, openThemes, startCookbook } from "./workspace";
 
 /**
  * A cook's work is still there when they come back to it: after a reload,
@@ -46,8 +46,9 @@ async function editRecipe(page: Page, request: APIRequestContext, book: Book) {
   await field(page, "Servings").fill("6");
   await field(page, "Servings").press("Tab");
   // Cleared, not changed: clearing it once brought the prep time back.
-  await field(page, "Cook time").fill("");
-  await field(page, "Cook time").press("Tab");
+  // "Time" holds both: "Prep 10 min, cook 25 min".
+  await field(page, "Time").fill("");
+  await page.keyboard.press("Tab");
   await selectedPage(page).getByText("2 tablespoons olive oil").click();
   const ingredient = selectedPage(page).getByRole("textbox", { name: "Ingredient" });
   await expect(ingredient).toBeFocused();
@@ -74,8 +75,8 @@ async function expectEdits(page: Page) {
   await openRecipePage(page);
   await expect(field(page, "Servings")).toHaveValue("6");
   // Cleared stays cleared: no cook time, and the prep time doesn't take its place.
-  await expect(selectedPage(page).getByText("25 min", { exact: true })).toHaveCount(0);
-  await expect(selectedPage(page).getByText("10 min", { exact: true })).toHaveCount(0);
+  await expect(selectedPage(page).getByText(/cook(?: time)?:? 25 min|^25 min$/i)).toHaveCount(0);
+  await expect(selectedPage(page).getByText(/prep(?: time)?:? 10 min|^10 min$/i)).toHaveCount(0);
   await expect(selectedPage(page).getByText("3 tablespoons olive oil")).toBeVisible();
   await expect(selectedPage(page).getByText("2 tablespoons olive oil")).toHaveCount(0);
   await openThemes(page);
@@ -390,3 +391,78 @@ const PHOTO_PNG =
   "eYtFi2ULqcWqxbqF3EJpobbYtNi22LXYtzi0OLY4tTi3uLS4tri1uLd4tHi2eLV4t/i0+Lb41avptOm26bUR2oht+m0GbYZt" +
   "Rm3GbSZtpm1mbeZtFm2WbaQ2qzbrNnIbpY3aZtNm22bXZt/m0ObY5tTm3ObS5trm1ube5tHm2ebV5t3m0+bb5lfvP/pzwQ+W" +
   "7BD1AAAAAElFTkSuQmCC";
+
+test("signing out saves the last edit, keeps the book on screen, and leaves the next person nothing of it", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const servings = async (value: string) => {
+    await openRecipePage(page);
+    await field(page, "Servings").fill(value);
+    await field(page, "Servings").press("Tab");
+  };
+  const pressSignOut = async () => {
+    await page.getByRole("button", { name: "Open account menu" }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  };
+  const book = await startCookbook(page, request);
+  const holds = async (value: string) =>
+    new RegExp(`"servings":\\s*\\{\\s*"(stringValue|integerValue)":\\s*"${value}"`).test(
+      await savedProjectText(request, book.uid, book.projectId),
+    );
+
+  // Pressed before autosave has had time to act.
+  await servings("6");
+  const stillOpen = async (value: string) => {
+    // Two for an instant, as the full button takes over from its stand-in (AccountControl).
+    await expect(page.getByRole("button", { name: "Open account or sign in" }).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/print/);
+    await openRecipePage(page);
+    await expect(field(page, "Servings")).toHaveValue(value);
+  };
+  await pressSignOut();
+  await stillOpen("6");
+  expect(await holds("6"), "the last edit reached the account").toBe(true);
+  await page.reload();
+  await stillOpen("6");
+
+  // Someone else, then the owner again, in the same browser.
+  const next = await returningUser(request);
+  await signIn(page, next.email);
+  await page.goto("/projects");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/print");
+  await page.waitForTimeout(3_000); // longer than autosave's pause: nothing is on its way
+  expect(await savedProjectIds(request, next.uid), "the next person's projects").toEqual([]);
+  // Nothing in the browser names it but this tab's list of its own past saves, kept under the owner's id.
+  const named = await page.evaluate(
+    ([id, title]) =>
+      [localStorage, sessionStorage].flatMap((store) =>
+        Object.entries(store).filter(([key, value]) => !key.startsWith("rp:ownSaves:") && (value.includes(id) || value.includes(title))).map(([key]) => key),
+      ),
+    [book.projectId, RECIPE_TITLE],
+  );
+  expect(named, "what still names the first cook's book").toEqual([]);
+  await page.goto("/");
+  await pressSignOut();
+  await expect(page.getByRole("button", { name: "Open account menu" })).toHaveCount(0);
+
+  // An edit that can't be saved is asked about, and is there on the way back.
+  await signIn(page, book.email);
+  await page.goto(`/print?project=${book.projectId}`);
+  await deckSettled(page);
+  await page.route(/127\.0\.0\.1:8180/, (route) => route.abort("internetdisconnected"));
+  await servings("8");
+  await pressSignOut();
+  await page.getByRole("button", { name: "Sign out anyway" }).click();
+  await stillOpen("8");
+  await page.unroute(/127\.0\.0\.1:8180/);
+  // Theirs to carry on with signed out, too.
+  await servings("9");
+  expect(await holds("8")).toBe(false);
+  await signIn(page, book.email);
+  await page.goto(`/print?project=${book.projectId}`);
+  await deckSettled(page);
+  await openRecipePage(page);
+  await expect(field(page, "Servings")).toHaveValue("9");
+  await expect.poll(() => holds("9")).toBe(true);
+  expect(await savedProjectIds(request, book.uid), "no second copy").toEqual([book.projectId]);
+});
