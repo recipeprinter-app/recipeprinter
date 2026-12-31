@@ -28,7 +28,7 @@ import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { useEffect, useRef } from "react";
 import { printedScale } from "@/lib/themeLooks";
-import { useBookSettingsStore, useCookbookExportStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, useCookbookExportStore, usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
   proLocked: boolean;
@@ -68,6 +68,17 @@ export function useExportActions({ nothingToPrint = false, proLocked, proLockFea
   const { themeLook } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { setToastTone, setToastMessage, showErrorToast } = useToastStore();
+  const { showCookbookPrintDialog, setShowCookbookPrintDialog } = usePageDialogsStore();
+  // As it is when the file fails, not when it was asked for.
+  const exportDialogOpen = useRef(showCookbookPrintDialog);
+  useEffect(() => {
+    exportDialogOpen.current = showCookbookPrintDialog;
+  }, [showCookbookPrintDialog]);
+  /** The dialog shows its own failure. Closed, the page has to. */
+  function tellIfDialogClosed(message: string) {
+    if (exportDialogOpen.current) return;
+    showErrorToast(message, { label: "Open", run: () => setShowCookbookPrintDialog(true) });
+  }
   /**
    * The cards as a file, from the arrow on Print.
    *
@@ -235,9 +246,11 @@ export function useExportActions({ nothingToPrint = false, proLocked, proLockFea
       if (coverStep === "download") await renderCookbookCover(pages);
     } catch (error) {
       track("cookbook_export_failed", { preset: presetId, role: "pages", ...cookbookExportFailure(error) });
+      const message = error instanceof CookbookPdfError ? error.message : wordsFor(bookKindOf(projectMeta.meta)).say("The cookbook couldn't be exported. Try again.");
+      tellIfDialogClosed(message);
       dispatchExport({
         type: "export_failed",
-        error: error instanceof CookbookPdfError ? error.message : wordsFor(bookKindOf(projectMeta.meta)).say("The cookbook couldn't be exported. Try again."),
+        error: message,
         needsAuth: error instanceof CookbookPdfError && error.needsAuth,
         needsAccount: error instanceof CookbookPdfError && error.needsAccount,
       });
@@ -256,13 +269,12 @@ export function useExportActions({ nothingToPrint = false, proLocked, proLockFea
       track("cookbook_export_download_started", { preset: presetId, role: "cover" });
     } catch (error) {
       track("cookbook_export_failed", { preset: presetId, role: "cover", ...cookbookExportFailure(error) });
-      dispatchExport({
-        type: "cover_failed",
-        error:
-          error instanceof CookbookPdfError
-            ? `Your interior pages PDF downloaded, but the cover couldn't be prepared. ${error.message}`
-            : "Your interior pages PDF downloaded, but the cover couldn't be prepared. Try again.",
-      });
+      const message =
+        error instanceof CookbookPdfError
+          ? `Your interior pages PDF downloaded, but the cover couldn't be prepared. ${error.message}`
+          : "Your interior pages PDF downloaded, but the cover couldn't be prepared. Try again.";
+      tellIfDialogClosed(message);
+      dispatchExport({ type: "cover_failed", error: message });
     } finally {
       dispatchExport({ type: "settled" });
     }
