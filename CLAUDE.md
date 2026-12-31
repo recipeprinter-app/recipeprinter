@@ -123,13 +123,23 @@ always lands"); `e2e/press-lands.spec.ts` and `e2e/early-press.spec.ts` check th
 | Text off a card's foot or sides, any theme | `e2e/print-overflow.spec.ts`; the full sweep is the Layout workflow |
 | Paper differs from the preview | `e2e/print-matches-preview.spec.ts` |
 | A book's contents, page numbers or lines | `e2e/export.spec.ts` |
-| Speed and memory with a large book | `e2e/perf.spec.ts` (`E2E_PERF=1`), against `docs/perf-baseline-2026-12` |
+| One edit redrawing a whole large book | `e2e/large-book.spec.ts`, counted rather than timed, on every release |
+| Speed and memory with a large book, measured | `e2e/perf.spec.ts` (`E2E_PERF=1`), against `docs/perf-baseline-2026-12` |
 
 The worst defect is a wrong amount that looks right. A Pro theme in `/print`'s address turns back into
 Document once the purchase check answers, so a test of a theme picks it (`showTheme`) or draws it on
 `/export`. When measuring pages locally, leave
 `E2E_UNOPTIMIZED_IMAGES` unset, or photos download at full size and look like a problem that
 production doesn't have.
+
+## Speed is measured, not guessed
+
+What counts is how long a cook waits, on a phone, with a real book. Measure before and after with the
+same build and data (`e2e/perf.spec.ts`, a production build at phone speed), and say both numbers in the
+PR. Three things hold it: the page weight budgets in CI (`scripts/bundle-budget.mjs`), the large-book
+limits (`e2e/large-book.spec.ts`), and the daily monitor's read of real page loads. Raise a limit only for
+something a cook can see. Never buy speed with a photo missing, a control that isn't ready, or work that
+might not be saved, and don't optimize what nobody waits for.
 
 ## Changes to stored data ship readers first
 
@@ -148,6 +158,10 @@ persisted (Firestore documents, rules, localStorage or sessionStorage keys and s
 4. Purchases and entitlements are never deleted or downgraded by a code change. Rules and CookPilot
    functions deploys need Amelia's go-ahead.
 
+A new field on a recipe, chapter or cover, or a new book setting, has to survive every save, reopen,
+linked copy and download. The type check stops until it is in the tests that prove it
+(`lib/recipeFieldsKept.test.ts`, `lib/projectContentFromMeta.test.ts`, `lib/server/cardExport.test.ts`).
+
 ## Work is never lost to a failure
 
 Read [docs/keeping-work-safe.md](docs/keeping-work-safe.md) before changing how work is opened, saved,
@@ -161,8 +175,9 @@ arriving twice ends as one.
 These are requirements, not advice (Amelia, 2026-12-30). A feature that stores, sends or deletes
 anything of a cook's ships with tests for the failures it can meet: refused, never answered, sent twice,
 reloaded midway, another tab, another account. A new browser key says in its module whose it is and
-what clears it at sign-out. `lib/keepingWorkSafe.test.ts` fails when code goes around the shared path:
-fix the change, not the test.
+what clears it at sign-out. `lib/keepingWorkSafe.test.ts` fails when code goes around the shared path (fix the
+change, not the test), and when a module starts keeping something in the browser or writing to the server:
+add it to the list there once you've decided whose it is and covered its failures.
 
 ## The print page is a composition root, not a home for features
 

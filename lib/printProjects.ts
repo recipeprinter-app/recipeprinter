@@ -236,7 +236,7 @@ export const BOOK_SETTING_KEYS = [
   "lastImportSource",
 ] as const satisfies readonly (keyof ProjectMeta & keyof PrintProjectSettings)[];
 
-type BookSettingKey = (typeof BOOK_SETTING_KEYS)[number];
+export type BookSettingKey = (typeof BOOK_SETTING_KEYS)[number];
 type BookSettings = { [K in BookSettingKey]?: ProjectMeta[K] & PrintProjectSettings[K] };
 
 function pickBookSettings(source: Partial<Record<BookSettingKey, unknown>>): BookSettings {
