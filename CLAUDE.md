@@ -307,7 +307,8 @@ baseline that later measurements compare against.
   through "What every change owes" in [docs/analytics.md](docs/analytics.md) and say in the PR what it
   records, or that there is nothing to record. `lib/analyticsRules.test.ts` enforces what a test can:
   when it fails, fix the change, don't loosen the rule. Automatic click tracking stays off, and
-  recordings keep showing what customers see; changing either needs Amelia.
+  recordings keep showing what customers see; changing either needs Amelia. This repo is public: how
+  many bought and what it earned stay in the private monitor repo, never in docs, comments or PRs.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.
