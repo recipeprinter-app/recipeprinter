@@ -35,7 +35,7 @@ type Access = Partial<Record<"get" | "list" | "create" | "update" | "delete", re
 const OWNER: readonly Who[] = ["owner"];
 const ALL_OF_IT: Access = { get: OWNER, list: OWNER, create: OWNER, update: OWNER, delete: OWNER };
 const DROP_BOX: Access = { create: EVERYONE };
-/** Storage counts replacing a file as adding one (roadmap row 124). Nobody may read, list or delete. */
+/** Storage counts replacing a file as adding one (roadmap row 130). Nobody may read, list or delete. */
 const PHOTO_DROP_BOX: Access = { create: EVERYONE, update: EVERYONE };
 
 const RULES = { firestore: readFileSync(resolve("firestore.rules"), "utf8"), storage: readFileSync(resolve("storage.rules"), "utf8") };

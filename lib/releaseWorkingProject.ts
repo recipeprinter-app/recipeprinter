@@ -62,9 +62,9 @@ export function startInPlaceOfWorkingProject(
 }
 
 /**
- * Takes `owner`'s project off the screen because they signed out, or someone
- * else signed in (lib/workOwner). What their account holds is simply closed;
- * anything it doesn't is filed on this browser first, for them alone.
+ * Takes `owner`'s project off the screen because someone else signed in
+ * (lib/workOwner). What their account holds is simply closed; anything it
+ * doesn't is filed on this browser first, for them alone.
  *
  * Returns false, with everything left where it was, when there is something to
  * file and the browser has no room for it. Losing it would be worse than

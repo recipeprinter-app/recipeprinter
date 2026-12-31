@@ -2,11 +2,11 @@ import { localStore } from "@/lib/storage";
 
 // Accounts signed out of on purpose.
 //
-// Firebase can end a session by itself, and then the work stays on screen: it
-// is still that cook's, and signing back in carries on. After Sign out it must
-// go, in every tab, including one that was asleep and hears about it an hour
-// later. So the press is kept per account until that account signs in again,
-// rather than for the few seconds `sessionEndCause` needs.
+// What an account holds is cleared from this browser when its cook signs out
+// (lib/accountWork), but the project they had open stays on screen. Leaving that
+// page later must not file it here again, in any tab, an hour on. So the press
+// is kept per account until that account signs in again, rather than for the few
+// seconds `sessionEndCause` needs.
 //
 // Apart from lib/workOwner because every page notes a sign-in, and only the ones
 // that hold work need the rest.

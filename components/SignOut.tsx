@@ -39,7 +39,7 @@ export function useSignOut({ leaving, done }: { leaving?: () => void; /** Signed
         title={unsaved ? "Some changes aren’t saved yet" : "We couldn’t sign you out"}
         description={
           unsaved
-            ? "We couldn’t get your latest changes to your account. If you sign out now, they stay in this browser, and only you can open them when you sign in here again."
+            ? "We couldn’t get your latest changes to your account. If you sign out now, they stay in this browser until you sign in here again."
             : "You’re still signed in. Try again."
         }
         tone="primary"

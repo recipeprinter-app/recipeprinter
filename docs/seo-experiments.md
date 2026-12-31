@@ -7,7 +7,8 @@ the full audit is the Claude doc "RecipePrinter Search Listing Audit"; this file
 
 ## Rules
 
-- One page, one change, one primary message per test. Change nothing else on the page while it runs.
+- One page, one change, one primary message per test. While it runs, hold only what "What waits for a test"
+  names; everything else ships.
 - Baseline: the 28 days before the change, from Search Console (page filter, exact URL).
 - After shipping, request indexing in URL Inspection and confirm Google shows the new title.
   A rewritten title voids the test.
@@ -18,9 +19,80 @@ the full audit is the Claude doc "RecipePrinter Search Listing Audit"; this file
 - Also compare organic landers, cookbook starts and purchases for the page in PostHog (first visit from
   Google, no gclid). A message that wins clicks but loses starts is not a win.
 - No cookbook-page test starts or reads out between Dec 20 and Jan 5.
-- Claims: only what the product does every time. The cookbook is "your own cookbook, $19.99 once,
-  unlimited recipes, as many copies as you like, free updated downloads", never "$19.99 for the PDF".
-  Free printing has a 10-imports-per-30-days allowance, so never say "unlimited" about free printing.
+- Read a page's result with the AI clicks taken out and shown beside it ("Measuring search", below). Those
+  clicks come from a different kind of listing and moved a lot in December 2026, so a title can look like
+  it won or lost when only the AI answers changed.
+- Claims: only what the product does every time, in the words [marketing-accuracy.md](marketing-accuracy.md)
+  and `lib/marketingFacts.ts` allow. Free printing has an import allowance, so never say "unlimited" about it.
+  (Rows below from before 2026-12-12 describe the one-time cookbook that Studio replaced.)
+
+## What waits for a test
+
+Never freeze the site, or a group of pages, for a test (Amelia, 2026-12-31). A change waits only when it would
+move the same number the test reads, on the same page or on one of its control pages, and the wait is short
+enough to be worth the answer. Ask in order:
+
+1. **Is the page in a running test, or one of its controls?** No: ship it.
+2. **Does the change move what the test measures?** A title test reads the click rate, so a new title,
+   description or H1 waits, and so does a new section that brings new searches. An image, a link, a fixed
+   fact or a change after the click doesn't.
+3. **Can the test still give an answer?** With too few visits to settle it by its date, or with the reading
+   already muddied, end it, write "unreadable" and ship.
+
+A broken page, a wrong claim or an accuracy fix never waits. Whatever ships gets its date and what changed in
+the log, so a later read can name it.
+
+## Measuring search
+
+How every search read is done, so two of them can be compared (2026-12-31). Read-only. The AI figure is
+recorded every week, to see a sudden change early. Pages and titles are judged monthly and at an experiment's
+own date: a week of a small page is noise.
+
+1. **Search Console, 28 days against the 28 before**, by page and by query. Write down the dates; its data
+   runs two to three days behind.
+2. **The same window under Performance, Generative AI features.** Write three figures every time: total,
+   from AI answers, and the rest. "What Google's AI figures mean", below, says what they can't tell you.
+3. **What those people did:** `node scripts/acquisition-report.mjs 28` for sources and first pages, and
+   `node scripts/revenue-report.mjs 28` for sales. PostHog counts AI answers as Google Search and
+   ChatGPT as its own source.
+4. **Judge a page on all three.** Printing pages: imports and prints per visitor, then Pro. Cookbook
+   pages: people who opened the builder, then Studio. Clicks alone never decide.
+5. **Indexing, Pages:** every address in the sitemap is indexed. "Page with redirect", "noindex" and old
+   addresses last crawled before October 2026 are expected.
+6. **Say what else happened:** the season (November and December are gift months), a Google update, and
+   every page change in the window (`lib/pageDates.json`, merged PRs).
+
+Under 100 clicks or 30 visitors on a page, give the counts and no verdict. Figures about traffic, buyers
+and money go in Marketing HQ, never in this repo, which is public.
+
+### What Google's AI figures mean
+
+From Google's [help page](https://support.google.com/webmasters/answer/16984139) and
+[API reference](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), read 2026-12-31, and
+checked against our own daily figures:
+
+- **What counts:** a click to the site, or a link to it shown, in AI Overviews or AI Mode, together. They can't be
+  split. The Gemini app, ChatGPT and other assistants aren't in it. Discover has its own report.
+- **Inside the totals:** it draws on the Web search type, and Google's API calls the overall figure "including
+  results from generative AI features". On all 91 days to 2026-12-29, AI clicks and impressions were at or below
+  the total. So add nothing: AI answers are part of Search Console's clicks.
+- **"The rest" is our subtraction, not a Google figure.** Clicks subtract safely. Impressions are looser: Google
+  doesn't say how one search showing us in both an AI answer and an ordinary result is counted. Never subtract
+  click rates or positions.
+- **History:** the click column arrived 2026-12-01, but Google's data goes back to 2026-05-18, and our daily
+  clicks to 2026-06-24. Months from July 2026 on can be compared.
+- **Known gaps:** AI impressions were undercounted 2026-11-09 to 11-11. Clicks weren't named as affected. Look at
+  Google's [data anomalies page](https://support.google.com/webmasters/answer/6211453) before comparing.
+- **Not available:** the searches, the position, or what the answer said. Totals by page can exceed the site's
+  total, because two of our pages in one answer count once for the site and once each by page.
+- **Same search type on both reports.** Both open on "Web (text)"; a photo search is the separate "Multimodal".
+
+| If a change | This fails |
+|---|---|
+| leaves a page without its own address, title or description, or repeats another's | `lib/searchSignals.test.tsx` |
+| lets a public page miss the sitemap, or submits a private one | `lib/searchSignals.test.tsx` |
+| edits a page and leaves its date | `lib/pageDates.test.tsx` |
+| gives a report its own definition of a visitor or buyer | `scripts/analytics-definitions.test.mjs` |
 
 ## Messages
 
@@ -37,10 +109,13 @@ the full audit is the Claude doc "RecipePrinter Search Listing Audit"; this file
 
 ## Controls (round 1)
 
-Unchanged during round 1: /print-recipe-without-ads, /convert-recipe-to-pdf,
-/print-recipe-from-photo. Combined baseline (Nov 6 to Dec 3, 2026): 1,585 impressions, 80 clicks, 5.0% CTR.
+Unchanged during round 1: /print-recipe-without-ads and /print-recipe-from-photo.
+/convert-recipe-to-pdf left the controls on 2026-12-31: AI answers now bring most of its clicks, so it no longer
+shows what an unchanged ordinary listing does, and it gained an answer about reprinting a PDF that day.
+
+The first four pages' combined baseline (Nov 6 to Dec 3, 2026): 1,585 impressions, 80 clicks, 5.0% CTR.
 That baseline still includes /print-pinterest-recipes, a control until its title and copy changed (change 9).
-Re-pull it for the other three before any readout.
+Re-pull it for the two that are left before any readout.
 
 ## Log
 
@@ -113,6 +188,15 @@ Baselines are Nov 6 to Dec 3, 2026 (28 days). Started = the day the change went 
 15. /print-tiktok-recipes (the H1, intro and section headings changed in the same release)
    - Was: "Print TikTok Recipes | RecipePrinter" / "Paste a TikTok recipe link and turn the caption, what the creator says, or text added on screen in TikTok into an editable recipe you can print or save."
    - Now: "Print Recipes from TikTok for Free | RecipePrinter" / "Turn TikTok recipe links into printable recipe pages and PDFs. Keep your favorite recipes without having to replay cooking videos."
+
+## Page changes that aren't listing tests
+
+Name these at any read that covers the page.
+
+- 2026-12-31, /convert-recipe-to-pdf: one new answer, on cleaning up and reprinting a recipe you already have as a
+  PDF. Title and description unchanged.
+- 2026-12-31, /how-to-print-a-cookbook: a worked cost for one finished cookbook in the cost section. Title and
+  description unchanged.
 
 ## Queued
 

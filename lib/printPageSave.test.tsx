@@ -902,6 +902,12 @@ describe("a different account", () => {
     const ways: Record<string, () => Promise<void>> = {
       "signed out": pressSignOut,
       "signed out, then reloaded": async () => { await pressSignOut(); await reload(); },
+      "signed out, then reloaded at its own link": async () => {
+        await pressSignOut();
+        nav.search = `project=${(JSON.parse(sessionStorage.getItem("recipeprinter:project-meta:v1") ?? "{}") as { projectId: string }).projectId}`;
+        await reload();
+        expect(recipesOnScreen().length).toBeGreaterThan(0);
+      },
       "session ended by itself": sessionEnds,
       "session ended, then reloaded": async () => { await sessionEnds(); await reload(); },
       "session ended, then a new tab": async () => { await sessionEnds(); cleanup(); sessionStorage.clear(); await reload(); },
@@ -914,6 +920,7 @@ describe("a different account", () => {
           cleanup();
           sessionStorage.clear();
           localStorage.clear();
+          nav.search = "";
           io.savePrintProject.mockReset().mockRejectedValue(Object.assign(new Error("down"), { code: "unavailable" }));
           io.adoptAnonymousProject.mockClear();
           seedRecipes(recipes);
@@ -942,27 +949,50 @@ describe("a different account", () => {
     }
   }, 60_000);
 
-  it("Sign out closes the book and goes home; a session that ends by itself keeps it for the same account", async () => {
-    await renderKeptProject();
-    nav.push.mockClear();
-    await sessionEnds();
-    expect(recipesOnScreen()).toHaveLength(2);
-    expect(nav.push).not.toHaveBeenCalled();
-    // What they change meanwhile is saved too, not called "Saved" and forgotten.
-    await editASetting();
-    await settle(500);
-    io.loadPrintProjectHead.mockImplementation(async (uid: string, id: string) => (uid === "alice" ? { id, revision: 1 } : null));
-    signIn();
-    await settle(500); // attaches; the save's timer starts in the next step
-    await settle(5000);
-    // Carried on with the same saved project: no second copy.
-    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
-    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+  it("Sign out keeps the book on screen, and what is changed meanwhile is saved on signing back in", async () => {
+    const ways = { "signed out": pressSignOut, "signed out, then reloaded": async () => { await pressSignOut(); await reload(); }, "session ended by itself": sessionEnds };
+    for (const [way, leave] of Object.entries(ways)) {
+      // Opened from Projects or a link, or just made here.
+      for (const linked of [false, true]) {
+        const how = `${way}${linked ? ", at its own link" : ""}`;
+        cleanup();
+        sessionStorage.clear();
+        localStorage.clear();
+        nav.search = "";
+        io.adoptAnonymousProject.mockClear();
+        io.savePrintProject.mockClear();
+        await renderKeptProject();
+        const id = (JSON.parse(sessionStorage.getItem("recipeprinter:project-meta:v1") ?? "{}") as { projectId: string }).projectId;
+        const inAccount = { ...io.adoptAnonymousProject.mock.calls[0][1], ownerUid: "alice", revision: 1 };
+        io.loadPrintProject.mockImplementation(async (uid: string, asked: string) => (uid === "alice" && asked === id ? inAccount : null));
+        io.loadPrintProjectHead.mockImplementation(async (uid: string, asked: string) => (uid === "alice" && asked === id ? { id, revision: 1 } : null));
+        if (linked) {
+          nav.search = `project=${id}`;
+          await reload();
+          await settle(500);
+        }
+        nav.push.mockClear();
 
-    await pressSignOut();
-    expect(recipesOnScreen()).toEqual([]);
-    expect(nav.push).toHaveBeenCalledWith("/");
-  });
+        await leave();
+        await settle(500);
+        expect(recipesOnScreen(), how).toHaveLength(2);
+        expect(document.body.textContent, how).not.toContain("Sign in to see your project");
+        expect(nav.push, how).not.toHaveBeenCalled();
+
+        await editASetting();
+        await settle(500);
+        expect(io.savePrintProject, how).not.toHaveBeenCalled();
+        signIn();
+        await settle(500); // attaches; the save's timer starts in the next step
+        await settle(5000);
+        // Carried on with the same saved project: no second copy.
+        expect(io.adoptAnonymousProject, how).toHaveBeenCalledTimes(1);
+        // And only once the page knew which version the account holds.
+        expect(io.savePrintProject.mock.calls.map(([project]) => [project.id, project.revision]), how).toEqual([[id, 1]]);
+        expect(recipesOnScreen(), how).toHaveLength(2);
+      }
+    }
+  }, 30_000);
 
   it("Sign out waits for the last change to save, and says when it couldn't", async () => {
     const { workIsSaved } = await import("@/lib/sessionEnd");

@@ -45,10 +45,12 @@ out), and why saving is offered.
     shelf each carry whose it is, and nobody else lists it, opens it, files over it or saves it. Work
     made signed out has no owner and goes to whoever signs in next, which is how a cook's first
     project reaches their account. Every reader of the shelf has to say who is asking.
-11. **Signing out closes the project, after saving it** (`components/SignOut.tsx`,
-    `lib/sessionEnd.ts`). What can't be saved is asked about, and stays in this browser for that
-    account alone. What the account already holds is cleared. A session Firebase ends by itself is not
-    a sign-out: the work stays on screen for its owner to carry on, and closes if someone else signs in.
+11. **Signing out saves the open project and leaves it on screen** (`components/SignOut.tsx`,
+    `lib/sessionEnd.ts`). It's the same cook, signed in or out (Amelia, 2026-12-31; for a day it
+    closed instead). It is still their account's: another account signing in closes it first, and signing
+    back in saves what changed meanwhile. What can't be saved is asked about, and stays in this browser
+    for that account alone. Every other copy the account already holds is cleared, and leaving the page
+    signed out doesn't put one back. A session Firebase ends by itself works the same way.
 12. **Two at once end as one answer.** The same save, delete, approval or upload may arrive twice, from
     a second press, tab, device or retry. Each has an id or a revision that makes the second one the
     same thing or a refusal, never a second copy or a silent overwrite. Something final (an approval,

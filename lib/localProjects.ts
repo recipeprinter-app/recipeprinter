@@ -18,6 +18,8 @@ import { lookupProjectId, projectContentKey, rememberProjectId } from "@/lib/pro
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { noteOwedSave, owedTo, saveOwed } from "@/lib/owedSaves";
 import { accountHoldsWorkingCopy, knownAccountRevision, unsavedEditsBase } from "@/lib/workingBase";
+import { hasSignedOut } from "@/lib/signedOutAccounts";
+import { holdsLocalPhotos } from "@/lib/workingDraft";
 import { mayUse, workingCopyOwner } from "@/lib/workOwner";
 
 /**
@@ -410,6 +412,10 @@ export function fileProjectLocally(items: QueueItem[], meta: ProjectMeta): strin
   // working copy keeps its own. See `filingProjectId`.
   const id = filingProjectId(contentKey, meta.projectId);
   const project = assembleWorkingCopy(printable, meta, id);
+  // Signed out, a project stays on screen until its cook leaves it. Leaving
+  // doesn't put back the copy that signing out cleared (lib/accountWork).
+  const owner = workingCopyOwner(meta.projectId);
+  if (project.heldByAccount && owner && hasSignedOut(owner) && !holdsLocalPhotos(JSON.stringify([items, meta]))) return null;
 
   if (!saveLocalProject(project)) return null;
   // Never index a paid book. An entry here is an invitation for some later set

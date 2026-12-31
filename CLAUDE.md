@@ -14,6 +14,12 @@ and the tests that hold it, are in the same file.
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
 
+Search: a public page gets its metadata from `pageMetadata` (`lib/seo.ts`) and a row in
+[docs/seo-page-jobs.md](docs/seo-page-jobs.md), so one page owns each search. A title or description
+changes only as a logged test, and results are read as "Measuring search" says, both in
+[docs/seo-experiments.md](docs/seo-experiments.md). `lib/searchSignals.test.tsx` holds what a machine
+can check. Traffic, buyer and outreach figures stay out of this repo: it's public.
+
 ## Sessions stay off production
 
 Imports, AI calls, evaluations and tests run against staging (`recipeprinter-staging`,
@@ -169,8 +175,8 @@ filed, deleted or uploaded, or what happens when a service fails. In short: new 
 open project's id; a failed read is never "not there"; the only copy is never dropped or filed over; a
 delete checks the version it read; a save that may pass is retried and can be found until it lands;
 every wait ends in a next step; work belongs to the account it was open under, and nothing kept in the
-browser is ever shown, opened or saved for another; signing out saves, then closes; the same action
-arriving twice ends as one.
+browser is ever shown, opened or saved for another; signing out saves and leaves the open project on
+screen, and only another account signing in closes it; the same action arriving twice ends as one.
 
 These are requirements, not advice (Amelia, 2026-12-30). A feature that stores, sends or deletes
 anything of a cook's ships with tests for the failures it can meet: refused, never answered, sent twice,

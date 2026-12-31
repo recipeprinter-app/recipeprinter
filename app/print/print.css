@@ -8557,8 +8557,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 /* In a book, the tab's title and the photo start where the recipe's own lines
    do, on their colour, which still runs to the edge. At a card's 32 and 16
    units the title was 0.07in from the trim on the side the book is bound and
-   the photo was in the bleed, so a coil's holes or the spine took them. */
+   the photo was in the bleed, so a coil's holes, the spine or the cut at the
+   top took them. */
 .recipe-card-set.recipe-template--poster .recipe-card[data-in-book] {
+  --poster-tab-top: var(--poster-pad-top);
+  --poster-photo-top: var(--poster-pad-top);
   --recipe-card-padding-bottom: calc(40 * var(--poster-u) + 0.48in);
 }
 
@@ -11016,8 +11019,28 @@ textarea.recipe-card__toc-title {
   outline-offset: 2px;
   border-radius: 3px;
 }
+.recipe-card__label-edit {
+  display: inline-grid;
+  min-width: 1em;
+  max-width: 100%;
+  vertical-align: top;
+}
+.recipe-card__label-edit > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.recipe-card__label-edit-size {
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
 .recipe-card__label-input {
-  width: 100%;
+  /* Adds no width of its own (a textarea asks for 20 characters), then fills
+     what the hidden copy makes. */
+  width: 0;
+  min-width: 100%;
+  height: 100%;
+  field-sizing: fixed;
   padding: 0;
   border: 0;
   background: transparent;
@@ -13913,6 +13936,8 @@ img[data-photo-zoom] {
   /* From the card's edge to the tab's title, and to the photo. */
   --poster-tab-edge: calc(32 * var(--poster-u));
   --poster-photo-edge: calc(16 * var(--poster-u));
+  --poster-tab-top: calc(32 * var(--poster-u));
+  --poster-photo-top: calc(16 * var(--poster-u));
   font-family: var(--font-dm-sans), system-ui, sans-serif;
 }
 
@@ -13984,6 +14009,7 @@ img[data-photo-zoom] {
   max-width: calc(100% + var(--poster-pad-x));
   margin: calc(var(--poster-pad-top) * -1) 0 0 calc(var(--poster-pad-x) * -1);
   padding: calc(32 * var(--poster-u));
+  padding-top: var(--poster-tab-top);
   padding-left: var(--poster-tab-edge);
   background: var(--poster-color);
   -webkit-print-color-adjust: exact;
@@ -14018,6 +14044,7 @@ img[data-photo-zoom] {
 .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
   margin: calc(var(--poster-pad-top) * -1) calc(var(--poster-pad-x) * -1) 0 0;
   padding: calc(16 * var(--poster-u));
+  padding-top: var(--poster-photo-top);
   padding-right: var(--poster-photo-edge);
   background: var(--poster-color);
   -webkit-print-color-adjust: exact;
@@ -14026,12 +14053,12 @@ img[data-photo-zoom] {
 
 .recipe-print-preview--card-6x4 .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
   width: calc(0.72in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-edge));
-  height: calc(0.72in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+  height: calc(0.72in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-top));
 }
 
 .recipe-print-preview--letter .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
   width: calc(1.3in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-edge));
-  height: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+  height: calc(1.3in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-top));
 }
 
 /* With the photo above the recipe, the photo hangs from the top instead and
