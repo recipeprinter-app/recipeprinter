@@ -14,7 +14,7 @@ const LOOK_EVERY_MS = 100;
  * whether the account now has it all, photos included. Not in time is a no.
  *
  * Only for a project that is being kept: one recipe is a quick print nobody
- * asked to keep, and leaving with it says nothing, as it always has.
+ * asked to keep, and it stays on screen either way.
  */
 export function useSaveBeforeSignOut({ user, kept, fingerprint, save }: {
   user: User | null;
@@ -73,10 +73,10 @@ export function useSaveBeforeSignOut({ user, kept, fingerprint, save }: {
 }
 
 /**
- * A session that ended by itself leaves the project open, and it can still be
- * edited. Nothing is attached then, so autosave's own note that the copy has
- * moved past its saved version (autosave.ts) isn't made: signing back in called
- * it "Saved" and the edits went nowhere. Noted here instead.
+ * Signed out, the project stays open, and it can still be edited. Nothing is
+ * attached then, so autosave's own note that the copy has moved past its saved
+ * version (autosave.ts) isn't made: signing back in called it "Saved" and the
+ * edits went nowhere. Noted here instead.
  */
 export function useSignedOutEdits(user: User | null, workingId: string, fingerprint: () => string) {
   const { items } = usePrintJobStore();

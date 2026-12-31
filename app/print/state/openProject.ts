@@ -26,7 +26,7 @@ import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
 import { savedWorkReturn } from "@/lib/countedLater";
 import { takeDraftSavedAt } from "@/lib/workingDraft";
-import { mayUse, workingCopyOwner } from "@/lib/workOwner";
+import { mustClose, workingCopyOwner } from "@/lib/workOwner";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { useSaveBeforeSignOut, useSignedOutEdits } from "./signOutSave";
 import { readCurrentPrintJobIds } from "@/lib/queue";
@@ -140,7 +140,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
      * anything below replaces it.
      */
     const workingCopy =
-      projectMeta.meta.projectId === accountProjectId && mayUse(workingCopyOwner(accountProjectId), cookPilotUser?.uid) ? workingCopyAsProject(queue.items, projectMeta.meta) : null;
+      projectMeta.meta.projectId === accountProjectId && !mustClose(workingCopyOwner(accountProjectId), cookPilotUser?.uid ?? null) ? workingCopyAsProject(queue.items, projectMeta.meta) : null;
 
     /**
      * Loads a project into the working copy.
@@ -215,10 +215,17 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     // Signed out there is no account to ask, so the shelf is the only answer
     // available — and for a book built or bought while signed out, it is the
     // right one. Only when the shelf has nothing either is "sign in" the honest
-    // thing to say.
+    // thing to say. A project its cook had open when they signed out is still
+    // open in this tab: left as it is, or after a reload, this tab's own copy.
     if (!cookPilotUser) {
-      if (onDevice) {
-        applyProject(onDevice, "shelf");
+      const stillOpen = workingCopyOwner(accountProjectId) ? workingCopy : null;
+      if (stillOpen && appliedProjectIdRef.current === accountProjectId) {
+        setProjectLoading(false);
+        setProjectAccess(null);
+        return;
+      }
+      if (onDevice || stillOpen) {
+        applyProject((onDevice || stillOpen)!, "shelf");
         setProjectLoading(false);
         setProjectAccess(null);
         return;
@@ -304,7 +311,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
   // reattach to the existing document before any save can run.
   useEffect(() => {
     if (accountProjectId) {
-      identity.markChecked(cookPilotUser?.uid ?? null);
+      // The loader above holds saves back while it reads (`projectLoading`), but
+      // only from the next render: see below for why signed out says nothing.
+      if (cookPilotUser) identity.markChecked(cookPilotUser.uid);
       return;
     }
     if (!cookPilotAuthReady || !projectMeta.hydrated) return;
