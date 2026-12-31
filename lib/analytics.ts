@@ -1440,6 +1440,9 @@ function bootPostHog(
     // would also drop `#plan` and `#faq-…`, which say what a link opened.
     // It never drops an event, and it leaves what a recording shows alone.
     before_send: withoutPrintDeck,
+    // We use no feature flags. PostHog asks for them anyway, and that request
+    // carries the first address this browser opened, past `before_send`.
+    advanced_disable_feature_flags: true,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

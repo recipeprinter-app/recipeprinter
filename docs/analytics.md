@@ -125,6 +125,8 @@ What holds this without anyone remembering:
 | adds an event with no description, a failure with no reason, or a free-text field nobody reviewed | `lib/analyticsRules.test.ts` |
 | turns on automatic click tracking, or changes what recordings hide | `lib/analyticsRules.test.ts` |
 | sends to PostHog around `lib/analytics.ts` | `lib/analyticsRules.test.ts` |
+| turns on PostHog's feature flags, whose request carries a visitor's first address past our filter | `lib/analyticsPrintLink.test.ts` |
+| stops PostHog's heatmaps showing the site, or lets another site frame it | `lib/siteHeaders.test.ts` |
 | declares an event nothing sends | `lib/analyticsEvents.test.ts` |
 | sells without a `trigger`, or loses it on the way to payment | the event types, `lib/upgradeJourney.test.ts` |
 | loses the first source at sign-in, or mixes two people | `lib/analyticsFirstTouch.test.ts`, `lib/analyticsIdentity.test.ts` |
