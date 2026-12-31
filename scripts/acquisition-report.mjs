@@ -55,6 +55,6 @@ table(
 );
 console.log("\n## First page\n");
 table(["First page", ...HEADERS], pages.map(row));
-console.log(`\nGoogle's AI answers count as Google Search here: Google marks only a few of those clicks (${marked[0][0]} people in this window). Search Console, Performance, Generative AI features has the real number.`);
+console.log(`\nGoogle's AI answers count as Google Search here: Google marks only a few of those clicks (${marked[0][0]} people in this window). Search Console, Performance, Generative AI features has the real number. Record total, AI and the rest every week (docs/seo-experiments.md, "Measuring search").`);
 console.log("People are browsers, the first source is who first sent them (not proof of what made them buy), and a rate shows only from 30 visitors.");
 for (const [date, what] of changesWithin(before.length ? days * 2 : days)) console.log(`- ${date}: ${what}`);

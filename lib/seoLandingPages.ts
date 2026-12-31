@@ -25,6 +25,12 @@ import {
   STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
 
+/** One copy at Lulu, in US dollars, for the worked cost on /how-to-print-a-cookbook:
+    US Letter, 60 pages, coil, premium color, 80# coated paper, before shipping and tax.
+    19.84 USD in the calculator at lulu.com/pricing on 2026-12-31. Lulu sets it: recheck
+    it whenever that section is edited. */
+const LULU_EXAMPLE_COPY = 20;
+
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
 export type SeoIconKey =
   | "link"
@@ -802,6 +808,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "Can I make a PDF from a photo or screenshot?",
         answer:
           "Yes. Upload a screenshot, cookbook page, handwritten recipe, or photo of an old recipe card. RecipePrinter reads the recipe from the image and turns it into editable text before you save it as a PDF.",
+      },
+      {
+        question: "Can I clean up and reprint a recipe I already have as a PDF?",
+        answer:
+          "Yes. Upload the PDF or paste its link, and RecipePrinter turns the recipe into text you can edit. Look it over, make any changes, then print it or save it as a new PDF.",
       },
       {
         question: "Can I use the recipe PDF offline?",
@@ -3246,9 +3257,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // 6.86 USD coil and 13.45 USD hardcover, on lulu.com/create/cookbooks
         // (checked 2026-12-16). Lulu sets them: recheck before they go stale.
         // Not ours, so PriceText leaves them in dollars.
+        // The worked example is LULU_EXAMPLE_COPY, above.
         paragraphs: [
           "The cost of printing depends on your cookbook's size, page count, paper and binding. Lulu offers spiral-bound cookbooks starting at around $7 and hardcover cookbooks starting at around $14.",
           `With RecipePrinter Studio, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for just ${STUDIO_MONTHLY_PRICE} a month. You can cancel once you've finished your book.`,
+          `Here's an example. A 60-page spiral-bound cookbook, US Letter size and printed in premium color, costs about $${LULU_EXAMPLE_COPY} a copy at Lulu. Add one month of RecipePrinter Studio and your first copy comes to about $${LULU_EXAMPLE_COPY + Math.round(Number(STUDIO_MONTHLY_PRICE.replace("$", "")))} in US dollars, before shipping and tax. More copies are about $${LULU_EXAMPLE_COPY} each.`,
           "Use Lulu's or Blurb's pricing calculator to estimate your printing costs.",
         ],
         // The printers' own calculators, for the cook's own page count.
