@@ -4658,7 +4658,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // 50 of 50 cards on staging; CP-PARSER-131 live 2026-12-21 for
         // Canva's newer page shape; checked again on staging 2026-12-22, 50 of
         // 50 recipes found). Text in a picture isn't read, and a
-        // downloaded PDF reads only its first 12 pages (lib/pdfImport), so
+        // long downloaded PDF can pass one import's limit (lib/pdfPlan), so
         // the link is what this sells; the FAQ gives the next move for both.
         heading: "Already started your cookbook in Canva?",
         image: "canva-import",
@@ -4729,7 +4729,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I import a cookbook I've already started in Canva?",
         answer:
-          "Yes. In Canva, choose Share, let anyone with the link view your design, then copy the link and paste it into RecipePrinter. Every recipe you typed into the design comes in as an editable recipe. Use the link rather than a downloaded PDF, which only brings in its first 12 pages. If a recipe in your design is a photo, like a scanned card, add that photo to RecipePrinter on its own and it's read the same way.",
+          "Yes. In Canva, choose Share, let anyone with the link view your design, then copy the link and paste it into RecipePrinter. Every recipe you typed into the design comes in as an editable recipe. Use the link rather than a downloaded PDF, because a long PDF may need adding in parts. If a recipe in your design is a photo, like a scanned card, add that photo to RecipePrinter on its own and it's read the same way.",
       },
       {
         question: "How much does RecipePrinter cost compared to Canva?",
