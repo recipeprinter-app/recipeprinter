@@ -13,7 +13,8 @@ import {
 } from "@/lib/recipeAppsSource";
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
-import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
+import { SavedRecipesSource } from "@/components/import/SavedRecipesSource";
+import { useSavedRecipesSource } from "@/components/import/savedRecipesContext";
 import {
   PaprikaImportSource,
   readPaprikaExport,

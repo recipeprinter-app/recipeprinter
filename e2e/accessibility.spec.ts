@@ -18,13 +18,10 @@ const AXE = readFileSync(createRequire(__filename).resolve("axe-core/axe.min.js"
 
 /**
  * Known, and left for a decision rather than fixed here:
- * - `nested-interactive` and `label-content-name-mismatch`: a page in the deck
- *   is a button, named "Spread 2", that holds its own editable lines (roadmap,
- *   closeout checklist).
  * - `meta-viewport`: iPhones only, so typing doesn't zoom the page; pinching
  *   still works on the card.
  */
-const KNOWN = ["nested-interactive", "label-content-name-mismatch", "meta-viewport"];
+const KNOWN = ["meta-viewport"];
 /** The printed page itself: its colours are the theme's, drawn for paper. */
 const PAPER = [".recipe-card", ".scaled-page", ".recipe-template-option"];
 

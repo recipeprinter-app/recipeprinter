@@ -49,8 +49,8 @@ test("two devices editing the same book at the same time: neither edit vanishes 
 
   // The laptop opened before that save and edits a different field.
   await openRecipePage(laptop);
-  await field(laptop, "Cook time").fill("40 min");
-  await field(laptop, "Cook time").press("Tab");
+  await field(laptop, "Time").fill("40 min");
+  await laptop.keyboard.press("Tab");
   const started = Date.now();
   let text = "";
   let kept = { servings6: false, cookTime40: false };

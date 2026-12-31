@@ -1,5 +1,5 @@
 import { formatOvenTemp } from "@/lib/ovenTemp";
-import { formatRecipeTime } from "@/lib/time";
+import { formatRecipeTime, recipeTime } from "@/lib/time";
 import { recipeLabel, type BookWords, type RecipeLabelKind } from "@/lib/recipeHeadings";
 import { printableSourceUrl } from "@/lib/sourceUrl";
 import { stripRichText } from "@/lib/richText";
@@ -280,10 +280,9 @@ export function sourceLabel(recipe: Recipe): string | null {
 /** The card's meta line, bit by bit: the time, then servings and oven each
     with its label (the cook's own, or none: "4" for a removed "Serves"),
     kept apart so each is sized as its own part. */
-/** The time a recipe prints: the first of total, cook and prep, tidied, or a
-    write-in blank (`WRITE_IN`) that prints the label alone. */
+/** The time a recipe prints (`recipeTime`), tidied, or a write-in blank (`WRITE_IN`) that prints the label alone. */
 export function factTime(recipe: Recipe): string {
-  const raw = recipe.totalTime || recipe.cookTime || recipe.prepTime;
+  const raw = recipeTime(recipe);
   return isWriteIn(raw) ? WRITE_IN : formatRecipeTime(raw) || "";
 }
 

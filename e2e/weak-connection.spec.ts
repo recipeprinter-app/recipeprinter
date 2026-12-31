@@ -51,7 +51,9 @@ test("what's typed with no connection, then over a slow one, is all saved", asyn
   });
   await type(page, "Servings", "7");
   await expect.poll(() => started).toBeGreaterThan(0);
-  await type(page, "Cook time", "40 min");
+  // "Time" until it's typed over: the recipe has a prep and a cook time.
+  await field(page, "Time").fill("40 min");
+  await page.keyboard.press("Tab");
   await type(page, "Servings", "8");
   await page.unroute(FIRESTORE);
   await saved(request, book, "servings", "8");

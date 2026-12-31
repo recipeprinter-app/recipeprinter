@@ -546,7 +546,7 @@ export const FAQ: FaqItem[] = [
     question: "Is RecipePrinter a recipe app?",
     group: "about",
     answer:
-      "No, and that's deliberate. RecipePrinter isn't a recipe discovery app, meal planner, grocery app, nutrition tracker, or social network. It's built for what happens after you've already found a recipe worth making again.",
+      "Not quite. RecipePrinter is a website for turning recipes you've already found into clean printed pages, recipe cards and cookbooks. It works in the browser on your phone or computer. If you use a recipe app like Paprika or CookPilot to save recipes or plan meals, you can bring those recipes here when you want them on paper.",
   },
   {
     question: "What is the difference between CookPilot and RecipePrinter?",

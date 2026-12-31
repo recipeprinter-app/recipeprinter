@@ -289,10 +289,12 @@ export function PrintConfigPanel({
   );
 
   // The crown by Customize, and each view's banner over its own changes.
+  // Never a banner in a cookbook (Amelia, 2026-12-31): printing a book is
+  // Studio's, which BookDesignerIntro offers, so "Get Pro to print" is wrong.
   const themeChanges = themeProChanges(customizePro?.changes ?? []);
   const themeCrown = themeChanges.length > 0 && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />;
   const proBanner = (title: string, changes: readonly ProChange[]) =>
-    customizePro && <ProChangeBanner title={title} changes={changes} onUpgrade={customizePro.onUpgrade} />;
+    !cookbookMode && customizePro && <ProChangeBanner title={title} changes={changes} onUpgrade={customizePro.onUpgrade} />;
 
   // One of Layout's sections: its name, then what it holds. No box around
   // it, a hairline between; all of them open (Amelia, 2026-12-21).

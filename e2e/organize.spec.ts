@@ -334,3 +334,74 @@ test("the Move menu shows every chapter that fits the window, and stays inside i
     if (count === 16) expect(hidden).toBeLessThanOrEqual(1);
   }
 });
+
+/**
+ * Deleting several at once was only on the phone; the desktop's Organize could
+ * move a selection but not delete it (experience audit, 2026-12-31).
+ */
+test("selected recipes are deleted together, after asking, and Undo brings them back", async ({ page }) => {
+  await openOrganizer(page);
+  const tiles = page.locator("[data-rail-recipe]");
+  await expect(tiles).toHaveCount(4);
+  // Undo takes a book's first 0.8 s as the book arriving (RESET_QUIET_MS,
+  // lib/editHistory.ts), which only a test is quick enough to edit in.
+  await page.waitForTimeout(1_000);
+  for (const title of ["Banana Bread", "Plain Toast"]) {
+    await page.getByRole("checkbox", { name: new RegExp(title) }).click();
+  }
+  const bar = page.locator(".recipe-organize-bar__selection");
+  await bar.getByRole("button", { name: "Delete" }).click();
+  const ask = page.getByRole("dialog");
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(tiles).toHaveCount(4);
+  await expect(bar.getByRole("status")).toHaveText("2 selected");
+
+  await bar.getByRole("button", { name: "Delete" }).click();
+  await ask.getByRole("button", { name: "Delete recipes" }).click();
+  await expect(tiles).toHaveCount(2);
+  await expect(bar.getByRole("status")).toHaveText("");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(tiles).toHaveCount(4);
+});
+
+/**
+ * Putting recipes in order needed a mouse to drag with (experience audit,
+ * 2026-12-31). Option and an arrow moves the focused recipe inside its
+ * chapter, keeps the focus on it, and says where it went; the tile's menu
+ * does the same. Reading down the list with the arrows alone stays in
+ * Organize, which it used to close.
+ */
+test("recipes are put in order inside a chapter without dragging", async ({ page }) => {
+  await openOrganizer(page, [
+    { id: "s1", title: "Dinners", itemIds: ["r1", "r2", "r3"] },
+    { id: "s2", title: "Snacks", itemIds: ["r4"] },
+  ]);
+  const inOrder = async (id: string, titles: string[]) =>
+    expect(page.locator(`[data-rail-section="${id}"] [data-rail-recipe] .recipe-page-rail__title`)).toHaveText(titles);
+  const tile = (title: string) => page.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: title }).first();
+  const said = page.locator("[data-announcer]");
+
+  await tile("Lemon Chicken").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(tile("Banana Bread")).toBeFocused();
+  await expect(page.locator(".recipe-organize-bar")).toBeVisible();
+
+  await page.keyboard.press("Alt+ArrowDown");
+  await inOrder("s1", ["Lemon Chicken", "Oregano Potatoes", "Banana Bread"]);
+  await expect(said).toContainText("3 of 3 in Dinners");
+  await expect(tile("Banana Bread")).toBeFocused();
+  // The end of the chapter: said, and nothing crosses into the next one.
+  await page.keyboard.press("Alt+ArrowDown");
+  await inOrder("s1", ["Lemon Chicken", "Oregano Potatoes", "Banana Bread"]);
+  await inOrder("s2", ["Plain Toast"]);
+  await expect(said).toContainText("already last");
+  // Pressed again without looking for the recipe first.
+  await page.keyboard.press("Alt+ArrowUp");
+  await page.keyboard.press("Alt+ArrowUp");
+  await inOrder("s1", ["Banana Bread", "Lemon Chicken", "Oregano Potatoes"]);
+  await expect(tile("Banana Bread")).toBeFocused();
+
+  await tile("Banana Bread").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Move later" }).click();
+  await inOrder("s1", ["Lemon Chicken", "Banana Bread", "Oregano Potatoes"]);
+});

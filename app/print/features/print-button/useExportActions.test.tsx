@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_THEME_LOOK } from "@/lib/themeLooks";
 import type { QueueItem } from "@/types/recipe";
 
-const { prepareCookbookPages, downloadCards, setToastMessage, dispatchExport, job } = vi.hoisted(() => ({
+const { prepareCookbookPages, prepareCookbookCover, downloadCards, setToastMessage, showErrorToast, dispatchExport, job, dialog } = vi.hoisted(() => ({
+  showErrorToast: vi.fn(),
+  prepareCookbookCover: vi.fn(),
+  dialog: { showCookbookPrintDialog: true, setShowCookbookPrintDialog: vi.fn() },
   downloadCards: vi.fn(async () => ({ skippedPhotos: [] as string[] })),
   setToastMessage: vi.fn(),
   prepareCookbookPages: vi.fn(async (): Promise<Record<string, unknown>> => ({
@@ -21,7 +24,7 @@ const { prepareCookbookPages, downloadCards, setToastMessage, dispatchExport, jo
 vi.mock("@/lib/cookbookPdfExport", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/cookbookPdfExport")>()),
   prepareCookbookPages,
-  prepareCookbookCover: vi.fn(),
+  prepareCookbookCover,
   downloadPreparedFile: vi.fn(),
 }));
 vi.mock("@/lib/cardExport", async (importOriginal) => ({
@@ -40,7 +43,8 @@ vi.mock("@/app/print/state/stores", () => ({
     setCookbookPreset: vi.fn(),
     updateSection: vi.fn(),
   }),
-  useToastStore: () => ({ setToastTone: vi.fn(), setToastMessage, showErrorToast: vi.fn() }),
+  useToastStore: () => ({ setToastTone: vi.fn(), setToastMessage, showErrorToast }),
+  usePageDialogsStore: () => ({ ...dialog }),
 }));
 
 import { useExportActions } from "@/app/print/features/print-button/useExportActions";
@@ -155,4 +159,52 @@ describe("downloading a cookbook", () => {
     await act(() => result.current.exportCookbookAs("us-letter"));
     expect(prepareCookbookPages).toHaveBeenCalledTimes(1);
   });
+});
+
+/**
+ * The dialog shows why a download failed. Closed while the file was being made, nothing did: the
+ * cook was left waiting for a file that wasn't coming (2026-12-31).
+ */
+describe("a cookbook download that fails", () => {
+  const COVER_PENDING = {
+    project: {}, preset: "us-letter", pageCount: 4, coversInline: true,
+    file: { name: "book.pdf", downloadUrl: "https://example.test/book.pdf", role: "pages" },
+  };
+
+  for (const part of ["pages", "cover"] as const) {
+    it(`says so on the page when the dialog was closed meanwhile: ${part}`, async () => {
+      for (const closedMeanwhile of [false, true]) {
+        showErrorToast.mockClear();
+        dialog.setShowCookbookPrintDialog.mockClear();
+        dialog.showCookbookPrintDialog = true;
+        job.items = [RECIPE];
+        let fail = (_: Error) => {};
+        const failing = () => new Promise<never>((_, reject) => { fail = reject; });
+        if (part === "pages") prepareCookbookPages.mockReset().mockImplementationOnce(failing);
+        else prepareCookbookCover.mockImplementationOnce(failing);
+
+        const { result, rerender } = exportActions();
+        let done: Promise<void> = Promise.resolve();
+        await act(async () => {
+          done = part === "pages"
+            ? result.current.exportCookbookAs("us-letter")
+            : result.current.renderCookbookCover(COVER_PENDING as unknown as Parameters<typeof result.current.renderCookbookCover>[0]);
+          await Promise.resolve();
+        });
+        if (closedMeanwhile) {
+          dialog.showCookbookPrintDialog = false;
+          rerender();
+        }
+        await act(async () => {
+          await new Promise((next) => setTimeout(next, 0));
+          fail(new Error("502"));
+          await done;
+        });
+        expect(showErrorToast.mock.calls.length, closedMeanwhile ? "closed" : "still open").toBe(closedMeanwhile ? 1 : 0);
+        // Its action opens the dialog, where the choices and the reason still are.
+        showErrorToast.mock.calls[0]?.[1].run();
+        expect(dialog.setShowCookbookPrintDialog.mock.calls).toEqual(closedMeanwhile ? [[true]] : []);
+      }
+    });
+  }
 });

@@ -2,7 +2,8 @@
 
 All user-facing copy follows [docs/voice.md](docs/voice.md).
 UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spacing, tap areas,
-accessibility (`e2e/accessibility.spec.ts`) and what a long book needs: try workspace changes with 40 recipes. Colour is [docs/color-roles.md](docs/color-roles.md).
+accessibility (`e2e/accessibility.spec.ts`: everything a mouse can do, the keyboard can too), selecting
+several recipes, and what a long book needs: try workspace changes with 40 recipes. Colour is [docs/color-roles.md](docs/color-roles.md).
 Read [docs/product-principles.md](docs/product-principles.md) before changing a main button, a landing
 page, an error message, an upgrade prompt, a plan or what a plan includes. "Selling" there is the
 rulebook for anything paid (when to offer, free ways, prices shown, what plans unlock, what to
@@ -238,9 +239,8 @@ kept being wrong.
   Print, read the log. Add the result to `lib/printRecordings.ts` with where it came from.
 - **Where to record:** iPhone Safari in the iOS Simulator; iPhone app print bridges (Firefox,
   Chrome, DuckDuckGo, Brave, the Google app's broken one) with `tools/ios-print-harness/run.sh`;
-  Android Chrome, Samsung Internet and Firefox on the Pixel emulator (AVD `rp-pixel`; no
-  Android SDK is installed on Amelia's Mac as of 2026-12-30, see
-  [docs/android-testing.md](docs/android-testing.md)); Mac Safari and Chrome by asking Amelia to run the probe.
+  Android Chrome, Samsung Internet and Firefox on the Pixel emulator (AVD `rp-pixel`, on
+  Amelia's Mac since 2026-12-30, [docs/android-testing.md](docs/android-testing.md)); Mac Safari and Chrome by asking Amelia to run the probe.
   Closed-source app browsers only on a real phone, via `/print-check`.
 - **A Print change ships only when** `lib/printAttempt.test.ts` passes (it replays every recording)
   and the change has been pressed on the real `/print` page in the simulator and emulator. Load a

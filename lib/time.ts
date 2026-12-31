@@ -90,3 +90,47 @@ export function formatRecipeTime(value?: string | number | null): string | null 
   const minutes = minutesFromRecipeTime(trimmed);
   return minutes === null ? trimmed : formatMinutes(minutes) || trimmed;
 }
+
+type RecipeTimes = { prepTime?: string; cookTime?: string; totalTime?: string };
+
+/** A time that says something: not blank, and not the "0 minutes" a page
+    gives a step it doesn't have. */
+function statedTime(value: string | undefined): string | undefined {
+  if (!value?.trim()) return undefined;
+  const iso = parseIsoDuration(value.trim());
+  if (iso ? iso.days + iso.hours + iso.minutes === 0 : /^0+\s*(?:h|hrs?|hours?|m|mins?|minutes?)?\.?$/i.test(value.trim())) {
+    return undefined;
+  }
+  return value;
+}
+
+/** Prep and cook both given and no total to stand for them: they print
+    together, since either alone leaves out what the recipe says. */
+function printsPrepAndCook(recipe: RecipeTimes): boolean {
+  return !recipe.totalTime && Boolean(statedTime(recipe.prepTime) && statedTime(recipe.cookTime));
+}
+
+/**
+ * The one time a recipe prints, as stored: its total, or its prep and cook
+ * together, or whichever of the two it has. Every place that shows, edits or
+ * asks about a recipe's time reads it here.
+ */
+export function recipeTime(recipe: RecipeTimes): string | undefined {
+  if (printsPrepAndCook(recipe)) {
+    return `Prep ${formatRecipeTime(recipe.prepTime)}, cook ${formatRecipeTime(recipe.cookTime)}`;
+  }
+  return recipe.totalTime || statedTime(recipe.cookTime) || statedTime(recipe.prepTime) || recipe.cookTime || recipe.prepTime;
+}
+
+/** `recipeTime` typed over: still "Prep …, cook …" and it is still the two. */
+export function prepAndCookTyped(value: string): { prepTime: string; cookTime: string } | null {
+  const match = value.trim().match(/^prep\s+(.+?),\s*cook\s+(.+)$/i);
+  return match ? { prepTime: match[1].trim(), cookTime: match[2].trim() } : null;
+}
+
+/** What the time is called when nobody has named it. */
+export function recipeTimeLabel(recipe: RecipeTimes): string {
+  if (printsPrepAndCook(recipe)) return "Time";
+  const prepAlone = !recipe.totalTime && !statedTime(recipe.cookTime) && statedTime(recipe.prepTime);
+  return prepAlone ? "Prep time" : "Cook time";
+}
