@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { normalizeImportURL } from "@/lib/cookpilot";
 import { unwrapRedirectUrl } from "@/lib/importUrl";
 import { MAX_PDF_FILE_BYTES, pdfDownloadCandidates } from "@/lib/pdfLink";
-import { publicHttpUrlProblem } from "@/lib/server/publicUrl";
+import { fetchPublicUrl } from "@/lib/server/publicFetch";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import { requestDeadline, type Deadline } from "@/lib/server/requestDeadline";
@@ -49,26 +49,15 @@ function fail(error: string, status: number, failure: ImportFailureCode) {
   return NextResponse.json({ success: false, error, failure }, { status });
 }
 
-/** Follows redirects by hand so every hop is checked. Null when a hop isn't public. */
+/** What the address answered, or null when a hop isn't public or leads nowhere. */
 async function fetchPublic(start: URL, deadline: Deadline): Promise<Response | null> {
-  let current = start;
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    if (await publicHttpUrlProblem(current)) return null;
-    const response = await fetch(current, {
-      headers: REQUEST_HEADERS,
-      redirect: "manual",
-      signal: deadline.signal(HOP_TIMEOUT_MS),
-    });
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      void response.body?.cancel();
-      if (!location) return null;
-      current = new URL(location, current);
-      continue;
-    }
-    return response;
-  }
-  return null;
+  const outcome = await fetchPublicUrl(start, {
+    headers: REQUEST_HEADERS,
+    maxRedirects: MAX_REDIRECTS,
+    hopTimeoutMs: HOP_TIMEOUT_MS,
+    deadline,
+  });
+  return outcome.kind === "response" ? outcome.response : null;
 }
 
 function startsLikePdf(bytes: Uint8Array): boolean {

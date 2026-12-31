@@ -2,6 +2,7 @@ import { PARSE_ROUTE_BUDGET_MS } from "@/lib/importBudget";
 import { NextResponse } from "next/server";
 import { adaptCookPilotRecipes, normalizeImportURL } from "@/lib/cookpilot";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
+import { fetchPublicUrl } from "@/lib/server/publicFetch";
 import { publicHttpUrlProblem } from "@/lib/server/publicUrl";
 import { isFacebookShareLink, resolveFacebookShareLink } from "@/lib/server/facebookShareLink";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
@@ -144,19 +145,21 @@ function errorResponse(error: string, opts: ErrorOptions = {}) {
   );
 }
 
+function notFetchable(problem: "scheme" | "private"): ParseHttpError {
+  return new ParseHttpError(
+    problem === "scheme"
+      ? "Use a regular website link that starts with http:// or https://."
+      : "That URL doesn't look like a public recipe page.",
+  );
+}
+
 async function validatePublicHttpUrl(url: URL) {
   const problem = await publicHttpUrlProblem(url);
-  if (problem === "scheme") {
-    throw new ParseHttpError("Use a regular website link that starts with http:// or https://.");
-  }
-  if (problem === "private") {
-    throw new ParseHttpError("That URL doesn't look like a public recipe page.");
-  }
+  if (problem) throw notFetchable(problem);
 }
 
 /**
- * Our own request for the page, following redirects by hand so every hop is
- * re-validated against the blocklist.
+ * Our own request for the page (lib/server/publicFetch: every hop's address is checked).
  *
  * `HOP_TIMEOUT_MS` is per hop, and there can be four of them — so this leg's
  * own budget is 80s, more than the whole request has. The deadline is what
@@ -167,37 +170,28 @@ async function validatePublicHttpUrl(url: URL) {
 const HOP_TIMEOUT_MS = 20_000;
 
 async function fetchPublicHtml(url: URL, deadline: Deadline): Promise<Response> {
-  const headers = REQUEST_HEADERS;
-  let currentUrl = url;
-
-  for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
-    await validatePublicHttpUrl(currentUrl);
-
-    const response = await fetch(currentUrl, {
-      headers,
-      redirect: "manual",
-      signal: deadline.signal(HOP_TIMEOUT_MS),
-    });
-
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) {
-        throw new ParseHttpError(
-          "We couldn't follow that recipe link. Try the original link or paste the recipe text instead.",
-          502,
-        );
-      }
-      currentUrl = new URL(location, currentUrl);
-      continue;
-    }
-
-    return response;
+  const outcome = await fetchPublicUrl(url, {
+    headers: REQUEST_HEADERS,
+    maxRedirects: MAX_REDIRECTS,
+    hopTimeoutMs: HOP_TIMEOUT_MS,
+    deadline,
+  });
+  switch (outcome.kind) {
+    case "response":
+      return outcome.response;
+    case "refused":
+      throw notFetchable(outcome.problem);
+    case "lost":
+      throw new ParseHttpError(
+        "We couldn't follow that recipe link. Try the original link or paste the recipe text instead.",
+        502,
+      );
+    case "too_many_redirects":
+      throw new ParseHttpError(
+        "That link sent us through too many pages. Try the original link or paste the recipe text instead.",
+        508,
+      );
   }
-
-  throw new ParseHttpError(
-    "That link sent us through too many pages. Try the original link or paste the recipe text instead.",
-    508,
-  );
 }
 
 async function readHtmlWithLimit(response: Response): Promise<string> {

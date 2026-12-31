@@ -18,6 +18,9 @@
 > the kind of gap that can silently reappear and is worth knowing how to spot
 > again.
 >
+> **2026-12-31:** the review below checked the payload's shape, not the order events arrive in. Later
+> findings and their fixes are in CookPilot `PARSER_ROADMAP.md`, O15, and `recipePrinterRevenueCat.test.ts`.
+>
 > A code review (2026-09-13) of `processCookbookEvent`/`grantCookbookUnlock`/
 > `revokeCookbookUnlock`/`grantTransferredCookbookUnlocks` found no defect:
 > the logic matches RevenueCat's documented webhook payload shape (`event`

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { bearerToken, checkIdToken } from "@/lib/server/cookbookAccess";
-import { publicHttpUrlProblem } from "@/lib/server/publicUrl";
+import { fetchPublicUrl } from "@/lib/server/publicFetch";
 import { rateLimit } from "@/lib/server/rateLimit";
 import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import { requestDeadline, type Deadline } from "@/lib/server/requestDeadline";
@@ -40,27 +40,16 @@ function fail(reason: string, status: number) {
   return NextResponse.json({ ok: false, reason }, { status, headers: { "cache-control": "no-store" } });
 }
 
-/** Follows redirects by hand so every hop is checked. Null when a hop isn't public. */
+/** What the address answered, or null when a hop isn't public or leads nowhere. */
 async function fetchPublic(start: URL, deadline: Deadline): Promise<Response | null> {
-  let current = start;
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    if (await publicHttpUrlProblem(current)) return null;
-    const response = await fetch(current, {
-      // Many image hosts refuse a request that doesn't come from their own site.
-      headers: { ...REQUEST_HEADERS, referer: `${current.origin}/` },
-      redirect: "manual",
-      signal: deadline.signal(HOP_TIMEOUT_MS),
-    });
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      void response.body?.cancel();
-      if (!location) return null;
-      current = new URL(location, current);
-      continue;
-    }
-    return response;
-  }
-  return null;
+  const outcome = await fetchPublicUrl(start, {
+    // Many image hosts refuse a request that doesn't come from their own site.
+    headers: (url) => ({ ...REQUEST_HEADERS, referer: `${url.origin}/` }),
+    maxRedirects: MAX_REDIRECTS,
+    hopTimeoutMs: HOP_TIMEOUT_MS,
+    deadline,
+  });
+  return outcome.kind === "response" ? outcome.response : null;
 }
 
 /** The whole body, or null past the cap. */
