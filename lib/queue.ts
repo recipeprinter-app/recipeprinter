@@ -57,6 +57,7 @@ import {
 } from "@/lib/importTiming";
 import { keepImportedRecipes } from "@/lib/recipeLibrary";
 import { completenessFields, takeCompleteness } from "@/lib/importCompleteness";
+import { importCutShort, type ImportCutShort } from "@/lib/importCutShort";
 import { takeRecovery } from "@/lib/importRecovery";
 import { otherWaysFor } from "@/lib/importFailureReason";
 
@@ -646,6 +647,7 @@ export function useQueueState() {
   const onBookCapReachedRef = useRef<((info: BookCapInfo) => void) | undefined>(undefined);
   const onBatchAddedRef = useRef<((count: number) => void) | undefined>(undefined);
   const onProjectFullRef = useRef<((info: ProjectFullInfo) => void) | undefined>(undefined);
+  const onImportCutShortRef = useRef<((cut: ImportCutShort) => void) | undefined>(undefined);
   const onRecipesFoundRef = useRef<((choice: RecipeChoice) => void) | undefined>(undefined);
   /** How many more recipes the book can take right now; null for no cap. */
   const bookRoom = (): number | null =>
@@ -709,6 +711,8 @@ export function useQueueState() {
       /** Adding stopped because the project's saved copy is full
           (lib/projectCapacity.ts): nothing landed, or some of a batch. */
       onProjectFull?: (info: ProjectFullInfo) => void;
+      /** An import landed, but one of our limits left some of its source unread. */
+      onImportCutShort?: (cut: ImportCutShort) => void;
       importContext?: ImportContextProps;
     }) => {
       singleRecipeOnlyRef.current = config.singleRecipeOnly;
@@ -723,6 +727,7 @@ export function useQueueState() {
       onBookCapReachedRef.current = config.onBookCapReached;
       onBatchAddedRef.current = config.onBatchAdded;
       onProjectFullRef.current = config.onProjectFull;
+      onImportCutShortRef.current = config.onImportCutShort;
       importContextRef.current = config.importContext;
     },
     [],
@@ -1072,6 +1077,11 @@ export function useQueueState() {
             count: recipes.length,
           });
         }
+        // Said last, over any count of what landed: it's the one that needs acting on.
+        const cut = importCutShort(parseTiming);
+        const sayCutShort = () => {
+          if (cut) onImportCutShortRef.current?.(cut);
+        };
         // More recipes than can be added: a free account outside a cookbook
         // adds one (see `singleRecipeOnly` on this hook's options), and an
         // unbought cookbook has its free size. The cook chooses which, or takes
@@ -1111,6 +1121,7 @@ export function useQueueState() {
             ...(importsLeft !== null ? { importsLeft } : {}),
             ...(opts?.dedupeInput ? { dedupeInput: opts.dedupeInput } : {}),
           });
+          sayCutShort();
           return;
         }
         // Nobody to ask (a page that never wired the picker): the first ones
@@ -1143,6 +1154,7 @@ export function useQueueState() {
           if (counts) countExtraImports(id, origin.source as MeteredMethod, opts?.dedupeInput, rest);
           if (kept.length === recipes.length) onBatchAddedRef.current?.(kept.length);
         }
+        sayCutShort();
         // After the extras are in, so a cookbook's `bookRecipes` counts them.
         // One event per recipe, with the bloomed ones marked `extra`.
         const landing = {
@@ -1282,7 +1294,13 @@ export function useQueueState() {
     async (id: string, file: File, opts: AddImportOptions | undefined, failedImages: Array<Blob | string>) => {
       const { readPdfForImport } = await import("@/lib/pdfImport");
       const input = await readPdfForImport(file, (preview) => setImportPreview(id, preview));
-      noteImportTiming(id, { fileKind: input.kind === "text" ? "pdf-text" : "pdf-scan", pageCount: input.pageCount });
+      const { pageCount, pagesRead, picturePagesSkipped } = input;
+      noteImportTiming(id, {
+        fileKind: input.kind === "text" ? "pdf-text" : "pdf-scan",
+        pageCount,
+        ...(pagesRead < pageCount ? { pagesRead } : {}),
+        ...(picturePagesSkipped > 0 ? { picturePagesSkipped } : {}),
+      });
       const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
       if (input.kind === "text") {
         if (input.preview) failedImages.push(input.preview);

@@ -67,6 +67,25 @@ describe("readPaprikaArchive", () => {
     expect(library.entries[0].queueId).toBe("paprika:11111111-2222-3333-4444-555555555555");
   });
 
+  // A thousand recipes with photos froze a phone's page for five seconds and held every
+  // file's text in memory until the last was read (measured 2026-12-30).
+  it("leaves the page room to respond while a large library opens, and loses none of it", async () => {
+    const records = Array.from({ length: 400 }, (_, i) =>
+      record({ uid: `U-${i}`, name: `Recipe ${i}`, directions: `Stir pot ${i}. `.repeat(4_000) }),
+    );
+    let turns = 0;
+    let open = true;
+    const tick = () => {
+      turns += 1;
+      if (open) setTimeout(tick, 0);
+    };
+    setTimeout(tick, 0);
+    const library = await readPaprikaArchive(gzippedArchive(...records), "big.paprikarecipes");
+    open = false;
+    expect(turns).toBeGreaterThan(1);
+    expect(library.entries.map((entry) => entry.recipe.title)).toEqual(records.map((entry) => entry.name));
+  });
+
   it("reads a zip whose entries were stored as plain JSON", async () => {
     const library = await readPaprikaArchive(plainArchive(record()), "export.paprikarecipes");
     expect(library.entries.map((entry) => entry.recipe.title)).toEqual(["Borscht"]);

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import fixture from "../monitoring/export-fixture.json";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
+import fixture from "../monitoring/export-fixture.json";
 
 /**
  * The cookbook export page, driven exactly as the PDF renderer drives it: the
@@ -433,5 +433,54 @@ for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
     const odd = wanted.filter((text) => lines.filter((line) => line === text).length !== 1);
     expect(odd, "lines missing or printed twice").toEqual([]);
     expect(await overflowingContent(page)).toEqual([]);
+  });
+}
+
+/**
+ * Poster's title sat 0.07in from the trim on the side a book is bound, and its
+ * photo inside the bleed, where a coil's holes, a spine or the guillotine take
+ * them (quality audit 2026-12-30). Colour runs to the edge; words and photos
+ * keep clear of it, on left and right pages alike.
+ */
+const BLEED_IN = 0.125;
+const CLEAR_OF_TRIM_IN = 0.3;
+
+for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
+  test(`words and photos keep clear of the binding and the trim in every theme, ${preset}`, async ({ page }) => {
+    test.slow();
+    const tooClose: Record<string, string[]> = {};
+    for (const { id } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
+      const book = structuredClone(fixture) as Payload;
+      book.preset = preset;
+      const project = book.project as unknown as { settings: Record<string, unknown>; sections: Array<{ items: Array<{ recipe: Record<string, unknown> }> }> };
+      Object.assign(project.settings, { template: id, showPhoto: true });
+      for (const { recipe } of project.sections[0].items) {
+        Object.assign(recipe, { image: "/images/show-photo.png", title: "Slow-Cooker Mediterranean Chickpea Stew with Butternut Squash and Greens" });
+      }
+      await openExport(page, book);
+      const found = await page.$$eval(
+        ".recipe-card-page",
+        (sheets, clearPx) =>
+          sheets.flatMap((sheet, index) => {
+            const edge = sheet.getBoundingClientRect();
+            const close = (box: DOMRect) => box.width > 0 && (box.left - edge.left < clearPx || edge.right - box.right < clearPx);
+            const what: string[] = [];
+            const words = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+            for (let node = words.nextNode(); node; node = words.nextNode()) {
+              if (!node.textContent?.trim() || node.parentElement!.closest(".recipe-card__section-groups--probe, .sr-only")) continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              if (Array.from(range.getClientRects()).some(close)) what.push(`page ${index + 1}: "${node.textContent.trim().slice(0, 30)}"`);
+            }
+            for (const photo of sheet.querySelectorAll(".recipe-card__photo img")) {
+              if (close(photo.getBoundingClientRect())) what.push(`page ${index + 1}: the photo`);
+            }
+            return what;
+          }),
+        (BLEED_IN + CLEAR_OF_TRIM_IN) * 96,
+      );
+      if (found.length) tooClose[id] = found;
+    }
+    expect(tooClose).toEqual({});
   });
 }
