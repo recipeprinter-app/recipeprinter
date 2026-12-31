@@ -149,31 +149,12 @@ export function recoverWorkingDraft(): void {
   if (snapshot.owner) sessionStore.set(OWNER_SESSION_KEY, snapshot.owner);
 }
 
-/** Whose work the device's snapshot is, and whether their account is missing
-    some of it. `atAccount`: it holds this very version. Null for work begun
-    signed out, or no snapshot. */
-export function draftState(): { uid: string; unsaved: boolean; atAccount: boolean } | null {
-  const snapshot = storedSnapshot();
-  if (!snapshot?.owner) return null;
-  const owner = JSON.parse(snapshot.owner) as { projectId?: string; uid?: string };
-  const base = JSON.parse(snapshot.base ?? "null") as { projectId?: string; unsaved?: boolean } | null;
-  const meta = JSON.parse(snapshot.meta ?? "null") as { projectId?: string } | null;
-  if (!owner.uid || owner.projectId !== meta?.projectId) return null;
-  const known = base?.projectId === owner.projectId;
-  return { uid: owner.uid, unsaved: known && Boolean(base?.unsaved), atAccount: known && !base?.unsaved && !holdsLocalPhotos(snapshot.queue + snapshot.meta) };
-}
-
 /** Whether this JSON of a book points at a photo only this browser holds. */
 export function holdsLocalPhotos(json: string): boolean {
   return /"(blob:|data:image\/)|"localPhotoId"/.test(json);
 }
 
-/** The account it belonged to signed out, and holds all of it. */
-export function forgetWorkingDraft(): void {
-  localStore.remove(WORKING_DRAFT_KEY);
-}
-
-function storedSnapshot(): Snapshot | null {
+export function storedSnapshot(): Snapshot | null {
   const draft = localStore.getJson<{ v?: unknown; queue?: unknown; meta?: unknown; base?: unknown; owner?: unknown }>(WORKING_DRAFT_KEY);
   if (!draft || draft.v !== 2 || !Array.isArray(draft.queue)) return null;
   const isRecord = (value: unknown) => value !== null && typeof value === "object" && !Array.isArray(value);

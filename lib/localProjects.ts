@@ -79,7 +79,7 @@ type LocalProjectMap = Record<string, PrintProject>;
 let cachedRaw: string | null = null;
 let cachedMap: LocalProjectMap | null = null;
 
-function readAll(): LocalProjectMap {
+export function readAll(): LocalProjectMap {
   const raw = localStore.get(LOCAL_PROJECTS_KEY);
   if (raw === null) {
     cachedRaw = null;
@@ -106,7 +106,7 @@ function readAllForEdit(): LocalProjectMap {
   return { ...readAll() };
 }
 
-function writeAll(map: LocalProjectMap): boolean {
+export function writeAll(map: LocalProjectMap): boolean {
   let serialized: string;
   try {
     serialized = JSON.stringify(map);
@@ -131,14 +131,14 @@ function writeAll(map: LocalProjectMap): boolean {
  * revision), or a project whose first save hasn't landed. The last to be
  * dropped, and never filed over.
  */
-function holdsTheOnlyCopy(entry: PrintProject): boolean {
+export function holdsTheOnlyCopy(entry: PrintProject): boolean {
   return isCookbookProjectUnlocked(entry.id) || Number(entry.revision ?? 0) > 0 || saveOwed(entry.id);
 }
 
 /** The account a filed copy belongs to, or null for one filed signed out
     (lib/workOwner). A copy filed before owners were written down still says so
     when its first save was promised to an account. */
-function shelfOwner(entry: PrintProject): string | null {
+export function shelfOwner(entry: PrintProject): string | null {
   return entry.ownerUid || owedTo(entry.id);
 }
 
@@ -268,23 +268,6 @@ export function localProjectPhotoIds(): Set<string> {
 export function loadLocalProject(projectId: string, uid: string | null): PrintProject | null {
   const entry = readAll()[projectId];
   return entry && mayUse(shelfOwner(entry), uid) ? entry : null;
-}
-
-/** Whether this browser holds changes `uid`'s account doesn't: a first save
-    that never landed, or edits made after the last one that did. */
-export function shelfHoldsUnsaved(uid: string): boolean {
-  return Object.values(readAll()).some(
-    (entry) => shelfOwner(entry) === uid && (Number(entry.revision ?? 0) > 0 || saveOwed(entry.id, uid)),
-  );
-}
-
-/** `uid` signed out: its copies of projects the account holds as they are go.
-    The ones that exist nowhere else stay, for that account only. */
-export function clearShelfOf(uid: string): void {
-  const kept = Object.entries(readAll()).filter(
-    ([, entry]) => shelfOwner(entry) !== uid || !entry.heldByAccount || holdsTheOnlyCopy(entry),
-  );
-  if (kept.length !== Object.keys(readAll()).length) writeAll(Object.fromEntries(kept));
 }
 
 /**
