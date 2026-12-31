@@ -61,3 +61,68 @@ describe("the record of a deleted project", () => {
     await assertFails(getDoc(doc(as("stranger"), free)));
   });
 });
+
+/* Enforced for every version: these act as a tab that has never heard of
+ * records, since that is the tab that brings a book back. */
+describe("a deleted project stays deleted, whatever version asks", () => {
+  const save = (db: Firestore, revision: number, content: Array<[string, "set" | "delete"]> = [["main", "set"]]) =>
+    runTransaction(db, async (transaction) => {
+      transaction.set(doc(db, BOOK), book(revision));
+      for (const [id, write] of content) {
+        const ref = doc(db, `${BOOK}/content/${id}`);
+        if (write === "set") transaction.set(ref, { sections: [] });
+        else transaction.delete(ref);
+      }
+    });
+
+  test("saving it again under the same id is refused", async () => {
+    await stored({ [RECORD]: { deletedAt: 1, lastRevision: 3 } });
+    await assertFails(save(as("cook"), 1));
+    await assertFails(setDoc(doc(as("cook"), BOOK), book(1)));
+  });
+
+  test("a delete needs its record, for the revision that is stored", async () => {
+    await stored({ [BOOK]: book(3), [`${BOOK}/content/main`]: { sections: [] } });
+    const db = as("cook");
+    await assertFails(deleteBook(db, { withRecord: false }));
+    await assertFails(deleteDoc(doc(db, BOOK)));
+    await assertFails(deleteBook(db, { withRecord: true, lastRevision: 2 }));
+    await assertSucceeds(deleteBook(db, { withRecord: true }));
+  });
+
+  test("an old release can't take the recipes and leave the book, or write them on their own", async () => {
+    await stored({ [BOOK]: book(3), [`${BOOK}/content/main`]: { sections: [] } });
+    const main = doc(as("cook"), `${BOOK}/content/main`);
+    await assertFails(deleteDoc(main));
+    await assertFails(setDoc(main, { sections: [] }));
+    await assertFails(setDoc(doc(as("cook"), `${USER}/printProjects/nowhere/content/main`), { sections: [] }));
+  });
+
+  test("a bought book can't be deleted; a partner's can", async () => {
+    const unlock = `${USER}/cookbookUnlocks/book-1`;
+    for (const [source, check] of [["revenuecat", assertFails], ["gift", assertFails], [undefined, assertFails], ["partner", assertSucceeds]] as const) {
+      await environment.clearFirestore();
+      await stored({ [BOOK]: book(3), [unlock]: { projectId: "book-1", ...(source ? { source } : {}) } });
+      await check(deleteBook(as("cook"), { withRecord: true }));
+    }
+  });
+
+  test("every save the app makes still lands: new, whole, split into parts, joined again, unchanged recipes, renamed", async () => {
+    const db = as("cook");
+    const parts = CONTENT.slice(1);
+    await assertSucceeds(save(db, 1));
+    await assertSucceeds(save(db, 2));
+    await assertSucceeds(save(db, 3, [...parts.map((id) => [id, "set"] as [string, "set"]), ["main", "delete"]]));
+    await assertSucceeds(save(db, 4, [["main", "set"], ...parts.map((id) => [id, "delete"] as [string, "delete"])]));
+    await assertSucceeds(save(db, 5, []));
+    await assertSucceeds(updateDoc(doc(db, BOOK), { title: "Renamed", revision: 6 }));
+    await assertFails(save(db, 6));
+    // A new project straight into parts, as a large import is.
+    await assertSucceeds(runTransaction(db, async (transaction) => {
+      const big = `${USER}/printProjects/big`;
+      transaction.set(doc(db, big), { ...book(1), id: "big" });
+      for (const id of parts) transaction.set(doc(db, `${big}/content/${id}`), { sections: [] });
+      transaction.delete(doc(db, `${big}/content/main`));
+    }));
+  });
+});

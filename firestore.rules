@@ -234,31 +234,56 @@ service cloud.firestore {
       allow delete: if false;
 
       match /printProjects/{projectId} {
+        function userPath() {
+          return /databases/$(database)/documents/products/recipePrinter/users/$(uid);
+        }
+        function record() {
+          return /$(userPath())/printProjectTombstones/$(projectId);
+        }
+        function project() {
+          return /$(userPath())/printProjects/$(projectId);
+        }
+        // Bought, not opened by a partner deal. One from before unlocks said
+        // where they came from is a purchase.
+        function bought() {
+          return exists(/$(userPath())/cookbookUnlocks/$(projectId))
+            && get(/$(userPath())/cookbookUnlocks/$(projectId)).data.get("source", "revenuecat") != "partner";
+        }
+
         allow read: if owns(uid);
         allow create: if owns(uid)
           && request.resource.data.id == projectId
           && request.resource.data.ownerUid == uid
-          && request.resource.data.revision == 1;
+          && request.resource.data.revision == 1
+          // Deleted for good, whatever an old tab still holds.
+          && !exists(record());
         allow update: if owns(uid)
           && resource.data.ownerUid == uid
           && request.resource.data.ownerUid == uid
           && request.resource.data.id == projectId
           && request.resource.data.revision == resource.data.revision + 1;
-        allow delete: if owns(uid);
+        // Its record in the same write, and never a book that was bought.
+        allow delete: if owns(uid)
+          && getAfter(record()).data.lastRevision == resource.data.revision
+          && !bought();
 
         // The recipes themselves. Split out of the parent document so the
         // projects list and the account menu stop downloading an entire
         // cookbook to draw a title and four thumbnails — a measured 151 kB to
         // render 1.7 kB of card, per saved book, per page load.
         //
-        // No revision check here: the parent still carries `revision` and is
-        // still written in the same transaction, so ordering is enforced in one
-        // place rather than two that could disagree. This document holds only
-        // the owner's own recipe text, and the owner may already read and write
-        // all of it through the parent.
+        // Only ever with their project: a save moves its revision on in the same
+        // transaction, and a delete takes both. On their own they'd let an old
+        // release delete the recipes and then be refused the book.
         match /content/{contentId} {
           allow read: if owns(uid);
-          allow write: if owns(uid);
+          allow create, update: if owns(uid) && saved();
+          allow delete: if owns(uid) && (!existsAfter(project()) || saved());
+
+          function saved() {
+            return existsAfter(project())
+              && (!exists(project()) || getAfter(project()).data.revision != get(project()).data.revision);
+          }
         }
       }
 

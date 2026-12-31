@@ -16,6 +16,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
@@ -572,11 +573,12 @@ describe("the project content subdocument", () => {
   const path = "products/recipePrinter/users/content-owner/printProjects/book-1/content/main";
 
   test("an owner can write and read their own recipes", async () => {
-    await assertSucceeds(
-      setDoc(doc(owner(), path), {
-        sections: [{ id: "s1", title: "Mains", items: [{ id: "r1" }] }],
-      }),
-    );
+    // With their project, as every save writes them.
+    const db = owner();
+    const batch = writeBatch(db);
+    batch.set(doc(db, "products/recipePrinter/users/content-owner/printProjects/book-1"), { id: "book-1", ownerUid: "content-owner", revision: 1 });
+    batch.set(doc(db, path), { sections: [{ id: "s1", title: "Mains", items: [{ id: "r1" }] }] });
+    await assertSucceeds(batch.commit());
     await assertSucceeds(getDoc(doc(owner(), path)));
   });
 
