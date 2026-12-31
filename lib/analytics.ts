@@ -404,6 +404,8 @@ export type EventProps = {
     recipes?: number;
     photos?: number;
     skipped?: number;
+    /** Recipes left out because one alone was too big to open. From 2026-12-31. */
+    tooBig?: number;
     category?: string;
     reason?: string;
     /** read, failed file: the first bytes as hex. A zip is 504b0304, an
