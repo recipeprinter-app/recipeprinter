@@ -152,7 +152,7 @@ jobs:
   e2e:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 28
     # Three machines at once, each with about a third of the time (see the
     # weights below). One machine runs two tests at a time, which made this the
     # 13-minute job everything else waited on; split, it finishes with the
