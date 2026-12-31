@@ -145,6 +145,22 @@ if (pressPeople > 0) {
 }
 if (latePresses > 0) console.log(`\nPressed before the page was ready, and answered once it was: ${latePresses} by ${latePeople} people, half within ${lateMs} ms. A wait, not a failure.`);
 
+// Every failure event, so one added since this report was written is seen here
+// and gets its row in the monitor (docs/reliability-monitoring.md).
+const failures = await hogql(`
+  select event, sum(n) as events, max(people) as busiest_day
+  from (
+    select event, toDate(timestamp) as day, count() as n, count(distinct person_id) as people
+    from events
+    where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and endsWith(event, '_failed')
+    group by event, day
+  )
+  group by event order by events desc`);
+if (failures.length) {
+  console.log("\n## Every failure event\n\n| Event | Events | Most people in a day |\n|---|---|---|");
+  for (const row of failures) console.log(`| ${row.join(" | ")} |`);
+}
+
 // Real-user page speed (PostHog $web_vitals, on from 2026-12-14), 75th
 // percentile, the usual Core Web Vitals cut. Good: LCP under 2.5 s, INP under
 // 200 ms, CLS under 0.1.

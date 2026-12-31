@@ -20,16 +20,20 @@ vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/components/CookPilotAuth", () => ({ CookPilotLoginDialog: () => null }));
 afterEach(cleanup);
 
-/** Every door in the app, read from the source, so a new one can't be missed. */
-function doorsInSource(): string[] {
+function sourceFiles(): string[] {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) return files(path);
       return /\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name) ? [path] : [];
     });
+  return ["app", "components", "lib"].flatMap(files);
+}
+
+/** Every door in the app, read from the source, so a new one can't be missed. */
+function doorsInSource(): string[] {
   const named = /(?:openProUpgradeDialog\??\.?\(\s*|\btrigger(?:=|:\s*)|_TRIGGER = )"([a-z_]+)"/g;
-  const found = ["app", "components", "lib"].flatMap(files).flatMap((path) =>
+  const found = sourceFiles().flatMap((path) =>
     Array.from(readFileSync(path, "utf8").matchAll(named), (match) => match[1]),
   );
   return Array.from(new Set([...found, ...Object.values(STUDIO_TRIGGERS)])).sort();
@@ -77,4 +81,20 @@ describe("the whole price is shown before Continue", () => {
       if (/3\.33|6\.67/.test(words())) expect(words(), "the year's total").toMatch(/\$(39|79)\.99/);
     }
   });
+});
+
+/**
+ * A price typed into a page keeps the old number when the price changes. Each
+ * comes from the product file that decides it, or the sentence built from it
+ * in lib/marketingFacts.ts.
+ */
+test("our prices are typed only in the files that set them", () => {
+  const SETS_PRICES = ["lib/proProduct.ts", "lib/studioProduct.ts", "lib/studioAddon.ts", "lib/cookbookProduct.ts", "lib/importPackProduct.ts", "lib/blackFriday.ts"];
+  const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const typed = (path: string) => withoutComments(readFileSync(path, "utf8")).match(/\$\d+\.\d\d\b/g) ?? [];
+  const ours = new Set(SETS_PRICES.flatMap(typed));
+  expect(ours.size).toBeGreaterThan(5);
+  // Another company's price in a comparison can be the same number: only ours are looked for.
+  const copies = sourceFiles().filter((path) => !SETS_PRICES.includes(path)).flatMap((path) => typed(path).filter((price) => ours.has(price)).map((price) => `${path}: ${price}`));
+  expect(copies).toEqual([]);
 });
