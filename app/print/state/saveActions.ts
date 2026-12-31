@@ -15,6 +15,7 @@ import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProj
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { readAgreedVersion } from "@/lib/agreedVersion";
 import { agreedVersionKey, forgetWorkingBase, rememberWorkingBase } from "@/lib/workingBase";
+import { pruneLocalProjects } from "@/lib/localProjects";
 import { track } from "@/lib/analytics";
 import { noteBookSave } from "@/lib/perfTelemetry";
 import type { PrintProject, QueueItem, Section } from "@/types/recipe";
@@ -237,18 +238,22 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         if (status === "saved") {
           passingFailureRef.current = null;
           setLastSavedAt(Date.now());
-          noteBookSave(true);
+          noteBookSave(true, cookPilotUser?.uid ?? null);
         }
       },
       attachedId: identity.attachedId,
-      noteSaved: identity.noteSaved,
+      noteSaved: (id, revision, account) => {
+        identity.noteSaved(id, revision, account);
+        // An older copy filed here on the way out is behind the account now.
+        pruneLocalProjects([{ id, revision }], account);
+      },
       ...workingCopyWriteBack(queue, projectMeta),
       reportSaveFailure: (failure, mayPass) => {
         // One outage is one failure, however many times it was tried again.
         const again = mayPass && passingFailureRef.current === failure.reason;
         passingFailureRef.current = mayPass ? failure.reason : null;
         if (again) return;
-        noteBookSave(false);
+        noteBookSave(false, cookPilotUser?.uid ?? null);
         track("project_save_failed", failure);
       },
       reportProjectSize: ({ bytes, recipeCount }) => {

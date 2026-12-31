@@ -151,7 +151,15 @@ Read [docs/keeping-work-safe.md](docs/keeping-work-safe.md) before changing how 
 filed, deleted or uploaded, or what happens when a service fails. In short: new work never takes an
 open project's id; a failed read is never "not there"; the only copy is never dropped or filed over; a
 delete checks the version it read; a save that may pass is retried and can be found until it lands;
-every wait ends in a next step.
+every wait ends in a next step; work belongs to the account it was open under, and nothing kept in the
+browser is ever shown, opened or saved for another; signing out saves, then closes; the same action
+arriving twice ends as one.
+
+These are requirements, not advice (Amelia, 2026-12-30). A feature that stores, sends or deletes
+anything of a cook's ships with tests for the failures it can meet: refused, never answered, sent twice,
+reloaded midway, another tab, another account. A new browser key says in its module whose it is and
+what clears it at sign-out. `lib/keepingWorkSafe.test.ts` fails when code goes around the shared path:
+fix the change, not the test.
 
 ## The print page is a composition root, not a home for features
 
@@ -270,12 +278,12 @@ baseline that later measurements compare against.
   accounts only, analytics opted out (`?optout`, and no PostHog request leaves), no customer data,
   no paid APIs (paste imports only, no link or photo imports, no purchases), and anything created
   is deleted in the same run. The production guard still asks Amelia first.
-- **No reliability report after a routine release** (Amelia, 2026-12-30). `recipeprinter-monitor`
-  already checks production's failures hourly and daily and emails Amelia. Run
-  `node scripts/reliability-report.mjs 1` once, the next day, only when a release changes how saves
-  or stored data, purchases or plan checks, sign-in, imports, or printing and export work. Copy,
-  marketing, dialogs, styling, docs, tooling and small tested fixes get none, and don't mention one. Risky changes (saves, purchases, stored data) get a staging
-  rehearsal first.
+- **Nobody runs the reliability report after a release** (Amelia, 2026-12-30). `recipeprinter-monitor`
+  reads production's failures every day, saves and recovery included, and emails Amelia when one
+  crosses its line. `node scripts/reliability-report.mjs 1` is for finding out why it did, and for a big
+  release's day 3 and day 7 reads ([docs/post-release-evaluation.md](docs/post-release-evaluation.md)).
+  A change that adds a way to fail adds its signal to the monitor. Risky changes (saves, purchases,
+  stored data) get a staging rehearsal first.
 - **Analytics, attribution, privacy and debugging are part of every change** (Amelia, 2026-12-30), not
   something to audit later. When you build or change anything a cook does, buys or can fail at, work
   through "What every change owes" in [docs/analytics.md](docs/analytics.md) and say in the PR what it

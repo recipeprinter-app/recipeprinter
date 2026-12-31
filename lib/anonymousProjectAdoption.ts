@@ -12,6 +12,7 @@ import {
 import {
   transferCookbookProjectUnlockLocal,
 } from "@/lib/cookbookUnlocks";
+import { mayUse, WorkBelongsToAnotherAccountError, workingCopyOwner } from "@/lib/workOwner";
 import { collectProjectPhotoUrls, mapProjectPhotoUrls, PHOTO_CACHE_CONTROL } from "@/lib/photoStorage";
 
 const MANIFEST_KEY = "recipeprinter:anonymous-adoption:v1";
@@ -45,6 +46,12 @@ export interface AdoptionManifest {
 
 export function readAdoptionManifest(): AdoptionManifest | null {
   return localStore.getJson<AdoptionManifest>(MANIFEST_KEY);
+}
+
+/** Its account signed out. One still under way stays: it is how the retry knows
+    its own earlier write (see `previous.status` below). */
+export function forgetFinishedAdoption(): void {
+  if (readAdoptionManifest()?.status === "complete") localStore.remove(MANIFEST_KEY);
 }
 
 function writeManifest(manifest: AdoptionManifest) {
@@ -209,6 +216,9 @@ export async function adoptAnonymousProject(
     overwriteExisting?: boolean;
   } = {},
 ): Promise<PrintProject> {
+  // Adoption is for work begun signed out. The page closes another account's
+  // work before anything can save it; this is the door that holds if it didn't.
+  if (!mayUse(workingCopyOwner(project.id), uid)) throw new WorkBelongsToAnotherAccountError();
   const previous = readAdoptionManifest();
   // Adoption is an UPSERT on the working copy's own id, never a fork. Project
   // ids are random (lib/ids), so a document already sitting at this id is this

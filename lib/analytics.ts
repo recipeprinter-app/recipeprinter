@@ -938,7 +938,9 @@ export type EventProps = {
   /** An account save that didn't land, and why (lib/printSaveWrite.ts). `kb`
       is the recipes document's size: Firestore refuses one over 1024. */
   project_save_failed: {
-    reason: "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
+    /** `other_account`: refused here because the work is another account's
+        (lib/workOwner). The page should have closed it first, so expect none. */
+    reason: "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other_account" | "other";
     recipeCount: number;
     kb: number;
     code?: string;
@@ -982,6 +984,12 @@ export type EventProps = {
         for `project_save_failed` (added 2026-12-14). */
     saves?: number;
     saveFailures?: number;
+    /** Left with the last save failed and none landed since (2026-12-30): the
+        failures that mattered. A failure that landed on a later try is false. */
+    endedUnsaved?: boolean;
+    /** Projects whose first save hasn't reached this account, still waiting in
+        this browser (lib/owedSaves). A count, never which. */
+    waitingSaves?: number;
   };
   /** Adding stopped because the project's saved copy is full (lib/projectCapacity.ts):
       `found` arrived, `kept` of them landed. Also a trigger for A-5. */

@@ -333,63 +333,74 @@ and the old staging comes back from `archive/staging-2026-12-16`.
 
 ### Release B: customer data safety (rows 59 to 61)
 
-**B1, Defect (row 59): deletes are transactional and a stale session can't bring a book back.**
-Today `deletePrintProject` (`lib/printProjects.ts:1007`) deletes content parts, then the parent,
-with no revision check. The autosave deletes a book whose list became empty after 1.5 s without
-reading the remote revision (`app/print/state/autosave.ts:157-181`), so a stale tab that empties its
-own copy deletes edits another device saved since. After a delete, a stale tab's next save finds no
-document, skips the conflict check (`printProjects.ts:565`) and re-creates the book at revision 1,
-which the create rule allows.
+**B1, Defect (row 59): a stale session can't bring a deleted book back.** Rewritten 2026-12-30 for
+Amelia's go-ahead; nothing here is built. PR 778 did the first half (a delete is one transaction, and
+an automatic one names the revision it read). What is left, reproduced 2026-12-30: delete a book on
+one device while another has it open, and the other's next save finds no document and creates it again
+at revision 1, which the create rule allows.
 
-- **Change:**
-  - **One delete transaction.** Read the parent and compare its revision with the one the tab holds.
-    On a mismatch, refuse with the usual conflict choices. On a match, delete the parent and the 17
-    content ids and write a tombstone `printProjectTombstones/{projectId}` `{ deletedAt,
-    lastRevision, expiresAt }`.
-  - **No recreating a deleted book.** A save finding no parent checks for a tombstone first. When
-    there is one, the cook is told the book was deleted on another device and offered to keep this
-    copy as a new book with a new id. It is never silently recreated.
-  - **The auto-delete** goes through the same transaction, so a moved revision cancels it.
-- **Stored data, readers first:**
-  1. **Client release:** writes tombstones in the delete transaction and honours them. Rules allow an
-     owner to create a tombstone, never update it, and allow it to expire.
-  2. **After a soak, the rules release, which is what stops older sessions (Amelia, 2026-12-17).**
-     Rules apply to every client, whatever version it runs, so each protection is enforced there:
-     - a parent's `delete` is allowed only when the same write creates its tombstone and the
-       tombstone's `lastRevision` equals the stored `revision` (`existsAfter`, `getAfter`). An old
-       tab's plain `deleteDoc`, or its auto-delete of a book another device changed, is refused;
-     - a parent's `create` is refused when a tombstone exists, so no old tab can bring a deleted
-       book back;
-     - a `content/*` write needs its parent to exist after the write and no tombstone, so an old tab
-       can't leave orphaned parts for a deleted book; deleting parts is allowed only alongside the
-       parent's delete.
-     An old tab refused this way shows its usual save or delete failure, and its device backup keeps
-     its copy. Rules tests run each refusal as a client that doesn't know tombstones exist.
-     The first rules step (before the client release) only allows tombstones to be created.
-  - Tombstones expire through a Firestore TTL policy on `expiresAt` (90 days, a production setting
-    for Amelia). Rules deploys need Amelia's go-ahead.
-- **Data rollback:**
-  - **Reverting the client:** deletes stop writing tombstones. Existing tombstones are read by
-    nothing and expire.
-  - **Reverting the rules:** recreation is possible again, as today.
-  - No existing document is rewritten.
-- **Tests (each failing first):**
-  - `lib/printProjects.test.ts`:
-    - "a delete refuses when another device saved since"
-    - "a stale tab's save after a delete offers a new book and never recreates the old id"
-  - `autosave` test: "emptying a stale copy never deletes the newer book"
-  - Rules emulator tests:
-    - create is refused with a tombstone
-    - a tombstone can't be updated or deleted by the client
-    - an old-style delete (no tombstone), a stale-revision delete and an orphan content write are
-      each refused
-  - One e2e in `conflict-reload` style: delete in one context, edit and save in the other.
-- **Regression risks:** a delete that never completes on a slow line, since the transaction is
-  bigger than today's parallel deletes (17 deletes plus 2 writes is well under Firestore's limits);
-  "keep as new book" duplicating photos (they are shared URLs, nothing copied).
-- **Staging:** two devices. Delete on one while the other edits, and the stale one reloads.
-- **Production:** `project_save_failed` gains the reason `deleted_elsewhere`; 2-hour report; zero
-  rise in `permission` failures after the rules release.
+- **The record.** The delete transaction also writes `printProjectTombstones/{projectId}`
+  `{ deletedAt, lastRevision }`, beside `printProjects`. No title, no recipe. **Kept for good, not
+  expired after 90 days as first sketched:** a browser's copy can come back at any age, and an expired
+  record would let it through. It is about 100 bytes, and it means no production setting to make.
+- **Why not a `deletedAt` on the book itself:** every open older release would go on listing it, and
+  the recipes would stay stored after the cook deleted them.
+- **What a save does when it finds no book but finds a record:**
+  - *The tab was holding a saved version* (`knownAccountRevision` is set): it stops saving, keeps the
+    copy in this browser, and says the project was deleted somewhere else. Two choices: keep this copy
+    as a new project (new id), or let it go. Never retried on a timer.
+  - *The tab was not* (new work that happens to carry that id): it takes a new id and saves, saying
+    nothing. This is not rare: the browser's index gives the same recipes the same id
+    (`lib/projectIdentity.ts`), so printing a recipe again on a second device lands here.
+- **One flow to change first.** An emptied card job is deleted by itself and the tab keeps its id, so
+  the next recipe added creates it again. It must start a new project when that delete succeeds, as it
+  already does when it fails (`app/print/state/autosave.ts`).
+- **A bought cookbook.** Its purchase is held by project id, so a copy under a new id would be locked.
+  Projects already offers no delete for one. The rule makes that certain: a delete is refused while a
+  purchase (not a partner's unlock) exists for the id.
+
+**Three steps, each its own release. The rules steps are Amelia's go-ahead each time.**
+
+| Step | Ships | Who it changes anything for | Undo |
+|---|---|---|---|
+| 1. Rules allow the record | An owner may read and create a record for their own project; never change or delete one | Nobody: nothing writes it yet | Deploy the previous rules |
+| 2. The app writes and honours it | Deletes write the record in the same transaction; saves read it only when the book is missing (no cost to an ordinary save); the two flows above | Cooks on the new release. A tab still on an old release can bring a book back, as today | Revert the PR. Records already written are read by nothing |
+| 3. Rules enforce it, at least 7 days after step 2 | The three rules below | Every version, old tabs included | Deploy the previous rules: back to step 2 |
+
+Step 3's rules:
+
+1. **Creating a book** is refused when a record exists for its id.
+2. **Deleting a book** needs the same write to create its record, with `lastRevision` equal to the
+   stored revision, and no purchase for the id.
+3. **Writing or deleting a book's recipes** (`content/*`) needs the same write to move the book's
+   revision on, or to delete the book. This matters most: releases before PR 778 delete the recipes
+   first and the book after, so refusing only the book's delete would leave a book with its recipes
+   gone. Every save has written the two together since they were split (2026-09-04), so no saving
+   version is refused.
+
+- **Compatibility.** No existing document changes, and books deleted before step 2 have no record, so
+  a stale tab can still bring one of those back. After step 3 a tab on a release from before step 2
+  can't delete a project (it fails and says so) or bring one back (its copy stays in that browser);
+  a reload fixes both. So step 3 waits until reliability numbers show those releases are gone.
+- **Things to prove on staging before production.** Firestore limits how many other documents a rule
+  may look at in one transaction, and a delete touches 19. The emulator does not count them the way the
+  service does, so a real delete of the largest book, and a save of one split into parts, run against
+  the staging project with the step 3 rules. Two devices: delete on one, edit on the other, both
+  choices.
+- **Tests, each failing first.**
+  - `lib/printProjectOwnWrites.test.ts`: a delete writes its record in the same transaction; a save
+    with no book and a record never creates that id, for a stale copy and for new work; a retried
+    delete whose first try landed is a success.
+  - `lib/printPageSave.test.tsx`: the stale tab keeps its copy, stops retrying and offers both choices;
+    emptying a card job and adding a recipe makes a new project.
+  - Rules tests, run as a client that has never heard of records: bringing a book back, deleting with
+    no record, with a stale revision, or a bought book, and recipe writes or deletes on their own, are
+    each refused; every save, split, shrink, rename and delete the app makes is allowed.
+  - One browser test beside `e2e/conflict-reload.spec.ts`: deleted in one, edited in the other.
+- **Watching it.** `project_save_failed` gains `deleted_elsewhere`. After step 3 any rise in
+  `permission` raises the monitor's hourly alert, which already goes red at one person.
+- **Also covered by step 1:** closing an account must remove these records with everything else; check
+  what CookPilot's account deletion removes before step 2.
 
 **B2, Preventive (row 60): autosave instrumentation, persistence issue kept open.** New event
 `save_without_edit`: a save whose fingerprint differs from the loaded document's when the cook made
@@ -740,7 +751,7 @@ Amelia's say-so; each row is its own release unless it says otherwise.
 | 56 | P0 Defect (configuration) | **Branch protection doesn't do what `ci.yml` says**: `strict: false`, `enforce_admins: false`; two green PRs made a red production tip (PR 568 then PR 575) | Release A item 4. **Protection done 2026-12-17**: `strict: true`, `enforce_admins: true`, required checks unchanged. **Merge queue since 2026-12-22**: the repo moved to the `recipeprinter-app` organization (merge queues need one) and ruleset 30234849 replaces the classic protection: merge queue (merge commits, up to 5 tested together), the same required checks, no bypass, no deletion or force push. CI runs on `merge_group` (PR 683). Strict up-to-date is gone because the queue tests against the tip itself. **Browser tests run once, in the queue, since 2026-12-23** (PR 701): PRs ran them too, 7 to 16 minutes each time; stand-ins report the required names there, `lib/ciBrowserTests.test.ts`. **Skew Protection is a Vercel Pro feature**: the toggle is disabled on this Hobby account (checked in her Vercel settings), so it needs Amelia to decide on the Pro plan | **Amelia** (settings); Claude corrects `ci.yml`'s comment | none | `gh api` shows `strict: true` (or a merge queue) and `enforce_admins: true`; row 38 (Skew Protection) done in the same sitting |
 | 57 | P1 Preventive | **Checks after a deploy, sized to cost**: a free universal check (pages and scripts) on every deploy; monitor checks only for the areas a deploy changed; the daily run unchanged; a save round-trip check for persistence changes; staging acceptance for staged changes. Controlled production browser tests allowed when needed, under the conditions in Release A (Amelia, 2026-12-17) | Release A item 5. In progress 2026-12-17: universal check and area dispatch in PR 597, the monitor's `after-deploy` workflow merged (monitor PR 2); dispatch waits for a `MONITOR_DISPATCH_TOKEN` secret (Amelia: fine-grained token, Actions write on the monitor repo only). Save round-trip and staging acceptance still to build | WS 1 (monitor) with WS 3 | 55 for staging acceptance; a dispatch token (Amelia) for the targeted half | Every production deploy runs the universal check; a deploy that changed export runs the export check; a red run emails Amelia |
 | 58 | P2 Preventive | **Release docs agree**: CLAUDE.md's release section with the 12-15 decision and the staging flow; `ci.yml`'s comment; Scrapfly for ScraperAPI; `studioGate.ts`'s "inert until launch" | Release A item 6. In PR 597 (2026-12-17) | Claude | 56 | One docs PR merged |
-| 59 | P1 Defect | **A stale session can bring a deleted book back.** Half done by the data integrity audit (row 110): deletes are one transaction, and an emptied card job is deleted only at the revision its tab knows. **Left: the tombstones**, since a stale tab's save still re-creates a deleted book (reproduced again 2026-12-30). As first written: **A delete isn't transactional and a stale session can bring a deleted book back**; the autosave deletes an emptied book without reading the remote revision (`autosave.ts:157-181`, `printProjects.ts:1007`, `:565`) | Release B1: tombstones; rules allow them, then the client writes them, then rules enforce them for every client version (old tabs included) | WS 4 (save identity) | 56 recommended first | Tests fail first and pass, including rules tests that act as an old client; two-device staging rehearsal; each rules step on Amelia's go-ahead; tombstone TTL set by Amelia; `deleted_elsewhere` visible in the report |
+| 59 | P1 Defect | **A stale session can bring a deleted book back.** Half done by the data integrity audit (row 110): deletes are one transaction, and an emptied card job is deleted only at the revision its tab knows. **Left: the record of a delete**, since a stale tab's save still re-creates a deleted book (reproduced again 2026-12-30). Plan rewritten in "Release B", B1, waiting on Amelia. As first written: **A delete isn't transactional and a stale session can bring a deleted book back**; the autosave deletes an emptied book without reading the remote revision (`autosave.ts:157-181`, `printProjects.ts:1007`, `:565`) | Release B1: tombstones; rules allow the record, then the app writes and honours it, then rules enforce it for every version (old tabs included) | WS 4 (save identity) | 56 recommended first | Tests fail first and pass, including rules tests that act as an old client; two-device staging rehearsal; each rules step on Amelia's go-ahead; `deleted_elsewhere` visible in the report |
 | 60 | P1 Preventive | **`save_without_edit` instrumentation**: a save whose fingerprint differs from the loaded document with no edit by the cook, with the differing field names and how the book opened | Release B2 | WS 4 | none | Event in production and in the reliability report |
 | 61 | Watch | **Change detection compares a fresh dump of the rebuilt book** (`lib/printSave.ts:27`, baseline from the first render `autosave.ts:91-93`); root of B1, row 52 and row 53. **Kept open** until there is evidence | Waits on row 60's data | WS 4 | 60, two weeks of data | Either the event shows real cases and a release takes the baseline from the loaded document (characterization tests first), or two quiet weeks close it as Watch with the event left on |
 | 62 | P1 Defect, **shipped, watching** (2026-12-20: CookPilot PR 39 in parser-deploy-2026-12-20-867e83f72db88058, release check --production green; TTL on `recipePrinterParseJobs.expiresAt` deployed to staging and production; RP PR 654 sends `deadlineAt`. Staging: two simultaneous legs of one import ran one parse, then `parse_job_joined`, then `parse_job_cached`. Done once `parse_job_joined` shows in production logs) | **A lost import answer pays for two or three parses** (`lib/parser.ts:478,497`; route call keeps running; PR 554's retry; CookPilot ignores `importId`) | Release C: CookPilot parse jobs in Firestore (shared across instances; in-flight joined, final answers kept, other failures released so retries parse again), `importId` on photos, RP sends `deadlineAt` and reuses `importId` | WS 6 with WS 5 | CookPilot side before RP | Concurrent and cross-instance tests fail first and pass in both repos; staging shows one parse per import with the network dropped mid-wait, and Try again after a failure parses again; CookPilot production deploy on Amelia's approval; `parse_job_joined` seen in production logs |
@@ -972,7 +983,8 @@ Why hold PR 476 rather than ship it now: its preview, today, writes **production
 | 109 | Watch, needs Amelia | **Long PDFs are cut without saying so**: past 12 pages of text, 4 scanned pages or 40,000 characters. Partial imports deliberately say nothing (2026-12-17), so this is listed, not changed | Done when she decides whether a PDF is the exception |
 | 110 | P1 Defect, **this PR** | **Saved work could be written over, dropped or stranded** (data integrity audit 2026-12-30; each reproduced in the app). A landing page's import kept the open project's id, so its first edit overwrote the saved project. An unsaved edit could be filed under another project. Reloading while the account couldn't be read cut a book loose from its saved copy. A failed save waited for a press or an edit. A first save that never landed left a project that Projects didn't list. A stale tab emptying its cards deleted a newer version. A delete hung in silence | One shared fix each, written up as rules in [keeping-work-safe.md](keeping-work-safe.md). Tests: `lib/printPageSave.test.tsx`, `lib/localProjects.test.ts`, `lib/printProjectOwnWrites.test.ts`, `lib/anonymousProjectAdoption.test.ts`, `lib/projectLibrary.test.ts` (each failed first). Data: no stored format changes; one new browser key, `recipeprinter:owed-saves:v1`, which older releases ignore | Claude | none | A week with no `project_save_failed` that isn't followed by a save, and `unsaved_edits_recovered` no higher than before |
 | 111 | P2 Fix, **this PR** | **A photo added while storage couldn't be reached sat on "Adding…"** for the SDK's ten minutes of retries, twice over, and was then dropped | Requests that keep failing stop after 15 seconds and the photo stays in the browser until the next save uploads it. Test: `lib/signedOutPhotos.test.ts` (written first) | Claude | 110 | No picker wait over a minute in recordings |
-| 112 | Proposed, needs Amelia | **Signing out leaves the account's book on screen, and the next person to sign in on that browser gets a copy in their account** (reproduced 2026-12-30). On a shared computer that is one cook's recipes in another's account. Nothing of the first cook's is changed or lost | Proposal: signing out closes a book whose changes are all saved, and goes home; one with unsaved changes stays, and says so. Cost: a cook who signs out and back in reopens the book from Projects | Amelia | none | Her answer, then a test with two accounts in one browser |
+| 112 | P1 Defect, **this PR** | **Signing out left the account's book on screen, and the next person to sign in on that browser got a copy in their account** (reproduced 2026-12-30; approved by Amelia the same day) | Work carries its account (`lib/workOwner.ts`): the tab, draft and shelf are only ever read for that account, and a save into another is refused. Sign out saves first, asks when it can't, closes the project and clears what the account holds. Work made signed out still moves in on sign-in. Tests, each failed first: `lib/workOwner.test.ts`, "a different account" in `lib/printPageSave.test.tsx`, `e2e/work-survives.spec.ts`. Data: additive browser keys only; an older release ignores them and behaves as before | Claude | none | No `other_account` save failure in the monitor |
+| 113 | P2 Fix, **this PR** | **Projects waited longer than it had to on a slow first visit.** The 12 seconds seen on 2026-12-30 was the development server compiling the page, not something customers get: over 30 days no visit took 8. Measured on a production build at phone speed: 6 seconds, 2.6 of them downloading the database code after sign-in had answered | The list reads with the small database code, but that sat in one file with the full version, so it waited for both. Split (`lib/firebase/oneShot.ts`), started while sign-in answers, and the two reads run together: 4 seconds, 0.4 of them after sign-in. Test: `lib/projectsPageReads.test.ts`, failed first. No change to auth or to what is read | Claude | none | Shipped; `$web_vitals` on /projects no worse |
 
 Releases 2 to 4 were cut from one branch and can't land before release 1 without dragging P-1 in; they're split by cherry-pick as release 1 was. Production moves under them, so each release branch is refreshed onto production before its staging pass.
 

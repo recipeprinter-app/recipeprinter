@@ -90,6 +90,12 @@ export function rememberProjectId(contentKey: string | null, id: string): void {
   localStore.setJson(PROJECT_INDEX_KEY, index);
 }
 
+/** Forgets every project this browser has made: they were an account's, and
+    whoever uses the browser next must not file into one of them. */
+export function forgetAllProjectIds(): void {
+  localStore.remove(PROJECT_INDEX_KEY);
+}
+
 /** Drops an entry — used when the project it names is deleted, so printing the
     same recipes afterwards starts a genuinely new project. */
 export function forgetProjectId(id: string): void {

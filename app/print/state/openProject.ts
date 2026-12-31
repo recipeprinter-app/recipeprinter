@@ -26,6 +26,9 @@ import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
 import { savedWorkReturn } from "@/lib/countedLater";
 import { takeDraftSavedAt } from "@/lib/workingDraft";
+import { mayUse, workingCopyOwner } from "@/lib/workOwner";
+import { printProjectFingerprint } from "@/lib/printSave";
+import { useSaveBeforeSignOut, useSignedOutEdits } from "./signOutSave";
 import { readCurrentPrintJobIds } from "@/lib/queue";
 import type { PrintProject, PrintProjectSettings } from "@/types/recipe";
 import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
@@ -130,14 +133,14 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
      * belongs to the browser, not to an account — which is the whole reason the
      * shelf exists.
      */
-    const shelved = loadLocalProject(accountProjectId);
+    const shelved = loadLocalProject(accountProjectId, cookPilotUser?.uid ?? null);
     /**
      * This tab's own working copy, when it is this very book: a tab reopened
      * after closing recovers it from the device mirrors. Taken now, before
      * anything below replaces it.
      */
     const workingCopy =
-      projectMeta.meta.projectId === accountProjectId ? workingCopyAsProject(queue.items, projectMeta.meta) : null;
+      projectMeta.meta.projectId === accountProjectId && mayUse(workingCopyOwner(accountProjectId), cookPilotUser?.uid) ? workingCopyAsProject(queue.items, projectMeta.meta) : null;
 
     /**
      * Loads a project into the working copy.
@@ -693,6 +696,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       saveOwed(cookbookProjectId, cookPilotUser?.uid ?? ""),
     untouchedBook,
   });
+  const fingerprint = () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings());
+  useSaveBeforeSignOut({ user: cookPilotUser, kept: autosaveEnabledForCurrentMode || (!savedToProfile && keptAutomatically), fingerprint, save: handleSaveProject });
+  useSignedOutEdits(cookPilotUser, cookbookProjectId, fingerprint);
   useEffect(() => {
     if (!cookPilotUser || !keptAutomatically || savedToProfile) return;
     if (projectLoading || !projectAttachChecked || cookbookBuilding || !items) return;

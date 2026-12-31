@@ -12,7 +12,7 @@ import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
 import { contentLimitBytes } from "@/lib/projectContentParts";
 
 /** Why a save didn't land, for `project_save_failed`. */
-export type SaveFailureReason = "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
+export type SaveFailureReason = "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other_account" | "other";
 
 export interface SaveFailure {
   reason: SaveFailureReason;
@@ -27,6 +27,7 @@ export interface SaveFailure {
 export function saveFailureReason(error: unknown): SaveFailureReason {
   const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : "";
   const message = error instanceof Error ? error.message : "";
+  if (code === "other_account") return "other_account";
   if (code === "permission-denied" || code === "unauthenticated") return "permission";
   if (code === "unavailable" || code === "deadline-exceeded" || /offline|network/i.test(message)) return "offline";
   if (code === "invalid-argument" && /exceeds|too large|maximum size|bytes/i.test(message)) return "too_large";
