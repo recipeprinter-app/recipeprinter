@@ -1712,16 +1712,25 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <H2 {...headings} className="recipe-card__label">
-          <textarea
-            ref={focusIfEditing(target)}
-            className="recipe-card__inline-textarea recipe-card__label-input"
-            rows={1}
-            value={inlineEdit.value}
-            aria-label={`${DEFAULT_RECIPE_HEADINGS[kind]} heading`}
-            onChange={(event) => inlineEdit.onValueChange(event.target.value)}
-            onBlur={commitEdit}
-            onKeyDown={handleEditKeyDown}
-          />
+          <span className="recipe-card__label-inline">
+            {/* As wide as its words, so what's drawn after them, the suffix
+                here or a theme's own colon, stays beside them. The hidden copy
+                sets that width, in browsers without `field-sizing` too. */}
+            <span className="recipe-card__label-edit">
+              <span className="recipe-card__label-edit-size" aria-hidden>{inlineEdit.value || "\u200b"}</span>
+              <textarea
+                ref={focusIfEditing(target)}
+                className="recipe-card__inline-textarea recipe-card__label-input"
+                rows={1}
+                value={inlineEdit.value}
+                aria-label={`${DEFAULT_RECIPE_HEADINGS[kind]} heading`}
+                onChange={(event) => inlineEdit.onValueChange(event.target.value)}
+                onBlur={commitEdit}
+                onKeyDown={handleEditKeyDown}
+              />
+            </span>
+            {suffix}
+          </span>
         </H2>
       );
     }
