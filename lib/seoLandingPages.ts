@@ -751,9 +751,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // the one someone searching "convert recipe to PDF" asked.
     heroImage: "convert-to-pdf",
     heroFrame: "none",
-    title: "Convert a Recipe to PDF | RecipePrinter",
+    title: "Convert a Recipe to PDF for Free | RecipePrinter",
     description:
-      "Turn an online recipe, screenshot, photo, or pasted text into a clean recipe PDF you can save, print, or keep for later.",
+      "Convert recipes from websites, photos, screenshots or pasted text into clean, printable PDFs. Save and print your recipes for free.",
     h1: "Convert a recipe to PDF",
     lede:
       "Turn a recipe from a website, photo, screenshot, or pasted text into a clean PDF you can save, share, or print.",
@@ -3261,7 +3261,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         paragraphs: [
           "The cost of printing depends on your cookbook's size, page count, paper and binding. Lulu offers spiral-bound cookbooks starting at around $7 and hardcover cookbooks starting at around $14.",
           `With RecipePrinter Studio, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for just ${STUDIO_MONTHLY_PRICE} a month. You can cancel once you've finished your book.`,
-          `Here's an example. A 60-page spiral-bound cookbook, US Letter size and printed in premium color, costs about $${LULU_EXAMPLE_COPY} a copy at Lulu. Add one month of RecipePrinter Studio and your first copy comes to about $${LULU_EXAMPLE_COPY + Math.round(Number(STUDIO_MONTHLY_PRICE.replace("$", "")))} in US dollars, before shipping and tax. More copies are about $${LULU_EXAMPLE_COPY} each.`,
+          `Here's an example from Lulu's pricing calculator in December 2026. One copy of a 60-page spiral-bound cookbook, 8.5 × 11 inches, in premium color on 80# coated paper, costs about $${LULU_EXAMPLE_COPY}. Add one month of RecipePrinter Studio and your first copy comes to about $${LULU_EXAMPLE_COPY + Math.round(Number(STUDIO_MONTHLY_PRICE.replace("$", "")))} in US dollars, before shipping and tax. Your cost will be different if you change the size, page count, binding or paper, and shipping depends on where you live.`,
           "Use Lulu's or Blurb's pricing calculator to estimate your printing costs.",
         ],
         // The printers' own calculators, for the cook's own page count.
