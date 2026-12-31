@@ -997,8 +997,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       are the rest of a line begun on another face. */
   function startEdit(target: RecipeCardEditTarget, value: string, event?: ReactMouseEvent, from = 0) {
     const range = event ? caretFromClick(event) : null;
-    pendingCaret.current = { target, range: range && { start: range.start + from, end: range.end + from } };
-    inlineEdit?.onFocusTarget(target, value);
+    const opened = inlineEdit?.onFocusTarget(target, value) ?? target;
+    pendingCaret.current = { target: opened, range: range && { start: range.start + from, end: range.end + from } };
   }
 
   function commitEdit() {
