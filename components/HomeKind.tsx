@@ -71,7 +71,7 @@ export function HomeHeadline() {
 export function HomeSubhead() {
   const { kind } = useHomeKind();
   return kind === "cookbook"
-    ? <>Bring your favorite recipes together in a personalized cookbook or recipe binder. RecipePrinter imports your recipes and takes care of the formatting for you.</>
+    ? <>Bring your favorite recipes together in a personalized cookbook or recipe binder. RecipePrinter handles the importing and formatting for you.</>
     : (
       <>
         Automatically import recipes from anywhere and have them ready to print in seconds.
