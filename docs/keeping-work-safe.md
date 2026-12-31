@@ -64,6 +64,9 @@ out), and why saving is offered.
 | Deleting and two at once (4, 12) | The revision, in the transaction and in `firestore.rules` | `lib/printProjectOwnWrites.test.ts`, `rules-tests/`, `e2e/conflict-*.spec.ts` |
 | One way in to each | Only `lib/printProjects.ts` writes an account's projects, only `lib/sessionEnd.ts` signs a cook out, only their own modules touch the browser's copies | `lib/keepingWorkSafe.test.ts` |
 
+| Nothing new skips these | Every module that keeps something in the browser is listed by whose it is; every module that writes to the server is listed | `lib/keepingWorkSafe.test.ts` |
+| Every field survives a save, a reopen and a linked copy | The type check, until a new field is in the test | `lib/recipeFieldsKept.test.ts`, `lib/projectContentFromMeta.test.ts` |
+
 **Known gap:** a tab left open can bring back a project deleted on another device. The plan is in
 [engineering-roadmap.md](engineering-roadmap.md), "Release B", B1.
 

@@ -47,6 +47,8 @@ change.
 | Reading a page, photo or caption (CookPilot) | the parity corpus, `recipeExactness`, `parserSilentLoss`, `imageReadsEverything`, `rangesAndGroupNames` |
 | PDFs | `lib/pdfPlan.test.ts`, `lib/importCutShort.test.ts`, `lib/pdfText.test.ts` |
 | Paprika | `lib/paprikaImport.test.ts` |
+| Editing, saving, reopening, copying: every field a recipe has, new ones too | `lib/recipeFieldsKept.test.ts` |
+| A download of cards matches the preview: every setting a card draws, new ones too | `lib/server/cardExport.test.ts` |
 | Every theme and size, on screen and on paper | `e2e/print-overflow.spec.ts`: every word there, in order, inside the face |
 | A long step across cards | `lib/stepParts.test.ts` and the same spec |
 | Books: binding and trim | `e2e/export.spec.ts`, "words and photos keep clear of the binding and the trim" |
@@ -93,6 +95,7 @@ What holds these without anyone remembering:
 | shows a plan without its price, billing period or that it can be cancelled | `lib/sellingRules.test.tsx` |
 | stops Print or Download with no free way on | `lib/sellingRules.test.tsx` |
 | opens an offer from a door the reports don't know | `lib/sellingRules.test.tsx` |
+| types one of our prices into a page instead of reading it from its product file | `lib/sellingRules.test.tsx` |
 | puts an offer in front of the one free recipe while it's being read | `e2e/print-while-reading.spec.ts` |
 | shows the several-recipes line to someone it isn't for, or opens a dialog by itself | `severalRecipesLine.test.tsx` |
 | loses what someone brought when the import limit stops them | `components/PrinterWorkspace.test.tsx` |
