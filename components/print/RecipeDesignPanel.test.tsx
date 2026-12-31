@@ -320,6 +320,28 @@ describe("Recipe design panel", () => {
     expect(banner()).toBeNull();
   });
 
+  it("never shows a Pro banner in a cookbook, whatever was changed, on a computer or a phone", () => {
+    // A book is Studio's to print, so "Upgrade to print" with Pro isn't true there.
+    const changes: ProChange[] = ["accent", "bandColor", "utensil", "titleFont", "bodyFont", "textSize", "artSize", "partSize", "stacked", "sideBySide", "photoSize"];
+    for (const cookbookMode of [false, true]) {
+      for (const mobileDrawer of [null, "theme", "customize"] as const) {
+        const place = `${cookbookMode ? "cookbook" : "cards"} ${mobileDrawer ?? "computer"}`;
+        renderPanel({ cookbookMode, mobileDrawer, customizePro: { changes, onUpgrade: vi.fn() } });
+        if (mobileDrawer !== "customize") {
+          fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
+          expect(group("Customize this theme"), place).toBeTruthy();
+          expect(Boolean(banner()), `${place}, theme`).toBe(!cookbookMode);
+        }
+        if (mobileDrawer === null) fireEvent.click(tab("Layout"));
+        if (mobileDrawer !== "theme") {
+          expect(group("Photos"), place).toBeTruthy();
+          expect(Boolean(banner()), `${place}, layout`).toBe(!cookbookMode);
+        }
+        cleanup();
+      }
+    }
+  });
+
   it("offers a card's Photos under Customize for one card on a free account, photo or not", () => {
     for (const anyRecipeHasImage of [true, false]) {
       renderPanel({
