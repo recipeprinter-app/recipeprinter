@@ -661,10 +661,8 @@ function PrintPage() {
    * it never made, so the `true` this waits for is always an answer about the
    * account that has just arrived.
    *
-   * A `?project=` URL is the one case this does not cover: identity there
-   * belongs to the loader above, which sets the flag before it has finished.
-   * The refusal in `adoptAnonymousProject` is what catches that one, and it
-   * surfaces as the conflict prompt rather than as a silent replacement.
+   * At a `?project=` URL identity belongs to the loader above. It sets the flag
+   * before it has finished, and `projectLoading` holds saves until it has.
    */
   // A save pressed signed out runs once the book is back
   // (app/print/state/signInFollowUps.ts).

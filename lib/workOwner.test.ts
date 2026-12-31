@@ -3,7 +3,9 @@ import { beforeEach, expect, it } from "vitest";
 import { adoptAnonymousProject } from "@/lib/anonymousProjectAdoption";
 import { fileProjectLocally, loadLocalProject, pruneLocalProjects } from "@/lib/localProjects";
 import { recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
-import { noteSignedIn, noteSignedOut } from "@/lib/signedOutAccounts";
+import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
+import { noteSignedOut } from "@/lib/signedOutAccounts";
+import { markWorkingCopyEdited, rememberWorkingBase } from "@/lib/workingBase";
 import { claimWorkingCopy, mustClose, workingCopyOwner } from "@/lib/workOwner";
 import type { ProjectMeta } from "@/lib/project";
 import type { PrintProject, QueueItem } from "@/types/recipe";
@@ -54,13 +56,30 @@ it("a new tab gets the owner back with the work; a draft from before owners exis
   }
 });
 
-it("closes for another account or a pressed Sign out, not for a session that ended by itself", () => {
+it("closes for another account only: signing out leaves a cook's own work up", () => {
   expect(mustClose(null, "bob")).toBe(false);
   expect(mustClose("alice", "alice")).toBe(false);
   expect(mustClose("alice", "bob")).toBe(true);
   expect(mustClose("alice", null)).toBe(false);
   noteSignedOut("alice");
-  expect(mustClose("alice", null)).toBe(true);
-  noteSignedIn("alice");
   expect(mustClose("alice", null)).toBe(false);
+  expect(mustClose("alice", "bob")).toBe(true);
+});
+
+it("after Sign out, leaving the page files only what the account doesn't have", () => {
+  const leave = (unsaved: boolean, signedOut: boolean) => {
+    localStorage.clear();
+    sessionStorage.clear();
+    claimWorkingCopy("p1", "alice");
+    rememberWorkingBase("p1", 3);
+    if (unsaved) markWorkingCopyEdited();
+    if (signedOut) noteSignedOut("alice");
+    let cleared = false;
+    expect(releaseWorkingProject([item], meta, () => { cleared = true; })).toBe(true);
+    expect(cleared).toBe(true);
+    return loadLocalProject("p1", "alice") !== null;
+  };
+  expect(leave(false, false)).toBe(true);
+  expect(leave(false, true), "already in the account").toBe(false);
+  expect(leave(true, true), "the only copy").toBe(true);
 });

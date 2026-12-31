@@ -54,8 +54,8 @@ export async function workIsSaved(uid: string): Promise<boolean> {
 
 /**
  * Every Sign out button goes through this (components/SignOut), so work is
- * saved before the account that owns it leaves, its projects close in every
- * tab, and a sign-out is never counted as one Firebase did on its own.
+ * saved before the account that owns it leaves, and a sign-out is never counted
+ * as one Firebase did on its own.
  *
  * Answers "unsaved", still signed in, when something couldn't be saved. With
  * `anyway` it goes ahead: that work stays in this browser for this account.

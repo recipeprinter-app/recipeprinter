@@ -273,8 +273,8 @@ export default function AccountAvatarButton({
   const signingOut = useSignOut({
     done: closeMenu,
     // Settings is only a sign-in gate once you are signed out, so leaving from
-    // there goes home rather than straight to a prompt to sign back in. An open
-    // project closes and goes home by itself. Anywhere else, you stay put.
+    // there goes home rather than straight to a prompt to sign back in. Anywhere
+    // else you stay put, with an open project still open.
     leaving: () => {
       if (window.location.pathname.startsWith("/account")) router.replace("/");
     },

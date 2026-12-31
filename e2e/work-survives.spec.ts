@@ -391,7 +391,7 @@ const PHOTO_PNG =
   "Rm3GbSZtpm1mbeZtFm2WbaQ2qzbrNnIbpY3aZtNm22bXZt/m0ObY5tTm3ObS5trm1ube5tHm2ebV5t3m0+bb5lfvP/pzwQ+W" +
   "7BD1AAAAAElFTkSuQmCC";
 
-test("signing out saves the last edit, closes the book, and leaves the next person nothing of it", async ({ page, request }) => {
+test("signing out saves the last edit, keeps the book on screen, and leaves the next person nothing of it", async ({ page, request }) => {
   test.setTimeout(120_000);
   const servings = async (value: string) => {
     await openRecipePage(page);
@@ -410,9 +410,17 @@ test("signing out saves the last edit, closes the book, and leaves the next pers
 
   // Pressed before autosave has had time to act.
   await servings("6");
+  const stillOpen = async (value: string) => {
+    await expect(page.getByRole("button", { name: "Open account or sign in" })).toBeVisible();
+    await expect(page).toHaveURL(/\/print/);
+    await openRecipePage(page);
+    await expect(field(page, "Servings")).toHaveValue(value);
+  };
   await pressSignOut();
-  await expect(page).toHaveURL(/\/$/);
+  await stillOpen("6");
   expect(await holds("6"), "the last edit reached the account").toBe(true);
+  await page.reload();
+  await stillOpen("6");
 
   // Someone else, then the owner again, in the same browser.
   const next = await returningUser(request);
@@ -443,14 +451,16 @@ test("signing out saves the last edit, closes the book, and leaves the next pers
   await servings("8");
   await pressSignOut();
   await page.getByRole("button", { name: "Sign out anyway" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await stillOpen("8");
   await page.unroute(/127\.0\.0\.1:8180/);
+  // Theirs to carry on with signed out, too.
+  await servings("9");
   expect(await holds("8")).toBe(false);
   await signIn(page, book.email);
   await page.goto(`/print?project=${book.projectId}`);
   await deckSettled(page);
   await openRecipePage(page);
-  await expect(field(page, "Servings")).toHaveValue("8");
-  await expect.poll(() => holds("8")).toBe(true);
+  await expect(field(page, "Servings")).toHaveValue("9");
+  await expect.poll(() => holds("9")).toBe(true);
   expect(await savedProjectIds(request, book.uid), "no second copy").toEqual([book.projectId]);
 });

@@ -175,8 +175,8 @@ filed, deleted or uploaded, or what happens when a service fails. In short: new 
 open project's id; a failed read is never "not there"; the only copy is never dropped or filed over; a
 delete checks the version it read; a save that may pass is retried and can be found until it lands;
 every wait ends in a next step; work belongs to the account it was open under, and nothing kept in the
-browser is ever shown, opened or saved for another; signing out saves, then closes; the same action
-arriving twice ends as one.
+browser is ever shown, opened or saved for another; signing out saves and leaves the open project on
+screen, and only another account signing in closes it; the same action arriving twice ends as one.
 
 These are requirements, not advice (Amelia, 2026-12-30). A feature that stores, sends or deletes
 anything of a cook's ships with tests for the failures it can meet: refused, never answered, sent twice,
