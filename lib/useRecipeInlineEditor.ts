@@ -1,5 +1,6 @@
 "use client";
 
+import { prepAndCookTyped, recipeTime } from "@/lib/time";
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { printableRecipe } from "@/lib/queue";
@@ -254,11 +255,14 @@ export function applyRecipeTargetEdit(
     return printableRecipe({ ...recipe, [target.field]: stored });
   }
   if (target.kind === "cookTime") {
-    // The card shows ONE time, read as `totalTime || cookTime || prepTime`. What
-    // is typed replaces the first two, which is enough to win that read. Emptying
+    // The card shows ONE time (`recipeTime`): the total, or prep and cook
+    // together, which stay two while they're still typed as two. Anything else
+    // that is typed replaces the total and the cook time, which is enough to win that read. Emptying
     // the field has to clear the third as well: an import that carried only a
     // prep time (or one beside its total) would otherwise fall through to it and
     // print a time the cook had just deleted, with nothing left to edit it away.
+    const both = prepAndCookTyped(value);
+    if (both) return printableRecipe({ ...recipe, ...both, totalTime: undefined });
     const time = storedFact(value);
     return printableRecipe({
       ...recipe,
@@ -643,7 +647,7 @@ export function useRecipeInlineEditor({
         setEditingEdit({ recipeId, target: FIELD_TARGETS[field] });
         setEditValue(
           field === "time"
-            ? recipe.totalTime || recipe.cookTime || recipe.prepTime || ""
+            ? recipeTime(recipe) || ""
             : field === "servings"
               ? recipe.servings === undefined ? "" : String(recipe.servings)
               : field === "oven"

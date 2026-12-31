@@ -1,5 +1,7 @@
 "use client";
 
+import { deleteOfRecipes } from "@/lib/book/deletion";
+import { usePendingDeleteStore } from "@/app/print/state/stores";
 import type { AddTarget } from "@/lib/book/landing";
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useNearViewport } from "@/lib/useNearViewport";
@@ -48,7 +50,7 @@ import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type { NavItem, usePrintSheets } from "@/lib/usePrintSheets";
 import type { useProjectMeta } from "@/lib/project";
-import type { useRailDrag } from "@/lib/useRailDrag";
+import type { RailReorder } from "@/lib/useRailDrag";
 import type { useRailSelection } from "@/lib/useRailSelection";
 import type { QueueItem, Recipe, Section, RailSortMode } from "@/types/recipe";
 import {
@@ -195,7 +197,7 @@ interface PageRailProps {
       is restricted. */
   multiRecipeAddLocked: boolean;
   railScrollRef: MutableRefObject<HTMLElement | null>;
-  railDrag: ReturnType<typeof useRailDrag>;
+  railDrag: RailReorder;
   railSelection: ReturnType<typeof useRailSelection>;
   previewCardSize: PrintCardSize;
   cardSize: PrintCardSize;
@@ -279,7 +281,9 @@ interface PageRailProps {
 // mini two-page thumbnails, pointer-drag reorder + multi-select) and the flat
 // card view (single-page thumbnails, HTML5 drag-and-drop).
 export function PageRail(props: PageRailProps) {
-  const { say } = useBookKindWords(); const {
+  const { say } = useBookKindWords();
+  const { askToDelete } = usePendingDeleteStore();
+  const {
     hasRecipes,
     bookHeader,
     bookCapReached = false,
@@ -759,7 +763,9 @@ export function PageRail(props: PageRailProps) {
     // one landing back on the cover reads as a glitch rather than as a loop.
     if (!next) return;
     next.focus();
-    next.click();
+    // A press on a tile in Organize leaves it for that page. Reading down the
+    // list mustn't.
+    if (!organizeMode) next.click();
   };
 
   const bookPagesToAdd = BOOK_PAGE_ORDER.filter((page) => missingBookPages.includes(page));
@@ -1134,6 +1140,7 @@ export function PageRail(props: PageRailProps) {
                   selected={effectiveRailSelection}
                   onSelectShown={(select) => setRailSelected(shownRecipeIds, select)}
                   onMove={(at) => openMoveMenu(at, orderedRailSelection())}
+                  onDelete={() => askToDelete(deleteOfRecipes(orderedRailSelection()))}
                   onClear={clearRailSelection}
                 />
               )}
@@ -1767,6 +1774,7 @@ export function PageRail(props: PageRailProps) {
                         type="button"
                         className="recipe-page-rail__item-main"
                         aria-current={isActive}
+                        aria-keyshortcuts={recipeNav ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
                         aria-pressed={recipeNav ? effectiveRailSelection.has(recipeNav.recipeId) : undefined}
                         onPointerDown={(event) => {
                           // Grab a recipe to reorder it; grab an opener page to
@@ -1976,6 +1984,7 @@ export function PageRail(props: PageRailProps) {
                     type="button"
                     className="recipe-page-rail__item-main"
                     aria-current={!activeImportId && index === activeNavIndex}
+                    aria-keyshortcuts={navItem.kind === "recipe" ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
                     onPointerDown={(event) => {
                       if (navItem.kind === "recipe") railDrag.start(event, "recipe", navItem.recipeId);
                     }}
@@ -2060,6 +2069,7 @@ export function PageRail(props: PageRailProps) {
                     : moveRecipesToSection(tileMenu.ids, sectionId);
                 if (moved) clearRailSelection();
               }}
+              onStep={railDrag.canStep(tileMenu.ids) ? (step) => railDrag.step(tileMenu.ids, step) : undefined}
               onNewSection={() => makeSectionFromSelection(new Set(tileMenu.ids))}
               onPrintAsCards={printAsCards ? () => printAsCards(tileMenu.ids) : undefined}
               onClose={() => setTileMenu(null)}

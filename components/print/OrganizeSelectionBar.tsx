@@ -1,7 +1,8 @@
 "use client";
 
 import { TableCheckbox } from "@/components/DataTable";
-import { ChevronDownIcon, ICON_SIZE } from "@/components/icons";
+import { selectionCount } from "@/lib/importSelection";
+import { ChevronDownIcon, ICON_SIZE, TrashIcon } from "@/components/icons";
 
 /**
  * The organizer's selection line: select everything it is showing, then move
@@ -17,6 +18,7 @@ export function OrganizeSelectionBar({
   selected,
   onSelectShown,
   onMove,
+  onDelete,
   onClear,
 }: {
   /** The recipes the organizer is showing, in book order. */
@@ -25,6 +27,8 @@ export function OrganizeSelectionBar({
   onSelectShown: (select: boolean) => void;
   /** Opens "Move to" at the button's lower left corner. */
   onMove: (at: { x: number; y: number }) => void;
+  /** Asks, as every delete does. */
+  onDelete: () => void;
   onClear: () => void;
 }) {
   const shownSelected = shownIds.filter((id) => selected.has(id)).length;
@@ -57,6 +61,10 @@ export function OrganizeSelectionBar({
             Move to
             <ChevronDownIcon size={ICON_SIZE.sm} />
           </button>
+          <button type="button" className="btn btn-secondary btn-compact" onClick={onDelete}>
+            <TrashIcon size={ICON_SIZE.sm} />
+            Delete
+          </button>
           <button type="button" className="btn-ghost btn-compact" onClick={onClear}>
             Clear
           </button>
@@ -64,10 +72,4 @@ export function OrganizeSelectionBar({
       )}
     </div>
   );
-}
-
-/** "5 selected", and how many of them the filter or search is hiding. */
-export function selectionCount(selected: number, hidden: number): string {
-  if (selected === 0) return "";
-  return `${selected} selected${hidden > 0 ? `, ${hidden} not shown` : ""}`;
 }

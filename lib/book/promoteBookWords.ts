@@ -9,7 +9,7 @@ import {
   type RecipeHeadingKind,
   type RecipeLabelKind,
 } from "@/lib/bookWords";
-import { defaultRecipeHeading } from "@/lib/recipeHeadings";
+import { defaultRecipeHeading, recipeLabel } from "@/lib/recipeHeadings";
 import type { PrintProject, QueueItem, Recipe } from "@/types/recipe";
 
 /**
@@ -141,7 +141,7 @@ export function promoteSharedBookWords(project: PrintProject): PrintProject {
       }
       else if (current === undefined && prints(recipe, part)) {
         // What it prints today, kept: the default, in its language.
-        const kept = part.heading ? defaultRecipeHeading(part.kind, recipe.language) : DEFAULT_RECIPE_LABELS[part.kind];
+        const kept = part.heading ? defaultRecipeHeading(part.kind, recipe.language) : recipeLabel(recipe, part.kind);
         edits.set(item.id, withOwn(recipe, part, kept));
       }
     }

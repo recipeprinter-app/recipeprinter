@@ -12,7 +12,7 @@ import { OrganizeSortMenu } from "@/components/print/OrganizeSortMenu";
 import { SearchField } from "@/components/SearchField";
 import { isOrganizeViewActive, matchesFilter, matchesOrganizeView, organizeContextsOf, type OrganizeFilter } from "@/lib/organizeFilter";
 import type { ProjectMeta } from "@/lib/project";
-import { selectionCount } from "@/components/print/OrganizeSelectionBar";
+import { selectionCount } from "@/lib/importSelection";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import type { PageLooks } from "@/lib/pageLooks";
 import type { PhotoScale } from "@/lib/photoScale";

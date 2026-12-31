@@ -20,7 +20,7 @@ import { FieldSwitchId } from "@/lib/recipeFields";
 import { PhotoStyle } from "@/lib/project";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
 import { BookPageSlot } from "@/components/print/PageRail";
-import { PendingDelete } from "@/lib/book/deletion";
+import { deleteOfRecipes, PendingDelete } from "@/lib/book/deletion";
 import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { CookbookExampleHost } from "@/components/print/BookDesigner";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
@@ -307,13 +307,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
               sectionId === NOT_IN_A_CHAPTER ? removeRecipesFromChapter(ids) : moveRecipesToSection(ids, sectionId)
             }
             onNewChapterFrom={(ids) => makeSectionFromSelection(new Set(ids), { editOnPage: false })}
-            onDeleteRecipes={(ids) =>
-              setPendingDelete({
-                kind: "recipes",
-                ids,
-                title: ids.length === 1 ? "this recipe" : `${ids.length} recipes`,
-              })
-            }
+            onDeleteRecipes={(ids) => setPendingDelete(deleteOfRecipes(ids))}
             onReorderRecipe={(id, sectionId, index) => {
               // As the desktop's drag: the book is in the cook's own order now.
               markCustomOrder();

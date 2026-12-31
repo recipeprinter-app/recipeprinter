@@ -12,7 +12,7 @@ import { RailResizer } from "@/components/print/RailResizer";
 import { RailWidthMode } from "@/lib/railWidth";
 import { PrintCardSize, QueueItem, Recipe, RecipePrintTemplate, Section } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { RailDragController } from "@/lib/useRailDrag";
+import { RailReorder } from "@/lib/useRailDrag";
 import type { useRailSelection } from "@/lib/useRailSelection";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
 import { useRailFollowsPage } from "./useRailFollowsPage";
@@ -37,7 +37,7 @@ export interface RailPaneProps {
   buyBookThenAdd: (then: () => void) => void;
   multiRecipeAddLocked: boolean;
   railScrollRef: MutableRefObject<HTMLElement | null>;
-  railDrag: RailDragController;
+  railDrag: RailReorder;
   railSelection: ReturnType<typeof useRailSelection>;
   previewCardSize: PrintCardSize;
   previewTemplate: RecipePrintTemplate;

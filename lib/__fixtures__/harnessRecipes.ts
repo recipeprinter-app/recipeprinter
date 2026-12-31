@@ -199,6 +199,10 @@ export const HARNESS_RECIPES: HarnessRecipe[] = [
     note: "A long wrapping title plus photo — header eats front vertical space.",
     recipe: base({
       title: "Grandma's Sunday Slow-Braised Short Rib Ragu With Hand-Rolled Pappardelle And Gremolata",
+      // Both times and no total: the longest facts line a recipe can have.
+      totalTime: undefined,
+      prepTime: "45 min",
+      cookTime: "3 hr 30 min",
       ingredients: makeIngredients(14),
       instructions: makeSteps(9, 15),
     }),
