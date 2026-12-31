@@ -297,9 +297,9 @@ export const metadata: Metadata = {
   // the top of the account menu included. Amelia, 2026-12-03: it shouldn't be
   // a link. Our real mailto links are written out, so they're unaffected.
   formatDetection: { email: false },
-  alternates: {
-    canonical: "/",
-  },
+  // No canonical here: every page that doesn't set its own would inherit it, 404s
+  // included, and tell Google it is the homepage. The homepage's is in app/page.tsx,
+  // everyone else's comes from pageMetadata (lib/seo.ts); lib/searchSignals.test.tsx.
   // ?v= is not decoration. These are fixed, unhashed paths, and a favicon is
   // the single most aggressively cached asset a browser holds — it survives
   // ordinary reloads and often a hard refresh too. Without a version marker a
@@ -326,12 +326,10 @@ export const metadata: Metadata = {
     title: "Free Recipe Printer for Online Recipes",
     description: SITE_DESCRIPTION,
   },
+  // Listing a page is what search engines do anyway. Saying so here put "index" on
+  // our 404s beside the "noindex" Next gives them.
   robots: {
-    index: true,
-    follow: true,
     googleBot: {
-      index: true,
-      follow: true,
       "max-image-preview": "large",
       "max-snippet": -1,
       "max-video-preview": -1,

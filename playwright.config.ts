@@ -77,8 +77,8 @@ export default defineConfig({
   // failure" step never ran, so a shard that hung left nothing but a list of
   // timeouts to read. Ended here, it fails, writes its report with every
   // trace, and the upload runs. This is for a run that hangs, not a budget:
-  // a shard should take 9 minutes or less, so if they pass 11, find what got
-  // slow before raising it (row 120 in docs/engineering-roadmap.md).
+  // a shard takes 7 to 11 minutes, so if they pass that, find what got slow
+  // rather than raising it (row 130 in docs/engineering-roadmap.md).
   globalTimeout: ci ? 15 * 60_000 : 0,
   // Two tests at a time on CI's 4-core machines, which is Playwright's own
   // default and all they can do: at 3 or 4 each test slowed down by as much,

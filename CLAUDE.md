@@ -14,6 +14,12 @@ and the tests that hold it, are in the same file.
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
 
+Search: a public page gets its metadata from `pageMetadata` (`lib/seo.ts`) and a row in
+[docs/seo-page-jobs.md](docs/seo-page-jobs.md), so one page owns each search. A title or description
+changes only as a logged test, and results are read as "Measuring search" says, both in
+[docs/seo-experiments.md](docs/seo-experiments.md). `lib/searchSignals.test.tsx` holds what a machine
+can check. Traffic, buyer and outreach figures stay out of this repo: it's public.
+
 ## Sessions stay off production
 
 Imports, AI calls, evaluations and tests run against staging (`recipeprinter-staging`,
@@ -307,7 +313,8 @@ baseline that later measurements compare against.
   through "What every change owes" in [docs/analytics.md](docs/analytics.md) and say in the PR what it
   records, or that there is nothing to record. `lib/analyticsRules.test.ts` enforces what a test can:
   when it fails, fix the change, don't loosen the rule. Automatic click tracking stays off, and
-  recordings keep showing what customers see; changing either needs Amelia.
+  recordings keep showing what customers see; changing either needs Amelia. This repo is public: how
+  many bought and what it earned stay in the private monitor repo, never in docs, comments or PRs.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
   and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
   photos are kept 7 days.
