@@ -7,6 +7,7 @@
  */
 import type { ImportTab } from "@/types/recipe";
 import type { JSX } from "react";
+import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { NOT_IN_A_CHAPTER } from "@/lib/recipeMoveDestinations";
 import { PrintDeck } from "@/components/print/PrintDeck";
 import { IMAGE_IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
@@ -24,7 +25,7 @@ import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { CookbookExampleHost } from "@/components/print/BookDesigner";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { ChangeRecipeTip } from "./useChangeRecipeTip";
-import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, useBookSortStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 import { loadOnDemand } from "@/lib/loadOnDemand";
 
 // Opened by a press, so it isn't in the page's first load.
@@ -157,6 +158,8 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
   const { cardSize, showCutLines, twoPerSheet, showSourceUrl, showDescription, showPhoto } = useBookSettingsStore();
   const { items, settlingIds } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
+  const { railSortMode, applyRailSort, markCustomOrder } = useBookSortStore();
+  const askStudio = useStudioFieldGate();
   const queue = useQueueStore();
   useFollowOpenNote({ editingTarget: activeInlineEdit?.editingTarget, activeRecipeItem, sheets, navItems, spreads, stackSpreads, activeNavIndex, focusedSheet, canvasSide, setCanvasSide, goToSlide, focusSheetInSpread, keepEditingRef });
   return (
@@ -311,7 +314,15 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
                 title: ids.length === 1 ? "this recipe" : `${ids.length} recipes`,
               })
             }
-            onReorderRecipe={(id, sectionId, index) => projectMeta.moveItem(id, sectionId, index)}
+            onReorderRecipe={(id, sectionId, index) => {
+              // As the desktop's drag: the book is in the cook's own order now.
+              markCustomOrder();
+              projectMeta.moveItem(id, sectionId, index);
+            }}
+            organizeMeta={projectMeta.meta}
+            sortMode={railSortMode}
+            // Sorting rearranges the book, which in a cookbook is Studio's.
+            onSort={(mode) => (!cookbookMode || askStudio("chapters")) && applyRailSort(mode)}
             onAddChapter={addStructureSection}
           />
         }

@@ -6506,15 +6506,25 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   flex: none;
   padding: 0 14px 6px;
 }
-/* Organize's one line: what to do or what is selected, Select all, and the
-   category filter when the recipes came with categories. */
+/* Organize's search, sort and filter, level with each other. */
+.recipe-pages-view__find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cp-space-2);
+  /* Room above for the filter's badge, clear of Done. */
+  padding: var(--cp-space-1) var(--cp-space-4);
+}
+.recipe-pages-view__find .search-field {
+  flex: 1 1 auto;
+}
+/* Organize's one line: what to do or what is selected, and Select all. */
 .recipe-pages-view__organize {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--cp-space-2);
   min-height: 44px;
-  /* Room above for the filter's badge, clear of Done. */
   padding: var(--cp-space-1) var(--cp-space-4);
 }
 .recipe-pages-view__select-all {

@@ -888,10 +888,15 @@ export function useProjectMetaState() {
 
 
   /** Call after computing full `Section[]` (via buildSections) so newly
-      auto-assigned items and any implicit first section get persisted. */
+      auto-assigned items and any implicit first section get persisted. `from`
+      is the stored list they were computed from. */
   const syncSections = useCallback(
-    (sections: Section[]) => {
+    (sections: Section[], from: ProjectMeta["sections"]) => {
       const current = metaRef.current;
+      // Laid out from chapters that have been rewritten since, by the A–Z sort
+      // running just before this. Writing them back would undo it, and the two
+      // would go round for good; the new chapters bring their own call.
+      if (current.sections !== from) return;
       const nextSections = syncedSections(current.sections, sections);
       if (nextSections) {
         // Recomputed from the recipes, so it belongs to whatever edit moved them.

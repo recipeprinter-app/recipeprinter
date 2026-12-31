@@ -237,6 +237,9 @@ recipes and a dozen chapters.
 - **Recipes keep the order they were asked for**, in the chapter they were asked for,
   whichever finishes first (`noteAims`, lib/book/landing.ts). Never place one by the latest
   add target.
+- **A phone finds recipes the way a computer does.** Organize has the same search, sort and
+  filters on both, from the same parts (`SearchField`, `OrganizeSortMenu`, `OrganizeFilterMenu`,
+  `lib/organizeFilter.ts`). Add one to both.
 - **Nothing changed is not an edit.** Opening a line and leaving it lights no Undo and saves
   nothing (`updateRecipe`, lib/queue.ts).
 
