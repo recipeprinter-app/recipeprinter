@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { getFirebaseAuth } from "@/lib/firebase/client";
+import { loadOnDemand } from "@/lib/loadOnDemand";
 import { signOutOnPurpose } from "@/lib/sessionEnd";
+
+// Out of every page's first load, and here before it is asked for: the question
+// comes up mostly when the connection has gone, too late to download it.
+const ConfirmDialog = loadOnDemand(() => import("@/components/ConfirmDialog").then((m) => m.ConfirmDialog));
 
 /**
  * What every Sign out button does: saves what isn't saved, then signs out, and
