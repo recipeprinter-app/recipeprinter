@@ -9,7 +9,7 @@ import { captureFailedImportImages, recordFailedImport } from "@/lib/failedImpor
 import { importCorrections, savedWorkReturn } from "@/lib/countedLater";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
-import { prepareImageDataUrls } from "@/lib/imageImport";
+import { prepareImages } from "@/lib/imageImport";
 import { fetchLinkedPdf, isPdf } from "@/lib/pdfImport";
 import { looksLikePdfLink, PDF_LINK_REASON } from "@/lib/pdfLink";
 import { normalizeImportURL, withoutWebsiteDescription } from "@/lib/cookpilot";
@@ -859,6 +859,11 @@ export function useQueueState() {
   const updateRecipe = useCallback(
     (id: string, recipe: Recipe) => {
       const nextRecipe = printableRecipe(recipe);
+      // Leaving a line saves it back even when nothing in it changed. That is
+      // no edit: Undo would light up over nothing, and the project save again.
+      // Compared as stored, so a field left out and one set to nothing match.
+      const current = itemsRef.current.find((it) => it.id === id);
+      if (current?.recipe && JSON.stringify(printableRecipe(current.recipe)) === JSON.stringify(nextRecipe)) return;
       importCorrections((watch) => watch.noteRecipeEdited(id, nextRecipe));
       savedWorkReturn((work) => work.noteReturnedRecipeEdited(id));
       const next = itemsRef.current.map((it) =>
@@ -1461,7 +1466,8 @@ export function useQueueState() {
         id,
         { source: "image", fileKind: "photo", pageCount: files.length },
         async () => {
-          const images = await prepareImageDataUrls(files);
+          const { images, unread } = await prepareImages(files);
+          if (unread > 0) noteImportTiming(id, { photosUnread: unread });
           failedImages.splice(0, failedImages.length, ...images);
           const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
           return withImportedPhoto(await parseImages(images, { forCookbook, importId: id }), storedPhoto);

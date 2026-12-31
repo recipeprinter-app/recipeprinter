@@ -33,7 +33,6 @@ import {
   PlusIcon,
   ReplaceIcon,
   SlidersIcon,
-  SortIcon,
   TrashIcon,
   XIcon,
 } from "@/components/icons";
@@ -62,6 +61,7 @@ import {
 } from "@/lib/organizeReplace";
 import { ChapterAddSplit, type ChapterAddFrom } from "@/components/print/ChapterAddSplit";
 import { SearchField } from "@/components/SearchField";
+import { OrganizeSortMenu } from "@/components/print/OrganizeSortMenu";
 import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
@@ -74,6 +74,7 @@ import {
   isOrganizeViewActive,
   matchesFilter,
   matchesOrganizeView,
+  organizeContextsOf,
   organizerPhoto,
   type OrganizeFilter,
   type OrganizeRecipeContext,
@@ -107,11 +108,6 @@ export { NOT_IN_A_CHAPTER_LABEL } from "@/lib/recipeMoveDestinations";
 // Owned by types/recipe.ts now that it is saved with the book; re-exported
 // here so the rail's existing importers are untouched.
 export type { RailSortMode };
-
-const RAIL_SORT_OPTIONS: Array<{ value: RailSortMode; label: string }> = [
-  { value: "custom", label: "Custom order" },
-  { value: "title", label: "A–Z by title" },
-];
 
 // A thumbnail is the bulk of a rail row's DOM (a full scaled card render, plus
 // its own column-split measurement) and there can be dozens in one book. This
@@ -442,9 +438,6 @@ export function PageRail(props: PageRailProps) {
   /** Recipes the last replace changed, with how many pages each ran to
       before, so a tile can say when longer words pushed it onto a second. */
   const [replacedPageCounts, setReplacedPageCounts] = useState<ReadonlyMap<string, number>>(new Map());
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const sortMenuRef = useRef<HTMLDivElement | null>(null);
-  const closeSortMenu = useCallback(() => setSortMenuOpen(false), []);
   const [utilityMenuOpen, setUtilityMenuOpen] = useState(false);
   const utilityMenuRef = useRef<HTMLDivElement | null>(null);
   const closeUtilityMenu = useCallback(() => setUtilityMenuOpen(false), []);
@@ -514,7 +507,6 @@ export function PageRail(props: PageRailProps) {
     setSearchQuery("");
     setOrganizeFilters([]);
     setOrganizeCategories([]);
-    setSortMenuOpen(false);
     setReplaceOpen(false);
     setReplaceText("");
     setReplaceOptions(DEFAULT_REPLACE_OPTIONS);
@@ -533,25 +525,7 @@ export function PageRail(props: PageRailProps) {
   const organizeView = { query: searchQuery, filters: organizeFilters, categories: chosenCategories };
   const organizeFiltering = organizeMode && cookbookView && isOrganizeViewActive(organizeView);
   /** Everything the search and filters read about each recipe, by item id. */
-  const organizeContexts = new Map<string, OrganizeRecipeContext>();
-  if (organizeMode && cookbookView) {
-    const pageCounts = new Map<string, number>();
-    navItems.forEach((nav) => {
-      if (nav.kind === "recipe") pageCounts.set(nav.recipeId, (pageCounts.get(nav.recipeId) ?? 0) + 1);
-    });
-    sections.forEach((section) => {
-      section.items.forEach((item) => {
-        organizeContexts.set(item.id, {
-          item,
-          chapterTitle: section.title ?? "",
-          placement: projectMeta.meta.itemPlacements?.[item.id],
-          ownPhotosOnly: projectMeta.meta.ownPhotosOnly,
-          websitePhotos: projectMeta.meta.websitePhotos,
-          pageCount: pageCounts.get(item.id) ?? 1,
-        });
-      });
-    });
-  }
+  const organizeContexts = organizeMode && cookbookView ? organizeContextsOf(sections, navItems, projectMeta.meta) : new Map<string, OrganizeRecipeContext>();
   /** Some finished recipe sits outside this chapter, so it could be brought in. */
   const canPickFromBook = (sectionId: string) =>
     sections.some(
@@ -1084,52 +1058,7 @@ export function PageRail(props: PageRailProps) {
                     }
                   />
                 </div>
-                {/* Sort and filter, a button each (Amelia, 2026-12-04): one
-                    reorders the book, the other only hides recipes from view,
-                    and sharing a button hid which of the two was on. */}
-                <div className="recipe-organize-bar__sort" ref={sortMenuRef}>
-                  <IconButton
-                    aria-label={railSortMode !== "custom" ? "Sort recipes, sorted A to Z" : "Sort recipes"}
-                    title="Sort"
-                    aria-haspopup="menu"
-                    aria-expanded={sortMenuOpen}
-                    selected={sortMenuOpen || railSortMode !== "custom"}
-                    onClick={() => setSortMenuOpen((open) => !open)}
-                  >
-                    <SortIcon size={ICON_SIZE.md} />
-                  </IconButton>
-                  {sortMenuOpen && (
-                    <AnchoredMenu
-                      anchorRef={sortMenuRef}
-                      onClose={closeSortMenu}
-                      label="Sort recipes"
-                      className="recipe-organize-bar__sort-menu"
-                    >
-                      {/* Sort reorders the book itself, so "Custom order"
-                          restores the order A-Z replaced. The note answers the
-                          fear it raises: "will this shuffle my chapters?" */}
-                      <p className="cp-menu__heading">Sort</p>
-                      {RAIL_SORT_OPTIONS.map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={railSortMode === option.value}
-                          className={`cp-menu__item ${railSortMode === option.value ? "is-active" : ""}`}
-                          onClick={() => applyRailSort(option.value)}
-                        >
-                          <span className="recipe-organize-bar__sort-check">
-                            {railSortMode === option.value && <CheckIcon size={ICON_SIZE.sm} />}
-                          </span>
-                          {option.label}
-                        </button>
-                      ))}
-                      <p className="recipe-organize-bar__sort-note">
-                        {say("Within each chapter. Your chapters stay in the order you put them.")}
-                      </p>
-                    </AnchoredMenu>
-                  )}
-                </div>
+                <OrganizeSortMenu mode={railSortMode} onSort={applyRailSort} />
                 <OrganizeFilterMenu
                   readiness={{ chosen: organizeFilters, onChange: setOrganizeFilters, count: filterCount }}
                   categories={categories}

@@ -65,6 +65,36 @@ export interface Landing {
 }
 
 /**
+ * What one import was asked for: where it goes, and the imports still loading
+ * when it was asked for, which come before it. Kept per import because the add
+ * target is only ever the latest one: with several loading at once, the others
+ * landed wherever the last Add was aimed, in the order they happened to finish.
+ */
+export interface LandingAim {
+  target: AddTarget;
+  behind: ReadonlySet<string>;
+}
+
+/**
+ * Records the aim of every import not seen before. `waiting` is what this page
+ * is importing and hasn't landed, in the order it was asked for.
+ */
+export function noteAims(aims: Map<string, LandingAim>, waiting: readonly string[], target: AddTarget): void {
+  waiting.forEach((id, index) => {
+    if (!aims.has(id)) aims.set(id, { target, behind: new Set(waiting.slice(0, index)) });
+  });
+}
+
+/** Where in a chapter an import goes: after the recipe it was aimed at, and after whatever was asked for before it. */
+function landingIndex(items: readonly string[], { target, behind }: LandingAim, swap: Swap | null): number {
+  // The old recipe is about to go, so its replacement takes its place, not the one after.
+  const anchor = target.afterRecipeId === swap?.oldId ? -1 : items.indexOf(target.afterRecipeId ?? "");
+  let at = anchor >= 0 ? anchor + 1 : Math.min(target.index ?? items.length, items.length);
+  while (at < items.length && behind.has(items[at]!)) at += 1;
+  return at;
+}
+
+/**
  * Recipes that just finished importing for this book (`newlyReady`, in queue
  * order): where they go, and whether they complete a swap.
  *
@@ -73,24 +103,35 @@ export interface Landing {
 export function planLanding({
   newlyReady,
   target,
+  aims,
   sectionIds,
-  sectionLength,
+  sectionItems,
   swap,
   navRecipeIds,
 }: {
   newlyReady: readonly string[];
+  /** The latest add target, for a recipe with no aim of its own. */
   target: AddTarget;
+  aims?: ReadonlyMap<string, LandingAim>;
   sectionIds: readonly string[];
-  sectionLength: (sectionId: string) => number;
+  sectionItems: (sectionId: string) => readonly string[];
   swap: Swap | null;
   navRecipeIds: ReadonlyArray<string | undefined>;
 }): Landing | null {
   if (newlyReady.length === 0) return null;
   const moves: Landing["moves"] = [];
-  if (target.sectionId && sectionIds.includes(target.sectionId)) {
-    const insertAt = target.index ?? sectionLength(target.sectionId);
-    newlyReady.forEach((id, offset) => moves.push({ id, sectionId: target.sectionId!, index: insertAt + offset }));
-  }
+  // Each lands in the chapters as the ones before it left them.
+  const chapters = new Map<string, string[]>();
+  newlyReady.forEach((id, offset) => {
+    const aim = aims?.get(id) ?? { target, behind: new Set(newlyReady.slice(0, offset)) };
+    const sectionId = aim.target.sectionId;
+    if (!sectionId || !sectionIds.includes(sectionId)) return;
+    const items = chapters.get(sectionId) ?? sectionItems(sectionId).filter((item) => !newlyReady.includes(item));
+    const index = landingIndex(items, aim, swap);
+    items.splice(index, 0, id);
+    chapters.set(sectionId, items);
+    moves.push({ id, sectionId, index });
+  });
   const swappedIn = swap?.baseline ? (newlyReady.find((id) => !swap.baseline!.has(id)) ?? null) : null;
   let afterRecipeIdWhileSwapping: string | null = null;
   if (swap && swappedIn) {
