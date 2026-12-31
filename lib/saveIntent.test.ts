@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { forgetSaveIntent, rememberSaveIntent, takeSaveIntent } from "@/lib/saveIntent";
+import { askToSignInAndSave, forgetSaveIntent, rememberSaveIntent, takeSaveIntent, takeSignInToSave } from "@/lib/saveIntent";
 
 /* A save that was promised before signing in has to survive signing in — and on
    every phone, signing in destroys the page: `signInWithCookPilotProvider` uses
@@ -81,5 +81,27 @@ describe("a save that was waiting for an account", () => {
   it("works for a project with no id to check against", () => {
     rememberSaveIntent(undefined);
     expect(takeSaveIntent("book-a")).toBe(true);
+  });
+});
+
+/* "Sign in to keep it" on the home page: the print page opens the project,
+   then sign-in over it, then saves. */
+describe("a save asked for from the home page", () => {
+  it("opens sign-in once, for that project only, and still saves after it", () => {
+    askToSignInAndSave("book-a");
+    expect(takeSignInToSave("book-b")).toBe(false);
+    expect(takeSignInToSave("book-a")).toBe(true);
+    // A reload, or closing the dialog, doesn't ask again.
+    expect(takeSignInToSave("book-a")).toBe(false);
+    expect(takeSaveIntent("book-a")).toBe(true);
+  });
+
+  it("is not opened by an ordinary save, a cancelled one, or one long forgotten", () => {
+    rememberSaveIntent("book-a");
+    expect(takeSignInToSave("book-a")).toBe(false);
+    askToSignInAndSave("book-a");
+    expect(takeSignInToSave("book-a", Date.now() + HALF_AN_HOUR + 1)).toBe(false);
+    forgetSaveIntent();
+    expect(takeSignInToSave("book-a")).toBe(false);
   });
 });

@@ -104,6 +104,7 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
     ["account", "/account"],
     ["sign-in", "/account", () => press(page.getByRole("main").getByRole("button", { name: "Sign in" }))],
     ["print cards", handoff(false)],
+    ["home with a project", "/"],
     ["print cookbook", handoff(true)],
     ["themes", handoff(false), () => press(button("Theme"))],
     ["theme settings", handoff(false), () => press(button("Theme"), page.locator(".recipe-template-customize"))],
@@ -117,6 +118,7 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(800);
     await open?.();
+    if (name === "home with a project") await page.getByRole("region", { name: "Pick up where you left off" }).scrollIntoViewIfNeeded();
     for (const miss of await misses(page)) found.push(`${device} ${name}: ${miss}`);
   }
   await ctx.close();

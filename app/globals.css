@@ -4265,6 +4265,51 @@
     min-width: 0;
   }
 
+  /* "Pick up where you left off": the cover, what it is, and its button; on a
+     phone the button takes a row of its own. The height holds while the account
+     is read, so the photos under it don't move. */
+  .rp-pick-up {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: minmax(5.75rem, auto) minmax(2.5rem, auto);
+    align-items: center;
+    gap: var(--cp-space-3) var(--cp-space-4);
+    padding: var(--cp-space-4);
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-card);
+    background: var(--cp-card);
+  }
+  .rp-pick-up__cover {
+    display: grid;
+    place-items: center;
+    align-self: start;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-surface-muted);
+    color: var(--cp-ink-soft);
+  }
+  .rp-pick-up__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rp-pick-up__open {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 640px) {
+    .rp-pick-up {
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      grid-template-rows: minmax(6.5rem, auto);
+    }
+    .rp-pick-up__cover {
+      align-self: center;
+    }
+    .rp-pick-up__open {
+      grid-column: auto;
+    }
+  }
+
   /* The cookbook designer (CookbookDemo), on its own blue panel, resting on
      a finished spread until someone asks to see it (Amelia, 2026-12-11).
      Small enough that the start button and its price line sit on the first

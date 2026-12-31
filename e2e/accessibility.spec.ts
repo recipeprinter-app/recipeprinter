@@ -80,6 +80,17 @@ test("the home page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("tablist").first()).toBeVisible();
   await clean(page);
+  await page.evaluate(
+    (items) =>
+      localStorage.setItem(
+        "recipeprinter:local-projects:v1",
+        JSON.stringify({ p1: { id: "p1", kind: "printProject", title: "Minestrone", ownerUid: "", updatedAt: Date.now(), sections: [{ id: "s1", title: "", items }] } }),
+      ),
+    [recipe("r0", "Minestrone")],
+  );
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Pick up where you left off" })).toBeVisible();
+  await clean(page, "with a project to pick up");
 });
 
 test("a book: its pages, organizing it, and adding to it", async ({ page, isMobile }) => {

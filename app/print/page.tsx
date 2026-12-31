@@ -663,6 +663,7 @@ function PrintPage() {
   // (app/print/state/signInFollowUps.ts).
   const saveFollowUp = useSaveAfterSignIn({
     uid: cookPilotUser?.uid ?? null,
+    authReady: cookPilotAuthReady,
     attachChecked: projectAttachChecked,
     projectLoading,
     items,
