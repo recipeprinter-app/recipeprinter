@@ -117,7 +117,9 @@ const UNREADABLE =
 const NO_RECIPES =
   "We opened that file but didn't find any recipes in it. If it came from Paprika's " +
   "Export Recipes, try exporting again with the Paprika Recipe Format selected.";
-export const TOO_BIG = "That file is larger than we can open in the browser.";
+export const TOO_BIG =
+  "That's too big to open all at once. In Paprika, export one category or a few recipes at a time, " +
+  "then add each file here.";
 
 /** A page of Paprika's HTML export, by its name. */
 export function isHtmlPath(path: string): boolean {
