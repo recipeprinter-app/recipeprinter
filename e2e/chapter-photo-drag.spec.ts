@@ -45,31 +45,36 @@ const recipe = (id: string, title: string) => ({
 const WORDS =
   ".recipe-card__divider-title, .recipe-card__chapter-subtitle, .recipe-card__chapter-intro, .recipe-card__chapter-eyebrow, .recipe-card__chapter-ornament";
 
-async function openBook(page: Page, placement: "background" | "card", stored: Stored) {
+/** One chapter for every way its photo can be stored and placed, all in one
+    book: each theme is then picked once, not once per kind of chapter. That
+    pick redraws the book, and was most of this test's two to four minutes. */
+const TITLES = ["Dinners", "Soups", "Salads", "Breads", "Drinks", "Sweets"];
+const CHAPTERS = (Object.keys(STORED) as Stored[])
+  .flatMap((stored) => (["background", "card"] as const).map((placement) => ({ stored, placement })))
+  .map((chapter, i) => ({ ...chapter, title: TITLES[i], itemId: `r${i + 1}` }));
+
+async function openBook(page: Page) {
   await page.goto("/robots.txt");
   await page.evaluate(
-    ({ items, slot, placement }) => {
+    ({ items, sections }) => {
       sessionStorage.clear();
-      const queue = JSON.parse(items) as Array<{ id: string }>;
-      sessionStorage.setItem("recipeprinter:queue:v1", items);
-      sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: queue.map((item) => item.id) }));
-      sessionStorage.setItem(
-        "recipeprinter:project-meta:v1",
-        JSON.stringify({
-          cookbookIntent: true,
-          sections: [
-            {
-              id: "s1",
-              title: "Dinners",
-              itemIds: queue.map((item) => item.id),
-              ...slot,
-              cardPhotoPlacement: placement,
-            },
-          ],
-        }),
-      );
+      // The one-time "Sign in to save" tip, which comes up over the settings
+      // part way through (signin-hint-under-sheets.spec.ts covers it).
+      localStorage.setItem("rp.signInToSaveHintDismissed", "1");
+      sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify(items));
+      sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: items.map((item) => item.id) }));
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ cookbookIntent: true, sections }));
     },
-    { items: JSON.stringify([recipe("r1", "Lemon Chicken"), recipe("r2", "Banana Bread")]), slot: STORED[stored], placement },
+    {
+      items: CHAPTERS.map(({ itemId }, i) => recipe(itemId, `Dish ${i + 1}`)),
+      sections: CHAPTERS.map(({ title, itemId, stored, placement }) => ({
+        id: `s-${itemId}`,
+        title,
+        itemIds: [itemId],
+        ...STORED[stored],
+        cardPhotoPlacement: placement,
+      })),
+    },
   );
   await page.goto("/print");
   await closeCookbookWalkthrough(page);
@@ -79,21 +84,20 @@ test("a chapter photo drags to a new crop in every theme, both placements, howev
   test.setTimeout(600_000);
   await page.setViewportSize({ width: 1600, height: 1000 });
   const misses: string[] = [];
-  for (const stored of Object.keys(STORED) as Stored[])
-  for (const placement of ["background", "card"] as const) {
-    const where = `${placement}, ${stored}`;
-    await openBook(page, placement, stored);
-    await openThemes(page);
-    const themes = await page.locator(".recipe-template-option").evaluateAll((options) => {
-      const ids = options.map((el) =>
-        Array.from(el.classList).find((name) => name.startsWith("recipe-template-option--"))?.slice("recipe-template-option--".length),
-      );
-      return ids.filter((id, index): id is string => Boolean(id) && ids.indexOf(id) === index);
-    });
-    expect(themes.length).toBeGreaterThan(5);
-    for (const theme of themes) {
-      await pickTheme(page, theme);
-      await page.locator(".recipe-page-rail__item-main").filter({ hasText: "Dinners" }).filter({ hasNotText: "Contents" }).first().click();
+  await openBook(page);
+  await openThemes(page);
+  const themes = await page.locator(".recipe-template-option").evaluateAll((options) => {
+    const ids = options.map((el) =>
+      Array.from(el.classList).find((name) => name.startsWith("recipe-template-option--"))?.slice("recipe-template-option--".length),
+    );
+    return ids.filter((id, index): id is string => Boolean(id) && ids.indexOf(id) === index);
+  });
+  expect(themes.length).toBeGreaterThan(5);
+  for (const theme of themes) {
+    await pickTheme(page, theme);
+    for (const { stored, placement, title } of CHAPTERS) {
+      const where = `${placement}, ${stored}`;
+      await page.locator(".recipe-page-rail__item-main").filter({ hasText: title }).filter({ hasNotText: "Contents" }).first().click();
       await deckSettled(page);
       const photo = page
         .locator(`:is(.recipe-page-slide.is-active, .recipe-spread__page.is-focused) .recipe-template--${theme} :is(.recipe-card__chapter-image, .recipe-card__cover-grid-img)`)
