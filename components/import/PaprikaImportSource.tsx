@@ -85,7 +85,7 @@ export async function readPaprikaHtmlFolder(
 /** How a read went. The counts and the raw reason are for
     lib/paprikaPickerLog.ts; the card shows only `message`. */
 export type PaprikaReadResult =
-  | { ok: true; recipes: number; photos: number; skipped: number }
+  | { ok: true; recipes: number; photos: number; skipped: number; tooBig: number }
   | { ok: false; message: string; category: ImportFailureCode; reason: string };
 
 async function readIntoLibrary(read: () => Promise<PaprikaLibrary>): Promise<PaprikaReadResult> {
@@ -96,8 +96,9 @@ async function readIntoLibrary(read: () => Promise<PaprikaLibrary>): Promise<Pap
     return {
       ok: true,
       recipes: library.entries.length,
-      photos: library.entries.filter((entry) => entry.photo).length,
+      photos: library.entries.filter((entry) => entry.photo || entry.photoLater).length,
       skipped: library.skipped,
+      tooBig: library.tooBig?.length ?? 0,
     };
   } catch (err) {
     const code: ImportFailureCode =
@@ -129,10 +130,22 @@ function displayFileName(name: string): string {
   return name.replace(/\.(paprikarecipes?|zip)$/i, "");
 }
 
+/** Which recipes were left out, and how to bring them in. */
+function tooBigMessage(names: string[]): string {
+  const shown = names.slice(0, 5).join(", ");
+  const more = names.length > 5 ? ` and ${names.length - 5} more` : "";
+  return names.length === 1
+    ? `We couldn't open ${shown} because its photos are too big. Remove some of them in Paprika, then export that recipe again.`
+    : `We couldn't open ${names.length} recipes because their photos are too big: ${shown}${more}. Remove some of the photos in Paprika, then export those recipes again.`;
+}
+
 /** A recipe plus its photo, held locally, ready for the print list. */
 async function toQueueItem(entry: PaprikaEntry): Promise<QueueItem> {
-  if (!entry.photo) return paprikaQueueItem(entry);
-  const id = await putLocalPhoto(entry.photo);
+  // A photo still in the file that can't be read fails this recipe, which stays
+  // selected and is said: it never arrives quietly without its photo.
+  const photo = entry.photo ?? (await entry.photoLater?.());
+  if (!photo) return paprikaQueueItem(entry);
+  const id = await putLocalPhoto(photo, { keepInMemory: Boolean(entry.photo) });
   const url = id ? await localPhotoUrl(id) : null;
   // A photo we couldn't store is a photo the recipe goes without, never a
   // recipe the cook doesn't get.
@@ -391,6 +404,12 @@ export function PaprikaImportSource({
           {importsLeft === 0
             ? "You've used all your free imports. You can add these when you upgrade."
             : `You have ${importsLeft} ${importsLeft === 1 ? "import" : "imports"} left. You can add the rest when you upgrade.`}
+        </p>
+      )}
+
+      {library.tooBig && (
+        <p className="text-cp-caption text-ink-soft" role="status">
+          {tooBigMessage(library.tooBig)}
         </p>
       )}
 
