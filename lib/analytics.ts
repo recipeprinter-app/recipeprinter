@@ -1484,6 +1484,10 @@ function bootPostHog(
     // It never drops an event, and it leaves what a recording shows alone.
     // Beside it, the collection links above (lib/collectionPrivacy).
     before_send: (event) => withoutPrintDeck(keepCollectionsPrivate(event)),
+    before_send: withoutPrintDeck,
+    // We use no feature flags. PostHog asks for them anyway, and that request
+    // carries the first address this browser opened, past `before_send`.
+    advanced_disable_feature_flags: true,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.
