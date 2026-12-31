@@ -236,8 +236,6 @@ export type EventProps = {
   /** A failed import's card was used to bring the recipe in again: the tab its
    *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
   import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
-  /** "Using a different app?" under Recipe apps: the way in they took. */
-  other_app_way_pressed: { way: ImportTab };
   /** An import began, once per recipe: `importId` joins it to how it ended,
       and `url` is the recipe page, for reproducing a bad read. */
   recipe_import_started: {
