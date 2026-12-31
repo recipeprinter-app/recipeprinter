@@ -4,12 +4,18 @@ import { useState } from "react";
 import { Checkbox } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { recipeFacts, type ApproveOutcome, type CollectionSubmission } from "@/lib/book/collection";
+import { CONTRIBUTED, CONTRIBUTED_PHOTO } from "@/lib/collectionPrivacy";
 import { ingredientText } from "@/lib/recipeCardLayout";
 
 /** "From Carol · 45 min · Serves 6", under the recipe's name. */
-export function submissionFacts({ recipe, contributorName }: CollectionSubmission): string {
-  const time = recipe.totalTime || recipe.cookTime || recipe.prepTime;
-  return [`From ${contributorName}`, recipeFacts(time, String(recipe.servings ?? ""))].filter(Boolean).join(" · ");
+export function SubmissionFacts({ submission: { recipe, contributorName } }: { submission: CollectionSubmission }) {
+  const facts = recipeFacts(recipe.totalTime || recipe.cookTime || recipe.prepTime, String(recipe.servings ?? ""));
+  return (
+    <>
+      From <span {...CONTRIBUTED}>{contributorName}</span>
+      {facts ? ` · ${facts}` : null}
+    </>
+  );
 }
 
 /** Lines in the runs they were sent in, each under its own section heading. */
@@ -113,8 +119,10 @@ export function CollectionRecipeView({
         ) : null}
         {note ? (
           <section>
-            <h3 className="field-label">Message from {contributorName}</h3>
-            <p className="whitespace-pre-line">{note}</p>
+            <h3 className="field-label">
+              Message from <span {...CONTRIBUTED}>{contributorName}</span>
+            </h3>
+            <p className="whitespace-pre-line" {...CONTRIBUTED}>{note}</p>
             <Checkbox
               className="mt-cp-2"
               label="Add this to the recipe's notes"
@@ -128,9 +136,16 @@ export function CollectionRecipeView({
             <h3 className="field-label">{photoUrls.length === 1 ? "Submitted photo" : "Submitted photos"}</h3>
             <div className="flex flex-wrap items-start gap-cp-2">
               {photoUrls.map((url, index) => (
-                <a key={index} href={url} target="_blank" rel="noreferrer noopener" aria-label={`Open photo ${index + 1}`}>
+                <a
+                  key={index}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label={`Open photo ${index + 1}`}
+                  {...CONTRIBUTED}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="max-h-[140px] max-w-full rounded-lg border border-line" />
+                  <img src={url} alt="" {...CONTRIBUTED_PHOTO} className="pointer-events-none max-h-[140px] max-w-full rounded-lg border border-line" />
                 </a>
               ))}
             </div>

@@ -337,8 +337,9 @@ service cloud.firestore {
 
     // A collection's public face, read by `/c/{token}` with no account. Only
     // `get`: a token is the whole secret, so listing is never allowed. It
-    // holds the title, message, cover and organizer's first name: never their
-    // uid, never a submission.
+    // holds the title, message, cover and organizer's first name: never a
+    // submission. A cover's address has the organizer's uid in it, as every
+    // photo they store does; no rule here or in CookPilot treats one as secret.
     match /products/recipePrinter/collectionLinks/{token} {
       allow get: if true;
       allow list, write: if false;

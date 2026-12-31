@@ -9,12 +9,13 @@ import {
   XIcon,
 } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
-import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
+import { CollectionRecipeView, SubmissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
 import {
   createCollection,
+  replaceCollectionLink,
   setCollectionStatus,
   updateCollection,
   type CollectionDetails,
@@ -53,7 +54,7 @@ export function CollectionDialog({
   bookCoverUrl,
   bookPhotos,
   ownerFirstName,
-  collection: current,
+  collection: live,
   onSaved,
   loaded,
   failed = false,
@@ -105,6 +106,10 @@ export function CollectionDialog({
   /** Sent recipes whose note the organizer wants with them. */
   const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
   const [editing, setEditing] = useState(false);
+  /** The link just replaced, until the live listener has the new one: the old
+      one is dead by then, so it can't be the one they copy. */
+  const [replaced, setReplaced] = useState<{ from: string; to: string } | null>(null);
+  const current = live && replaced?.from === live.token ? { ...live, token: replaced.to } : live;
 
   async function create(details: CollectionDetails): Promise<string | null> {
     const referredBy = referringCollectionId();
@@ -156,6 +161,24 @@ export function CollectionDialog({
     }
     setEditing(false);
     if (view === "published") setView("list");
+    return null;
+  }
+
+  async function newLink(): Promise<string | null> {
+    if (!current) return null;
+    const answer = await replaceCollectionLink(projectId).catch(() => null);
+    if (answer?.status === "needs_plan") {
+      getStudio("reopen");
+      return null;
+    }
+    if (answer?.status !== "ok") {
+      return answer?.status === "rate_limited"
+        ? "You've changed your link a lot today. Try again tomorrow."
+        : "We couldn't get you a new link. Check your connection and try again.";
+    }
+    track("collection_link_replaced", { collectionId: answer.collection.id });
+    setReplaced({ from: live!.token, to: answer.collection.token });
+    onSaved(answer.collection);
     return null;
   }
 
@@ -211,7 +234,7 @@ export function CollectionDialog({
             <h2 id="collection-dialog-title" className={reading ? undefined : "truncate"}>
               {reading ? reading.recipe.title : "Collected recipes"}
             </h2>
-            {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{submissionFacts(reading)}</p> : null}
+            {reading ? <p className="mt-cp-1 text-cp-caption text-ink-soft">{<SubmissionFacts submission={reading} />}</p> : null}
           </div>
         </div>
         <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onClose} aria-label="Close">
@@ -303,6 +326,8 @@ export function CollectionDialog({
             collection={current}
             justPublished={view === "published"}
             canCollect={canCollect}
+            declined={inbox.declined.length}
+            onNewLink={newLink}
             initial={{
               title: current.title,
               message: current.message,

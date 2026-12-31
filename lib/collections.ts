@@ -73,6 +73,11 @@ export function setCollectionStatus(projectId: string, status: "open" | "closed"
   return call({ op: "setStatus", projectId, status });
 }
 
+/** A new link. The old one stops at once; everything sent through it stays. */
+export function replaceCollectionLink(projectId: string): Promise<OrganizerAnswer> {
+  return call({ op: "regenerate", projectId });
+}
+
 /** The book is gone: its collection, link, submissions and waiting photos go too. Best effort. */
 export function deleteCollectionForProject(projectId: string): Promise<void> {
   return call({ op: "deleteForProject", projectId }).then(

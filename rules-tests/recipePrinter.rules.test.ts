@@ -868,7 +868,7 @@ describe("Collect recipes", () => {
   });
 
   test("waiting photos are closed to every browser, the organizer's included", async () => {
-    const path = "recipeprinter/collections/book-1/sub-1/a-0.jpg";
+    const path = "recipeprinter/collections/organizer/book-1/sub-1/a-0.jpg";
     for (const context of [
       environment.unauthenticatedContext(),
       environment.authenticatedContext("organizer"),
@@ -876,7 +876,7 @@ describe("Collect recipes", () => {
       const storage = context.storage();
       await assertFails(Promise.resolve(storage.ref(path).putString("image", "raw", { contentType: "image/jpeg" })));
       await assertFails(Promise.resolve(storage.ref(path).getDownloadURL()));
-      await assertFails(Promise.resolve(storage.ref("recipeprinter/collections/book-1").listAll()));
+      await assertFails(Promise.resolve(storage.ref("recipeprinter/collections/organizer/book-1").listAll()));
     }
   });
 });

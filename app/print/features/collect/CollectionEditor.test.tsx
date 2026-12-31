@@ -120,3 +120,59 @@ it("shares a published page every way with its link in it, and has nothing to sh
   // The & in the title stays in the message, not the end of it.
   expect(new URL(links[1]!.href).searchParams.get("body")).toContain("Mom & Dad's");
 });
+
+it("replaces a link only once it's confirmed, and never one just made or without a plan", async () => {
+  const collection: RecipeCollection = {
+    id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+    status: "open", token: "t", maxSubmissions: 2, submissionCount: 2,
+  };
+  const onNewLink = vi.fn(async (): Promise<string | null> => "Try again.");
+  const open = (props: Partial<Parameters<typeof CollectionEditor>[0]>) => {
+    cleanup();
+    render(
+      <CollectionEditor
+        heading="Edit" collection={collection} onNewLink={onNewLink} bookPhotos={[]} submitLabel="Save it"
+        initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }}
+        onSubmit={async () => null} onClose={() => {}} {...props}
+      />,
+    );
+    if (!props.justPublished) fireEvent.click(screen.getByRole("button", { name: "Share" }));
+  };
+  for (const props of [{ justPublished: true }, { canCollect: false }]) {
+    open(props);
+    expect(screen.queryByRole("button", { name: "Get a new link" })).toBeNull();
+  }
+  open({});
+  const ask = () => fireEvent.click(screen.getByRole("button", { name: "Get a new link" }));
+  ask();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(onNewLink).not.toHaveBeenCalled();
+  ask();
+  fireEvent.click(screen.getAllByRole("button", { name: "Get a new link" }).at(-1)!);
+  expect((await screen.findByRole("alert")).textContent).toBe("Try again.");
+  expect(onNewLink).toHaveBeenCalledTimes(1);
+});
+
+it("previews a full page only while nothing declined has made room", () => {
+  const form = (counts: { submissionCount: number; linkStartCount?: number; declined: number }) => {
+    cleanup();
+    const { declined, ...count } = counts;
+    render(
+      <CollectionEditor
+        heading="Edit" declined={declined} bookPhotos={[]} submitLabel="Save it"
+        collection={{
+          id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+          status: "open", token: "t", maxSubmissions: 2, ...count,
+        }}
+        initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }}
+        onSubmit={async () => null} onClose={() => {}}
+      />,
+    );
+    return document.querySelector("#collection-name") !== null;
+  };
+  expect(form({ submissionCount: 2, declined: 0 })).toBe(false);
+  expect(form({ submissionCount: 2, declined: 1 })).toBe(true);
+  // The link's own total, which a new link starts again.
+  expect(form({ submissionCount: 6, declined: 6 })).toBe(false);
+  expect(form({ submissionCount: 6, linkStartCount: 6, declined: 6 })).toBe(true);
+});

@@ -38,7 +38,18 @@ export interface RecipeCollection {
   status: "open" | "closed";
   token: string;
   maxSubmissions: number;
+  /** Everything ever sent, declined ones too. */
   submissionCount: number;
+  /** `submissionCount` when this link was made, and the most the link takes in all. */
+  linkStartCount?: number;
+  maxPerLink?: number;
+}
+
+/** Whether its link takes no more (CookPilot's `collectionState`): a declined
+    recipe gives its place back, up to the link's own total. */
+export function collectionFull(collection: RecipeCollection, declined: number): boolean {
+  const { submissionCount, maxSubmissions, linkStartCount = 0, maxPerLink = maxSubmissions * 3 } = collection;
+  return submissionCount - declined >= maxSubmissions || submissionCount - linkStartCount >= maxPerLink;
 }
 
 /** What `/c/{token}` reads: the collection's public face, nothing more. */
