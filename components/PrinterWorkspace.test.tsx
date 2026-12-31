@@ -80,6 +80,18 @@ it("is ready to go again after an import is refused, whatever was added", async 
   // Pressing again tries again rather than being ignored.
   fireEvent.submit(container.querySelector("form")!);
   await waitFor(() => expect(mocks.refuse).toHaveBeenCalledTimes(3));
+  // The photo is still there to use, and so is the link.
+  expect(container.querySelectorAll('img[src="blob:photo"]')).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Link" }));
+  expect((screen.getByPlaceholderText("Paste a recipe link") as HTMLInputElement).value).toBe(LINK);
+
+  // A pasted recipe was wiped as the dialog opened over it (2026-12-30).
+  const recipe = "Soup\n1 onion\nBoil it for an hour.";
+  fireEvent.click(screen.getByRole("button", { name: "Text" }));
+  fireEvent.change(container.querySelector("textarea")!, { target: { value: recipe } });
+  fireEvent.submit(container.querySelector("form")!);
+  await waitFor(() => expect(mocks.refuse).toHaveBeenCalledTimes(4));
+  expect(container.querySelector("textarea")!.value).toBe(recipe);
 });
 
 /* "Which cookbook?" belongs to the Cookbook tab alone. It used to interrupt

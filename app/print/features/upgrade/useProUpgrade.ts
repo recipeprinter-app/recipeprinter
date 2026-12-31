@@ -24,6 +24,7 @@ import { cardPlansPresentation, comparesCardPlans } from "@/lib/cardPlansTest";
 import { paywallViewed } from "@/lib/paywallSeen";
 import { useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 import { printedOneAtATime } from "@/lib/soloPrintCount";
+import { isAddMoreTrigger } from "@/lib/addMoreTrigger";
 import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { revertProChoices } from "./revertProChoices";
 
@@ -144,16 +145,15 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     setProUpgradeTrigger(trigger);
     setBatchAtOpen(batch);
     setProSignInCycle(undefined);
-    const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
+    const printed = isAddMoreTrigger(trigger) ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
     setPrintedAtOpen(printed);
-    // Which Add more the cook saw, so the count variant can be compared
-    // with the general one. Only when the dialog says it (2 or more).
+    // From 2, and the title speaks to it, so the two titles can be compared.
     paywallViewed({
       trigger,
       ...paywallOffer(opening),
       ...printPaywallReason(trigger),
       ...(comparesCardPlans(trigger, opening) ? { presentation: cardPlansPresentation() } : {}),
-      ...(printed ? { printed_one_at_a_time: printed } : {}),
+      ...(printed ? { printed_one_at_a_time: printed, title: "print_the_rest" as const } : {}),
       ...(offersImportPack(trigger, opening.plans, inCookbook) ? { packOffered: true as const } : {}),
     });
     setShowProUpgradeDialog(true);

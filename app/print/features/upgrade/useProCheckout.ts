@@ -7,14 +7,15 @@ import { forgetPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } fr
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import type { PlanChoice, ProPurchaseOutcome } from "@/lib/useProPurchase";
 import { planForTrigger, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
-import { usePageDialogsStore, usePrintOutputStore } from "@/app/print/state/stores";
+import { CHANGE_RECIPE_TRIGGER, isAddMoreTrigger } from "@/lib/addMoreTrigger";
+import { useAddDialogStore, useAddTargetStore, usePageDialogsStore, usePrintOutputStore } from "@/app/print/state/stores";
 
 /** Which Pro feature a completed purchase from `trigger` is credited to. */
 export function purchasedProFeature<T extends string>(trigger: string, lockFeature: () => T) {
   if (trigger === IMAGE_IMPORT_LIMIT_TRIGGER) return "image_imports" as const;
   if (trigger === IMPORT_LIMIT_TRIGGER) return "imports" as const;
   if (trigger === REMOVE_BRANDING_TRIGGER) return "no_branding" as const;
-  if (trigger === MULTI_RECIPE_FOUND_TRIGGER) return "batch_print" as const;
+  if (trigger === MULTI_RECIPE_FOUND_TRIGGER || isAddMoreTrigger(trigger)) return "batch_print" as const;
   return lockFeature();
 }
 
@@ -48,6 +49,8 @@ export function useProCheckout({
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookInsteadOpen } = usePageDialogsStore();
   const { setPrintPending, setDownloadPending } = usePrintOutputStore();
+  const { setSwapDialogOpen } = useAddDialogStore();
+  const { cancelSwap } = useAddTargetStore();
   /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
    *  known the cook is signed in (immediately, or right after signing in
    *  inside the dialog's own sign-in step). Settles to every outcome the
@@ -106,6 +109,12 @@ export function useProCheckout({
       setShowProUpgradeDialog(false);
       setCookbookInsteadOpen(null);
       if (outcome !== "purchased" && outcome !== "already-active") return;
+      // Bought from inside Change recipe, which is still open: it adds now. The
+      // recipe they have stays, and the next one lands beside it.
+      if (trigger === CHANGE_RECIPE_TRIGGER) {
+        cancelSwap();
+        setSwapDialogOpen(false);
+      }
       if (outcome === "purchased") {
         track("pro_feature_used", { feature: purchasedProFeature(trigger, proLockFeature) });
         if (cookPilotUser && autosaveEnabledForCurrentMode) void handleSaveProject();

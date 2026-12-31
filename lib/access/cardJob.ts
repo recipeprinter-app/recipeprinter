@@ -59,6 +59,16 @@ export interface ProLocks {
 export type ProLockReason = "theme" | "card_size" | "font_size" | "multi_recipe";
 
 /**
+ * How many recipes the job will hold, and whether Print has to wait. One on its
+ * way counts, or two could be started before either arrived. One taking
+ * another's place (Change recipe) doesn't: it's still one recipe, and one is
+ * free. Print waits while the only recipe to print is the one being read.
+ */
+export function recipesInJob({ ready, arriving, replacing }: { ready: number; arriving: boolean; replacing: boolean }) {
+  return { recipeCount: ready + (arriving && !replacing ? 1 : 0), stillReading: arriving && (replacing || ready === 0) };
+}
+
+/**
  * The locks on a job: each feature the job uses that this account can't use
  * here (lib/access/plans.ts), where the job is: on cards, or in a book that's
  * bought or a preview.

@@ -130,6 +130,55 @@ From 2026-12-29 the header's Upgrade away from the print page (home, landing pag
 Pro and Studio equal buttons. Over recipe cards Pro still leads. `design` stays `pro_first`, so the
 reads above carry on; read the `topbar_button` door on its own if it moves.
 
+## Monetization audit (2026-12-30)
+
+What to read next, and how. This repo is public, so the figures behind it stay out: Amelia has them.
+
+**Printing one at a time** is the clearest sign someone would gain from Pro. Someone counts when they
+print or download a third different recipe, one at a time, in one day, before buying anything. Compare
+them with people who print one or two in a day. It says they have Pro's job, not that an offer
+would have sold it: people printing more may simply want it more.
+
+**Read what people did before they bought**, never after: buying causes imports and prints. Groups
+overlap, and none of them shows that an offer caused a sale.
+
+**Pro sales after 2026-12-12** can't be put down to one cause. Studio's launch, the plan shown first,
+the default period and December all changed together. The dates under "Pro first again" stand.
+
+| Read on | What | Act when |
+|---|---|---|
+| 2027-01-07 and 01-21 | "Pro first again" above | As its table says |
+| 2027-01-12 onward | The first Studio monthly renewals, `pricing-report 28` | Too few members for a rate: read each one that ends, and any reason given |
+| When `docs/import-packs.md` says | Import packs | As it says |
+| 2027-01-28, then monthly | The two messages for people printing one at a time, below | As it says there |
+
+### The two messages for people printing one at a time (approved 2026-12-30)
+
+From the third recipe of the day, Change recipe carries one line ("Print them together with Pro"), and
+Add more is titled for them. Neither is ever in front of Print.
+
+```bash
+node scripts/several-recipes-report.mjs
+```
+
+| Step | Event |
+|---|---|
+| Saw the line | `several_recipes_line_shown`, once each time Change recipe opens. Exposure only |
+| Opened the offer | `paywall_viewed`, trigger `change_recipe`; for Add more, `title: "print_the_rest"` |
+| Took the free way, or closed it | `paywall_free_way_taken`, `paywall_closed` |
+| Continue, checkout, bought | `pro_continue_clicked`, `purchase_started`, `purchase_completed`, same trigger |
+| Still printed | `print_attempt` or a download in the three days after |
+
+**Judge the whole path, not the sales.** A month's sales from one door are a handful,
+and a handful either way proves nothing. Look at whether people notice it (seen to
+opened), where those who open it stop, whether they still print as much as before, and the recordings
+of a few who saw it. Change the step where people stop. Take the line away if people who see it print
+less or leave at Change recipe, at any number of sales.
+
+**Beside the upgrade dialogs.** The line has its own trigger, and `upgrade-release-report.mjs` leaves it
+out of "Pro first", so the 2027-01-07 and 01-21 reads compare the same doors as before. Add more did
+change its title for these people on this release: read Add more there with and without `title`.
+
 ## Comparing the printing dialogs (built 2026-12-24, not started)
 
 Two ways to show the same plans to someone whose print stopped (4×6, a theme, customizations, several
@@ -180,6 +229,26 @@ Studio.
 **When to read it.** After 30 people have had their day (about 12 days). At the old rate, 6 or 7 of 30
 add a recipe; 12 or more would be a real improvement, 8 to 11 is unclear. Studio sales are too few to
 judge for months: read them for a warning, not a winner.
+
+## The customer experience releases (2026-12-30)
+
+Roadmap rows 94 to 97 and 100. About 11 purchases came in the 25 days before, so none of these can be judged
+on sales. Judge each on people finishing what they started, four weeks after its release. The
+baselines are the 30 days to 2026-12-30 unless they say otherwise, and Christmas is in them: read
+them as directions, not rates.
+
+| Change | Question | Read | Before |
+|---|---|---|---|
+| Photo button | Do people who open the picker import? | `photo_picker`, then `recipe_imported` | 73 of 89 photo starters |
+| Scale is free | Do people print at other sizes? | `scale` on `print_attempt` and `card_download_started` | 15 met this wall, 6 printed, 0 bought |
+| Print prints | Do more importers print? | Importers with a `print_attempt` | 66% in the offer's first week, 70% the week before |
+| Landing pages | Does each page's visitor get what it promised? | `opensAs` on `recipe_import_submitted`, `print_attempt` and `paywall_viewed` | Recipe card page: 14 of 53 visitors imported, 90 days |
+| Failed imports | Do people recover? | `import_recovery_pressed`, and `recoveredFrom` on the next `recipe_import_started` | 93 of 146 people with a failure got a recipe |
+| Lighter `/print` (PR 768) | Does it feel at least as quick? | `$web_vitals` on `/print`, mobile LCP and FCP p75, 7 days either side | Read the 7 days before its release |
+| Binder | Do binder visitors go further? | `bookKind` on the cookbook events | New |
+
+**Warning signs:** fewer people reaching Add more, or fewer Pro purchases that start from a
+customization. Look at each case, since the numbers will be small.
 
 ## Deploying with less disruption
 

@@ -58,12 +58,16 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-12 | Studio replaces the one-time cookbook for new books; plans open on Monthly |
 | 2026-12-20 | Import packs; Pro, Studio and pack purchases carry `trigger` |
 | 2026-12-24, 12-29 | Upgrade dialogs redesigned |
+| 2026-12-24 | `printed_one_at_a_time` stopped matching what Add more said: everyone saw "Add more recipes" |
 | 2026-12-27 | Imports start on their own, so submitted and started mean different things |
 | 2026-12-29 | Password sign-up changes the sign-in events |
 | 2026-12-30 | Every upgrade event carries `trigger`, sign-in included. Continue in Settings stops counting twice. A person's own first source is right for people first saved from here on; for anyone earlier, read it from their events |
+| 2026-12-30 | Pressing the photo button with no photo opens the picker (`photo_picker`) and no longer fails an import (`no_files`), so photo failures drop without photo reading getting better |
+| 2026-12-30 | Scale is free, so customization paywalls drop by the people who only changed it |
 | 2026-12-30 | A failed import carries its start's `importId` and `context`. Before, match them by person and time |
 | 2026-12-30 | `saved_work_reopened` and `saved_work_edited` start |
 | 2026-12-30 | "Not upgrading today?" is gone, and `pro_decline_asked` and `pro_decline_answered` with it. New Pro and Studio members are asked what almost stopped them instead; their answers are with the feedback in Firestore |
+| 2026-12-31 | Add more is titled for people printing one at a time again (`title: "print_the_rest"`), and Change recipe's line starts (`several_recipes_line_shown`, trigger `change_recipe`). `pro_feature_used` after a sale from Add more says `batch_print`; before, `theme` |
 | 2026-12-31 | `press_unanswered` leaves out expected behaviour (a finger stopping a scroll, a file window, a control acting on the way down), counts a control once a page and names it by the app's own class. Don't read 12-30's events against later ones |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,

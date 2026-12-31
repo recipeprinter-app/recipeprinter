@@ -552,7 +552,6 @@ export function ImportPanel({
       if (isPastedRecipeText(trimmed)) {
         if (trimmed.length < 20) return fail("That doesn't look like a link. Copy it again and paste it here.");
         onAddText(trimmed);
-        setUrl("");
         return true;
       }
       try {
@@ -597,8 +596,9 @@ export function ImportPanel({
     if (!trimmed && onStartEmpty) return startEmpty(onStartEmpty);
     if (!trimmed) return fail("Paste a recipe first.");
     if (trimmed.length < 20) return fail("Paste a bit more recipe text first.");
+    // Left in the box, like a link: taking it leaves this panel, and an import
+    // that's refused (no free ones left) still has what they pasted.
     onAddText(trimmed);
-    setText("");
     return true;
   }
 
@@ -799,7 +799,6 @@ export function ImportPanel({
             primarySource={primarySource}
             openSaved={wantSaved}
             onViewChange={primarySource ? onAppsViewChange : undefined}
-            onOtherWay={primarySource || enabledModes.length < MODES.length ? undefined : chooseMode}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>

@@ -236,8 +236,6 @@ export type EventProps = {
   /** A failed import's card was used to bring the recipe in again: the tab its
    *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
   import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
-  /** "Using a different app?" under Recipe apps: the way in they took. */
-  other_app_way_pressed: { way: ImportTab };
   /** An import began, once per recipe: `importId` joins it to how it ended,
       and `url` is the recipe page, for reproducing a bad read. */
   recipe_import_started: {
@@ -602,6 +600,11 @@ export type EventProps = {
   /** "Make a cookbook" from recipe cards opened a new book. `waiting` didn't
    *  fit the free book and come in once it is bought. */
   make_cookbook_from_cards: { recipeCount: number; waiting: number; linked: boolean };
+  /** The line in Change recipe saying Pro prints several together was on
+   *  screen (components/print/SeveralRecipesLine), once each time Change
+   *  recipe opened. Being shown isn't interest: pressing it is
+   *  `paywall_viewed` with `trigger: "change_recipe"`. */
+  several_recipes_line_shown: { printed_one_at_a_time: number };
   /** The Pro upgrade dialog was shown. `trigger` matches
    *  `pro_feature_encountered`'s `source` when it opened one, or names the
    *  entry point otherwise (e.g. "account_menu"). */
@@ -621,9 +624,13 @@ export type EventProps = {
      *  recipe), or `several` when more than one applied at once. */
     reason?: "theme" | "card_size" | "font_size" | "multi_recipe" | "several";
     /** Add more only: how many recipes this tab had printed one at a time
-     *  today when the dialog said so ("Print the rest all at once"). Absent
-     *  when it showed the general Add more (fewer than 2). */
+     *  today, from 2. Also sent for `change_recipe`. Between 2026-12-24 and
+     *  the return of `title` the dialog said "Add more recipes" to them too. */
     printed_one_at_a_time?: number;
+    /** The dialog was titled for someone printing one at a time ("Print the
+     *  rest all at once"). Absent under any other title, and from releases
+     *  before 2026-12-31. */
+    title?: "print_the_rest";
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
     /** The job came from a landing page: what its button promised. */
