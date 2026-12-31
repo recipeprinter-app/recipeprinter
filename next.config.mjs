@@ -196,6 +196,13 @@ const nextConfig = {
     ];
   },
 
+  // Browser tests only (playwright.config.ts sets it): each of CI's four
+  // machines builds the app, and CI's `verify` job has already checked the
+  // same commit's types and lint. Every other build still does both.
+  ...(process.env.E2E_SKIP_BUILD_CHECKS === "1"
+    ? { typescript: { ignoreBuildErrors: true }, eslint: { ignoreDuringBuilds: true } }
+    : {}),
+
   // PostHog's API is trailing-slash sensitive; Next's default redirect breaks it.
   skipTrailingSlashRedirect: true,
 };

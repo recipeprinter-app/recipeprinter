@@ -341,7 +341,19 @@ test("pressing a page's toolbar keeps the deck on that page, at any window heigh
     await page.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: /^\d+ Waffles$/ }).click();
     await deckSettled(page);
     const deck = page.locator("#recipe-page-deck");
-    const before = await deck.evaluate((el) => el.scrollTop);
+    // The glide to the page has to be over before "before" is read. On a busy
+    // machine it pauses long enough for deckSettled, so: still for five reads
+    // in a row, away from the top.
+    let before = -1;
+    let still = 0;
+    await expect
+      .poll(async () => {
+        const now = await deck.evaluate((el) => el.scrollTop);
+        still = now === before && now > 0 ? still + 1 : 0;
+        before = now;
+        return still;
+      }, { intervals: [150], message: `${at}: the deck reaches the page` })
+      .toBeGreaterThanOrEqual(5);
     const photo = page.locator(".recipe-page-toolbar__photo").filter({ visible: true });
     if (browserName === "webkit") {
       await photo.focus();

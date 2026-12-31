@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Browser tests run once, in the merge queue. The queue's rule needs checks
-// named "e2e (1)" to "e2e (3)" on the pull request too, so stand-ins report
+// named "e2e (1)" to "e2e (4)" on the pull request too, so stand-ins report
 // them there without testing anything. A stand-in that also ran in the queue
 // would let a broken build through to production as tested.
 
@@ -23,8 +23,15 @@ describe("CI's browser tests", () => {
   });
 
   it("have a stand-in for each machine, under the name the queue's rule needs", () => {
-    expect(setting(job("e2e"), "shard")).toBe("[1, 2, 3]");
-    expect(setting(job("e2e-in-queue"), "shard")).toBe("[1, 2, 3]");
+    expect(setting(job("e2e"), "shard")).toBe("[1, 2, 3, 4]");
+    expect(setting(job("e2e-in-queue"), "shard")).toBe("[1, 2, 3, 4]");
     expect(setting(job("e2e-in-queue"), "name")).toBe("e2e (${{ matrix.shard }})");
+  });
+
+  // Split four ways on three machines, a quarter of the tests would never run.
+  it("are split into exactly as many shares as there are machines", () => {
+    const machines = JSON.parse(setting(job("e2e"), "shard") ?? "[]").length;
+    expect(job("e2e")).toContain(`--shard=\${{ matrix.shard }}/${machines}\n`);
+    expect(setting(job("e2e"), "PWTEST_SHARD_WEIGHTS")?.split(":")).toHaveLength(machines);
   });
 });
