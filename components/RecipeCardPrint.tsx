@@ -1,5 +1,6 @@
 "use client";
 
+import { recipeTime, recipeTimeLabel } from "@/lib/time";
 import { useBookKindWords } from "@/lib/bookKind";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
@@ -956,6 +957,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // there's no separate select-then-edit step, so this only needs to tell the
   // currently-focused field apart from the rest (to know whether to show the
   // shared draft value or the field's live committed value).
+  /** Characters wide a fact's field is where the browser can't fit it to its
+      words (`field-sizing`, Safari before 26.2), which cut a long time off at
+      20. The rest ignore it. Capitals and wide faces need the extra third. */
+  function fieldSize(value: string) {
+    return Math.max(4, Math.ceil(value.length * 1.35));
+  }
+
   function sameTarget(a: RecipeCardEditTarget | null | undefined, b: RecipeCardEditTarget): boolean {
     if (!a || a.kind !== b.kind) return false;
     if (a.kind === "ingredient" && b.kind === "ingredient") return a.index === b.index;
@@ -1160,11 +1168,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                     : time
                 }
                 placeholder="Add time"
-                aria-label="Cook time"
+                aria-label={recipeTimeLabel(recipe)}
+                    size={fieldSize(sameTarget(inlineEdit.editingTarget, { kind: "cookTime" }) ? inlineEdit.value : time)}
                 onFocus={() =>
                   startEdit(
                     { kind: "cookTime" },
-                    recipe.totalTime || recipe.cookTime || recipe.prepTime || "",
+                    recipeTime(recipe) || "",
                   )
                 }
                 onChange={(event) => inlineEdit.onValueChange(event.target.value)}
@@ -1333,13 +1342,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           onKeyDown={handleEditKeyDown}
         />
       ) : meta ? (
-        <span {...el(values)} {...writeIn(value)} onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}>
+        <span {...el(values)} {...writeIn(value)} data-edit-value={canEdit ? "" : undefined} onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}>
           {value}
         </span>
       ) : (
         <strong
           {...el(values)}
           {...writeIn(value)}
+          data-edit-value={canEdit ? "" : undefined}
           className="recipe-card__fact-value"
           onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}
         >
@@ -2143,11 +2153,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                         : metaTime
                     }
                     placeholder="Add time"
-                    aria-label="Cook time"
+                    aria-label={recipeTimeLabel(recipe)}
+                    size={fieldSize(sameTarget(inlineEdit.editingTarget, { kind: "cookTime" }) ? inlineEdit.value : metaTime)}
                     onFocus={() =>
                       startEdit(
                         { kind: "cookTime" },
-                        recipe.totalTime || recipe.cookTime || recipe.prepTime || "",
+                        recipeTime(recipe) || "",
                       )
                     }
                     onChange={(event) => inlineEdit.onValueChange(event.target.value)}

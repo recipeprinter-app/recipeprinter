@@ -12,6 +12,7 @@ import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "r
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
+import { useRailStepMove } from "@/app/print/features/rail/useRailStepMove";
 import { useBookSortStore, useDeckFocusStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailDragAndDropDeps {
@@ -383,6 +384,8 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
     },
     () => !cookbookMode || allowReorder(),
   );
+  // The same reorder without a drag, handed on with it.
+  const stepMove = useRailStepMove({ railScrollRef, effectiveRailSelection, orderedRailSelection, itemIdsForSection, sectionAndIndexForItem, allowReorder: () => !cookbookMode || allowReorder() });
   // Everything that can move rail rows WITHOUT scrolling the rail — the drag
   // classes landing on the commit after `onBegin`, the organizer's grid/list
   // switch, and any change to the page list itself. Scroll-driven movement is
@@ -443,5 +446,5 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
     return () => window.cancelAnimationFrame(frame);
   }, [pendingRailChapterFocusId, setPendingRailChapterFocusId, railScrollRef]);
 
-  return { railDrag };
+  return { railDrag: { ...railDrag, ...stepMove } };
 }

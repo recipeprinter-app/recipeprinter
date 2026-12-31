@@ -174,6 +174,26 @@ const WAYS_OUT: Record<string, () => Promise<unknown>> = {
     act(async () => void fireEvent.click(document.querySelector(".recipe-add-dialog__backdrop")!)),
 };
 
+describe("How many are selected", () => {
+  it.each(PICKERS)("is said beside the list and on the button, search or no search: %s", async (picker) => {
+    await openPicker(picker);
+    const button = () => addDialog().querySelector(".recipe-add-dialog__footer .btn-primary")!.textContent;
+    const count = () => within(addDialog()).queryByRole("status")?.textContent ?? "";
+    expect(button()).not.toMatch(/\d/);
+    tick(3);
+    expect(button()).toMatch(/\b3\b/);
+    expect(count()).toMatch(/\b3\b/);
+    // Two of the three are out of sight now, and still going in.
+    // (A Paprika file this short has no search box.)
+    const search = addDialog().querySelector("input.field");
+    if (!search) return expect(picker).toBe("paprika");
+    fireEvent.change(search, { target: { value: TITLES[0] } });
+    await waitFor(() => expect(ticks()).toHaveLength(1));
+    expect(button()).toMatch(/\b3\b/);
+    expect(count()).toMatch(/\b3\b.*\b2\b/);
+  });
+});
+
 describe("Closing Add recipes with recipes ticked but not added", () => {
   it.each(PICKERS)("asks with the real count, by every way out, and going back keeps the ticks: %s", async (picker) => {
     const { onClose, added } = await openPicker(picker);

@@ -65,6 +65,46 @@ describe("usePrintSheets header photo: measured as drawn", () => {
 });
 
 /**
+ * The recipe link turns on for the whole book when its first linked recipe is added. The recipes
+ * without one print the same either way, so they keep their measurements: a book of 350 typed
+ * recipes measured every one again, over 6 seconds, for one link (2026-12-31).
+ */
+describe("usePrintSheets recipe link: only a recipe with one is measured again", () => {
+  type Props = Parameters<typeof usePrintSheets>[0];
+  type MeasurerElement = { props: { children: { props: { recipe: { title: string }; onSettled: (pages: unknown[]) => void } } } };
+  const waiting = (measurers: React.ReactElement): MeasurerElement[] =>
+    ([] as MeasurerElement[]).concat((measurers.props as { children?: MeasurerElement[] }).children ?? []);
+  const titled = (id: string, sourceUrl?: string): QueueItem => {
+    const made = item(id);
+    return { ...made, recipe: { ...made.recipe!, title: id, sourceUrl } };
+  };
+
+  for (const cookbookMode of [true, false]) {
+    it(cookbookMode ? "in a cookbook" : "on recipe cards", async () => {
+      const { act } = await import("@testing-library/react");
+      const typed = [titled("typed1"), titled("typed2")];
+      const linked = titled("linked", "https://example.test/stew");
+      const props = (items: QueueItem[], sourceUrlOn: boolean) =>
+        ({ items, sourceUrlOn, cookbookMode, cardSize: "letter", doubleSided: false, photosOn: false, descriptionOn: false, template: "classic" }) as Props;
+      const { result, rerender } = renderHook((next: Props) => usePrintSheets(next), { initialProps: props(typed, false) });
+      const settle = () => {
+        for (const one of waiting(result.current.measurers)) act(() => one.props.children.props.onSettled([{ kind: "front" }]));
+      };
+      const names = () => waiting(result.current.measurers).map((one) => one.props.children.props.recipe.title);
+      settle();
+      expect(names()).toEqual([]);
+
+      rerender(props([...typed, linked], true));
+      expect(names()).toEqual(["linked"]);
+      settle();
+      // Its own link still counts: switched off, its page is a different height.
+      rerender(props([...typed, linked], false));
+      expect(names()).toEqual(["linked"]);
+    });
+  }
+});
+
+/**
  * Every cookbook format measures its recipes against its own page (H3,
  * docs/audit-2026-11-02.md). A measurement taken on one format's page must
  * never be reused on another's: switching US Letter to Hardcover 8x10 kept

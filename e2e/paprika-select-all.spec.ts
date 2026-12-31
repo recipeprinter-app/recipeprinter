@@ -43,7 +43,7 @@ async function addEveryPaprikaRecipe(page: Page, finish: "picker" | "done") {
   await expect(page.getByText("Kasha").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Select all" }).filter({ visible: true }).click();
   if (finish === "done") {
-    await page.locator(".recipe-add-dialog__footer").getByRole("button", { name: "Add", exact: true }).click();
+    await page.locator(".recipe-add-dialog__footer").getByRole("button", { name: /^Add/ }).click();
   } else {
     await page.locator(".import-source-commit .btn-primary").filter({ visible: true }).click();
   }

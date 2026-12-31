@@ -1,4 +1,5 @@
 import type { Recipe } from "@/types/recipe";
+import { recipeTimeLabel } from "@/lib/time";
 import {
   DEFAULT_PRINTED_WORDS,
   DEFAULT_RECIPE_HEADINGS,
@@ -269,7 +270,12 @@ export function removedHeadingsName(recipe: Recipe): string | null {
  */
 /** What prints before this fact's value. `""` means it is removed. */
 export function recipeLabel(recipe: Recipe, kind: RecipeLabelKind, book?: BookWords): string {
-  return recipe.labels?.[kind] ?? book?.[kind] ?? DEFAULT_RECIPE_LABELS[kind];
+  return recipe.labels?.[kind] ?? book?.[kind] ?? ownLabel(recipe, kind);
+}
+
+/** Our word for a fact nobody has named. The time's says which time it is. */
+function ownLabel(recipe: Recipe, kind: RecipeLabelKind): string {
+  return kind === "time" ? recipeTimeLabel(recipe) : DEFAULT_RECIPE_LABELS[kind];
 }
 
 /** The recipe with one label as the cook just typed it: the default (any
@@ -278,7 +284,7 @@ export function withRecipeLabel(recipe: Recipe, kind: RecipeLabelKind, typed: st
   const trimmed = typed.trim();
   const labels = { ...recipe.labels };
   // What the recipe follows with no label of its own: the book's, or ours.
-  if (trimmed.toLocaleLowerCase() === (book?.[kind] ?? DEFAULT_RECIPE_LABELS[kind]).toLocaleLowerCase()) delete labels[kind];
+  if (trimmed.toLocaleLowerCase() === (book?.[kind] ?? ownLabel(recipe, kind)).toLocaleLowerCase()) delete labels[kind];
   else labels[kind] = trimmed;
   return { ...recipe, labels: Object.keys(labels).length > 0 ? labels : undefined };
 }

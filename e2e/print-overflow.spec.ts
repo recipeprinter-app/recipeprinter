@@ -43,6 +43,9 @@ for (const fontScale of [0.85, 1.2]) {
 const unbroken = "abcdefghijklmnopqrstuvwxyz0123456789".repeat(3);
 const longWords = {
   title: "Donaudampfschifffahrtsgesellschaftskapitänskuchen",
+  // No total, so both print, as one long line (lib/time.ts, `recipeTime`).
+  prepTime: "1 hour 30 minutes",
+  cookTime: "2 hours 45 minutes",
   contributedBy: "Great-Great-Grandmother Wilhelmina Featherstonehaugh-Cholmondeley of Saskatchewan",
   ingredients: [{ raw: `1 cup from https://example.com/${unbroken}` }],
   instructions: [{ step: 1, text: `See https://example.com/${unbroken} for the photo.` }],
@@ -60,6 +63,15 @@ const splitLabels = (page: Page) =>
     }),
   );
 
+/** A field on the card being edited, too narrow for what is in it. WebKit
+    always counts 2px more, for the caret. */
+const cutOffFields = (page: Page) =>
+  page.locator("#recipe-page-deck input.recipe-card__inline-input").evaluateAll((fields) =>
+    (fields as HTMLInputElement[])
+      .filter((field) => field.offsetWidth > 0 && field.scrollWidth > field.clientWidth + 3)
+      .map((field) => `the field "${field.value}" is cut off`),
+  );
+
 for (const size of ["card-6x4", "letter"]) {
   test(`a word longer than its line breaks instead of running off a ${size} card, in every theme`, async ({ page }) => {
     test.slow();
@@ -67,7 +79,7 @@ for (const size of ["card-6x4", "letter"]) {
     await openPrint(page, size, longWords, "document");
     for (const { id } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       await showTheme(page, id);
-      const found = [...(await overflowAsPrinted(page)), ...(await splitLabels(page))];
+      const found = [...(await overflowAsPrinted(page)), ...(await splitLabels(page)), ...(await cutOffFields(page))];
       if (found.length) spills[id] = found;
     }
     expect(spills).toEqual({});

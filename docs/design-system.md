@@ -223,8 +223,33 @@ a roadmap row. A new screen of the workspace gets a line there.
 - **Focus goes somewhere.** When a press removes its own button (opening or closing
   Organize), focus moves to the one that takes its place, never to the top of the page.
 
+- **Anything a mouse can drag or open, the keyboard can too.** Dragging has a key and a menu
+  row that do the same (`useRailStepMove`: Option and an arrow, Move earlier, Move later). Words
+  that open when pressed open with Enter, and Tab goes on to the next (`usePageTextKeys`).
+- **A change with no words on screen is said** with `announce` (`lib/announce.ts`): a recipe that
+  moved, and where to.
+- **Never a control inside a control.** A page in the deck is a group holding its fields, not a
+  button around them.
+- **Arrow keys read a list; they don't leave it.** Moving through Organize stays in Organize.
+
 What a program can't check, press through by keyboard once: the order makes sense, nothing
 traps you, and Escape goes back to where you were.
+
+## Selecting several
+
+Everywhere a cook can tick more than one recipe, the same things are true, from the same
+helpers (`lib/importSelection.ts`):
+
+- **It says how many**: "3 selected", from `selectionCount`. When a search or filter is hiding
+  some of them, it says that too.
+- **The button says how many it acts on**: "Add 3 recipes", from `withRecipeCount`.
+- **Delete is offered beside Move**, asks first, and can be undone
+  (`deleteOfRecipes`, lib/book/deletion.ts). The Delete key means the ticked recipes.
+
+## Facing pages
+
+One press on words opens them, on whichever page of the open book they are, with the caret where
+it landed. A press anywhere else on a page only selects it (`pressFacingPage`).
 
 ## Long books
 

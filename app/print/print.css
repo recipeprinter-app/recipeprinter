@@ -10685,10 +10685,11 @@ textarea.recipe-card__toc-title {
 
    The cap is only a backstop against a runaway value; `field-sizing` does the
    real sizing. It was 1.05in, which Full Page's larger meta type overran:
-   "Serves 48 bars" was clipped on every theme there, most on the wider faces. */
+   "Serves 48 bars" was clipped on every theme there, most on the wider faces.
+   Then 2.4in, which "Prep 1 hr 30 min, cook 2 hr 45 min" overran: now the card. */
 .recipe-card__inline-input--meta {
   width: auto;
-  max-width: 2.4in;
+  max-width: 100%;
   field-sizing: content;
   letter-spacing: inherit;
   text-transform: inherit;
@@ -10844,11 +10845,11 @@ textarea.recipe-card__toc-title {
 }
 
 /* The cap only binds the field (the printed <strong> is inline and ignores
-   it), so it is the plain card's 2.4in backstop: at 1.15in "1 big loaf (10
-   slices)" or "425°F, then 375°F" was cut off while typing and printed whole. */
+   it), so it is the page's own width: at 1.15in "1 big loaf (10 slices)" or
+   "425°F, then 375°F" was cut off while typing and printed whole. */
 .recipe-card__fact-value {
   width: auto;
-  max-width: 2.4in;
+  max-width: 100%;
   field-sizing: content;
   font-family: var(--recipe-title-font);
   font-synthesis: none;

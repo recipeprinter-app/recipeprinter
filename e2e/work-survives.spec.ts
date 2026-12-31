@@ -46,8 +46,9 @@ async function editRecipe(page: Page, request: APIRequestContext, book: Book) {
   await field(page, "Servings").fill("6");
   await field(page, "Servings").press("Tab");
   // Cleared, not changed: clearing it once brought the prep time back.
-  await field(page, "Cook time").fill("");
-  await field(page, "Cook time").press("Tab");
+  // "Time" holds both: "Prep 10 min, cook 25 min".
+  await field(page, "Time").fill("");
+  await page.keyboard.press("Tab");
   await selectedPage(page).getByText("2 tablespoons olive oil").click();
   const ingredient = selectedPage(page).getByRole("textbox", { name: "Ingredient" });
   await expect(ingredient).toBeFocused();
@@ -74,8 +75,8 @@ async function expectEdits(page: Page) {
   await openRecipePage(page);
   await expect(field(page, "Servings")).toHaveValue("6");
   // Cleared stays cleared: no cook time, and the prep time doesn't take its place.
-  await expect(selectedPage(page).getByText("25 min", { exact: true })).toHaveCount(0);
-  await expect(selectedPage(page).getByText("10 min", { exact: true })).toHaveCount(0);
+  await expect(selectedPage(page).getByText(/cook(?: time)?:? 25 min|^25 min$/i)).toHaveCount(0);
+  await expect(selectedPage(page).getByText(/prep(?: time)?:? 10 min|^10 min$/i)).toHaveCount(0);
   await expect(selectedPage(page).getByText("3 tablespoons olive oil")).toBeVisible();
   await expect(selectedPage(page).getByText("2 tablespoons olive oil")).toHaveCount(0);
   await openThemes(page);
@@ -411,7 +412,8 @@ test("signing out saves the last edit, keeps the book on screen, and leaves the 
   // Pressed before autosave has had time to act.
   await servings("6");
   const stillOpen = async (value: string) => {
-    await expect(page.getByRole("button", { name: "Open account or sign in" })).toBeVisible();
+    // Two for an instant, as the full button takes over from its stand-in (AccountControl).
+    await expect(page.getByRole("button", { name: "Open account or sign in" }).first()).toBeVisible();
     await expect(page).toHaveURL(/\/print/);
     await openRecipePage(page);
     await expect(field(page, "Servings")).toHaveValue(value);

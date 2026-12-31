@@ -160,6 +160,8 @@ opens comes after it.
 - **`scripts/bundle-budget.mjs` holds the size**: 3 kB per pull request, a ceiling per page, and a
   warning with under 5 kB left. The warning is the time to make room, not the failure.
 - **`npm run audit:bundle-sources` says what the size is**, file by file. Look before cutting.
+- **A shared setting lives in a file of its own.** A context or constant that first load needs, kept in a
+  dialog's file, brings the dialog with it: 3.5 kB of recipe picker came in that way twice (2026-12-31).
 
 Measured 2026-12-30, gzipped, on one Mac (CI reads about 1.4 kB lower): 536.0 kB before, 511.5 after.
 On a slow phone (4x CPU, 1.6 Mbps) the page is ready about 0.2 s sooner, and Add recipe pressed the moment

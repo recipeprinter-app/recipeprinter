@@ -7,8 +7,13 @@
 | The Print button | Recordings in `lib/printRecordings.ts`, replayed by a unit test | Recorded once, on the `rp-pixel` emulator |
 | Samsung Internet, Firefox, app browsers | By hand, `/print-check` on a phone | Only when someone does it |
 
-**The limit.** Amelia's Mac has no Android SDK (checked 2026-12-30: `~/Library/Android` is gone,
-though CLAUDE.md still named it), so nothing Android runs there. Playwright's "Pixel" has no
+**On Amelia's Mac.** The command-line tools are installed (since 2026-12-30): the SDK in
+`~/Library/Android/sdk`, Java 17, and a Pixel with the Play Store, the AVD `rp-pixel`. Android Studio
+isn't needed. `adb` and `emulator` aren't on the PATH; they're in the SDK's `platform-tools` and
+`emulator` folders. Start the phone with `~/Library/Android/sdk/emulator/emulator -avd rp-pixel`, then
+`npm run test:android`.
+
+**The limit.** Playwright's "Pixel" has no
 on-screen keyboard and no coast after a swipe, so it can't show the problems those cause. The
 interaction fixes in PR 761 shipped without a check in real Android Chrome; the menu ones have since
 been checked there.
@@ -25,5 +30,4 @@ leaves the page once the keyboard is closed). Anything
 else belongs in the ordinary browser tests, which are faster.
 
 **Still by hand.** Printing opens Android's own print screen, and Samsung Internet isn't on the
-emulator. For those, use a real phone, or install Android Studio (several GB) and make a Pixel with
-the Play Store; then `npm run test:android` runs the same tests against it.
+emulator until it's added from the Play Store. Use `rp-pixel` for printing, or a real phone.

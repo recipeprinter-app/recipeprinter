@@ -41,6 +41,7 @@ export function MoveToSectionMenu({
   anchor: openedAt,
   heading,
   sections,
+  onStep,
   onMove,
   onNewSection,
   onPrintAsCards,
@@ -57,6 +58,9 @@ export function MoveToSectionMenu({
       simply not passed. */
   sections: MoveToSectionOption[];
   onMove: (sectionId: string) => void;
+  /** One place earlier (-1) or later (1) in its own chapter. Omit where there
+      is no order to change, or the recipes are in different chapters. */
+  onStep?: (step: -1 | 1) => void;
   /** Omit to hide the "Add chapter" row. */
   onNewSection?: () => void;
   /** A cookbook's "Print as recipe cards" for what was right-clicked. */
@@ -106,6 +110,24 @@ export function MoveToSectionMenu({
           {section.title?.trim() || say("Untitled chapter")}
         </button>
       ))}
+      {onStep && (
+        <>
+          {([-1, 1] as const).map((step) => (
+            <button
+              key={step}
+              type="button"
+              role="menuitem"
+              className={`cp-menu__item ${step === -1 ? "cp-menu__item--make" : ""}`}
+              onClick={() => {
+                onStep(step);
+                onClose();
+              }}
+            >
+              {step === -1 ? "Move earlier" : "Move later"}
+            </button>
+          ))}
+        </>
+      )}
       {onNewSection && (
         <button
           type="button"

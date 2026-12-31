@@ -21,7 +21,7 @@ import { PageSettings, type PageField } from "@/components/print/PageSettings";
 import { BOOK_PAGE_PHOTO_LAYOUTS, CHAPTER_LOOKS, COVER_LOOKS, RECIPE_LOOKS, removeLabelFor } from "./lookOptions";
 import { photoDialogKey } from "@/lib/photoOpenGesture";
 import type { RecipeCardEditTarget } from "@/lib/recipeCardLayout";
-import { formatRecipeTime } from "@/lib/time";
+import { formatRecipeTime, recipeTime } from "@/lib/time";
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { composeNote } from "@/lib/recipeNote";
 import { NOT_IN_A_CHAPTER_LABEL } from "@/components/print/PageRail";
@@ -499,7 +499,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
         lookAction={photoMode === "none" ? null : photoButton(bookImageOf(recipeItem) ? "Change photo" : "Add photo")}
         fields={[
           { id: "title", label: "Title", value: recipe.title, onCommit: edit({ kind: "title" }) },
-          { id: "time", label: "Time", value: formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime) ?? "", onCommit: edit({ kind: "cookTime" }) },
+          { id: "time", label: "Time", value: formatRecipeTime(recipeTime(recipe)) ?? "", onCommit: edit({ kind: "cookTime" }) },
           { id: "servings", label: "Servings", value: String(recipe.servings ?? recipe.yield ?? ""), onCommit: edit({ kind: "servings" }) },
           { id: "oven", label: "Oven", value: formatOvenTemp(recipe.ovenTemp), onCommit: edit({ kind: "ovenTemp" }) },
           // Description and notes as one field while the theme prints them as
