@@ -440,10 +440,14 @@ for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
  * Poster's title sat 0.07in from the trim on the side a book is bound, and its
  * photo inside the bleed, where a coil's holes, a spine or the guillotine take
  * them (quality audit 2026-12-30). Colour runs to the edge; words and photos
- * keep clear of it, on left and right pages alike.
+ * keep clear of it, on left and right pages alike. The first fix looked only at
+ * the sides: its proofs showed the photo and the title's box still crossing the
+ * cut at the top (2026-12-31), so the top is held too. The running foot sits
+ * nearer the cut in every theme by design, and is not part of this.
  */
 const BLEED_IN = 0.125;
 const CLEAR_OF_TRIM_IN = 0.3;
+const CLEAR_OF_TOP_IN = 0.25;
 
 for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
   test(`words and photos keep clear of the binding and the trim in every theme, ${preset}`, async ({ page }) => {
@@ -460,10 +464,10 @@ for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
       await openExport(page, book);
       const found = await page.$$eval(
         ".recipe-card-page",
-        (sheets, clearPx) =>
+        (sheets, [clearPx, topPx]) =>
           sheets.flatMap((sheet, index) => {
             const edge = sheet.getBoundingClientRect();
-            const close = (box: DOMRect) => box.width > 0 && (box.left - edge.left < clearPx || edge.right - box.right < clearPx);
+            const close = (box: DOMRect) => box.width > 0 && (box.left - edge.left < clearPx || edge.right - box.right < clearPx || box.top - edge.top < topPx);
             const what: string[] = [];
             const words = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
             for (let node = words.nextNode(); node; node = words.nextNode()) {
@@ -477,7 +481,7 @@ for (const preset of ["coil-us-letter", "hardcover-8x10"]) {
             }
             return what;
           }),
-        (BLEED_IN + CLEAR_OF_TRIM_IN) * 96,
+        [(BLEED_IN + CLEAR_OF_TRIM_IN) * 96, (BLEED_IN + CLEAR_OF_TOP_IN) * 96],
       );
       if (found.length) tooClose[id] = found;
     }
