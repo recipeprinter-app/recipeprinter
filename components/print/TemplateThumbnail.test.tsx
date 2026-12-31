@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TemplateThumbnail } from "@/components/print/TemplateThumbnail";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 
@@ -22,7 +22,11 @@ postcss.parse(readFileSync(join(process.cwd(), "app/print/print.css"), "utf8")).
   }
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("theme thumbnails", () => {
   it("draw the card's own type, untouched by the panel they sit in", () => {
@@ -37,5 +41,32 @@ describe("theme thumbnails", () => {
       expect(reached, theme).toEqual([]);
       cleanup();
     }
+  });
+
+  // Out of view on a phone, they put eleven themes' fonts ahead of the page's
+  // own scripts: two seconds of a first visit on a slow connection.
+  it("wait for the page to load unless they're near view, and are all drawn after it", () => {
+    let nearView = false;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private callback: (entries: { isIntersecting: boolean }[]) => void, private options: { rootMargin: string }) {}
+      observe() { this.callback([{ isIntersecting: nearView || this.options.rootMargin.startsWith("100000") }]); }
+      disconnect() {}
+    });
+    vi.stubGlobal("requestIdleCallback", (run: () => void) => { run(); return 1; });
+    vi.stubGlobal("cancelIdleCallback", () => {});
+    const state = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
+    const tiles = () => render(<>{RECIPE_PRINT_TEMPLATE_OPTIONS.map(({ id }) => <TemplateThumbnail key={id} template={id} />)}</>).container;
+    const cards = (container: Element) => container.querySelectorAll(".recipe-card").length;
+
+    const far = tiles();
+    expect(cards(far)).toBe(0);
+    state.mockReturnValue("complete");
+    act(() => { window.dispatchEvent(new Event("load")); });
+    expect(cards(far)).toBe(RECIPE_PRINT_TEMPLATE_OPTIONS.length);
+    cleanup();
+
+    state.mockReturnValue("loading");
+    nearView = true;
+    expect(cards(tiles())).toBe(RECIPE_PRINT_TEMPLATE_OPTIONS.length);
   });
 });

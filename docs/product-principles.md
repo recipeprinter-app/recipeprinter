@@ -24,6 +24,33 @@ prompt.
    came of it, joined by one id (`docs/analytics.md`, "The upgrade journey"). *Test:*
    `lib/upgradeJourney.test.ts`.
 
+## Never lose what a recipe says
+
+**RecipePrinter never silently discards or alters meaningful recipe content**, in importing, editing,
+formatting, printing or exporting (Amelia, 2026-12-30).
+
+Amounts, units, ingredients, group names, steps and their order, times, temperatures, servings and the
+cook's own notes are the recipe. Everything else (type size, layout, an ad, a site's chrome) is ours to
+change.
+
+- **Two different things.** A source that is missing a part is the source's: we import what's there and
+  don't nag. A part left out by a limit of OURS (pages, characters, time, a card's size) is ours: read it
+  another way, or tell the cook what was left out and what to do about it. Never neither.
+- **Content decides the layout, not the other way round.** What doesn't fit goes on another face. No theme
+  clips, hides or drops a line, and a line that runs on is marked as running on.
+- **Change the form only when the meaning is the same.** "4 to 6" is not 4, and "2 - 3 cups" is not 3 cups.
+  When unsure, keep the words as written.
+- **A new limit ships with its message and its test**, and is recorded on the import's event.
+
+| Where | What holds it |
+|---|---|
+| Reading a page, photo or caption (CookPilot) | the parity corpus, `recipeExactness`, `parserSilentLoss`, `imageReadsEverything`, `rangesAndGroupNames` |
+| PDFs | `lib/pdfPlan.test.ts`, `lib/importCutShort.test.ts`, `lib/pdfText.test.ts` |
+| Paprika | `lib/paprikaImport.test.ts` |
+| Every theme and size, on screen and on paper | `e2e/print-overflow.spec.ts`: every word there, in order, inside the face |
+| A long step across cards | `lib/stepParts.test.ts` and the same spec |
+| Books: binding and trim | `e2e/export.spec.ts`, "words and photos keep clear of the binding and the trim" |
+
 ## Selling
 
 From the monetization audit (2026-12-30). What was found, and when to read it again, is in

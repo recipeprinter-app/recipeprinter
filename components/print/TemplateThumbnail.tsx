@@ -7,6 +7,7 @@ import {
   type RecipePrintTemplate,
 } from "@/components/RecipeCardPrint";
 import { PAGE_DIMS } from "@/lib/printGeometry";
+import { useNearViewport } from "@/lib/useNearViewport";
 import type { Recipe } from "@/types/recipe";
 
 // Short on purpose: the thumbnail draws this at about one and a half times the card's own
@@ -42,6 +43,34 @@ const TEMPLATE_THUMB_SIZE: PrintCardSize = "card-6x4";
 // kept legible by enlarging its type inside the card (print.css) rather than
 // by zooming the card itself.
 
+/**
+ * Whether the page has finished arriving, so what it downloads next competes
+ * with nothing. Each caller waits for its own idle moment, so eighteen cards
+ * don't draw in one go.
+ */
+function useAfterPageLoad(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancel = () => {};
+    const whenIdle = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(() => setReady(true), { timeout: 2000 });
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(() => setReady(true), 300);
+        cancel = () => window.clearTimeout(id);
+      }
+    };
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+    return () => {
+      window.removeEventListener("load", whenIdle);
+      cancel();
+    };
+  }, []);
+  return ready;
+}
+
 export function TemplateThumbnail({
   template,
 }: {
@@ -50,6 +79,14 @@ export function TemplateThumbnail({
   const recipe = THUMB_RECIPE;
   const dims = PAGE_DIMS[TEMPLATE_THUMB_SIZE];
   const ref = useRef<HTMLDivElement | null>(null);
+  // Each sample card is set in its theme's own fonts. On a phone the picker is
+  // below the recipe, and drawing it at once put eleven other themes' fonts
+  // (360 kB) in front of the page's own scripts: two seconds on a slow
+  // connection (measured 2026-12-30). So a tile draws when it's near view, or
+  // once the page has loaded, whichever is first, and then stays.
+  const near = useNearViewport(ref, null, { showMargin: "200px 0px", hideMargin: "100000px" });
+  const loaded = useAfterPageLoad();
+  const drawn = near || loaded;
   // Fit the fixed-size real card to whatever width the picker cell happens to
   // be (it varies with panel/drawer width), the same transform-scale trick
   // ScaledPage uses. Starts at a sensible guess so
@@ -89,17 +126,19 @@ export function TemplateThumbnail({
               className={`recipe-card-set recipe-card-set--${TEMPLATE_THUMB_SIZE} recipe-template--${template}`}
             >
               <div className="recipe-card-page recipe-card-page--front">
-                <RecipeCardFace
-                  recipe={recipe}
-                  ingredients={recipe.ingredients}
-                  instructions={recipe.instructions}
-                  side="front"
-                  showHeader
-                  layout="standard"
-                  hasBackFace={false}
-                  showImage={Boolean(recipe.image)}
-                  template={template}
-                />
+                {drawn ? (
+                  <RecipeCardFace
+                    recipe={recipe}
+                    ingredients={recipe.ingredients}
+                    instructions={recipe.instructions}
+                    side="front"
+                    showHeader
+                    layout="standard"
+                    hasBackFace={false}
+                    showImage={Boolean(recipe.image)}
+                    template={template}
+                  />
+                ) : null}
               </div>
             </div>
           </div>
