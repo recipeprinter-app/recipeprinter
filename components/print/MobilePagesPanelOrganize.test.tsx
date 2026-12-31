@@ -120,3 +120,19 @@ describe("organizing by category on a phone", () => {
     expect(screen.getByRole("button", { name: "Move to" })).toBeTruthy();
   });
 });
+
+/* The organizer's board counted only what a filter listed, so a book with
+ * recipes in no chapter offered no "Select all", and said "drag to reorder, or
+ * select one to delete it" about recipes that can be moved into a chapter
+ * (experience audit, 2026-12-31). */
+describe("recipes in no chapter, beside chapters", () => {
+  it("are what Select all selects, and are counted as on screen", () => {
+    organize({}, [["r1", "Dinners", []], ["r2", "", []], ["r3", "", []]]);
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    const status = screen.getAllByRole("status").map((node) => node.textContent).join(" ");
+    expect(status).toContain("2");
+    expect(status).not.toMatch(/not shown|hidden|other/i);
+    fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
+    expect(screen.queryByRole("button", { name: "Deselect all" })).toBeNull();
+  });
+});

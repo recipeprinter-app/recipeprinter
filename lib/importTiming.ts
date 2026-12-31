@@ -38,6 +38,8 @@ export interface ImportTiming {
       picture pages passed over in a long typed one (lib/importCutShort). */
   pagesRead?: number;
   picturePagesSkipped?: number;
+  /** Photos of several that couldn't be opened, so weren't sent. */
+  photosUnread?: number;
   /** CookPilot stopped before the end of what it was sent (`incomplete`). */
   readingCutShort?: boolean;
   /** The shared parser's build (`parserVersion` on CookPilot's link answers). */

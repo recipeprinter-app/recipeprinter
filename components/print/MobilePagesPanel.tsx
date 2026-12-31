@@ -828,15 +828,13 @@ export function MobilePagesPanel({
     );
   const countLabel = (count: number) => (count === 1 ? "1 recipe" : `${count} recipes`);
   const recipeCountLabel = (group: Group) => countLabel(recipeIdsOf(group).length);
-  /** The recipes that can be selected as listed now; none on the board, whose
-      cards are chapters. */
+  /** The recipes that can be selected as listed now: on the board, whose cards
+      are chapters, the ones in no chapter. */
   const listedIds = filtering
     ? matchingGroups.flatMap(recipeIdsOf)
     : openGroup
       ? recipeIdsOf(openGroup)
-      : boards
-        ? []
-        : groups.flatMap(recipeIdsOf);
+      : groups.filter((group) => !boards || !isChapter(group)).flatMap(recipeIdsOf);
   /** True on the board too, where recipes selected under a filter that is now
       off have no checkbox left to deselect them by. */
   const allListedSelected = selected.length > 0 && listedIds.every((id) => selected.includes(id));
@@ -1152,7 +1150,7 @@ export function MobilePagesPanel({
               ? selectionCount(selected.length, selected.filter((id) => !listedIds.includes(id)).length)
               : filtering
                 ? countLabel(listedIds.length)
-                : boards && !openGroup
+                : boards && !openGroup && listedIds.length === 0
                   ? "Drag to reorder, or select one to delete it."
                   : say("Drag to reorder, or select to move into a chapter.")}
           </p>

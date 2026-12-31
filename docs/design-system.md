@@ -210,6 +210,36 @@ asks you to lower the limit.
 overlap. Drawn controls keep their size; the tap area grows around them.
 `e2e/touch-targets.spec.ts` checks it.
 
+## Accessibility
+
+`e2e/accessibility.spec.ts` runs axe (WCAG 2.2 AA) on the home page, a book, Organize and
+Add recipes, on a computer and a phone. Fix what it finds; add to its known list only with
+a roadmap row. A new screen of the workspace gets a line there.
+
+- **Every control has a name of its own.** A button that shows only an icon anywhere, at any
+  size, has an `aria-label`, even when its words are only hidden by CSS.
+- **Text is 4.5:1 on what's really behind it.** No opacity on words (`text-ink-soft/70`,
+  `opacity-45`): use a colour token. On a tinted ground muted text is `--cp-ink-soft-on-tint`.
+- **Focus goes somewhere.** When a press removes its own button (opening or closing
+  Organize), focus moves to the one that takes its place, never to the top of the page.
+
+What a program can't check, press through by keyboard once: the order makes sense, nothing
+traps you, and Escape goes back to where you were.
+
+## Long books
+
+Most of what goes wrong in a big book can't be seen in a small one. Try a change with 40
+recipes and a dozen chapters.
+
+- **The page list shows the page on screen** (`useRailFollowsPage`): it moves only when that
+  page changes and is out of sight, and never under the cook's pointer.
+- **A menu uses the window before it scrolls**: no fixed cap that hides the last chapters.
+- **Recipes keep the order they were asked for**, in the chapter they were asked for,
+  whichever finishes first (`noteAims`, lib/book/landing.ts). Never place one by the latest
+  add target.
+- **Nothing changed is not an edit.** Opening a line and leaving it lights no Undo and saves
+  nothing (`updateRecipe`, lib/queue.ts).
+
 ## Toolbars
 
 One row, never wrapped and never scrolled sideways. When the controls don't

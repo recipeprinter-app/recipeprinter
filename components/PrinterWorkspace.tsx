@@ -15,7 +15,7 @@ import { withReplaceIntent } from "@/lib/withReplaceIntent";
 import { accountHoldsWorkingCopy } from "@/lib/workingBase";
 import { purchaseReturnPath } from "@/lib/purchaseAfterSignIn";
 import { stashPendingImport, type PendingImport } from "@/lib/pendingImport";
-import { imageLabel, validateImageFiles } from "@/lib/imageImport";
+import { imageSource, validateImageFiles } from "@/lib/imageImport";
 import { track } from "@/lib/analytics";
 import { nextPaint } from "@/lib/nextPaint";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
@@ -405,7 +405,7 @@ export function PrinterWorkspace({
       setHandoffError(validationError.message);
       return;
     }
-    void handoff({ kind: "imageFiles", files, label: label || imageLabel(files) });
+    void handoff({ kind: "imageFiles", files, label: label || imageSource(files) });
   }
 
   return (
