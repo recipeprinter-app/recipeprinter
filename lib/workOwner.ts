@@ -1,4 +1,5 @@
-import { localStore, sessionStore } from "@/lib/storage";
+import { hasSignedOut } from "@/lib/signedOutAccounts";
+import { sessionStore } from "@/lib/storage";
 import { OWNER_SESSION_KEY, saveWorkingDraft } from "@/lib/workingDraft";
 
 /**
@@ -55,40 +56,11 @@ export class WorkBelongsToAnotherAccountError extends Error {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Accounts signed out of on purpose.
-//
-// Firebase can end a session by itself, and then the work stays on screen: it
-// is still that cook's, and signing back in carries on. After Sign out it must
-// go, in every tab, including one that was asleep and hears about it an hour
-// later. So the press is kept per account until that account signs in again,
-// rather than for the few seconds `sessionEndCause` needs.
-// ─────────────────────────────────────────────────────────────────────────────
-
-const SIGNED_OUT_KEY = "recipeprinter:signed-out-accounts:v1";
-const MAX_SIGNED_OUT = 10;
-
-function signedOutAccounts(): Record<string, number> {
-  const stored = localStore.getJson<Record<string, number>>(SIGNED_OUT_KEY);
-  return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-}
-
-export function noteSignedOut(uid: string, now = Date.now()): void {
-  const newest = Object.entries({ ...signedOutAccounts(), [uid]: now }).sort((a, b) => b[1] - a[1]);
-  localStore.setJson(SIGNED_OUT_KEY, Object.fromEntries(newest.slice(0, MAX_SIGNED_OUT)));
-}
-
-/** Signed in (again), or the sign-out didn't go through. */
-export function noteSignedIn(uid: string): void {
-  const { [uid]: was, ...rest } = signedOutAccounts();
-  if (was !== undefined) localStore.setJson(SIGNED_OUT_KEY, rest);
-}
-
 /**
  * Whether work owned by `owner` has to leave the screen, given who is signed in
  * (`uid`, null for nobody): somebody else is, or its account pressed Sign out.
  */
 export function mustClose(owner: string | null, uid: string | null): boolean {
   if (!owner || owner === uid) return false;
-  return uid !== null || signedOutAccounts()[owner] !== undefined;
+  return uid !== null || hasSignedOut(owner);
 }

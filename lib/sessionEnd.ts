@@ -1,7 +1,7 @@
 import { signOut, type Auth } from "firebase/auth";
 import { localStore } from "@/lib/storage";
 import { onWorkSettled, workInProgress } from "@/lib/workInProgress";
-import { noteSignedIn, noteSignedOut } from "@/lib/workOwner";
+import { noteSignedIn, noteSignedOut } from "@/lib/signedOutAccounts";
 
 /**
  * Why a signed-in session ended: the person pressed Sign out, or Firebase

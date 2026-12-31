@@ -3,7 +3,8 @@ import { beforeEach, expect, it } from "vitest";
 import { adoptAnonymousProject } from "@/lib/anonymousProjectAdoption";
 import { fileProjectLocally, loadLocalProject, pruneLocalProjects } from "@/lib/localProjects";
 import { recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
-import { claimWorkingCopy, mustClose, noteSignedIn, noteSignedOut, workingCopyOwner } from "@/lib/workOwner";
+import { noteSignedIn, noteSignedOut } from "@/lib/signedOutAccounts";
+import { claimWorkingCopy, mustClose, workingCopyOwner } from "@/lib/workOwner";
 import type { ProjectMeta } from "@/lib/project";
 import type { PrintProject, QueueItem } from "@/types/recipe";
 

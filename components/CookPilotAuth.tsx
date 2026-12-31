@@ -42,7 +42,7 @@ import {
 import { purgeAnonymousUser as purgeAnonymousUserFor } from "@/lib/anonymousSession";
 import { syncAnalyticsIdentity, track } from "@/lib/analytics";
 import { sessionEndCause } from "@/lib/sessionEnd";
-import { noteSignedIn } from "@/lib/workOwner";
+import { noteSignedIn } from "@/lib/signedOutAccounts";
 import { warmEmailCodeCheck, warmEmailCodeSignIn } from "@/lib/wakeFunctions";
 import { signInResolver, warmProviderSignIn } from "@/lib/signInResolver";
 import {

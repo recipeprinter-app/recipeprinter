@@ -883,7 +883,7 @@ describe("a different account", () => {
     return loadLocalProjects(uid).map((project) => project.id);
   };
   const pressSignOut = async () => {
-    const { noteSignedOut } = await import("@/lib/workOwner");
+    const { noteSignedOut } = await import("@/lib/signedOutAccounts");
     noteSignedOut("alice");
     act(() => authStore.set({ user: null }));
     await settle(500);
