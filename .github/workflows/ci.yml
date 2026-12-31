@@ -204,7 +204,7 @@ jobs:
       # use the same list, or tests would be run twice or not at all.
       - name: Browser tests
         env:
-          PWTEST_SHARD_WEIGHTS: "41:26:33"
+          PWTEST_SHARD_WEIGHTS: "39:28:33"
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       # Screenshots and a step-by-step trace of whatever failed. Fixture data
