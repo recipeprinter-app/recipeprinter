@@ -14,6 +14,12 @@ and the tests that hold it, are in the same file.
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
 
+Search: a public page gets its metadata from `pageMetadata` (`lib/seo.ts`) and a row in
+[docs/seo-page-jobs.md](docs/seo-page-jobs.md), so one page owns each search. A title or description
+changes only as a logged test, and results are read as "Measuring search" says, both in
+[docs/seo-experiments.md](docs/seo-experiments.md). `lib/searchSignals.test.tsx` holds what a machine
+can check. Traffic, buyer and outreach figures stay out of this repo: it's public.
+
 ## Sessions stay off production
 
 Imports, AI calls, evaluations and tests run against staging (`recipeprinter-staging`,

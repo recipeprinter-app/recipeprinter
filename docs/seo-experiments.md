@@ -18,9 +18,43 @@ the full audit is the Claude doc "RecipePrinter Search Listing Audit"; this file
 - Also compare organic landers, cookbook starts and purchases for the page in PostHog (first visit from
   Google, no gclid). A message that wins clicks but loses starts is not a win.
 - No cookbook-page test starts or reads out between Dec 20 and Jan 5.
-- Claims: only what the product does every time. The cookbook is "your own cookbook, $19.99 once,
-  unlimited recipes, as many copies as you like, free updated downloads", never "$19.99 for the PDF".
-  Free printing has a 10-imports-per-30-days allowance, so never say "unlimited" about free printing.
+- Read a page's result with the AI clicks taken out and shown beside it ("Measuring search", below). Those
+  clicks come from a different kind of listing and moved a lot in December 2026, so a title can look like
+  it won or lost when only the AI answers changed.
+- Claims: only what the product does every time, in the words [marketing-accuracy.md](marketing-accuracy.md)
+  and `lib/marketingFacts.ts` allow. Free printing has an import allowance, so never say "unlimited" about it.
+  (Rows below from before 2026-12-12 describe the one-time cookbook that Studio replaced.)
+
+## Measuring search
+
+How every search read is done, so two of them can be compared (2026-12-31). Read-only, monthly, and at an
+experiment's own date. Never in between: a week of a small page is noise.
+
+1. **Search Console, 28 days against the 28 before**, by page and by query. Write down the dates; its data
+   runs two to three days behind.
+2. **The same window under Performance, Generative AI features.** Those clicks are already inside the
+   totals and are most of the printing pages' growth, so always write both: total, and from AI answers.
+   The report has no queries and no positions. A page can lose average position while gaining clicks,
+   because AI answers add new, longer searches.
+3. **What those people did:** `node scripts/acquisition-report.mjs 28` for sources and first pages, and
+   `node scripts/revenue-report.mjs 28` for sales. PostHog counts AI answers as Google Search and
+   ChatGPT as its own source.
+4. **Judge a page on all three.** Printing pages: imports and prints per visitor, then Pro. Cookbook
+   pages: people who opened the builder, then Studio. Clicks alone never decide.
+5. **Indexing, Pages:** every address in the sitemap is indexed. "Page with redirect", "noindex" and old
+   addresses last crawled before October 2026 are expected.
+6. **Say what else happened:** the season (November and December are gift months), a Google update, and
+   every page change in the window (`lib/pageDates.json`, merged PRs).
+
+Under 100 clicks or 30 visitors on a page, give the counts and no verdict. Figures about traffic, buyers
+and money go in Marketing HQ, never in this repo, which is public.
+
+| If a change | This fails |
+|---|---|
+| leaves a page without its own address, title or description, or repeats another's | `lib/searchSignals.test.tsx` |
+| lets a public page miss the sitemap, or submits a private one | `lib/searchSignals.test.tsx` |
+| edits a page and leaves its date | `lib/pageDates.test.tsx` |
+| gives a report its own definition of a visitor or buyer | `scripts/analytics-definitions.test.mjs` |
 
 ## Messages
 

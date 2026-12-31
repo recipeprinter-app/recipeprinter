@@ -6,6 +6,7 @@ RevenueCat is what they paid. If a report and this page disagree, the report is 
 | Question | Run | Read-only |
 |---|---|---|
 | What earned money, and where did those buyers come from? | `node scripts/revenue-report.mjs 28` | yes |
+| Which sources and landing pages bring people who use it and pay? | `node scripts/acquisition-report.mjs 28` ([how to read search](seo-experiments.md#measuring-search)) | yes |
 | How are the goals and core rates doing? | `node scripts/growth-report.mjs` | yes |
 | Which prompts and plans work? | `node scripts/pricing-report.mjs 28` | yes |
 | Is the product working? | `node scripts/reliability-report.mjs 7` | yes |
