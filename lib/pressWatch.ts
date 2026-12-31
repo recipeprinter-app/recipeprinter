@@ -97,8 +97,12 @@ export function watchPresses(): () => void {
     scrolledAt = performance.now();
   };
   // After the control's own handler: one that acts here has already answered.
+  // On a touch screen this comes after the finger has left, so the wait for a
+  // click has already begun.
   const onMouseDown = (event: MouseEvent) => {
-    if (event.defaultPrevented) down = null;
+    if (!event.defaultPrevented) return;
+    down = null;
+    window.clearTimeout(slipTimer);
   };
   const onClick = (event: MouseEvent) => {
     // The app opening the browser's file window, for the press before it.

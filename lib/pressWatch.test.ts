@@ -101,6 +101,12 @@ const EXPECTED: Array<[string, () => void]> = [
     point(go(), "mousedown");
     point(document.body, "pointerup");
   }],
+  ["the same on a touch screen, where the mouse events follow the finger leaving", () => {
+    go().addEventListener("mousedown", (event) => event.preventDefault());
+    point(go(), "pointerdown", 5, { pointerType: "touch" });
+    point(go(), "pointerup", 5, { pointerType: "touch" });
+    point(go(), "mousedown");
+  }],
   ["a finger stopping a page it had set scrolling", () => {
     window.dispatchEvent(new Event("scroll"));
     slip({ pointerType: "touch" });
