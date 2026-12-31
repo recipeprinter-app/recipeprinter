@@ -44,7 +44,9 @@ out), and why saving is offered.
 10. **Work belongs to the account it was open under** (`lib/workOwner.ts`). The tab, the draft and the
     shelf each carry whose it is, and nobody else lists it, opens it, files over it or saves it. Work
     made signed out has no owner and goes to whoever signs in next, which is how a cook's first
-    project reaches their account. Every reader of the shelf has to say who is asking.
+    project reaches their account. Every reader of the shelf has to say who is asking. The home page
+    names one project aloud (`lib/pickUpProject.ts`), so it also skips a copy from before 2026-12-31
+    that doesn't say whose it is.
 11. **Signing out saves the open project and leaves it on screen** (`components/SignOut.tsx`,
     `lib/sessionEnd.ts`). It's the same cook, signed in or out (Amelia, 2026-12-31; for a day it
     closed instead). It is still their account's: another account signing in closes it first, and signing

@@ -18,8 +18,12 @@ prompt.
    `components/print/FailedImportCard.test.tsx`.
 5. **Readable text never needs Pro.** Scale is free at every step. *Test:* `cardJobParity`, which
    holds the browser and the server to one answer.
-6. **Customers can find and pick up any work we keep.** How is being decided in the returning-customer
-   audit; don't build toward it before then.
+6. **Customers can find and pick up any work we keep.** Projects lists what an account holds. The
+   home page offers one project, the latest, under the import box (Amelia, 2026-12-31): signed out,
+   the last one begun signed out in this browser, with "Sign in to keep it"; signed in, the account's
+   latest. Older unsaved work isn't shown, nobody sees another account's, and nothing opens by
+   itself. *Tests:* `lib/pickUpProject.test.ts`, `components/PickUpWhereYouLeftOff.test.tsx`,
+   `e2e/pick-up.spec.ts`.
 7. **A new upgrade prompt is measured from its first day:** shown, what the customer did, and what
    came of it, joined by one id (`docs/analytics.md`, "The upgrade journey"). *Test:*
    `lib/upgradeJourney.test.ts`.
