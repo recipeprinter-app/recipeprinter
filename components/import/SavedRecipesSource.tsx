@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PrintProject, QueueItem } from "@/types/recipe";
 import { filterImportSummaries, type ImportSummary } from "@/lib/importSummary";
 import {
@@ -18,34 +18,6 @@ import {
 } from "@/components/import/RecipeSourceList";
 import { BookIcon } from "@/components/icons";
 import { useLocalHistory } from "@/lib/localRecipeHistory";
-
-/**
- * The RecipePrinter tile under Recipe apps: the recipes already in the cook's
- * other saved projects, to use again without importing them. Offered wherever
- * the cook is signed in (Amelia, 2026-11-22), beside CookPilot and Paprika.
- *
- * A recipe added from here is a separate copy (lib/savedRecipeCopies): an edit
- * here never changes the project it came from (Amelia, 2026-11-22).
- *
- * /print provides this context around its Add dialog, so the project being
- * added to is left out of the list and picks go straight into it. Elsewhere
- * there is no context and the picks go the way CookPilot's do.
- */
-export interface SavedRecipesSourceConfig {
-  /** Null signed out, when the list is this browser's own imports. */
-  uid: string | null;
-  /** The project being added to, left out of the list. */
-  currentProjectId: string;
-  /** Adds the copies. Free accounts may pick several here: they are
-      previewed, and printing more than one is what asks for Pro. */
-  onAdd: (items: QueueItem[]) => number | Promise<number>;
-}
-
-export const SavedRecipesContext = createContext<SavedRecipesSourceConfig | null>(null);
-
-export function useSavedRecipesSource(): SavedRecipesSourceConfig | null {
-  return useContext(SavedRecipesContext);
-}
 
 /** One recipe in the list: what the list shows, and the library row behind it. */
 export interface SavedRecipeRow extends ImportSummary {
@@ -185,6 +157,18 @@ export function useSavedRecipeRows({
   return { rows, addedIds, error, loading: projects === null && !error, settled: (projects !== null || Boolean(error)) && keptSettled };
 }
 
+/**
+ * The RecipePrinter tile under Recipe apps: the recipes already in the cook's
+ * other saved projects, to use again without importing them. Offered wherever
+ * the cook is signed in (Amelia, 2026-11-22), beside CookPilot and Paprika.
+ *
+ * A recipe added from here is a separate copy (lib/savedRecipeCopies): an edit
+ * here never changes the project it came from (Amelia, 2026-11-22).
+ *
+ * /print provides `SavedRecipesContext` around its Add dialog, so the project being
+ * added to is left out of the list and picks go straight into it. Elsewhere
+ * there is no context and the picks go the way CookPilot's do.
+ */
 export function SavedRecipesSource({
   uid,
   currentProjectId,

@@ -21,6 +21,7 @@ import {
   type SetStateAction,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { loadOnDemand } from "@/lib/loadOnDemand";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import {
   CheckIcon,
@@ -69,7 +70,6 @@ import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
 import { OrganizeSelectionBar } from "@/components/print/OrganizeSelectionBar";
-import { ReplaceRun } from "@/components/print/ReplaceRun";
 import { TableCheckbox } from "@/components/DataTable";
 import { bookCategories } from "@/lib/recipeCategories";
 import {
@@ -81,6 +81,9 @@ import {
   type OrganizeFilter,
   type OrganizeRecipeContext,
 } from "@/lib/organizeFilter";
+
+// Shown only once Organize's Replace is open (docs/print-architecture.md, "What /print loads up front").
+const ReplaceRun = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/ReplaceRun").then((m) => m.ReplaceRun));
 
 // Rail thumbnails target a fixed width so they always fit the rail column,
 // regardless of page aspect ratio (letter portrait vs. 6x4 landscape).
