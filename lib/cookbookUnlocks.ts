@@ -283,7 +283,7 @@ export async function loadCookbookProjectUnlocks(
   let timedOut = false;
   const path = recipePrinterUnlocksPath(ownerUid);
   const oneShot = async () => {
-    const { readCollectionOnce } = await import("@/lib/firebase/db");
+    const { readCollectionOnce } = await import("@/lib/firebase/oneShot");
     const snapshot = await withServerReadDeadline(readCollectionOnce(path), () => {
       timedOut = true;
     });
