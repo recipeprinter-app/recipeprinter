@@ -11,6 +11,8 @@ import {
   STUDIO_DOWNLOAD_BENEFIT,
   STUDIO_INCLUDES_PRO_BENEFIT,
   UNLIMITED_IMPORTS_BENEFIT,
+  proLedBenefit,
+  type ProLedBenefit,
 } from "@/lib/planBenefits";
 
 /* What a plan advertises is what it unlocks, both ways. accessContract.test.ts
@@ -34,6 +36,15 @@ const SELLS: Record<string, Capability> = {
   [STUDIO_BOOKS_BENEFIT]: "book_download",
 };
 
+/** The same for the shorter list in the upgrade dialog, which is what most buyers read. */
+const DIALOG_SELLS: Record<ProLedBenefit, Capability> = {
+  multi_recipe: "several_recipes",
+  card_size: "large_card_sizes",
+  theme: "premium_themes",
+  imports: "unlimited_imports",
+  branding: "no_branding",
+};
+
 const includes = (plan: PlanId) => PLANS.find(({ id }) => id === plan)!.includes;
 
 /** Free wherever it's used, so no plan should be selling it. */
@@ -52,6 +63,11 @@ describe("what a plan advertises is what it unlocks", () => {
     for (const line of lines) expect(SELLS, `"${line}" has no rule behind it`).toHaveProperty([line]);
     const sold = new Set(lines.map((line) => SELLS[line]));
     expect([...sold].sort()).toEqual([...addedBy(plan, below)].sort());
+  });
+
+  it.each(Object.entries(DIALOG_SELLS) as Array<[ProLedBenefit, Capability]>)("the upgrade dialog's %s line is Pro's to sell", (line, capability) => {
+    expect(proLedBenefit(line)).toBeTruthy();
+    expect(addedBy("pro", "free")).toContain(capability);
   });
 
   it("Studio's promise of everything in Pro holds", () => {
