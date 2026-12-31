@@ -903,7 +903,10 @@ export type RecipeCardEditTarget =
   | { kind: "image" }
   | { kind: "sourceUrl" }
   | { kind: "ingredient"; index: number }
-  | { kind: "step"; index: number }
+  /** `part`: opened from the rest of a step that carries on from the face
+      before (lib/stepParts.ts), and where in the step that rest starts. The
+      whole step is what is edited either way. */
+  | { kind: "step"; index: number; part?: number }
   | { kind: "ingredientSection"; index: number }
   | { kind: "instructionSection"; index: number }
   /** One line of the notes printed after the steps, by its place in the

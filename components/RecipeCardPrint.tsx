@@ -89,6 +89,7 @@ import {
 import { useBookHeadings, useBookWords, useFieldSwitches } from "@/lib/recipeFieldsContext";
 import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
 import { listStyle } from "@/lib/recipeLists";
+import { endsStep, isLongStep, partStart, stepIndex, wholeStep } from "@/lib/stepParts";
 
 // Layout-budget engine (the character-cost heuristics that decide what fits on
 // a front/back face) lives in lib/recipeCardLayout.ts — this file re-exports
@@ -674,6 +675,10 @@ function useBlankPattern<T>(chunks: ReadonlyArray<ColumnChunk<T>>, text: (item: 
 function faceSectionGroups<T extends { section?: string }>(lines: T[], all: readonly T[] | undefined) {
   const groups = sectionGroups(lines);
   const first = groups[0];
+  // The rest of a step begun on the face before (lib/stepParts.ts).
+  if (first?.title && partStart(first.items[0] as unknown as Recipe["instructions"][number]) > 0) {
+    return [{ ...first, title: undefined }, ...groups.slice(1)];
+  }
   const at = first?.title && all ? all.indexOf(first.items[0]) : -1;
   if (at <= 0 || (all![at - 1]?.section?.trim() || undefined) !== first.title) return groups;
   return [{ ...first, title: undefined }, ...groups.slice(1)];
@@ -837,11 +842,17 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const stepsBeganEarlier = Boolean(
     firstStepHere &&
       firstStep &&
-      !(firstStepHere === firstStep || (firstStepHere.step === firstStep.step && firstStepHere.text === firstStep.text)),
+      (partStart(firstStepHere) > 0 || wholeStep(firstStepHere) !== firstStep) &&
+      !(partStart(firstStepHere) === 0 && firstStepHere.step === firstStep.step && firstStepHere.text === firstStep.text),
   );
   const instructionGroups = faceSectionGroups(instructions, recipe.instructions);
   const lastStep = recipe.instructions?.[recipe.instructions.length - 1];
-  const lastStepHere = Boolean(lastStep && instructions[instructions.length - 1] === lastStep);
+  const lastStepHere = Boolean(
+    lastStep &&
+      instructions.length > 0 &&
+      wholeStep(instructions[instructions.length - 1]) === lastStep &&
+      endsStep(instructions[instructions.length - 1]),
+  );
   const ingredientsWide = ingredientsOnly || stackedLayout;
   const methodWide = methodOnly || stackedLayout;
   // Chunks are the placeable units for the two-column split below: a group's
@@ -854,9 +865,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     [ingredientGroups, recipe.ingredients],
   );
   const instructionChunks = useMemo(
-    () => buildColumnChunks(instructionGroups, (item) => recipe.instructions.indexOf(item)),
+    () => buildColumnChunks(instructionGroups, (item) => stepIndex(recipe.instructions, item)),
     [instructionGroups, recipe.instructions],
   );
+  // Part of a long step on this face: one column, the width of the card.
+  const methodInColumns = methodWide && !instructions.some(isLongStep);
   // A short list stays one column down the left (MIN_INGREDIENTS_FOR_COLUMNS).
   // Each chunk's section, so the split keeps sections together. Keyed on the
   // pattern, not the chunks: those are rebuilt every render, and a new array
@@ -873,7 +886,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     ingredientBlanks,
   );
   const methodColumns = useWideColumns(
-    methodWide,
+    methodInColumns,
     instructionChunks.length,
     instructions,
     instructionSections,
@@ -946,7 +959,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   function sameTarget(a: RecipeCardEditTarget | null | undefined, b: RecipeCardEditTarget): boolean {
     if (!a || a.kind !== b.kind) return false;
     if (a.kind === "ingredient" && b.kind === "ingredient") return a.index === b.index;
-    if (a.kind === "step" && b.kind === "step") return a.index === b.index;
+    if (a.kind === "step" && b.kind === "step") return a.index === b.index && (a.part ?? 0) === (b.part ?? 0);
     if (a.kind === "ingredientSection" && b.kind === "ingredientSection") return a.index === b.index;
     if (a.kind === "instructionSection" && b.kind === "instructionSection") return a.index === b.index;
     if (a.kind === "noteLine" && b.kind === "noteLine") return a.index === b.index;
@@ -972,8 +985,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    */
   const pendingCaret = useRef<{ target: RecipeCardEditTarget; range: CaretRange | null } | null>(null);
 
-  function startEdit(target: RecipeCardEditTarget, value: string, event?: ReactMouseEvent) {
-    pendingCaret.current = { target, range: event ? caretFromClick(event) : null };
+  /** `from`: how far into the field's text the clicked words start, when they
+      are the rest of a line begun on another face. */
+  function startEdit(target: RecipeCardEditTarget, value: string, event?: ReactMouseEvent, from = 0) {
+    const range = event ? caretFromClick(event) : null;
+    pendingCaret.current = { target, range: range && { start: range.start + from, end: range.end + from } };
     inlineEdit?.onFocusTarget(target, value);
   }
 
@@ -1895,7 +1911,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   }
 
   function renderInstructionItem(step: Recipe["instructions"][number], index: number): ReactNode {
-    const target: RecipeCardEditTarget = { kind: "step", index };
+    // The rest of a step begun on the face before: its number is there, and
+    // this only keeps the number's room. A click anywhere in it opens the whole
+    // step, since that is what is edited and saved.
+    const from = partStart(step);
+    const target: RecipeCardEditTarget = from > 0 ? { kind: "step", index, part: from } : { kind: "step", index };
     const isEditingThis = inlineEdit && sameTarget(inlineEdit.editingTarget, target);
     if (isEmptyRow(step.text) && !isBlankLine(step.text) && !isEditingThis) return null;
     const displayValue = openingText(isEditingThis ? inlineEdit!.value : step.text);
@@ -1908,7 +1928,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         className={lineClass(step.text, Boolean(isEditingThis))}
         data-line-kind={canEdit ? "step" : undefined}
         data-line-index={canEdit ? index : undefined}
-        onClick={canEdit && !isEditingThis ? (event) => startEdit(target, step.text, event) : undefined}
+        onClick={canEdit && !isEditingThis ? (event) => startEdit(target, wholeStep(step).text, event, from) : undefined}
+        data-step-continued={from > 0 ? "true" : undefined}
       >
         {stepMarker(step.step - emptyBefore)}
         {canEdit && inlineEdit && isEditingThis ? (
@@ -1927,7 +1948,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             {lineWords(step.text)}
           </span>
         )}
-        {!isEditingThis && addLine("step", index + 1)}
+        {!isEditingThis && endsStep(step) && addLine("step", index + 1)}
       </li>
     );
   }
@@ -1936,7 +1957,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   function renderInstructionProbeItem(step: Recipe["instructions"][number]): ReactNode {
     if (isEmptyRow(step.text) && !isBlankLine(step.text)) return null;
     return (
-      <li className={lineClass(step.text)}>
+      <li className={lineClass(step.text)} data-step-continued={partStart(step) > 0 ? "true" : undefined}>
         {stepMarker(step.step)}
         <span>{lineWords(step.text)}</span>
       </li>
@@ -2495,10 +2516,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {instructionGroups.map((group, groupIndex) => (
                   <div className="recipe-card__section-group" key={`${group.title ?? "steps"}-${groupIndex}`}>
                     {group.title &&
-                      sectionTitle("instructionSection", recipe.instructions.indexOf(group.items[0]), group.title)}
+                      sectionTitle("instructionSection", stepIndex(recipe.instructions, group.items[0]), group.title)}
                     <ol>
                       {group.items.map((step) =>
-                        renderInstructionItem(step, recipe.instructions.indexOf(step)),
+                        renderInstructionItem(step, stepIndex(recipe.instructions, step)),
                       )}
                     </ol>
                   </div>

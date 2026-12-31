@@ -30,6 +30,9 @@ interface ThemePickerProps {
   /** Whether a theme's thumbnail shows its paper color: as each theme would
       print in this project (lib/themeLooks `showsBackground`). */
   backgroundShown: (template: RecipePrintTemplate) => boolean;
+  /** The cook's own pages are on screen, so tiles out of view may load their
+      fonts (`TemplateThumbnail`). */
+  cardsDrawn: boolean;
 }
 
 /**
@@ -60,6 +63,7 @@ export function ThemePicker({
   onCustomize,
   customizeCrown,
   backgroundShown,
+  cardsDrawn,
 }: ThemePickerProps) {
   const today = new Date();
   const { main, seasonal } = arrangeThemes(
@@ -138,7 +142,7 @@ export function ThemePicker({
             button below) — locked themes stay fully selectable and
             previewable here. */}
         {locked && <ProBadge tooltip="Print in this theme with Pro" />}
-        <TemplateThumbnail template={option.id} />
+        <TemplateThumbnail template={option.id} cardsDrawn={cardsDrawn} />
       </div>
       {/* On the theme it changes, so it can't read as making a theme of
           your own. */}

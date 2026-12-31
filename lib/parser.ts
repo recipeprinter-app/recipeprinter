@@ -703,6 +703,11 @@ export async function parseImages(
       ...(forCookbook ? { forCookbook: true } : {}),
       ...(opts?.importId ? { importId: opts.importId } : {}),
     });
+    // One of the parser's own limits ended the read early: the queue tells the
+    // cook (lib/importCutShort).
+    if (data && typeof data === "object" && (data as { incomplete?: unknown }).incomplete === true) {
+      noteImportTiming(opts?.importId, { readingCutShort: true });
+    }
     const recipes = photoRecipeNodes(data).flatMap((node) => {
       const recipe = adaptCookPilotRecipe(node);
       if (!recipe) return [];

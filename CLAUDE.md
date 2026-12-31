@@ -7,6 +7,9 @@ page, an error message, an upgrade prompt, a plan or what a plan includes. "Sell
 rulebook for anything paid (when to offer, free ways, prices shown, what plans unlock, what to
 record) and lists the tests that hold it: `lib/sellingRules.test.tsx`, `lib/access/planPromises.test.ts`
 and `accessContract.test.ts` stay true.
+**Never silently discard or alter what a recipe says**, importing, editing, formatting, printing or
+exporting: read it another way, move it to another face, or tell the cook what was left out. The rule,
+and the tests that hold it, are in the same file.
 
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.

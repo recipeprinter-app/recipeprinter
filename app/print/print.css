@@ -8554,8 +8554,19 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   bottom: calc(40 * var(--poster-u) + 0.12in);
 }
 
+/* In a book, the tab's title and the photo start where the recipe's own lines
+   do, on their colour, which still runs to the edge. At a card's 32 and 16
+   units the title was 0.07in from the trim on the side the book is bound and
+   the photo was in the bleed, so a coil's holes or the spine took them. */
 .recipe-card-set.recipe-template--poster .recipe-card[data-in-book] {
   --recipe-card-padding-bottom: calc(40 * var(--poster-u) + 0.48in);
+}
+
+/* Read right to left, the tab and the photo already stand in the recipe's
+   column, clear of both edges. */
+.recipe-card-set.recipe-template--poster .recipe-card[data-in-book]:not([dir="rtl"]) {
+  --poster-tab-edge: var(--poster-pad-x);
+  --poster-photo-edge: var(--poster-pad-x);
 }
 
 .recipe-template--quilt .recipe-card-page {
@@ -11657,6 +11668,12 @@ img[data-photo-zoom] {
    always travels with its step. Absolutely-positioned elements inside a CSS
    multi-column flow can render in the wrong column, which detached the number
    from its text. */
+/* The rest of a step begun on the face before (lib/stepParts.ts): its words
+   line up under the step's, and the number isn't printed twice. */
+.recipe-card [data-step-continued] > .recipe-card__step-number {
+  visibility: hidden;
+}
+
 .recipe-card__step-number {
   display: grid;
   place-items: center;
@@ -13893,6 +13910,9 @@ img[data-photo-zoom] {
   --poster-inset: calc(24 * var(--poster-u));
   --poster-pad-x: calc(76 * var(--poster-u));
   --poster-pad-top: calc(70 * var(--poster-u));
+  /* From the card's edge to the tab's title, and to the photo. */
+  --poster-tab-edge: calc(32 * var(--poster-u));
+  --poster-photo-edge: calc(16 * var(--poster-u));
   font-family: var(--font-dm-sans), system-ui, sans-serif;
 }
 
@@ -13964,6 +13984,7 @@ img[data-photo-zoom] {
   max-width: calc(100% + var(--poster-pad-x));
   margin: calc(var(--poster-pad-top) * -1) 0 0 calc(var(--poster-pad-x) * -1);
   padding: calc(32 * var(--poster-u));
+  padding-left: var(--poster-tab-edge);
   background: var(--poster-color);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -13997,18 +14018,19 @@ img[data-photo-zoom] {
 .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
   margin: calc(var(--poster-pad-top) * -1) calc(var(--poster-pad-x) * -1) 0 0;
   padding: calc(16 * var(--poster-u));
+  padding-right: var(--poster-photo-edge);
   background: var(--poster-color);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .recipe-print-preview--card-6x4 .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
-  width: calc(0.72in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+  width: calc(0.72in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-edge));
   height: calc(0.72in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
 }
 
 .recipe-print-preview--letter .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
-  width: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+  width: calc(1.3in * var(--recipe-photo-scale, 1) + 16 * var(--poster-u) + var(--poster-photo-edge));
   height: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
 }
 

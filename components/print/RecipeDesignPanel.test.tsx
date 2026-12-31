@@ -27,6 +27,7 @@ type Props = ComponentProps<typeof PrintConfigPanel>;
 function renderPanel(overrides: Partial<Props> = {}) {
   const props: Props = {
     configPanelRef: createRef(),
+    cardsDrawn: true,
     mobileDrawer: null,
     setMobileDrawer: vi.fn(),
     cookbookMode: true,
