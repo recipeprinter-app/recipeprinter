@@ -47,7 +47,10 @@ const designs = [
   ["Before Studio", (e) => (e.t >= at(`${START}T00:00:00-04:00`) && e.t < SALE[0]) || (e.t >= SALE[1] && e.t < FREEZE)],
   ["Studio launch", (e) => e.t >= STUDIO && e.t < released],
   // By its mark: an old tab goes on showing the old dialog for days.
-  ["Pro first", (e) => e.design === DESIGN],
+  // Without Change recipe's line, a door that opened a week in (2026-12-30):
+  // counting it would move this read for a reason that isn't the design.
+  // several-recipes-report.mjs reads it.
+  ["Pro first", (e) => e.design === DESIGN && e.trigger !== "change_recipe"],
 ];
 
 console.log(`# Upgrade dialogs by design, ${new Date().toISOString().slice(0, 10)}\n`);

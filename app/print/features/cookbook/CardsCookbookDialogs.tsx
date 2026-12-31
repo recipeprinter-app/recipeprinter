@@ -4,9 +4,11 @@
  * Print as cards (the `cookbook`
  * feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
-import { PrintAsCardsDialog } from "@/components/print/PrintAsCardsDialog";
+import { loadOnDemand } from "@/lib/loadOnDemand";
 import { Dispatch, SetStateAction } from "react";
 import { Section } from "@/types/recipe";
+
+const PrintAsCardsDialog = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/PrintAsCardsDialog").then((m) => m.PrintAsCardsDialog));
 
 export interface CardsCookbookDialogsProps {
   cookbookMode: boolean;

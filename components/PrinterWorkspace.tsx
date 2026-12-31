@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
+import { PickUpWhereYouLeftOff } from "@/components/PickUpWhereYouLeftOff";
 import { HolidayCookbookBanner } from "@/components/HolidayCookbookBanner";
 import { CookbookIntro } from "@/components/CookbookIntro";
 import { useHomeKind, type ImportKind } from "@/components/HomeKind";
@@ -12,10 +13,10 @@ import { useProjectMeta } from "@/lib/project";
 import { notePaprikaLeadImport } from "@/lib/paprikaLead";
 import { fileProjectLocally } from "@/lib/localProjects";
 import { withReplaceIntent } from "@/lib/withReplaceIntent";
-import { accountHoldsWorkingCopy } from "@/lib/workingBase";
+import { accountHoldsWorkingCopy, forgetWorkingBase } from "@/lib/workingBase";
 import { purchaseReturnPath } from "@/lib/purchaseAfterSignIn";
 import { stashPendingImport, type PendingImport } from "@/lib/pendingImport";
-import { imageLabel, validateImageFiles } from "@/lib/imageImport";
+import { imageSource, validateImageFiles } from "@/lib/imageImport";
 import { track } from "@/lib/analytics";
 import { nextPaint } from "@/lib/nextPaint";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
@@ -96,6 +97,8 @@ export function PrinterWorkspace({
   /** A handoff is on its way to /print, so the submit wears a spinner instead
       of its arrow. Stays true for the rest of this page's life — see `handoff`. */
   const [opening, setOpening] = useState(false);
+  /** The project they left is filed, so "Pick up where you left off" can name it. */
+  const [settled, setSettled] = useState(false);
   /** Set from the first moment of a handoff, before `opening` can render. A
       paste starts one on its own, and the button is often pressed right after
       it out of habit. */
@@ -185,7 +188,7 @@ export function PrinterWorkspace({
     // releases.
     // A book the account already holds as it is loses nothing by being
     // released, even when it is too big for the shelf.
-    const filedId = hasPrintable ? fileProjectLocally(items, meta) : null;
+    const filedId = fileProjectLocally(items, meta);
     if (hasPrintable && !filedId && !accountHoldsWorkingCopy(meta.projectId)) return;
     // A one-recipe card project set aside for a new import may be someone
     // replacing it by hand: if they delete it from Projects too, /print offers
@@ -198,6 +201,9 @@ export function PrinterWorkspace({
     leftCookbookRef.current = true;
     clear();
     startNewProject();
+    // Which project it was, too: the next person here may not be its cook.
+    forgetWorkingBase();
+    setSettled(true);
   }, [hydrated, metaHydrated, meta, items, clear, startNewProject, router]);
 
   /**
@@ -298,6 +304,14 @@ export function PrinterWorkspace({
       setOpening(false);
     } else if (choice.to === "new") void send({ kind: "empty" }, "cookbook");
     else void open(`/print?project=${encodeURIComponent(choice.projectId)}`);
+  }
+
+  /** The project on the card below, opened. False while something else is already opening. */
+  function pickUp(page: string): boolean {
+    if (handingOffRef.current) return false;
+    handingOffRef.current = true;
+    void open(page);
+    return true;
   }
 
   /** Stashes the payload for /print and goes there. */
@@ -405,7 +419,7 @@ export function PrinterWorkspace({
       setHandoffError(validationError.message);
       return;
     }
-    void handoff({ kind: "imageFiles", files, label: label || imageLabel(files) });
+    void handoff({ kind: "imageFiles", files, label: label || imageSource(files) });
   }
 
   return (
@@ -432,9 +446,8 @@ export function PrinterWorkspace({
           )}
         </div>
       ) : (
-      <>
-      {/* Warmed on the first touch anywhere in the panel, which covers typing,
-          dropping a photo and opening a library alike — see `warmWorkspace`. */}
+      /* Warmed on the first touch anywhere in the panel, which covers typing,
+          dropping a photo and opening a library alike — see `warmWorkspace`. */
       <div
         className="rp-workspace-import"
         onPointerDownCapture={warmWorkspace}
@@ -460,9 +473,12 @@ export function PrinterWorkspace({
           </p>
         )}
       </div>
+      )}
+      {settled && <PickUpWhereYouLeftOff onOpen={pickUp} onWarm={warmWorkspace} />}
       {/* Starts an empty book from the Recipe cards tab, so it reaches
           `handoff` as a cookbook. Not under the Cookbook tab, which already is
           this pitch. */}
+      {importKind !== "cookbook" && (
       <HolidayCookbookBanner
         busy={opening}
         onWarm={warmWorkspace}
@@ -471,7 +487,6 @@ export function PrinterWorkspace({
           void handoff({ kind: "empty" }, "cookbook");
         }}
       />
-      </>
       )}
     </div>
   );

@@ -3,12 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateProfile } from "firebase/auth";
-import { signOutOnPurpose } from "@/lib/sessionEnd";
+import { useSignOut } from "@/components/SignOut";
 import type { User } from "firebase/auth";
 import { refreshCookPilotAuthUser } from "@/components/CookPilotAuth";
 import { AccountPassword } from "@/components/AccountPassword";
 import { accountInitials } from "@/components/AccountAvatarButton";
-import { getFirebaseAuth } from "@/lib/firebase/client";
 import { AccountIcon, ICON_SIZE, PencilIcon, SpinnerIcon } from "@/components/icons";
 import { friendlyAuthError } from "@/lib/friendlyErrors";
 
@@ -29,6 +28,10 @@ import { friendlyAuthError } from "@/lib/friendlyErrors";
  */
 export function AccountPersonalDetails({ user }: { user: User }) {
   const router = useRouter();
+  // Home first, then out. Signed out, this page is nothing but a "Sign in to
+  // see your account" gate, so signing out in place answered "Sign out" with a
+  // prompt to sign straight back in.
+  const leaving = useSignOut({ leaving: () => router.replace("/") });
   /**
    * View by default, editable only after pressing Edit.
    *
@@ -159,15 +162,10 @@ export function AccountPersonalDetails({ user }: { user: User }) {
             <button
               type="button"
               className="btn btn-secondary btn-compact"
-              onClick={() => {
-                // Home first, then out. Signed out, this page is nothing but a
-                // "Sign in to see your account" gate, so signing out in place
-                // answered "Sign out" with a prompt to sign straight back in.
-                router.replace("/");
-                void signOutOnPurpose(getFirebaseAuth());
-              }}
+              onClick={leaving.signOut}
+              aria-busy={leaving.busy}
             >
-              Sign out
+              {leaving.busy ? "Signing out…" : "Sign out"}
             </button>
           )}
         </div>
@@ -176,6 +174,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
       {nameError && <p className="field-error mt-cp-2" role="alert">{nameError}</p>}
       {nameSaved && !editingName && <p className="mt-cp-2 text-cp-small text-ink-soft">Saved.</p>}
       <AccountPassword user={user} />
+      {leaving.dialog}
       </div>
     </section>
   );

@@ -9,6 +9,7 @@ import {
   getRecipeFaces,
   planCookbookSection,
   recipeNeedsBackSide,
+  sourceLabel,
   type BookPageKind,
   type CookbookPlanItem,
   type RecipeFace,
@@ -639,6 +640,12 @@ export function usePrintSheets({
     (id: string): boolean => recipeLinkOn(sourceUrlOn, Boolean(cookbookMode), itemPlacements?.[id]),
     [cookbookMode, itemPlacements, sourceUrlOn],
   );
+  // What a page is measured with. A recipe with no link prints the same with links on or off, so
+  // the book's first linked recipe doesn't have every other one measured again.
+  const linkMeasuredFor = useCallback(
+    (id: string, recipe: Recipe): boolean => linkOnFor(id) && sourceLabel(recipe) !== null,
+    [linkOnFor],
+  );
 
   // Whether a recipe's in-page photo goes across the top of its page rather
   // than beside its title: its own choice, else the book's. A cookbook page
@@ -695,13 +702,13 @@ export function usePrintSheets({
   );
 
   const faceKeyFor = useCallback(
-    (id: string, hasPhoto: boolean, size: PrintCardSize) =>
-      faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey),
-    [linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor, switchesKey],
+    (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize) =>
+      faceKey(id, size, template, hasPhoto, linkMeasuredFor(id, recipe), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey),
+    [linkMeasuredFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor, switchesKey],
   );
   const measuredFacesFor = useCallback(
     (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize): RecipeFace[] | null => {
-      const key = faceKeyFor(id, hasPhoto, size);
+      const key = faceKeyFor(id, recipe, hasPhoto, size);
       const entry = measuredFaces[key];
       // Recipe CONTENT is the one discriminator a string key can't carry: an
       // inline edit keeps the same id, so a measurement of the pre-edit recipe
@@ -801,7 +808,7 @@ export function usePrintSheets({
   const hasRecipeBackSide = useMemo(
     () =>
       measuredRecipeItems.some(({ id, recipe, hasPhoto, size }) => {
-        const measured = measuredFacesFor(id, recipe, hasPhoto, size) ?? measuredFaces[faceKeyFor(id, hasPhoto, size)]?.pages;
+        const measured = measuredFacesFor(id, recipe, hasPhoto, size) ?? measuredFaces[faceKeyFor(id, recipe, hasPhoto, size)]?.pages;
         if (measured) return measured.length > 1;
         return recipeNeedsBackSide(recipe, size, {
           hasPhoto,
@@ -1547,7 +1554,7 @@ export function usePrintSheets({
         .slice(0, MEASURE_WINDOW_SIZE)
         .map(({ id, recipe, hasPhoto, size }) => (
           <ElementPageProvider
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
+            key={faceKeyFor(id, recipe, hasPhoto, size)}
             page={recipePageAddress(id)}
             looks={pageLooks}
           >
@@ -1561,13 +1568,13 @@ export function usePrintSheets({
             // never filled, and a project opened from the account page sat
             // loading until a hard refresh. Using `faceKey` itself means the
             // two can no longer drift.
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
+            key={faceKeyFor(id, recipe, hasPhoto, size)}
             recipe={recipe}
             size={size}
             template={template}
             hasPhoto={hasPhoto}
             photoAbove={photoAboveFor(id)}
-            showSourceUrl={linkOnFor(id)}
+            showSourceUrl={linkMeasuredFor(id, recipe)}
             cookbookMode={cookbookLayouts}
             cardVars={cardVars}
             fontScale={fontScale}
@@ -1578,7 +1585,7 @@ export function usePrintSheets({
             floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id, fontScale))}
             photoScale={photoScale}
             onSettled={(pages) => {
-              const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey);
+              const key = faceKeyFor(id, recipe, hasPhoto, size);
               persistFaces(key, recipe, pages);
               setMeasuredFaces((current) => withMeasuredFace(current, key, { recipe, pages }));
             }}

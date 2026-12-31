@@ -17,6 +17,14 @@ export interface RailDropResolved {
   commit: () => void;
 }
 
+/** The drag, and the same reorder without one (app/print/features/rail/useRailStepMove.ts). */
+export interface RailReorder extends RailDragController {
+  /** Whether these recipes share a chapter, so they can move within it together. */
+  canStep: (ids: readonly string[]) => boolean;
+  /** Moves them one place earlier (-1) or later (1) in it. */
+  step: (ids: readonly string[], by: -1 | 1) => void;
+}
+
 export interface RailDragController {
   /** id of the row being dragged right now (for dimming the source), or null. */
   draggingId: string | null;

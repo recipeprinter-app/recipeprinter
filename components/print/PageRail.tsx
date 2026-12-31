@@ -1,5 +1,7 @@
 "use client";
 
+import { deleteOfRecipes } from "@/lib/book/deletion";
+import { usePendingDeleteStore } from "@/app/print/state/stores";
 import type { AddTarget } from "@/lib/book/landing";
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useNearViewport } from "@/lib/useNearViewport";
@@ -19,6 +21,7 @@ import {
   type SetStateAction,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { loadOnDemand } from "@/lib/loadOnDemand";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import {
   CheckIcon,
@@ -33,13 +36,12 @@ import {
   PlusIcon,
   ReplaceIcon,
   SlidersIcon,
-  SortIcon,
   TrashIcon,
   XIcon,
 } from "@/components/icons";
 import { CollectWaitingBadge } from "@/components/import/CollectRecipes";
 import { IconButton } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { ProBadge } from "@/components/ProBadge"; import { AddChapterLabel } from "@/components/print/AddChapterLabel"; import { useBookKindWords } from "@/lib/bookKind"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { PendingImportRows } from "@/components/print/PendingImportRows";
 import { BACK_COVER_NAV_ID, pendingAnchorIndex, sectionDrawsNestingLine } from "@/lib/railPending";
@@ -50,7 +52,7 @@ import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type { NavItem, usePrintSheets } from "@/lib/usePrintSheets";
 import type { useProjectMeta } from "@/lib/project";
-import type { useRailDrag } from "@/lib/useRailDrag";
+import type { RailReorder } from "@/lib/useRailDrag";
 import type { useRailSelection } from "@/lib/useRailSelection";
 import type { QueueItem, Recipe, Section, RailSortMode } from "@/types/recipe";
 import {
@@ -63,22 +65,26 @@ import {
 } from "@/lib/organizeReplace";
 import { ChapterAddSplit, type ChapterAddFrom } from "@/components/print/ChapterAddSplit";
 import { SearchField } from "@/components/SearchField";
+import { OrganizeSortMenu } from "@/components/print/OrganizeSortMenu";
 import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
 import { OrganizeSelectionBar } from "@/components/print/OrganizeSelectionBar";
-import { ReplaceRun } from "@/components/print/ReplaceRun";
 import { TableCheckbox } from "@/components/DataTable";
 import { bookCategories } from "@/lib/recipeCategories";
 import {
   isOrganizeViewActive,
   matchesFilter,
   matchesOrganizeView,
+  organizeContextsOf,
   organizerPhoto,
   type OrganizeFilter,
   type OrganizeRecipeContext,
 } from "@/lib/organizeFilter";
+
+// Shown only once Organize's Replace is open (docs/print-architecture.md, "What /print loads up front").
+const ReplaceRun = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/ReplaceRun").then((m) => m.ReplaceRun));
 
 // Rail thumbnails target a fixed width so they always fit the rail column,
 // regardless of page aspect ratio (letter portrait vs. 6x4 landscape).
@@ -108,11 +114,6 @@ export { NOT_IN_A_CHAPTER_LABEL } from "@/lib/recipeMoveDestinations";
 // Owned by types/recipe.ts now that it is saved with the book; re-exported
 // here so the rail's existing importers are untouched.
 export type { RailSortMode };
-
-const RAIL_SORT_OPTIONS: Array<{ value: RailSortMode; label: string }> = [
-  { value: "custom", label: "Custom order" },
-  { value: "title", label: "A–Z by title" },
-];
 
 // A thumbnail is the bulk of a rail row's DOM (a full scaled card render, plus
 // its own column-split measurement) and there can be dozens in one book. This
@@ -200,7 +201,7 @@ interface PageRailProps {
       is restricted. */
   multiRecipeAddLocked: boolean;
   railScrollRef: MutableRefObject<HTMLElement | null>;
-  railDrag: ReturnType<typeof useRailDrag>;
+  railDrag: RailReorder;
   railSelection: ReturnType<typeof useRailSelection>;
   previewCardSize: PrintCardSize;
   cardSize: PrintCardSize;
@@ -284,6 +285,8 @@ interface PageRailProps {
 // mini two-page thumbnails, pointer-drag reorder + multi-select) and the flat
 // card view (single-page thumbnails, HTML5 drag-and-drop).
 export function PageRail(props: PageRailProps) {
+  const { say } = useBookKindWords();
+  const { askToDelete } = usePendingDeleteStore();
   const {
     hasRecipes,
     bookHeader,
@@ -443,9 +446,6 @@ export function PageRail(props: PageRailProps) {
   /** Recipes the last replace changed, with how many pages each ran to
       before, so a tile can say when longer words pushed it onto a second. */
   const [replacedPageCounts, setReplacedPageCounts] = useState<ReadonlyMap<string, number>>(new Map());
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const sortMenuRef = useRef<HTMLDivElement | null>(null);
-  const closeSortMenu = useCallback(() => setSortMenuOpen(false), []);
   const [utilityMenuOpen, setUtilityMenuOpen] = useState(false);
   const utilityMenuRef = useRef<HTMLDivElement | null>(null);
   const closeUtilityMenu = useCallback(() => setUtilityMenuOpen(false), []);
@@ -515,7 +515,6 @@ export function PageRail(props: PageRailProps) {
     setSearchQuery("");
     setOrganizeFilters([]);
     setOrganizeCategories([]);
-    setSortMenuOpen(false);
     setReplaceOpen(false);
     setReplaceText("");
     setReplaceOptions(DEFAULT_REPLACE_OPTIONS);
@@ -534,25 +533,7 @@ export function PageRail(props: PageRailProps) {
   const organizeView = { query: searchQuery, filters: organizeFilters, categories: chosenCategories };
   const organizeFiltering = organizeMode && cookbookView && isOrganizeViewActive(organizeView);
   /** Everything the search and filters read about each recipe, by item id. */
-  const organizeContexts = new Map<string, OrganizeRecipeContext>();
-  if (organizeMode && cookbookView) {
-    const pageCounts = new Map<string, number>();
-    navItems.forEach((nav) => {
-      if (nav.kind === "recipe") pageCounts.set(nav.recipeId, (pageCounts.get(nav.recipeId) ?? 0) + 1);
-    });
-    sections.forEach((section) => {
-      section.items.forEach((item) => {
-        organizeContexts.set(item.id, {
-          item,
-          chapterTitle: section.title ?? "",
-          placement: projectMeta.meta.itemPlacements?.[item.id],
-          ownPhotosOnly: projectMeta.meta.ownPhotosOnly,
-          websitePhotos: projectMeta.meta.websitePhotos,
-          pageCount: pageCounts.get(item.id) ?? 1,
-        });
-      });
-    });
-  }
+  const organizeContexts = organizeMode && cookbookView ? organizeContextsOf(sections, navItems, projectMeta.meta) : new Map<string, OrganizeRecipeContext>();
   /** Some finished recipe sits outside this chapter, so it could be brought in. */
   const canPickFromBook = (sectionId: string) =>
     sections.some(
@@ -786,7 +767,9 @@ export function PageRail(props: PageRailProps) {
     // one landing back on the cover reads as a glitch rather than as a loop.
     if (!next) return;
     next.focus();
-    next.click();
+    // A press on a tile in Organize leaves it for that page. Reading down the
+    // list mustn't.
+    if (!organizeMode) next.click();
   };
 
   const bookPagesToAdd = BOOK_PAGE_ORDER.filter((page) => missingBookPages.includes(page));
@@ -890,7 +873,7 @@ export function PageRail(props: PageRailProps) {
                           }}
                         >
                           <PlusIcon size={ICON_SIZE.sm} />
-                          Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                          <AddChapterLabel />
                         </button>
                         {addBlankPage && (
                           <button
@@ -972,7 +955,7 @@ export function PageRail(props: PageRailProps) {
                   <span className="recipe-organize-bar__title">Organize recipes</span>
                   {/* The ways to move recipes, said where the moving happens. */}
                   <p className="recipe-organize-bar__hint">
-                    Drag recipes between chapters, or select several and move them together.
+                    {say("Drag recipes between chapters, or select several and move them together.")}
                   </p>
                 </div>
               </div>
@@ -1084,52 +1067,7 @@ export function PageRail(props: PageRailProps) {
                     }
                   />
                 </div>
-                {/* Sort and filter, a button each (Amelia, 2026-12-04): one
-                    reorders the book, the other only hides recipes from view,
-                    and sharing a button hid which of the two was on. */}
-                <div className="recipe-organize-bar__sort" ref={sortMenuRef}>
-                  <IconButton
-                    aria-label={railSortMode !== "custom" ? "Sort recipes, sorted A to Z" : "Sort recipes"}
-                    title="Sort"
-                    aria-haspopup="menu"
-                    aria-expanded={sortMenuOpen}
-                    selected={sortMenuOpen || railSortMode !== "custom"}
-                    onClick={() => setSortMenuOpen((open) => !open)}
-                  >
-                    <SortIcon size={ICON_SIZE.md} />
-                  </IconButton>
-                  {sortMenuOpen && (
-                    <AnchoredMenu
-                      anchorRef={sortMenuRef}
-                      onClose={closeSortMenu}
-                      label="Sort recipes"
-                      className="recipe-organize-bar__sort-menu"
-                    >
-                      {/* Sort reorders the book itself, so "Custom order"
-                          restores the order A-Z replaced. The note answers the
-                          fear it raises: "will this shuffle my chapters?" */}
-                      <p className="cp-menu__heading">Sort</p>
-                      {RAIL_SORT_OPTIONS.map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={railSortMode === option.value}
-                          className={`cp-menu__item ${railSortMode === option.value ? "is-active" : ""}`}
-                          onClick={() => applyRailSort(option.value)}
-                        >
-                          <span className="recipe-organize-bar__sort-check">
-                            {railSortMode === option.value && <CheckIcon size={ICON_SIZE.sm} />}
-                          </span>
-                          {option.label}
-                        </button>
-                      ))}
-                      <p className="recipe-organize-bar__sort-note">
-                        Within each chapter. Your chapters stay in the order you put them.
-                      </p>
-                    </AnchoredMenu>
-                  )}
-                </div>
+                <OrganizeSortMenu mode={railSortMode} onSort={applyRailSort} />
                 <OrganizeFilterMenu
                   readiness={{ chosen: organizeFilters, onChange: setOrganizeFilters, count: filterCount }}
                   categories={categories}
@@ -1168,7 +1106,7 @@ export function PageRail(props: PageRailProps) {
                             changeCollapsed(allSectionsCollapsed ? new Set() : new Set(namedSectionIds));
                           }}
                         >
-                          {allSectionsCollapsed ? "Expand all chapters" : "Collapse all chapters"}
+                          {say(allSectionsCollapsed ? "Expand all chapters" : "Collapse all chapters")}
                         </button>
                       </AnchoredMenu>
                     )}
@@ -1195,7 +1133,7 @@ export function PageRail(props: PageRailProps) {
                       "Organize recipes" wraps to two lines every time you tick
                       a recipe. The behaviour still reads: you selected some
                       recipes, you pressed Add chapter, they are in it. */}
-                  <span>Add chapter</span><StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                  <AddChapterLabel />
                 </button>
               </div>
               {/* Not while replacing: the tiles' checkboxes are Replace's then. */}
@@ -1205,6 +1143,7 @@ export function PageRail(props: PageRailProps) {
                   selected={effectiveRailSelection}
                   onSelectShown={(select) => setRailSelected(shownRecipeIds, select)}
                   onMove={(at) => openMoveMenu(at, orderedRailSelection())}
+                  onDelete={() => askToDelete(deleteOfRecipes(orderedRailSelection()))}
                   onClear={clearRailSelection}
                 />
               )}
@@ -1487,7 +1426,7 @@ export function PageRail(props: PageRailProps) {
                     <div className="recipe-organize-start">
                       <p className="recipe-organize-start__title">Nothing to organize yet</p>
                       <p className="recipe-organize-start__body">
-                        Add recipes to your book, or set up chapters first and fill them as you go.
+                        {say("Add recipes to your book, or set up chapters first and fill them as you go.")}
                       </p>
                       <div className="recipe-organize-start__actions">
                         <button
@@ -1504,7 +1443,7 @@ export function PageRail(props: PageRailProps) {
                           onClick={() => addSectionDivider()}
                         >
                           <PlusIcon size={ICON_SIZE.md} />
-                          Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                          <AddChapterLabel />
                         </button>
                       </div>
                     </div>
@@ -1633,7 +1572,7 @@ export function PageRail(props: PageRailProps) {
                             className="recipe-page-rail__section-fold"
                             aria-expanded={!collapsedSections.has(section.id)}
                             aria-label={`${collapsedSections.has(section.id) ? "Expand" : "Collapse"} ${section.title}`}
-                            title={collapsedSections.has(section.id) ? "Expand chapter" : "Collapse chapter"}
+                            title={say(collapsedSections.has(section.id) ? "Expand chapter" : "Collapse chapter")}
                             onClick={(event) => {
                               event.stopPropagation();
                               toggleSectionCollapsed(section.id);
@@ -1646,7 +1585,7 @@ export function PageRail(props: PageRailProps) {
                         <button
                           type="button"
                           className="recipe-page-rail__grip recipe-page-rail__grip--section"
-                          aria-label={`Drag to reorder the ${section.title} chapter`}
+                          aria-label={`Drag to reorder the ${section.title} ${say("chapter")}`}
                           onPointerDown={(event) => railDrag.start(event, "section", section.id)}
                           onClick={(event) => event.stopPropagation()}
                         >
@@ -1657,8 +1596,8 @@ export function PageRail(props: PageRailProps) {
                             autosize
                             className="recipe-page-rail__section-title-input"
                             value={section.title ?? ""}
-                            placeholder="Chapter name"
-                            aria-label="Chapter name"
+                            placeholder={say("Chapter name")}
+                            aria-label={say("Chapter name")}
                             data-chapter-name-input={section.id}
                             onRename={(value) => renameSectionEverywhere(section.id, value)}
                             onPointerDown={(event) => event.stopPropagation()}
@@ -1725,7 +1664,7 @@ export function PageRail(props: PageRailProps) {
                                       }}
                                     >
                                       <ChevronDownIcon size={ICON_SIZE.sm} className="rotate-180" />
-                                      Move chapter up
+                                      {say("Move chapter up")}
                                     </button>
                                     <button
                                       type="button"
@@ -1738,7 +1677,7 @@ export function PageRail(props: PageRailProps) {
                                       }}
                                     >
                                       <ChevronDownIcon size={ICON_SIZE.sm} />
-                                      Move chapter down
+                                      {say("Move chapter down")}
                                     </button>
                                   </>
                                 )}
@@ -1756,7 +1695,7 @@ export function PageRail(props: PageRailProps) {
                                   }}
                                 >
                                   <PencilIcon size={ICON_SIZE.sm} />
-                                  Rename chapter
+                                  {say("Rename chapter")}
                                 </button>
                                 <button
                                   type="button"
@@ -1768,7 +1707,7 @@ export function PageRail(props: PageRailProps) {
                                   }}
                                 >
                                   <TrashIcon size={ICON_SIZE.sm} />
-                                  Delete chapter
+                                  {say("Delete chapter")}
                                 </button>
                               </AnchoredMenu>
                             )}
@@ -1805,6 +1744,7 @@ export function PageRail(props: PageRailProps) {
                         type="button"
                         className="recipe-page-rail__item-main"
                         aria-current={isActive}
+                        aria-keyshortcuts={recipeNav ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
                         aria-pressed={recipeNav ? effectiveRailSelection.has(recipeNav.recipeId) : undefined}
                         onPointerDown={(event) => {
                           // Grab a recipe to reorder it; grab an opener page to
@@ -2047,6 +1987,7 @@ export function PageRail(props: PageRailProps) {
                     type="button"
                     className="recipe-page-rail__item-main"
                     aria-current={!activeImportId && index === activeNavIndex}
+                    aria-keyshortcuts={navItem.kind === "recipe" ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
                     onPointerDown={(event) => {
                       if (navItem.kind === "recipe") railDrag.start(event, "recipe", navItem.recipeId);
                     }}
@@ -2131,6 +2072,7 @@ export function PageRail(props: PageRailProps) {
                     : moveRecipesToSection(tileMenu.ids, sectionId);
                 if (moved) clearRailSelection();
               }}
+              onStep={railDrag.canStep(tileMenu.ids) ? (step) => railDrag.step(tileMenu.ids, step) : undefined}
               onNewSection={() => makeSectionFromSelection(new Set(tileMenu.ids))}
               onPrintAsCards={printAsCards ? () => printAsCards(tileMenu.ids) : undefined}
               onClose={() => setTileMenu(null)}

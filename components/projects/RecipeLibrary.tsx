@@ -299,6 +299,7 @@ export function RecipeLibrary({
           columns={COLUMNS}
           selection={{
             selected,
+            matching: visible.map((row) => row.key),
             onToggle: toggle,
             onToggleAll: toggleAllVisible,
             rowLabel: (row) => `Select ${row.title}`,

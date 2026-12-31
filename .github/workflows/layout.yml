@@ -21,6 +21,7 @@ on:
       - "components/RecipeFaceMeasurer.tsx"
       - "components/print/**"
       - "lib/recipeCardLayout.ts"
+      - "lib/time.ts"
       - "lib/faceMeasure.ts"
       - "lib/measureHeights.ts"
       - "lib/printTemplates.ts"

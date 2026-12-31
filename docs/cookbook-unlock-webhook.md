@@ -18,6 +18,9 @@
 > the kind of gap that can silently reappear and is worth knowing how to spot
 > again.
 >
+> **2026-12-31:** the review below checked the payload's shape, not the order events arrive in. Later
+> findings and their fixes are in CookPilot `PARSER_ROADMAP.md`, O15, and `recipePrinterRevenueCat.test.ts`.
+>
 > A code review (2026-09-13) of `processCookbookEvent`/`grantCookbookUnlock`/
 > `revokeCookbookUnlock`/`grantTransferredCookbookUnlocks` found no defect:
 > the logic matches RevenueCat's documented webhook payload shape (`event`
@@ -239,8 +242,7 @@ closing the free-unlock hole.
 ## Purchases in PostHog: reconciling with RevenueCat
 
 The browser's `purchase_completed` misses purchases whose tab closed or whose
-analytics was blocked (12 one-time purchases in RevenueCat over 45 days to
-2026-12-05, 11 in PostHog). It stays as the checkout-UX signal. Revenue in
+analytics was blocked. It stays as the checkout-UX signal. Revenue in
 PostHog comes from **RevenueCat's built-in PostHog integration** (RevenueCat →
 Integrations → PostHog, production only), which sends every purchase, renewal,
 cancellation and refund from RevenueCat's servers. No code in either repo.

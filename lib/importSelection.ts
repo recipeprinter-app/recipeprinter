@@ -125,3 +125,16 @@ export function partialAddMessage(added: number, failed: number): string {
     failed === 1 ? "is" : "are"
   } still selected, ready to try again.`;
 }
+
+/** "5 selected", and how many of them a filter or search is hiding. Said the
+    same way wherever recipes are selected (docs/design-system.md, "Selecting
+    several"). */
+export function selectionCount(selected: number, hidden = 0): string {
+  if (selected === 0) return "";
+  return `${selected} selected${hidden > 0 ? `, ${hidden} not shown` : ""}`;
+}
+
+/** The button that acts on them: "Add 5 recipes". */
+export function withRecipeCount(verb: string, count: number): string {
+  return count === 1 ? `${verb} recipe` : `${verb} ${count} recipes`;
+}

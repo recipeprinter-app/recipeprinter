@@ -229,13 +229,14 @@ export const BOOK_SETTING_KEYS = [
   "recipeHeadings",
   "printedWords",
   "sampleLines",
+  "bookKind",
   "quietTheme",
   "optionalLinesExplicit",
   "railSortMode",
   "lastImportSource",
 ] as const satisfies readonly (keyof ProjectMeta & keyof PrintProjectSettings)[];
 
-type BookSettingKey = (typeof BOOK_SETTING_KEYS)[number];
+export type BookSettingKey = (typeof BOOK_SETTING_KEYS)[number];
 type BookSettings = { [K in BookSettingKey]?: ProjectMeta[K] & PrintProjectSettings[K] };
 
 function pickBookSettings(source: Partial<Record<BookSettingKey, unknown>>): BookSettings {
@@ -718,6 +719,18 @@ export function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjec
   );
 }
 
+/**
+ * Starts downloading what the list is read with, before anyone has asked for it.
+ *
+ * The read can't begin until auth has answered, but its code (the largest thing
+ * the page loads) can arrive meanwhile. Fetched after auth instead, it was 2.6
+ * of the 6 seconds a first visit took on a slow connection (2026-12-30). No
+ * request is made and nothing is read.
+ */
+export function warmSavedProjectsRead(): void {
+  void Promise.all([import("firebase/firestore/lite"), import("@/lib/firebase/oneShot")]).catch(() => undefined);
+}
+
 async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
   /**
    * A failed read is not an empty library. Resolving `[]` here made the two
@@ -739,7 +752,7 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
     timedOut = true;
   };
   const oneShot = async () => {
-    const { readCollectionOnce } = await import("@/lib/firebase/db");
+    const { readCollectionOnce } = await import("@/lib/firebase/oneShot");
     return withServerReadDeadline(readCollectionOnce(recipePrinterProjectsPath(ownerUid), "updatedAt"), onTimeout);
   };
   const liveRead = async () => {
@@ -801,7 +814,7 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
 export async function loadPrintProject(ownerUid: string, projectId: string): Promise<PrintProject | null> {
   // One request per document (Firestore Lite), never the live connection: the
   // live one hands back a big book slowly enough that a 400-recipe cookbook
-  // failed to open on an iPhone (lib/firebase/db, `getOneShotDb`).
+  // failed to open on an iPhone (lib/firebase/oneShot).
   //
   // If that request fails outright (not slowly: a miss of the deadline is a
   // real answer), the book is read the way it always was, over the live
@@ -826,7 +839,7 @@ async function loadPrintProjectOneShot(
 ): Promise<PrintProject | null> {
   const [{ doc, getDoc }, db] = await Promise.all([
     import("firebase/firestore/lite"),
-    import("@/lib/firebase/db").then(({ getOneShotDb }) => getOneShotDb()),
+    import("@/lib/firebase/oneShot").then(({ getOneShotDb }) => getOneShotDb()),
   ]);
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
   // Never unanswered: /print waits on this behind "Loading your project…", and
@@ -906,28 +919,34 @@ async function loadPrintProjectLive(ownerUid: string, projectId: string): Promis
 export async function loadPrintProjectHead(
   ownerUid: string,
   projectId: string,
-): Promise<{ id: string; revision: number; createdAt?: number; updatedAt?: number } | null> {
-  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
+): Promise<{ id: string; revision: number; createdAt?: number; updatedAt?: number; ownSave?: boolean } | null> {
+  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }, stamps] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
+    import("@/lib/ownSaveStamps"),
   ]);
   const db = getDb();
   // With a deadline: the print page holds every save, autosave included, until
   // this answers, so a connection that hangs without dropping left a Save press
-  // on "Saving…" for good (lib/serverReadDeadline). No answer in time is
-  // treated like any other failed read here, as no saved copy found; adoption
-  // checks that belief before it writes (lib/anonymousProjectAdoption).
+  // on "Saving…" for good (lib/serverReadDeadline).
+  //
+  // Null means the account has no such project, and nothing else, as with
+  // `loadPrintProject`: a failed read throws. It used to answer null too, and
+  // a reload during an outage then took a saved book for one never saved
+  // (2026-12-30).
   const found = await withServerReadDeadline(
     getDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId))),
     restartFirestoreNetwork,
-  ).catch(() => null);
-  if (!found?.exists()) return null;
-  const data = found.data() as Partial<PrintProject>;
+  );
+  if (!found.exists()) return null;
+  const data = found.data() as Partial<PrintProject> & { saveId?: string };
   return {
     id: String(data.id ?? projectId),
     revision: Number(data.revision ?? 0),
     createdAt: data.createdAt,
     updatedAt: Number(data.updatedAt) || undefined,
+    // Whether this very tab made that save (`ownSaves`).
+    ownSave: data.saveId ? ownSaveOrder(contentWriteKey(ownerUid, projectId), data.saveId, stamps) !== undefined : false,
   };
 }
 
@@ -986,7 +1005,29 @@ function hydrateParts(data: Record<string, unknown>, parts: (ContentPart | undef
   };
 }
 
-export async function deletePrintProject(ownerUid: string, projectId: string): Promise<void> {
+/**
+ * Deletes a saved project: its recipes and the project itself in one step, so
+ * an interruption leaves it whole or gone, never a listed project with no
+ * recipes in it.
+ *
+ * A transaction, like a save: it needs the account to answer. A plain delete
+ * with no connection never settled, and then ran by itself whenever the
+ * connection came back. This one fails within the deadline, so the page can
+ * say so (2026-12-30).
+ *
+ * `onlyAtRevision` is for a delete nobody pressed: a card job emptied on the
+ * print page. It goes only if the account still holds the version that page
+ * last knew (or a later save of this tab's own); otherwise another tab or
+ * device has saved since, and this throws `PrintProjectConflictError` with
+ * nothing removed.
+ */
+export async function deletePrintProject(
+  ownerUid: string,
+  projectId: string,
+  { onlyAtRevision }: { onlyAtRevision?: number } = {},
+): Promise<void> {
+  // Saves asked for after this are newer than the delete, and not its to take.
+  const savesBefore = ownSaveCount;
   // The project's photos are NOT deleted with it (2026-12-14). A book can be
   // open on another device, or in another tab, when it is deleted here, and
   // that copy can save again as a new book; this side has no way to see it.
@@ -1001,39 +1042,42 @@ export async function deletePrintProject(ownerUid: string, projectId: string): P
   // the read's own deadline, because a delete that skipped it on a slow line
   // would lose them for good. A failure to keep doesn't stop the delete.
   await import("@/lib/recipeLibrary")
-    .then(({ keepRecipesOfDeletedProject }) => keepRecipesOfDeletedProject(ownerUid, projectRead))
+    .then(({ keepRecipesOfDeletedProject }) =>
+      withServerReadDeadline(keepRecipesOfDeletedProject(ownerUid, projectRead), () => undefined),
+    )
     .catch((error) => console.warn("RecipePrinter: could not keep a deleted project's recipes", error));
-  const [{ doc, deleteDoc }, { getDb }] = await Promise.all([
+  const [{ doc, runTransaction }, { getDb, restartFirestoreNetwork }, stamps] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
+    import("@/lib/ownSaveStamps"),
   ]);
   const db = getDb();
   // Before anything is removed. What this tab believed about the stored content
   // stops being true the moment the documents go, and a save that raced the
   // delete must write in full rather than trust it.
   forgetContentWrite(ownerUid, projectId);
-  // The recipes go first. Deleting a document in Firestore does NOT delete its
-  // subcollections, so a parent removed while `content/main` survived would
-  // leave an orphan nothing can ever reach: the project no longer lists, and
-  // the only path to that document runs through the parent id. Doing it in this
-  // order means the worst interruption leaves a listed project whose recipes
-  // failed to load, which is visible and retryable, rather than silent storage
-  // nobody is billed for by accident.
-  //
-  // Its failure is NOT swallowed, which it used to be — the parent was then
-  // removed anyway, producing exactly the unreachable orphan the ordering is
-  // here to avoid. Deleting a document that was never there succeeds in
-  // Firestore, so an inline project with no content subdocument still passes
-  // straight through this.
-  // A split book's parts go with it (lib/projectContentParts). Every id a part
-  // can have, without reading which exist: a read here is what held deletes on
-  // a slow phone line (2026-11-29), and deleting a document that isn't there
-  // succeeds. Together, and before the parent, for the same reason as above.
+  const projectPath = recipePrinterProjectPath(ownerUid, projectId);
+  const ref = doc(db, ...projectPath);
+  // Deleting a document in Firestore does NOT delete its subcollections, so
+  // the recipes are named here: `content/main`, and every id a split book's
+  // part can have (lib/projectContentParts), without reading which exist: a
+  // read here is what held deletes on a slow phone line (2026-11-29), and
+  // deleting a document that isn't there succeeds.
   const contentDocs = [CONTENT_DOC, ...Array.from({ length: MAX_CONTENT_PARTS }, (_, index) => ["content", contentPartId(index)])];
-  await Promise.all(
-    contentDocs.map((path) => deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId), ...path))),
+  await withServerReadDeadline(
+    runTransaction(db, async (transaction) => {
+      if (onlyAtRevision !== undefined) {
+        const stored = await transaction.get(ref);
+        const data = stored.exists() ? (stored.data() as { revision?: number; saveId?: string }) : null;
+        const order = data?.saveId ? ownSaveOrder(contentWriteKey(ownerUid, projectId), data.saveId, stamps) : undefined;
+        const ours = order !== undefined && order <= savesBefore;
+        if (data && Number(data.revision ?? 0) !== onlyAtRevision && !ours) throw new PrintProjectConflictError();
+      }
+      for (const path of contentDocs) transaction.delete(doc(db, ...projectPath, ...path));
+      transaction.delete(ref);
+    }),
+    restartFirestoreNetwork,
   );
-  await deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId)));
   // Gone from the account: the menu's count re-reads (see savePrintProject).
   projectLibraryChanged(ownerUid);
   void leaveSharedRecipes(ownerUid, projectId);

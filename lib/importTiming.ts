@@ -34,6 +34,14 @@ export interface ImportTiming {
   fileKind?: ImportFileKind;
   /** The PDF's pages (a photo import's photos are on its origin instead). */
   pageCount?: number;
+  /** A PDF's pages we read, when one of our limits left some out, and the
+      picture pages passed over in a long typed one (lib/importCutShort). */
+  pagesRead?: number;
+  picturePagesSkipped?: number;
+  /** Photos of several that couldn't be opened, so weren't sent. */
+  photosUnread?: number;
+  /** CookPilot stopped before the end of what it was sent (`incomplete`). */
+  readingCutShort?: boolean;
   /** The shared parser's build (`parserVersion` on CookPilot's link answers). */
   parserVersion?: string;
 }

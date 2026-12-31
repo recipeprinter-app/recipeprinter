@@ -199,21 +199,41 @@ are about the shared pieces:
 - **Nothing moves under a press.** The deck stops while a finger or mouse button
   is down in it, and finishes its glide afterwards (`useDeckScroller`). Move it
   only through that hook.
-- **A dialog a press opens** loads with `retryChunkLoad` and
-  `loading: OpeningStatus`, so a dropped download is asked for again and a slow
+- **A dialog a press opens** loads with `loadOnDemand` (or, if few visits open it,
+  `next/dynamic` with `retryChunkLoad` and `loading: OpeningStatus`), so a dropped download is asked for again and a slow
   one says "Opening…". Never `catch` a load and carry on in silence.
 - **Before the page is ready**, `lib/earlyPress.ts` holds a press on a button and
   makes it once React has the page. Use a real `<button>` (or `role="button"`,
-  `role="tab"`) and it's covered.
+  `role="tab"`) and it's covered. It is made once, and only if it's still what the
+  person wants: pressing, typing or Escape since, another page, or a button that
+  changed, went off or got covered all cancel it. A press that acts late is worse
+  than one that's lost, so a new reason to doubt it cancels it too.
+- **A press the page already answered still answers.** The second press on a
+  button whose message is already showing takes the person to what it's about.
 - **Already there isn't nothing.** Choosing the page, tab or item already
   selected still shows it, if something else is on screen (`bringBack`).
 - **Nothing covers a control** it doesn't belong to. A hint or status that floats
   takes no presses (`pointer-events: none`) or stays clear of buttons.
 
+**A tap that stops a scroll presses nothing**, and we leave it that way. After a
+swipe the page coasts for about a second, and a tap then means "stop here".
+Recorded in the iPhone simulator (iOS 18, 2026-12-30): Safari sends the page no
+event at all for that tap, so there is nothing to answer, and the page is visibly
+moving until its last 0.1 to 0.2 seconds; the first tap after it stops works.
+Android Chrome does send the page those taps (recorded on GitHub's emulator, Chrome
+124), and whatever it delivers is answered as usual.
+Making presses there would mean ending the coast early, which breaks scrolling
+and presses buttons people only meant to stop at. Don't add a workaround.
+
 **Checked:** `e2e/press-lands.spec.ts` presses once, with a real pointer, at
-each of those bad moments. A test that needs a retry or a wait before a press
+each of those bad moments; `e2e/early-press.spec.ts` tries to make a remembered
+press go wrong; `e2e/android` presses real Android Chrome (`docs/android-testing.md`). A test that needs a retry or a wait before a press
 works has found a lost press: fix the press, don't add the wait. In production,
-`press_unanswered` (`lib/pressWatch.ts`) counts the ones that got through.
+`press_unanswered` (`lib/pressWatch.ts`) counts the ones that got through: the
+daily monitor goes red on them and `scripts/reliability-report.mjs` names the
+controls ([reliability-monitoring.md](reliability-monitoring.md)). A new kind of
+control that rightly changes nothing gets a case in `lib/pressWatch.test.ts`, or it
+will be reported as broken.
 
 ## Spacing
 
@@ -239,6 +259,64 @@ overlap. Drawn controls keep their size; the tap area grows around them. Shared
 controls have it built in; a lone text link or glyph takes `.tap-area`. A link
 inside a sentence is left alone.
 `e2e/touch-targets.spec.ts` checks it.
+
+## Accessibility
+
+`e2e/accessibility.spec.ts` runs axe (WCAG 2.2 AA) on the home page, a book, Organize and
+Add recipes, on a computer and a phone. Fix what it finds; add to its known list only with
+a roadmap row. A new screen of the workspace gets a line there.
+
+- **Every control has a name of its own.** A button that shows only an icon anywhere, at any
+  size, has an `aria-label`, even when its words are only hidden by CSS.
+- **Text is 4.5:1 on what's really behind it.** No opacity on words (`text-ink-soft/70`,
+  `opacity-45`): use a colour token. On a tinted ground muted text is `--cp-ink-soft-on-tint`.
+- **Focus goes somewhere.** When a press removes its own button (opening or closing
+  Organize), focus moves to the one that takes its place, never to the top of the page.
+
+- **Anything a mouse can drag or open, the keyboard can too.** Dragging has a key and a menu
+  row that do the same (`useRailStepMove`: Option and an arrow, Move earlier, Move later). Words
+  that open when pressed open with Enter, and Tab goes on to the next (`usePageTextKeys`).
+- **A change with no words on screen is said** with `announce` (`lib/announce.ts`): a recipe that
+  moved, and where to.
+- **Never a control inside a control.** A page in the deck is a group holding its fields, not a
+  button around them.
+- **Arrow keys read a list; they don't leave it.** Moving through Organize stays in Organize.
+
+What a program can't check, press through by keyboard once: the order makes sense, nothing
+traps you, and Escape goes back to where you were.
+
+## Selecting several
+
+Everywhere a cook can tick more than one recipe, the same things are true, from the same
+helpers (`lib/importSelection.ts`):
+
+- **It says how many**: "3 selected", from `selectionCount`. When a search or filter is hiding
+  some of them, it says that too.
+- **The button says how many it acts on**: "Add 3 recipes", from `withRecipeCount`.
+- **Delete is offered beside Move**, asks first, and can be undone
+  (`deleteOfRecipes`, lib/book/deletion.ts). The Delete key means the ticked recipes.
+
+## Facing pages
+
+One press on words opens them, on whichever page of the open book they are, with the caret where
+it landed. A press anywhere else on a page only selects it (`pressFacingPage`).
+
+## Long books
+
+Most of what goes wrong in a big book can't be seen in a small one. Try a change with 40
+recipes and a dozen chapters.
+
+- **The page list shows the page on screen** (`useRailFollowsPage`): it moves only when that
+  page changes and is out of sight, and never under the cook's pointer.
+- **A menu uses the window before it scrolls**: no fixed cap that hides the last chapters.
+- **Recipes keep the order they were asked for**, in the chapter they were asked for,
+  whichever finishes first (`noteAims`, lib/book/landing.ts). Never place one by the latest
+  add target.
+- **A phone finds recipes the way a computer does.** Organize has the same search, sort and
+  filters on both, from the same parts (`SearchField`, `OrganizeSortMenu`, `OrganizeFilterMenu`,
+  `lib/organizeFilter.ts`). Add one to both.
+- **Nothing changed is not an edit.** Opening a line and leaving it lights no Undo and saves
+  nothing (`updateRecipe`, lib/queue.ts).
 
 ## Toolbars
 

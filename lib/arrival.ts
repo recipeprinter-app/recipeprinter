@@ -80,12 +80,21 @@ export function arrivedForPdf(projectId: string | undefined): boolean {
   return holds("pdf", projectId);
 }
 
+/** This book was begun as a binder, in this tab. Not `held`: nothing the cook
+    chooses makes it stop being one. */
+export function binderArrival(projectId: string | undefined): boolean {
+  const arrival = read();
+  return Boolean(projectId && arrival?.opensAs === "binder" && arrival.projectId === projectId);
+}
+
+export function onArrivalChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function useArrivedForPdf(projectId: string | undefined): boolean {
   return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    onArrivalChange,
     () => arrivedForPdf(projectId),
     () => false,
   );

@@ -7,10 +7,12 @@
  * and in the organizer's grid; and the rail scrolling a new import or chapter
  * into view. Moved out of the page unchanged.
  */
+import { useBookKindWords } from "@/lib/bookKind";
 import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "react";
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
+import { useRailStepMove } from "@/app/print/features/rail/useRailStepMove";
 import { useBookSortStore, useDeckFocusStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailDragAndDropDeps {
@@ -36,6 +38,7 @@ export interface RailDragAndDropDeps {
 }
 
 export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems, allowReorder = () => true }: RailDragAndDropDeps) {
+  const { say } = useBookKindWords();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { markCustomOrder } = useBookSortStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -134,11 +137,11 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
             return {
               indicator: { top: rect.top, left: rect.left, width: rect.width },
               commit: () => {
-                const sectionId = projectMeta.addSection("New chapter");
+                const sectionId = projectMeta.addSection(say("New chapter"));
                 projectMeta.moveItems(movingIds, sectionId, 0);
                 clearRailSelection();
                 setEditingSectionId(sectionId);
-                setEditingSectionTitle("New chapter");
+                setEditingSectionTitle(say("New chapter"));
                 setNewSectionTitleId(sectionId);
                 setPendingFocusNavId(sectionId);
               },
@@ -381,6 +384,8 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
     },
     () => !cookbookMode || allowReorder(),
   );
+  // The same reorder without a drag, handed on with it.
+  const stepMove = useRailStepMove({ railScrollRef, effectiveRailSelection, orderedRailSelection, itemIdsForSection, sectionAndIndexForItem, allowReorder: () => !cookbookMode || allowReorder() });
   // Everything that can move rail rows WITHOUT scrolling the rail — the drag
   // classes landing on the commit after `onBegin`, the organizer's grid/list
   // switch, and any change to the page list itself. Scroll-driven movement is
@@ -441,5 +446,5 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
     return () => window.cancelAnimationFrame(frame);
   }, [pendingRailChapterFocusId, setPendingRailChapterFocusId, railScrollRef]);
 
-  return { railDrag };
+  return { railDrag: { ...railDrag, ...stepMove } };
 }

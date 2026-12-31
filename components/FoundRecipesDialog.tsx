@@ -7,6 +7,8 @@ import type { Recipe } from "@/types/recipe";
 import type { RecipeChoice } from "@/lib/recipeChoice";
 import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
 import { Dialog } from "@/components/Dialog";
+import { IconButton } from "@/components/Controls";
+import { withRecipeCount } from "@/lib/importSelection";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { BookIcon, CrownIcon, ICON_SIZE, PlusIcon, SpinnerIcon, XIcon } from "@/components/icons";
@@ -167,7 +169,7 @@ export function FoundRecipesDialog({
     ) : null;
   const thumbnails = choice.recipes.some((recipe) => Boolean(recipe.image));
   const titleText = `We found ${count} recipes ${WHERE[choice.source]}`;
-  const addLabel = chosen <= 1 ? "Add recipe" : `Add ${chosen} recipes`;
+  const addLabel = withRecipeCount("Add", Math.max(1, chosen));
   const getAllLabel = cookbook ? (
     <>
       Get the full cookbook

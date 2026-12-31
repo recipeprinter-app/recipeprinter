@@ -13,6 +13,7 @@
     "verify": "tsc --noEmit && next lint && vitest run && node scripts/design-system-audit.mjs && node scripts/print-architecture-check.mjs",
     "audit:print-architecture": "node scripts/print-architecture-check.mjs",
     "audit:bundle": "node scripts/bundle-budget.mjs",
+    "audit:bundle-sources": "node scripts/bundle-sources.mjs",
     "audit:design-system": "node scripts/design-system-audit.mjs",
     "unshipped": "node scripts/unshipped.mjs",
     "audit:unlocks": "npx --yes --package firebase-admin -c \"node scripts/cookbook-unlock-audit.mjs\"",
@@ -27,6 +28,7 @@
     "seo:dates": "SEO_DATES=changed vitest run lib/pageDates.test.tsx",
     "seo:dates:minor": "SEO_DATES=minor vitest run lib/pageDates.test.tsx",
     "test:e2e": "playwright test",
+    "test:android": "playwright test -c playwright.android.config.ts",
     "test:layout": "E2E_LAYOUT=1 playwright test --project=layout",
     "pdf:dev": "node scripts/pdf-renderer-dev.mjs",
     "pdf:stress": "node scripts/pdf-export-stress.mjs",
@@ -44,10 +46,12 @@
     "posthog-js": "^1.422.2",
     "qrcode-generator": "^1.4.4",
     "react": "~19.2.9",
-    "react-dom": "~19.2.9"
+    "react-dom": "~19.2.9",
+    "undici": "6.29.2"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.1",
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@playwright/test": "^1.63.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -55,6 +59,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.0.1",
+    "axe-core": "^4.14.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.5.29",
     "jsdom": "^25.0.1",

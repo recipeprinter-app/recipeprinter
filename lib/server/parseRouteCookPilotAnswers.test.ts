@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // is under test is which requests the route makes after CookPilot has answered,
 // and what it hands on.
 const lookup = vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]);
+// The page's own fetch goes through undici (lib/server/publicFetch); the same stub plays both.
+vi.mock("undici", () => ({ Agent: class {}, fetch: (...args: Parameters<typeof fetch>) => fetch(...args) }));
 vi.mock("node:dns/promises", () => ({ lookup: () => lookup() }));
 
 import { POST } from "@/app/api/parse/route";

@@ -1,5 +1,7 @@
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -35,6 +37,11 @@ function hasJava(): boolean {
   }
 }
 const emulators = hasJava() ? "auth,firestore,storage" : "auth";
+
+/** Every Storage emulator on a computer keeps its files in one temp folder, and one that stops empties
+    it: another checkout's run ending took this one's emulators down mid-test (2026-12-31). */
+const emulatorFiles = join(tmpdir(), `rp-e2e-${basename(process.cwd())}`);
+mkdirSync(emulatorFiles, { recursive: true });
 
 /** The app's Firebase config for tests: fake keys, the demo project, and the
     flag that points every Firebase client at the emulators above. */
@@ -76,12 +83,23 @@ export default defineConfig({
   // ci.yml) does. Cancelled by the job, it wrote no report and the "upload on
   // failure" step never ran, so a shard that hung left nothing but a list of
   // timeouts to read. Ended here, it fails, writes its report with every
-  // trace, and the upload runs. A shard normally takes under 4 minutes.
+  // trace, and the upload runs. This is for a run that hangs, not a budget:
+  // a shard takes 7 to 9 minutes, and 11 on a slow machine. If they pass
+  // that, find what got slow rather than raising it (row 130 in
+  // docs/engineering-roadmap.md).
   globalTimeout: ci ? 15 * 60_000 : 0,
+  // Two tests at a time on CI's 4-core machines, which is Playwright's own
+  // default and all they can do: at 3 or 4 each test slowed down by as much,
+  // and tests began to time out (measured 2026-12-31).
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    trace: "retain-on-failure",
+    // Everything a failure needs (each action, the page's DOM around it,
+    // console, network), and a screenshot of how it ended, but not the
+    // trace's film of the screen: that was recorded for every passing test
+    // too, and took a quarter of the run (measured 2026-12-31).
+    trace: { mode: "retain-on-failure", screenshots: false, snapshots: true, sources: true },
+    screenshot: "only-on-failure",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /(layout-harness|touch-targets)\.spec/ },
@@ -104,7 +122,7 @@ export default defineConfig({
         /export\.spec/,
         /layout-harness\.spec/,
         /touch-targets\.spec/,
-        /\/(work-survives|pro|cookbook|import|organize|signin|google-tag-in-html)\.spec\.ts$/,
+        /\/(work-survives|pick-up|pro|cookbook|import|organize|signin|google-tag-in-html)\.spec\.ts$/,
       ],
     },
     // The phone runs only what a phone changes: its own layout (bottom bar,
@@ -116,7 +134,7 @@ export default defineConfig({
       name: "iphone",
       use: { ...devices["iPhone 15"] },
       testMatch:
-        /\/(responsive-contracts|phone-organize|signin-hint-under-sheets|mobile-bar|phone-top-bar|page-toolbar|cookbook-welcome|cookbook|signin|print-button|quiet-print|paste-before-load|try-another-way|print-sizing|touch-targets)\.spec\.ts$/,
+        /\/(accessibility|responsive-contracts|phone-organize|signin-hint-under-sheets|mobile-bar|phone-top-bar|pick-up|page-toolbar|cookbook-welcome|cookbook|signin|print-button|quiet-print|paste-before-load|try-another-way|print-sizing|touch-targets)\.spec\.ts$/,
     },
     // Firefox, for printing only: it is the one other engine a cook prints
     // from (Edge, Brave, Arc are Chromium; every iPhone browser is WebKit),
@@ -133,6 +151,7 @@ export default defineConfig({
         `npx -y firebase-tools@14.27.0 emulators:start --config firebase.e2e.json ` +
         `--only ${emulators} --project ${EMULATOR_PROJECT}`,
       url: "http://127.0.0.1:9199",
+      env: { TMPDIR: emulatorFiles },
       reuseExistingServer: false,
       timeout: 180_000,
       // Ctrl-C, which the emulators answer by shutting down. The default kill
@@ -163,6 +182,8 @@ export default defineConfig({
         // See next.config.mjs: Next's resizer hangs an image for good after
         // one browser drops it, and every page showing it then never loads.
         E2E_UNOPTIMIZED_IMAGES: "1",
+        // See next.config.mjs: the verify job checks types and lint already.
+        E2E_SKIP_BUILD_CHECKS: "1",
       },
       // Never reused: a server started some other way would carry the real
       // settings from .env.local, and an import test would bill the real parser.

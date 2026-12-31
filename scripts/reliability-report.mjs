@@ -36,6 +36,9 @@ async function breakdown(event, property) {
     group by value order by n desc limit 15`);
 }
 
+/** `before_ready` presses were answered, late, so they aren't failures. */
+const UNANSWERED = "event = 'press_unanswered' and properties.kind in ('slipped', 'no_response')";
+
 const window = days === 1 ? "last day" : `last ${days} days`;
 console.log(`# Reliability, ${window} (vs the ${days === 1 ? "day" : `${days} days`} before), ${new Date().toISOString().slice(0, 10)}\n`);
 
@@ -47,6 +50,7 @@ const rows = await Promise.all([
   counts("Books past 60% of the size limit", "event = 'project_size_warning'"),
   counts("Device backups failed", "event = 'working_draft_backup_failed'"),
   counts("Unsaved edits recovered on open", "event = 'unsaved_edits_recovered'"),
+  counts("Presses that got no answer", UNANSWERED),
   counts("Errors caught by a crash screen", "event = '$exception' and properties.uncaught is null"),
   counts("Uncaught errors", "event = '$exception' and properties.uncaught is not null"),
 ]);
@@ -116,6 +120,45 @@ const uncaught = await hogql(`
 if (uncaught.length) {
   console.log("\n## Top uncaught errors\n\n| Message | Events | People |\n|---|---|---|");
   for (const [message, n, people] of uncaught) console.log(`| ${String(message).replace(/\|/g, "/")} | ${n} | ${people} |`);
+}
+
+// Presses on available controls that got no answer (lib/pressWatch.ts). One
+// person is a lead, not a finding; the same control for several people is.
+const [[visitors, pressPeople, latePresses, latePeople, lateMs]] = await hogql(`
+  select count(distinct if(event = '$pageview', person_id, null)),
+    count(distinct if(${UNANSWERED}, person_id, null)),
+    countIf(event = 'press_unanswered' and properties.kind = 'before_ready'),
+    count(distinct if(event = 'press_unanswered' and properties.kind = 'before_ready', person_id, null)),
+    round(quantileIf(0.5)(toFloat(properties.waitedMs), event = 'press_unanswered' and properties.kind = 'before_ready'))
+  from events
+  where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and event in ('$pageview', 'press_unanswered')`);
+if (pressPeople > 0) {
+  const controls = await hogql(`
+    select properties.control, properties.kind, properties.path,
+      if(properties.$os in ('iOS', 'Android'), toString(properties.$os), 'computer') as device,
+      count() as n, count(distinct person_id) as people
+    from events
+    where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and ${UNANSWERED}
+    group by 1, 2, 3, 4 order by people desc, n desc limit 10`);
+  console.log(`\n## Presses that got no answer: ${pressPeople} of ${visitors} visitors\n\n| Control | What happened | Page | Device | Events | People |\n|---|---|---|---|---|---|`);
+  for (const row of controls) console.log(`| ${row.map((cell) => cell ?? "-").join(" | ")} |`);
+}
+if (latePresses > 0) console.log(`\nPressed before the page was ready, and answered once it was: ${latePresses} by ${latePeople} people, half within ${lateMs} ms. A wait, not a failure.`);
+
+// Every failure event, so one added since this report was written is seen here
+// and gets its row in the monitor (docs/reliability-monitoring.md).
+const failures = await hogql(`
+  select event, sum(n) as events, max(people) as busiest_day
+  from (
+    select event, toDate(timestamp) as day, count() as n, count(distinct person_id) as people
+    from events
+    where timestamp > now() - interval ${days} day and ${NOT_INTERNAL} and endsWith(event, '_failed')
+    group by event, day
+  )
+  group by event order by events desc`);
+if (failures.length) {
+  console.log("\n## Every failure event\n\n| Event | Events | Most people in a day |\n|---|---|---|");
+  for (const row of failures) console.log(`| ${row.join(" | ")} |`);
 }
 
 // Real-user page speed (PostHog $web_vitals, on from 2026-12-14), 75th

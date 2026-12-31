@@ -27,6 +27,7 @@ import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { OpensAs } from "@/lib/arrival";
+import type { BookKind } from "@/lib/bookKind";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
 import type { PrintedScale } from "@/lib/themeLooks";
 
@@ -44,16 +45,6 @@ type ImportTimingProps = MeterStageTimes &
     importIndex?: number;
   };
 import type { CookbookExportFailureStage } from "@/lib/cookbookPdfExport";
-
-/** Answers to the upgrade dialog's one-tap "Not upgrading today?" question. */
-export type ProDeclineReason =
-  | "too_expensive"
-  | "no_more_subscriptions"
-  | "free_is_enough"
-  | "not_used_enough"
-  // No longer offered (removed 2026-11-07); kept so past events still read.
-  | "just_looking"
-  | "other";
 
 /** Answers to "Why did you cancel?" (components/ProCancelReasonHost.tsx). */
 export type ProCancelReason =
@@ -246,8 +237,8 @@ export type EventProps = {
   /** A failed import's card was used to bring the recipe in again: the tab its
    *  button opened, or "other" for the Add dialog as it was. From 2026-12-31. */
   import_recovery_pressed: { importId: string; way: ImportTab | "other"; category?: ImportFailureCode; reason?: string };
-  /** "Using a different app?" under Recipe apps: the way in they took. */
-  other_app_way_pressed: { way: ImportTab };
+  /** An import began, once per recipe: `importId` joins it to how it ended,
+      and `url` is the recipe page, for reproducing a bad read. */
   recipe_import_started: {
     source: ImportMethod;
     /** The failed import whose card this one was started from. */
@@ -610,6 +601,11 @@ export type EventProps = {
   /** "Make a cookbook" from recipe cards opened a new book. `waiting` didn't
    *  fit the free book and come in once it is bought. */
   make_cookbook_from_cards: { recipeCount: number; waiting: number; linked: boolean };
+  /** The line in Change recipe saying Pro prints several together was on
+   *  screen (components/print/SeveralRecipesLine), once each time Change
+   *  recipe opened. Being shown isn't interest: pressing it is
+   *  `paywall_viewed` with `trigger: "change_recipe"`. */
+  several_recipes_line_shown: { printed_one_at_a_time: number };
   /** The Pro upgrade dialog was shown. `trigger` matches
    *  `pro_feature_encountered`'s `source` when it opened one, or names the
    *  entry point otherwise (e.g. "account_menu"). */
@@ -629,9 +625,13 @@ export type EventProps = {
      *  recipe), or `several` when more than one applied at once. */
     reason?: "theme" | "card_size" | "font_size" | "multi_recipe" | "several";
     /** Add more only: how many recipes this tab had printed one at a time
-     *  today when the dialog said so ("Print the rest all at once"). Absent
-     *  when it showed the general Add more (fewer than 2). */
+     *  today, from 2. Also sent for `change_recipe`. Between 2026-12-24 and
+     *  the return of `title` the dialog said "Add more recipes" to them too. */
     printed_one_at_a_time?: number;
+    /** The dialog was titled for someone printing one at a time ("Print the
+     *  rest all at once"). Absent under any other title, and from releases
+     *  before 2026-12-31. */
+    title?: "print_the_rest";
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
     /** The job came from a landing page: what its button promised. */
@@ -644,15 +644,6 @@ export type EventProps = {
    *  plan and period were showing and how long it was open. Not sent when a
    *  free way was taken (`paywall_free_way_taken`). */
   paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string; presentation?: "pro_first" | "side_by_side" };
-  /** The upgrade dialog was dismissed from its plan step without Continue
-   *  ever being pressed, and it asked why instead of closing (once per person
-   *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
-   *  `pro_decline_answered` for the skip rate. */
-  pro_decline_asked: Record<string, never>;
-  /** One tap on the "Not upgrading today?" question. Closing it without a tap
-   *  sends nothing, so skips are `pro_decline_asked` minus these. "other" carries
-   *  what the cook typed as `detail` (trimmed, at most 500 characters). */
-  pro_decline_answered: { reason: ProDeclineReason; detail?: string };
   /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
    *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
    *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
@@ -664,6 +655,7 @@ export type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
+  /** The free action an upgrade prompt offers was taken instead of buying. */
   paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
@@ -767,6 +759,7 @@ export type EventProps = {
    *  `accepted` is whether they then picked a layout for every recipe, and
    *  `chosen` which one, since it need not be the one they were setting. */
   photo_style_tip_shown: { mode: "none" | "card" | "full"; remaining: number };
+  /** How `photo_style_tip_shown` was answered. */
   photo_style_tip_answered: {
     mode: "none" | "card" | "full";
     accepted: boolean;
@@ -827,8 +820,7 @@ export type EventProps = {
   /**
    * The checkout UX signal, NOT the revenue count. It fires from the buyer's
    * browser only if the tab survives checkout with analytics loaded, so ad
-   * blockers, closed tabs and dropped connections lose some (RevenueCat had 12
-   * one-time purchases over 45 days to 2026-12-05, this event 11). Use it for
+   * blockers, closed tabs and dropped connections lose some. Use it for
    * funnels: started → completed, cancel rates, which discount was shown.
    *
    * Revenue truth is the purchase events RevenueCat sends to PostHog itself
@@ -850,10 +842,11 @@ export type EventProps = {
     gift?: true;
     customerId?: string;
     /** The payment's id at the store, which RevenueCat's own event for the same
-     *  sale carries too, so the two are matched exactly. From 2026-12-31;
+     *  sale carries too, so the two are matched exactly. From 2026-12-30;
      *  absent when checkout didn't report one. */
     transactionId?: string;
   };
+  /** Checkout was closed without paying. */
   purchase_cancelled: PurchaseDoor & {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
@@ -892,7 +885,9 @@ export type EventProps = {
   };
   /** A question opened in a page's FAQ (components/seo/FaqOpenTracker). */
   faq_question_opened: { question: string; page: string };
+  /** The gift banner was seen, once per browser. */
   gift_banner_shown: Record<string, never>;
+  /** The gift banner's X was pressed. */
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */
   gift_link_opened: { kind?: "cookbook" | "pro_year" | "studio_2mo"; redeemable?: boolean };
@@ -915,7 +910,7 @@ export type EventProps = {
       cook's explicit download. */
   /** `recipeCount` and `cookbookId` let a paid book be compared, by size, with
       the books that never got this far (see `ImportContextProps`). */
-  cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
+  cookbook_export_ready: { bookKind?: BookKind; preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
   card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
   /** The download finished, but the renderer could not load these photos and
@@ -943,7 +938,9 @@ export type EventProps = {
   /** An account save that didn't land, and why (lib/printSaveWrite.ts). `kb`
       is the recipes document's size: Firestore refuses one over 1024. */
   project_save_failed: {
-    reason: "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
+    /** `other_account`: refused here because the work is another account's
+        (lib/workOwner). The page should have closed it first, so expect none. */
+    reason: "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other_account" | "other";
     recipeCount: number;
     kb: number;
     code?: string;
@@ -987,6 +984,12 @@ export type EventProps = {
         for `project_save_failed` (added 2026-12-14). */
     saves?: number;
     saveFailures?: number;
+    /** Left with the last save failed and none landed since (2026-12-30): the
+        failures that mattered. A failure that landed on a later try is false. */
+    endedUnsaved?: boolean;
+    /** Projects whose first save hasn't reached this account, still waiting in
+        this browser (lib/owedSaves). A count, never which. */
+    waitingSaves?: number;
   };
   /** Adding stopped because the project's saved copy is full (lib/projectCapacity.ts):
       `found` arrived, `kept` of them landed. Also a trigger for A-5. */
@@ -1035,6 +1038,8 @@ export type EventProps = {
       segmentable by price; `recipeCount` = how many recipes they had at the
       time (does library size predict cookbook interest?). */
   cookbook_welcome_shown: {
+    /** Begun as a cookbook or a recipe binder. Sent from 2026-12-30. */
+    bookKind?: BookKind;
     /** `one_screen` since the tour was replaced (2026-12-28); not sent before.
         scripts/cookbook-welcome-report.mjs compares the two. */
     version?: "one_screen";
@@ -1044,16 +1049,18 @@ export type EventProps = {
   /** "Start adding recipes" on the one-screen welcome. Someone on Studio skips
       the welcome, so neither event is sent for their new books. What came of it is
       `cookbook_onboarding_started` or `_dismissed` with `recipeStep`. */
-  cookbook_welcome_add_pressed: Record<string, never>;
+  cookbook_welcome_add_pressed: { bookKind?: BookKind };
   /** Entered the cookbook workspace (built the book). `recipeCount` = library
       size at build time, for segmenting who actually builds cookbooks;
       `template` = the theme the book opened on (rotated premium default or a
       theme the cook had already chosen), so we can see which cookbook themes
       get used. */
-  cookbook_workspace_entered: { recipeCount: number; template: RecipePrintTemplate };
+  cookbook_workspace_entered: { bookKind?: BookKind; recipeCount: number; template: RecipePrintTemplate };
   /** The offer dialog was dismissed without building — the price-reveal back-out
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
+    /** Begun as a cookbook or a recipe binder. Sent from 2026-12-30. */
+    bookKind?: BookKind;
     price?: string;
     /** `look_around`: "Look around first". `skip`: older welcomes. */
     via?: "close" | "look_around" | "skip";
@@ -1099,14 +1106,15 @@ export type EventProps = {
   /** A cookbook reached 1, 5 or 10 recipes from recipes added in this visit
       (every cookbook buyer had at least 10). `recipeStep` when this visit's
       welcome showed its last step for this book. */
-  cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
+  cookbook_recipes_reached: { bookKind?: BookKind; count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
   /** No longer sent (2026-12-28: the welcome is one screen); kept to read the
       old tour. Its last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
-  /** Switched back from a cookbook to plain recipe cards — how sticky the mode
-      is (build one, then bail?). `recipeCount` for consistent segmentation. */
+  /** A different cover layout was picked. */
   cookbook_cover_layout_selected: { layout: "photo" | "collage" | "typographic" };
+  /** A dedication page was added from the organizer. */
   cookbook_front_matter_enabled: { kind: "dedication" | "introduction" };
+  /** Recipes picked in the organizer were made into a new chapter. */
   cookbook_section_created_from_selection: { count: number };
   /** The organizer's "Sort by" — does anyone reach for A–Z, and do they keep it
       or go back to their own order? */
@@ -1114,7 +1122,9 @@ export type EventProps = {
   /** A recipe (or a whole selection) moved into another section from the tile's
       right-click menu rather than by dragging. */
   cookbook_recipes_moved_to_section: { count: number; via: "tile_menu" };
+  /** The print dialog of a paid cookbook opened. */
   cookbook_ready_shown: { freshPurchase: boolean };
+  /** Organize was opened. */
   relayout_started: {};
 
   /** A cook renamed a project: from its card in Projects, or from the saved
@@ -1126,7 +1136,23 @@ export type EventProps = {
       opened instead and saved itself (lib/unsavedLocalCopy). Silent for the
       cook; watched to know how often a close outruns a save. */
   unsaved_edits_recovered: { source: "working_copy" | "shelf" };
+  /** Work a cook left on an earlier day is on the print page again
+      (lib/savedWorkReturn.ts). Once a day per tab for each piece of work.
+      `from`: a project in their account, or what this browser still held, saved
+      or not. `daysSinceSaved` counts midnights since it was last stored. Not
+      sent for a tab left open that never reloaded. From 2026-12-30. */
+  saved_work_reopened: { from: "account" | "browser"; daysSinceSaved: number; cookbook: boolean; recipes: number };
+  /** The home page offered a cook their latest project ("Pick up where you left
+      off"). Once each time the card fills in. From 2026-12-31. */
+  pick_up_shown: { signedIn: boolean; cookbook: boolean; recipes: number };
+  /** They pressed something on it: opened the project, "Sign in to keep it", or
+      "See all projects". What they do in the project has its own events. */
+  pick_up_pressed: { choice: "open" | "sign_in" | "all_projects"; signedIn: boolean; cookbook: boolean };
+  /** The first change to a recipe that came back with `saved_work_reopened`.
+      A recipe added since doesn't count, nor does a layout change. */
+  saved_work_edited: { from: "account" | "browser"; daysSinceSaved: number };
 
+  /** Feedback was stored. Its category only: the message stays in Firestore. */
   feedback_submitted: { type: FeedbackType; source: FeedbackSource };
 
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
@@ -1162,9 +1188,10 @@ export type EventProps = {
   /** A contributor's way out: start their own collection, or print recipe cards. */
   collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
   /**
-   * A press on an available control that got no answer (lib/pressWatch.ts), or
-   * had to be replayed. At most five a page load. `control` is the control's
-   * class, never its label.
+   * A press on an available control that got no answer (lib/pressWatch.ts says
+   * what is left out). `slipped` and `no_response` are failures; `before_ready`
+   * was answered, late. Once per control and kind on a page, five a page load at
+   * most. `control` is the control's class, never its label.
    */
   press_unanswered: {
     kind: "slipped" | "no_response" | "before_ready";
@@ -1463,6 +1490,10 @@ function bootPostHog(
     // It never drops an event, and it leaves what a recording shows alone.
     // Beside it, the collection links above (lib/collectionPrivacy).
     before_send: (event) => withoutPrintDeck(keepCollectionsPrivate(event)),
+    before_send: withoutPrintDeck,
+    // We use no feature flags. PostHog asks for them anyway, and that request
+    // carries the first address this browser opened, past `before_send`.
+    advanced_disable_feature_flags: true,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

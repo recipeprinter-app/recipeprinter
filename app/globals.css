@@ -63,10 +63,11 @@
      while a badge is the one place a colour should mean exactly one thing.
 
      Tint, edge and ink, never a solid fill: the badge carries a crown and no
-     words, so 4.4:1 of ink on its own tint is well past the 3:1 a graphic
-     answers to. The edge is the ink rather than the lighter #d7a94c it used to
+     words, so 4.8:1 of ink on its own tint is well past the 3:1 a graphic
+     answers to. The Upgrade button does write words in it, on the page's own
+     ground, so it has to hold 4.5:1 there too (e2e/accessibility.spec.ts). The edge is the ink rather than the lighter #d7a94c it used to
      be, which was 2.17:1 on card and too faint to be the chip's boundary. */
-  --cp-premium: #9b6a12;
+  --cp-premium: #946510;
   --cp-premium-soft: #fff8dc;
   /* The sale banner's height while it shows, set by components/SaleBanner.tsx
      so /print, which fills one screen, can leave room for it. */
@@ -101,6 +102,9 @@
      .icon-button--filled, whose glyph should never have been muted in the
      first place. That rule takes --cp-ink now, so the palette value stands. */
   --cp-ink-soft: #5f6f79;
+  /* Muted text on a tinted ground, where stone itself is only 4.3:1. A tinted
+     area hands it down as --cp-ink-soft, so nothing inside has to know. */
+  --cp-ink-soft-on-tint: color-mix(in srgb, var(--cp-ink-soft) 78%, var(--cp-ink));
   --cp-line: rgba(34, 48, 58, 0.11);
   --cp-line-strong: rgba(34, 48, 58, 0.2);
   --cp-page: #f4f7f3;
@@ -924,8 +928,7 @@
   top: 1rem;
   right: 1rem;
 }
-/* Match the standard centered dialog (.print-success-dialog): a fixed 1.24rem
-   heading and a --cp-fs-body paragraph, not the welcome dialog's viewport-
+/* A fixed 1.24rem heading and a --cp-fs-body paragraph, not the welcome dialog's viewport-
    tracking marketing hero, so this reads as one of our normal dialogs. */
 .cookbook-ready__head p {
   margin: 0;
@@ -959,8 +962,8 @@
 
 /* Compact, single-column layout: a short header, the two format choices, then
    one line on how to actually print. No decorative book mockups. Padding (28px)
-   and section rhythm mirror .print-success-dialog so it reads as one of our
-   standard dialogs, just a touch wider to hold the format rows. */
+   and section rhythm match our standard dialogs, a touch wider to hold the
+   format rows. */
 .cookbook-ready__panel {
   display: grid;
   gap: 1.25rem;
@@ -3322,7 +3325,7 @@
   /* From 1024px the form takes the left half and a picture the right. */
   .sign-in-screen__art {
     @apply fixed inset-y-3 right-3 hidden w-[calc(50%-12px)] overflow-hidden rounded-xl lg:block;
-    background: var(--cp-surface-muted);
+    background: var(--cp-surface-muted) center / cover no-repeat;
   }
   @media screen and (min-width: 1024px) {
     .sign-in-screen {
@@ -4364,6 +4367,51 @@
   }
   .rp-workspace-import {
     min-width: 0;
+  }
+
+  /* "Pick up where you left off": the cover, what it is, and its button; on a
+     phone the button takes a row of its own. The height holds while the account
+     is read, so the photos under it don't move. */
+  .rp-pick-up {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: minmax(5.75rem, auto) minmax(2.5rem, auto);
+    align-items: center;
+    gap: var(--cp-space-3) var(--cp-space-4);
+    padding: var(--cp-space-4);
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-card);
+    background: var(--cp-card);
+  }
+  .rp-pick-up__cover {
+    display: grid;
+    place-items: center;
+    align-self: start;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-surface-muted);
+    color: var(--cp-ink-soft);
+  }
+  .rp-pick-up__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rp-pick-up__open {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 640px) {
+    .rp-pick-up {
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      grid-template-rows: minmax(6.5rem, auto);
+    }
+    .rp-pick-up__cover {
+      align-self: center;
+    }
+    .rp-pick-up__open {
+      grid-column: auto;
+    }
   }
 
   /* The cookbook designer (CookbookDemo), on its own blue panel, resting on

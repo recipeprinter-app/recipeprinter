@@ -153,15 +153,13 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Three machines at once, each with about a third of the time (see the
-    # weights below). One machine runs two tests at a time, which made this the
-    # 13-minute job everything else waited on; split, it finishes with the
-    # others. Every test still runs, and one failing share doesn't stop the
-    # rest, so a red run names every failure.
+    # Four machines at once, each with about a quarter of the time (see the
+    # weights below), two tests at a time. Every test still runs, and one
+    # failing share doesn't stop the rest, so a red run names every failure.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     # Playwright's own image: the browsers and every system library they need
     # are already in it, at the version package-lock.json pins (checked by
     # lib/playwrightImage.test.ts; bump both together). Installing them on
@@ -200,16 +198,14 @@ jobs:
 
       # The share of the tests each machine takes. Playwright splits by how many
       # tests there are, in project order, and Safari's take about twice as
-      # long as Chromium's: an even split gave machine 2 half of all the work
-      # and it ran into the 15-minute limit (globalTimeout in
-      # playwright.config.ts) with nothing wrong, twice on 2026-12-23. These
-      # come from the test times in five runs that day. If one machine creeps
-      # well past the others, lower its number. All three must use the same
-      # list, or tests would be run twice or not at all.
+      # long as Chromium's, so an even split gives machine 2 half of all the
+      # work. These come from the test times in full runs on 2026-12-31. If one
+      # machine creeps well past the others, lower its number. All four must
+      # use the same list, or tests would be run twice or not at all.
       - name: Browser tests
         env:
-          PWTEST_SHARD_WEIGHTS: "44:19:37"
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+          PWTEST_SHARD_WEIGHTS: "23:28:22:27"
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       # Screenshots and a step-by-step trace of whatever failed. Fixture data
       # only, never a real customer's.
@@ -221,7 +217,7 @@ jobs:
           retention-days: 7
 
   # Stand-ins on a pull request for the browser tests above, which test
-  # nothing. The production ruleset requires "e2e (1)" to "e2e (3)", and GitHub
+  # nothing. The production ruleset requires "e2e (1)" to "e2e (4)", and GitHub
   # won't let a pull request into the queue until each has reported on it. The
   # queue then needs the real ones on its own commit, where these never run
   # (lib/ciBrowserTests.test.ts). A run started by hand on the branch reports
@@ -234,7 +230,7 @@ jobs:
     permissions: {}
     strategy:
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Browser tests run in the merge queue
         run: echo "Not run here. The merge queue runs the browser tests before anything merges."

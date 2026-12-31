@@ -18,6 +18,7 @@ import { useAddAfterBookBought, useHeldImports } from "@/app/print/state/followU
 import { SALE_CLAIM_COOKBOOK_EVENT, SALE_OPEN_BOOK_ATTR } from "@/components/SaleBanner";
 import { track } from "@/lib/analytics";
 import { withReplaceIntent } from "@/lib/withReplaceIntent";
+import { importCutShortMessage } from "@/lib/importCutShort";
 import { type BookCapInfo } from "@/lib/queue";
 import type { Recipe } from "@/types/recipe";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
@@ -227,6 +228,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     // rail is hidden on a phone), so the count is news: rule 4 in useToast.
     onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
     onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode, signedIn: Boolean(cookPilotUser) })),
+    onImportCutShort: (cut) => showErrorToast(importCutShortMessage(cut)),
     importContext: cookbookMode
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
       : { context: "recipe_cards" },

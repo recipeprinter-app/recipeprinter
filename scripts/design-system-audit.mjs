@@ -108,7 +108,7 @@ const cssTargets = [
     // evolve, so any line number written here goes stale. Each pair is a run of
     // application UI stranded inside that artwork.
     markerRanges: [
-      [".print-success-dialog {", "@page rp-card-6x4 {"],
+      [".rp-long-press {", "@page rp-card-6x4 {"],
     ],
   },
 ];
@@ -121,7 +121,7 @@ const cssTargets = [
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
   ["app/globals.css", 75],
-  ["app/print/print.css", 62],
+  ["app/print/print.css", 59],
   ["components/photo-picker.css", 20],
 ]);
 const spacingLiteralCounts = new Map();
@@ -483,7 +483,6 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/FeedbackButton.tsx", 1],
     ["components/FoundRecipesDialog.tsx", 1],
     ["components/ImagePicker.tsx", 1],
-    ["components/PrintDialogs.tsx", 1],
     ["components/RenameProjectDialog.tsx", 1],
     ["components/gift/GiftPage.tsx", 3],
     ["components/import/RecipeAppsPanel.tsx", 1],

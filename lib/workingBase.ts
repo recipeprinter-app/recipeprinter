@@ -190,6 +190,14 @@ export function unsavedEditsBase(projectId: string | undefined): number | null {
   return isWorkingBase(base) && base.projectId === projectId && base.unsaved ? base.revision : null;
 }
 
+/** The account revision this tab's working copy of `projectId` was last in step
+    with, edited since or not. Null for a copy no account has held. */
+export function knownAccountRevision(projectId: string | undefined): number | null {
+  if (!projectId) return null;
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  return isWorkingBase(base) && base.projectId === projectId && base.revision > 0 ? base.revision : null;
+}
+
 /**
  * The revision a working copy of `projectId` is attached at when the page
  * finds its document again without a `?project=` link (a reload, the Print

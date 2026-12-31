@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { noteOwedSave } from "@/lib/owedSaves";
 
 const track = vi.fn();
 vi.mock("@/lib/analytics", () => ({ track: (...args: unknown[]) => track(...args) }));
@@ -82,27 +83,53 @@ describe("perfTelemetry", () => {
     // Earlier tests' pages still listen (a module reset can't remove their
     // listeners); this book is the 2-recipe cookbook.
     const ours = () => sent("book_session_performance").filter((s) => s.recipes === 2 && s.cookbook === true);
-    noteBookSave(true);
+    noteBookSave(true, "cook");
     expect(ours()).toHaveLength(0);
 
     noteBookLayout(false, 2, true);
     clock = 100;
     noteBookLayout(true, 2, true);
-    noteBookSave(true);
-    noteBookSave(false);
-    noteBookSave(true);
+    noteBookSave(true, "cook");
+    noteBookSave(false, "cook");
+    noteBookSave(true, "cook");
     setVisibility("hidden");
     expect(ours()).toHaveLength(1);
     expect(ours()[0]).toMatchObject({ saves: 3, saveFailures: 1 });
 
     // Back on screen: a new stretch starts from nothing.
     setVisibility("visible");
-    noteBookSave(false);
+    noteBookSave(false, "cook");
     setVisibility("hidden");
     expect(ours()[1]).toMatchObject({ saves: 0, saveFailures: 1 });
 
     // Hidden twice in a row sends nothing twice.
     window.dispatchEvent(new Event("pagehide"));
     expect(ours()).toHaveLength(2);
+  });
+
+  // A failed save says nothing about whether the work got there in the end:
+  // one that landed on the next try and one that never did looked the same.
+  it("says a page was left with its last save failed, until one lands", async () => {
+    const { noteBookLayout, noteBookSave } = await freshTelemetry();
+    noteBookLayout(true, 2, false);
+    const leave = () => {
+      setVisibility("hidden");
+      setVisibility("visible");
+      return sent("book_session_performance").at(-1);
+    };
+    noteBookSave(true, "cook");
+    expect(leave()).toMatchObject({ endedUnsaved: false, waitingSaves: 0 });
+    noteBookSave(false, "cook");
+    expect(leave()).toMatchObject({ endedUnsaved: true });
+    // Still true the next time they look away, with nothing tried since.
+    expect(leave()).toMatchObject({ saveFailures: 0, endedUnsaved: true });
+    noteBookSave(true, "cook");
+    expect(leave()).toMatchObject({ endedUnsaved: false });
+
+    // First saves still waiting in this browser: this account's, nobody else's.
+    noteOwedSave("cook", "a");
+    noteOwedSave("someone-else", "b");
+    expect(leave()).toMatchObject({ waitingSaves: 1 });
+    localStorage.clear();
   });
 });

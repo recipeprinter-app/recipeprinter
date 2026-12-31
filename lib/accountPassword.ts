@@ -14,3 +14,11 @@ export function newPasswordProblem(password: string): string | null {
 export function hasPassword(user: Pick<User, "providerData">): boolean {
   return user.providerData.some((provider) => provider.providerId === "password");
 }
+
+/** Signed up with a password and has never shown the address is theirs, so a
+    typo in it would only come out when they needed a reset email. */
+export function emailNeedsConfirming(
+  user: Pick<User, "providerData" | "emailVerified">,
+): boolean {
+  return hasPassword(user) && !user.emailVerified;
+}

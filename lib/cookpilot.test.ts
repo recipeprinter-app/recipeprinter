@@ -16,6 +16,16 @@ function recipeData(title: string) {
   };
 }
 
+// CookPilot's `servings` is a number for the apps that scale by it, so until 2026-12-30 "4 to 6" printed as 4.
+describe("servings", () => {
+  it("prints the range a recipe states, and the number when there's no range", () => {
+    const servings = (fields: object) => adaptCookPilotRecipe({ ...recipeData("Soup"), ...fields })?.servings;
+    expect(servings({ servings: 4, servingsRange: "4-6" })).toBe("4-6");
+    for (const servingsRange of [undefined, null, ""]) expect(servings({ servings: 4, servingsRange })).toBe(4);
+    expect(servings({})).toBeUndefined();
+  });
+});
+
 describe("adaptCookPilotRecipes", () => {
   it("maps a { recipes: [...] } roundup response to a flattened Recipe array in order", () => {
     const body = { recipes: [recipeData("Borscht One"), recipeData("Borscht Two"), recipeData("Borscht Three")] };

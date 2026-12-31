@@ -5,6 +5,7 @@ import {
   type PrintLayoutSettings,
 } from "@/lib/printProjects";
 import type { ProjectMeta } from "@/lib/project";
+import type { CookbookFrontMatter, CoverConfig, RecipePagePlacement } from "@/types/recipe";
 
 /* What a saved project takes from the working copy's metadata.
  *
@@ -177,14 +178,49 @@ describe("what a project takes from its metadata", () => {
 describe("a saved book reopens with every part it was saved with", () => {
   /** Only these are not the book: they steer the first arrival and are spent. */
   type Transient = "cookbookIntent" | "cookbookBornFresh" | "cookbookIntroduced" | "cardsFromCookbook" | "bookFromCards" | "fillFromProjectId" | "fillFromLinked" | "fillFromItemIds";
-  const book: Required<Omit<ProjectMeta, Transient>> = {
+  /** Every field, at every depth a cook fills in: a chapter, a cover, a page's
+      own choices. Those are copied by hand in more than one place. */
+  type Whole = Omit<Required<Omit<ProjectMeta, Transient>>, "sections" | "cover" | "backCover" | "frontMatter" | "itemPlacements"> & {
+    sections: Required<ProjectMeta["sections"][number]>[];
+    cover: Required<CoverConfig>;
+    backCover: Required<CoverConfig>;
+    frontMatter: Required<CookbookFrontMatter>;
+    itemPlacements: Record<string, Required<RecipePagePlacement>>;
+  };
+  const cover = {
+    subtitle: "Again",
+    author: "The Wingers",
+    edition: "2026",
+    creditLabel: "compiled-by",
+    layout: "photo",
+    imageUrl: "https://x/cover.jpg",
+    gridImages: ["https://x/c1.jpg"],
+    template: "bistro",
+    blurb: "Thanks for cooking",
+    style: "band",
+    pageType: "image",
+    pageImageUrl: "https://x/page.jpg",
+    photoPlacement: "card",
+  } as const;
+  const book: Whole = {
     projectId: "proj-1",
     sourceProjectId: "older-1",
     projectTitle: "Ruth's book",
-    cover: { title: "Our Favorite Recipes", subtitle: "Again", author: "The Wingers", edition: "2026", template: "bistro" },
-    backCover: { title: "", blurb: "Thanks for cooking", author: "From us", template: "bistro" },
+    cover: { ...cover, gridImages: [...cover.gridImages], title: "Our Favorite Recipes" },
+    backCover: { ...cover, gridImages: [...cover.gridImages], title: "" },
     dedication: { title: "Old dedication", blurb: "Legacy", template: "bistro" },
-    frontMatter: { kind: "dedication", heading: "Dedication", body: "For Grandma Ruth", signature: "With love" },
+    frontMatter: {
+      kind: "dedication",
+      heading: "Dedication",
+      body: "For Grandma Ruth",
+      signature: "With love",
+      imageUrl: "https://x/ruth.jpg",
+      gridImages: ["https://x/r1.jpg"],
+      layout: "photo",
+      photoPlacement: "card",
+      pageType: "image",
+      pageImageUrl: "https://x/own.jpg",
+    },
     cookbookWelcomeCompleted: true,
     photoStyle: "full",
     photoAbove: true,
@@ -204,6 +240,7 @@ describe("a saved book reopens with every part it was saved with", () => {
     cookbookMode: true,
     optionalLinesExplicit: true,
     sampleLines: true,
+    bookKind: "binder",
     quietTheme: true,
     cookbookPreset: "hardcover-8x10",
     sections: [
@@ -215,6 +252,7 @@ describe("a saved book reopens with every part it was saved with", () => {
         cardPhotoMode: "photo",
         cardPhotoUrl: "https://x/opener.jpg",
         cardGridImages: ["https://x/a.jpg"],
+        cardPhotoPlacement: "card",
         artPhotoMode: "grid",
         artPhotoUrl: "https://x/art.jpg",
         artGridImages: ["https://x/b.jpg"],
@@ -225,7 +263,21 @@ describe("a saved book reopens with every part it was saved with", () => {
         itemIds: ["r1"],
       },
     ],
-    itemPlacements: { r1: { pageLayout: "image-spread", heroImageUrl: "https://x/hero.jpg", heroZoom: 1.4, showPhoto: true, photoUrl: "https://x/p.jpg" } },
+    itemPlacements: {
+      r1: {
+        pageLayout: "image-spread",
+        heroImageUrl: "https://x/hero.jpg",
+        heroFocusX: 20,
+        heroFocusY: 80,
+        heroZoom: 1.4,
+        heroCropFor: "https://x/hero.jpg",
+        showPhoto: true,
+        photoAbove: true,
+        showSourceUrl: true,
+        photoHistory: ["https://x/first.jpg"],
+        photoUrl: "https://x/p.jpg",
+      },
+    },
     stashedCookbook: { sections: [], cover: { title: "Stashed", template: "classic" } },
   };
 
@@ -253,9 +305,8 @@ describe("a saved book reopens with every part it was saved with", () => {
     // Firestore keeps what JSON keeps and drops what is undefined.
     const stored = JSON.parse(JSON.stringify(stripUndefined(saved)));
     const reopened = normalizeProjectMeta(metaFromProject(stored));
-    const expected = normalizeProjectMeta(book);
     for (const part of Object.keys(book) as (keyof typeof book)[]) {
-      expect(reopened[part], part).toEqual(expected[part]);
+      expect(reopened[part], part).toEqual(book[part]);
     }
   });
 });

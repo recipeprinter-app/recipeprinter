@@ -52,8 +52,8 @@ export async function readForCollection(source: GuestSource, importId: string): 
     const { isPdf } = await import("@/lib/pdfImport");
     const pdf = source.files.find(isPdf);
     if (pdf) return await readPdf(pdf, importId);
-    const { prepareImageDataUrls } = await import("@/lib/imageImport");
-    const photos = await prepareImageDataUrls(source.files);
+    const { prepareImages } = await import("@/lib/imageImport");
+    const { images: photos } = await prepareImages(source.files);
     return { recipes: await parseImages(photos, { forCookbook: true, importId }).catch(() => []), photos };
   } catch {
     return { recipes: [], photos: [] };
@@ -64,11 +64,11 @@ export async function readForCollection(source: GuestSource, importId: string): 
 export async function sendablePhoto(blobUrl: string | undefined): Promise<string[]> {
   if (!blobUrl?.startsWith("blob:")) return [];
   try {
-    const [blob, { prepareImageDataUrls }] = await Promise.all([
+    const [blob, { prepareImages }] = await Promise.all([
       fetch(blobUrl).then((response) => response.blob()),
       import("@/lib/imageImport"),
     ]);
-    return await prepareImageDataUrls([new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" })]);
+    return (await prepareImages([new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" })])).images;
   } catch {
     return [];
   }
@@ -76,8 +76,8 @@ export async function sendablePhoto(blobUrl: string | undefined): Promise<string
 
 /** A photo they chose, kept in the page to go with their recipe. */
 export async function pickedPhoto(file: File): Promise<string> {
-  const { prepareImageDataUrls } = await import("@/lib/imageImport");
-  const [photo] = await prepareImageDataUrls([file]);
+  const { prepareImages } = await import("@/lib/imageImport");
+  const [photo] = (await prepareImages([file])).images;
   return photo!;
 }
 

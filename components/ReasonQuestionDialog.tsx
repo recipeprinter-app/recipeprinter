@@ -6,9 +6,8 @@ import { ICON_SIZE, XIcon } from "@/components/icons";
 
 /**
  * One question with one-tap answers and a last "Other" that opens a box for
- * the cook's own words. Used for "Not upgrading today?" (ProUpgradeDialog) and
- * "Why did you cancel?" (ProCancelReasonHost). A tap answers and closes;
- * closing without one answers nothing.
+ * the cook's own words. Used for "Why did you cancel?" (ProCancelReasonHost).
+ * A tap answers and closes; closing without one answers nothing.
  */
 export function ReasonQuestionDialog<R extends string>({
   title,

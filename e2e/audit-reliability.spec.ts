@@ -10,6 +10,7 @@ import { deckSettled, openRecipePage, selectedPage, startCookbook } from "./work
  * stage. Audit probes, not regression tests: opt-in (E2E_AUDIT=1), Chromium,
  * emulators only. Each asserts the one thing that must hold (no edit is lost)
  * and logs what the cook sees on the way, which is what the report records.
+ * Its two connection probes run on every release: e2e/weak-connection.spec.ts.
  */
 test.skip(!process.env.E2E_AUDIT, "audit probe: E2E_AUDIT=1");
 test.beforeEach(async ({ request }, testInfo) => {
@@ -33,50 +34,6 @@ async function saveStatus(page: Page): Promise<string> {
 }
 const note = (label: string, value: unknown) => console.log(`AUDIT ${label}: ${JSON.stringify(value)}`);
 
-test("an edit made while the connection is down is saved once it comes back", async ({ page, request }) => {
-  const book = await startCookbook(page, request);
-  await deckSettled(page);
-  await openRecipePage(page);
-  await page.route(FIRESTORE, (route) => route.abort());
-  await field(page, "Servings").fill("6");
-  await field(page, "Servings").press("Tab");
-  await page.waitForTimeout(8_000);
-  note("offline: status after 8 s", await saveStatus(page));
-  note("offline: toasts", await page.locator("[role=status], [role=alert]").allInnerTexts());
-  await page.unroute(FIRESTORE);
-  const back = Date.now();
-  await serverHas(request, book, servingsIs("6"));
-  note("offline: saved this long after reconnecting (ms)", Date.now() - back);
-  note("offline: status after", await saveStatus(page));
-});
-
-test("typing during a slow save keeps both edits", async ({ page, request }) => {
-  const book = await startCookbook(page, request);
-  await deckSettled(page);
-  await openRecipePage(page);
-  // Every Firestore request takes 4 s, like a weak phone signal.
-  await page.route(FIRESTORE, async (route) => {
-    await new Promise((r) => setTimeout(r, 4_000));
-    await route.continue().catch(() => {});
-  });
-  await field(page, "Servings").fill("6");
-  await field(page, "Servings").press("Tab");
-  await page.waitForTimeout(2_000); // the autosave has started and is in flight
-  await field(page, "Cook time").fill("40 min");
-  await field(page, "Cook time").press("Tab");
-  await page.waitForTimeout(1_000);
-  await field(page, "Servings").fill("7");
-  await field(page, "Servings").press("Tab");
-  await page.unroute(FIRESTORE);
-  await serverHas(request, book, servingsIs("7"));
-  await serverHas(request, book, cookTimeIs("40 min"));
-  await page.reload();
-  await deckSettled(page);
-  await openRecipePage(page);
-  await expect(field(page, "Servings")).toHaveValue("7");
-  note("slow save: status", await saveStatus(page));
-});
-
 test("two devices editing the same book at the same time: neither edit vanishes silently", async ({ page, request, browser }) => {
   const book = await startCookbook(page, request);
   await deckSettled(page);
@@ -92,8 +49,8 @@ test("two devices editing the same book at the same time: neither edit vanishes 
 
   // The laptop opened before that save and edits a different field.
   await openRecipePage(laptop);
-  await field(laptop, "Cook time").fill("40 min");
-  await field(laptop, "Cook time").press("Tab");
+  await field(laptop, "Time").fill("40 min");
+  await laptop.keyboard.press("Tab");
   const started = Date.now();
   let text = "";
   let kept = { servings6: false, cookTime40: false };

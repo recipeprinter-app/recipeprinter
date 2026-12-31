@@ -7,7 +7,7 @@
  */
 import type { ImportTab } from "@/types/recipe";
 import type { JSX } from "react";
-import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
+import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { NOT_IN_A_CHAPTER } from "@/lib/recipeMoveDestinations";
 import { PrintDeck } from "@/components/print/PrintDeck";
 import { IMAGE_IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
@@ -20,12 +20,16 @@ import { FieldSwitchId } from "@/lib/recipeFields";
 import { PhotoStyle } from "@/lib/project";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
 import { BookPageSlot } from "@/components/print/PageRail";
-import { PendingDelete } from "@/lib/book/deletion";
+import { deleteOfRecipes, PendingDelete } from "@/lib/book/deletion";
 import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { CookbookExampleHost } from "@/components/print/BookDesigner";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { ChangeRecipeTip } from "./useChangeRecipeTip";
-import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, useBookSortStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+
+// Opened by a press, so it isn't in the page's first load.
+const MobilePagesPanel = loadOnDemand(() => import(/* webpackChunkName: "print-on-demand" */ "@/components/print/MobilePagesPanel").then((m) => m.MobilePagesPanel));
 
 export interface DeckPaneProps {
   renderPhoneSaveControl: (historyFolded: boolean) => JSX.Element;
@@ -154,6 +158,8 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
   const { cardSize, showCutLines, twoPerSheet, showSourceUrl, showDescription, showPhoto } = useBookSettingsStore();
   const { items, settlingIds } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
+  const { railSortMode, applyRailSort, markCustomOrder } = useBookSortStore();
+  const askStudio = useStudioFieldGate();
   const queue = useQueueStore();
   useFollowOpenNote({ editingTarget: activeInlineEdit?.editingTarget, activeRecipeItem, sheets, navItems, spreads, stackSpreads, activeNavIndex, focusedSheet, canvasSide, setCanvasSide, goToSlide, focusSheetInSpread, keepEditingRef });
   return (
@@ -301,14 +307,16 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
               sectionId === NOT_IN_A_CHAPTER ? removeRecipesFromChapter(ids) : moveRecipesToSection(ids, sectionId)
             }
             onNewChapterFrom={(ids) => makeSectionFromSelection(new Set(ids), { editOnPage: false })}
-            onDeleteRecipes={(ids) =>
-              setPendingDelete({
-                kind: "recipes",
-                ids,
-                title: ids.length === 1 ? "this recipe" : `${ids.length} recipes`,
-              })
-            }
-            onReorderRecipe={(id, sectionId, index) => projectMeta.moveItem(id, sectionId, index)}
+            onDeleteRecipes={(ids) => setPendingDelete(deleteOfRecipes(ids))}
+            onReorderRecipe={(id, sectionId, index) => {
+              // As the desktop's drag: the book is in the cook's own order now.
+              markCustomOrder();
+              projectMeta.moveItem(id, sectionId, index);
+            }}
+            organizeMeta={projectMeta.meta}
+            sortMode={railSortMode}
+            // Sorting rearranges the book, which in a cookbook is Studio's.
+            onSort={(mode) => (!cookbookMode || askStudio("chapters")) && applyRailSort(mode)}
             onAddChapter={addStructureSection}
           />
         }

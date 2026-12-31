@@ -98,6 +98,11 @@ async function previewOf(blob: Blob): Promise<Blob | null> {
   }
 }
 
+/** Storage was tried for the whole retry window (lib/firebase/storage) and never answered. */
+function storageOutOfReach(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === "storage/retry-limit-exceeded";
+}
+
 /** A stale-build reload waits for an upload under way (lib/staleBuildRecovery). */
 async function uploadBlob(blob: Blob): Promise<string> {
   const release = holdWork("photo-upload");
@@ -143,7 +148,9 @@ async function uploadBlobNow(blob: Blob): Promise<string> {
     const previewRef = ref(storage, previewPathFor(path));
     try {
       await uploadBytes(previewRef, preview, { contentType: "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
-    } catch {
+    } catch (error) {
+      // Storage is out of reach, so the photo itself would only wait as long again.
+      if (storageOutOfReach(error)) throw error;
       path = newPhotoPath(uid, false);
     }
     // Stored, so the name keeps its mark even if its token can't be read now;
@@ -177,7 +184,8 @@ export async function uploadPhotoFile(file: File): Promise<string> {
  * Signed in, it uploads now: that book autosaves, so the photo has somewhere
  * durable to land. Signed out, it stays in this browser (lib/localPhotos) and
  * uploads only once the book is saved to an account, the same rule Paprika
- * photos follow. Uploading every signed-out pick filled Storage with photos
+ * photos follow; so does a signed-in pick while Storage can't be reached, which
+ * the book's next save uploads. Uploading every signed-out pick filled Storage with photos
  * from books nobody kept, in a folder nothing cleans up.
  */
 export async function storePickedPhotoFile(file: File): Promise<string> {
@@ -188,7 +196,15 @@ export async function storePickedPhotoFile(file: File): Promise<string> {
     // the photo lives for this visit only rather than being uploaded.
     return (await putPickedPhoto(blob)) ?? URL.createObjectURL(blob);
   }
-  return uploadBlob(blob);
+  try {
+    return await uploadBlob(blob);
+  } catch (error) {
+    if (!storageOutOfReach(error)) throw error;
+    const { putPickedPhoto } = await import("@/lib/localPhotos");
+    const kept = await putPickedPhoto(blob);
+    if (!kept) throw error;
+    return kept;
+  }
 }
 
 /**

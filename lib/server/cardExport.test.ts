@@ -4,7 +4,7 @@ import { PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
 import { cardDownloadProject } from "@/lib/cardExport";
 import type { ProjectMeta } from "@/lib/project";
-import type { PrintLayoutSettings } from "@/lib/printProjects";
+import type { BookSettingKey, PrintLayoutSettings } from "@/lib/printProjects";
 import type { QueueItem, Section } from "@/types/recipe";
 
 // A download is a print the browser can't stop, so the server has to refuse
@@ -79,6 +79,13 @@ describe("planCardExport", () => {
     expect(plan.ok && plan.payload.skipUnavailablePhotos).toBe(true);
   });
 
+  // The book's settings a card never draws: chapters, covers, contents and
+  // what the workspace remembers. A new book setting is a compile error in the
+  // test below until it is drawn there, and carried by the route, or named here.
+  type NotOnACard =
+    | "cookbookWelcomeCompleted" | "tableOfContents" | "sectionDividers" | "tocKicker" | "tocTitle" | "photoStyle" | "ownPhotosOnly"
+    | "websitePhotos" | "uploadedPhotos" | "sampleLines" | "bookKind" | "quietTheme" | "optionalLinesExplicit" | "railSortMode" | "lastImportSource";
+
   // A download is the deck the cook sees. It used to send only the theme and
   // size settings, and the route kept only those, so a card's own text sizes,
   // its photo crop and the book's photo position printed and didn't download.
@@ -95,12 +102,14 @@ describe("planCardExport", () => {
     };
     const items = [recipe("r0"), recipe("r1")] as unknown as QueueItem[];
     const sections: Section[] = [{ id: "s", title: "", items }];
-    const drawn: Partial<ProjectMeta> = {
+    const drawn: Required<Pick<ProjectMeta, Exclude<BookSettingKey, NotOnACard>>> = {
       pageLooks: {
         "recipe:r0": { elements: { title: { textSize: 1.25 }, photo: { focusX: 20, focusY: 80, zoom: 1.5 } } },
       },
       photoAbove: true,
       fieldSwitches: { description: false, oven: true },
+      recipeHeadings: { ingredientsHeading: "You need" },
+      printedWords: { nextPage: "over" },
     };
     const pro = [RECIPEPRINTER_PRO_ENTITLEMENT_ID];
     const download = (meta: Partial<ProjectMeta>, entitlements: string[]) =>

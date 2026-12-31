@@ -62,6 +62,9 @@ function organize(props: Partial<Props> = {}, recipes = RECIPES) {
     onAddBookPage: vi.fn(),
     onRenameChapter: vi.fn(),
     onDeleteRecipes: vi.fn(),
+    organizeMeta: {},
+    sortMode: "custom",
+    onSort: vi.fn(),
     ...props,
   } as unknown as Props;
   render(<MobilePagesPanel {...all} />);
@@ -78,12 +81,16 @@ const filterBy = (...names: string[]) => {
 const listed = () => screen.queryAllByRole("button", { name: /^Select r\d/ }).map((each) => each.getAttribute("aria-label")!.slice(7));
 
 describe("organizing by category on a phone", () => {
-  it("offers the filter only when a recipe has a category", () => {
+  it("lists categories in the filter only when a recipe has one", () => {
+    const headings = () => {
+      fireEvent.click(filterButton()!);
+      return screen.queryByText("Category");
+    };
     organize({}, RECIPES.map(([id, chapter]) => [id, chapter, []]));
-    expect(filterButton()).toBeNull();
+    expect(headings()).toBeNull();
     cleanup();
     organize();
-    expect(filterButton()).not.toBeNull();
+    expect(headings()).not.toBeNull();
   });
 
   it("lists matches across chapters once each, selects them all, and moves them", () => {
@@ -118,5 +125,71 @@ describe("organizing by category on a phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Move to" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Add chapter" }));
     expect(screen.getByRole("button", { name: "Move to" })).toBeTruthy();
+  });
+});
+
+/* The organizer's board counted only what a filter listed, so a book with
+ * recipes in no chapter offered no "Select all", and said "drag to reorder, or
+ * select one to delete it" about recipes that can be moved into a chapter
+ * (experience audit, 2026-12-31). */
+describe("recipes in no chapter, beside chapters", () => {
+  it("are what Select all selects, and are counted as on screen", () => {
+    organize({}, [["r1", "Dinners", []], ["r2", "", []], ["r3", "", []]]);
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    const status = screen.getAllByRole("status").map((node) => node.textContent).join(" ");
+    expect(status).toContain("2");
+    expect(status).not.toMatch(/not shown|hidden|other/i);
+    fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
+    expect(screen.queryByRole("button", { name: "Deselect all" })).toBeNull();
+  });
+});
+
+/* The phone's Organize had only the category filter: no search, no sort and no
+ * "what still needs work" filters, so a long book was found by scrolling
+ * (Amelia, 2026-12-31). */
+describe("finding recipes on a phone", () => {
+  const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Search recipes" }), { target: { value } });
+
+  it("searches the whole book, chapters included, and says when nothing matches", () => {
+    const { onMoveRecipes } = organize();
+    search("lunch");
+    expect(listed()).toEqual(["r3", "r4"]);
+    search("soups lunch");
+    expect(listed()).toEqual(["r3"]);
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    // What was picked in one search is still picked in the next.
+    search("zzz");
+    expect(listed()).toEqual([]);
+    expect(screen.getByText("No recipes match.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Move to" }));
+    fireEvent.click(within(screen.getByRole("menu", { name: /^Move/ })).getByRole("menuitem", { name: "Dinners" }));
+    expect(onMoveRecipes).toHaveBeenCalledWith(["r3"], "Dinners");
+  });
+
+  it("filters to what still needs work, together with a category and a search", () => {
+    organize({ organizeMeta: { itemPlacements: { r1: { heroImageUrl: "https://example.com/a.jpg" } } } as unknown as Props["organizeMeta"] });
+    filterBy("No photo");
+    expect(listed()).toEqual(["r2", "r3", "r4"]);
+    filterBy("Soups");
+    expect(listed()).toEqual(["r3"]);
+    search("dinners");
+    expect(listed()).toEqual([]);
+  });
+
+  it("starts from the whole book again after Done", () => {
+    organize();
+    filterBy("No photo");
+    search("r1");
+    fireEvent.click(screen.getByRole("button", { name: "Done organizing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Organize" }));
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    expect(filterButton()!.getAttribute("aria-label")).toBe("Filter recipes");
+  });
+
+  it("asks for the sort that was picked", () => {
+    const { onSort } = organize();
+    fireEvent.click(screen.getByRole("button", { name: "Sort recipes" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "A–Z by title" }));
+    expect(onSort).toHaveBeenCalledWith("title");
   });
 });

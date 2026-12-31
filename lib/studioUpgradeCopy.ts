@@ -7,7 +7,8 @@
  * review): titles, benefit lines and the picture.
  */
 import { whenCollecting } from "@/lib/collectRecipesLive";
-import { type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import type { ProDialogImage, ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { wordsFor, type BookWords } from "@/lib/bookKind";
 import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
@@ -77,6 +78,34 @@ const COLLECT_IMAGE: ProDialogImage = {
   height: 2400,
 };
 
+/** A book tool's own picture (Amelia, 2026-12-30): chapters is Organize's own
+    drag into a new chapter, simplified; cover is her
+    photo of the printed book; download is a cookbook PDF as macOS draws its
+    icon, under the file name the app gives it. Her own food photos only,
+    never AI ones, and no invented controls. Every other Studio door shows the finished
+    cookbook. */
+const IMAGE_BY_TRIGGER: Partial<Record<StudioTrigger, ProDialogImage>> = {
+  studio_collect: COLLECT_IMAGE,
+  studio_cover: {
+    src: "/images/dialog-studio-cover.jpg",
+    alt: "A printed spiral cookbook, its cover six food photos around the title Our Family Cookbook",
+    width: 1600,
+    height: 2020,
+  },
+  studio_chapters: {
+    src: "/images/dialog-studio-chapters.jpg",
+    alt: "Mint Cookies being dragged out of a Dinners chapter into a new Sweets chapter",
+    width: 1600,
+    height: 2020,
+  },
+  studio_download: {
+    src: "/images/dialog-studio-download.jpg",
+    alt: "A cookbook PDF as a file on a computer, its cover showing",
+    width: 1600,
+    height: 2020,
+  },
+};
+
 /**
  * A paying Pro Annual member's Studio dialog (lib/studioAddon.ts; Amelia,
  * 2026-12-18): two cards. Studio added to their Pro by the month, their year
@@ -108,22 +137,25 @@ export const STUDIO_ADDON_CARDS = {
     open it with Pro's default title. */
 export function studioAddonTitle(title: string): string {
   const feature = Object.values(LEAD_BY_TRIGGER).find(
-    (lead) => lead.title === title && lead !== LEAD_BY_TRIGGER.studio_general,
+    (lead) => (lead.title === title || wordsFor("binder").say(lead.title.replace("your book ", "your binder ")) === title) && lead !== LEAD_BY_TRIGGER.studio_general,
   );
   return feature ? title : STUDIO_ADDON_CARDS.title;
 }
 
-export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
-  const { title, body, lead, cta } = LEAD_BY_TRIGGER[trigger];
+/** Studio's list in a binder's words. "Create unlimited cookbooks" is what the
+    plan includes, whatever this book is called, so it stays. */
+export const benefitIn = (words: BookWords) => (benefit: string) => (benefit === STUDIO_BOOKS_BENEFIT ? benefit : words.say(benefit));
+
+export function studioUpgradeCopy(trigger: StudioTrigger, words: BookWords = wordsFor("cookbook")): ProUpgradeCopy {
+  const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
   return {
-    title,
-    body,
-    benefits: [...STUDIO_BENEFITS],
-    highlights: [...STUDIO_BENEFITS],
-    studioLed: studioBenefits(...lead),
-    ctaLabel: cta,
+    title: words.say(title.replace("your book ", `your ${words.kind === "binder" ? "binder" : "book"} `)),
+    benefits: STUDIO_BENEFITS.map(benefitIn(words)),
+    highlights: STUDIO_BENEFITS.map(benefitIn(words)),
+    studioLed: studioBenefits(...lead).map(benefitIn(words)),
+    ctaLabel: words.say(cta),
     listHeading: "Studio includes",
-    images: [trigger === "studio_collect" ? COLLECT_IMAGE : STUDIO_IMAGE],
+    images: [IMAGE_BY_TRIGGER[trigger] ?? STUDIO_IMAGE],
   };
 }
 

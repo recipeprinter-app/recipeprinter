@@ -23,7 +23,7 @@ import { warmImportMeter } from "@/lib/importMeter";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { warmImportParsers } from "@/lib/wakeFunctions";
 import { arrivedAtOnce, isPastedRecipeText, linkInCaption, linkToStart } from "@/lib/importUrl";
-import { imageLabel, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
+import { imageLabel, imageSource, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
 import { isPdf } from "@/lib/pdfImport";
 
 /** The Image tab's submit, on every surface. Exported for the add dialog,
@@ -577,7 +577,6 @@ export function ImportPanel({
       if (isPastedRecipeText(trimmed)) {
         if (trimmed.length < 20) return fail("That doesn't look like a link. Copy it again and paste it here.");
         onAddText(trimmed);
-        setUrl("");
         return true;
       }
       try {
@@ -614,7 +613,7 @@ export function ImportPanel({
         trackImageFailure(validationError.category, validationError.message);
         return fail(validationError.message);
       }
-      onAddImageFiles(imageFiles, imageLabel(imageFiles));
+      onAddImageFiles(imageFiles, imageSource(imageFiles));
       return true;
     }
 
@@ -622,8 +621,9 @@ export function ImportPanel({
     if (!trimmed && onStartEmpty) return startEmpty(onStartEmpty);
     if (!trimmed) return fail(guest ? "Type your recipe first." : "Paste a recipe first.");
     if (trimmed.length < 20) return fail(guest ? "Add a bit more of the recipe first." : "Paste a bit more recipe text first.");
+    // Left in the box, like a link: taking it leaves this panel, and an import
+    // that's refused (no free ones left) still has what they pasted.
     onAddText(trimmed);
-    setText("");
     return true;
   }
 
@@ -634,6 +634,9 @@ export function ImportPanel({
 
   /** Shows why the entry was refused, and reports it as not handed off. */
   function fail(message: string): false {
+    // Already says so: a second press takes the cook to the box it's about,
+    // or nothing on the page would change (A press always lands).
+    if (message === error) (mode === "url" ? urlRef : mode === "text" ? textRef : null)?.current?.focus();
     setError(message);
     return false;
   }
@@ -672,7 +675,7 @@ export function ImportPanel({
     }
     setImageFiles(next);
     resetError();
-    onAddImageFiles(next, imageLabel(next));
+    onAddImageFiles(next, imageSource(next));
     onSubmitted?.();
   }
 
@@ -823,7 +826,6 @@ export function ImportPanel({
             primarySource={guest ? "paprika" : primarySource}
             openSaved={wantSaved}
             onViewChange={primarySource || onAppChange ? onAppsViewChange : undefined}
-            onOtherWay={primarySource || enabledModes.length < MODES.length ? undefined : chooseMode}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
