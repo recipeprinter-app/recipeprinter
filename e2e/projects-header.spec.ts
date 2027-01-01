@@ -3,11 +3,11 @@ import { untilHydrated } from "./hydrated";
 import { returningUser, signIn } from "./account";
 
 /**
- * The Recipes / Projects switch is the title of /projects (Amelia, 2027-01-01):
+ * The Recipes / Projects switch heads /projects in place of a title (Amelia, 2027-01-01):
  * at the left edge, on one line and inside the page at every width, with the
  * page still named for whoever can't see it.
  */
-test("the Recipes / Projects switch is the page's title at every width", async ({ page, request }) => {
+test("the Recipes / Projects switch heads the page at every width", async ({ page, request }) => {
   const { email } = await returningUser(request);
   await signIn(page, email);
   await page.goto("/projects");
