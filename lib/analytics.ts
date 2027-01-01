@@ -703,7 +703,8 @@ export type EventProps = {
   /** The email step got its answer. `outcome` is what the form did next, and the
    *  address itself is never sent. `error` carries the Firebase code. Since
    *  2026-12-29: `new` was asked to create a password, `password` for the one
-   *  they have, `code` was mailed a code (an account with no password). Before
+   *  they have, `code` was mailed a code (an account with no password; since
+   *  2027-01-01 it first asks whether they want to create one). Before
    *  that everyone was mailed one: `password` meant the address also had a
    *  password, and `code` was new addresses and code accounts together. */
   auth_email_checked: {
