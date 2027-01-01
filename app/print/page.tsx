@@ -149,10 +149,10 @@ function PrintPage() {
   const idsParam = params.get("ids") ?? "";
   const accountProjectId = params.get("project");
   const shouldPrint = params.get("print") === "1";
-  /** `?add=paprika` from the Paprika cookbook page: Add recipes
-      opens on the Paprika import from the new book on (lib/paprikaLead).
+  /** `?add=` from a page about one way in. `paprika`: Add recipes
+      opens on the Paprika import from the new book on (lib/paprikaLead). `collect`: it opens on Collect recipes.
       Read once, and spent by the first book scaffolded on this visit. */
-  const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
+  const arrivalAddSource = useRef<"paprika" | "collect" | null>((["paprika", "collect"] as const).find((source) => source === params.get("add")) ?? null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
   const bookSettings = useBookSettingsStore();

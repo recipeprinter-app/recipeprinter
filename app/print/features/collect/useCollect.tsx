@@ -16,7 +16,8 @@ import type { CollectionView } from "@/app/print/features/collect/CollectionDial
 import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { useCollectionSetup } from "@/app/print/features/collect/useCollectionSetup";
 import { useCollectionInbox } from "@/app/print/state/collectionInbox";
-import { useBookIdentityStore, useProjectMetaStore, usePrintJobStore, useQueueStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useBookIdentityStore, useProjectMetaStore, usePrintJobStore, useQueueStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
+import { OPEN_COLLECT_EVENT } from "@/lib/collectArrival";
 import { track } from "@/lib/analytics";
 import type { Access } from "@/lib/access/plans";
 import { approveSubmission, type CollectionSubmission, type RecipeCollection } from "@/lib/book/collection";
@@ -54,6 +55,7 @@ export function useCollect({
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
   const { showToast, showErrorToast, showDoneToast } = useToastStore();
+  const { setAddDialogFrom, setShowAddRecipeDialog, setSwapDialogOpen } = useAddDialogStore();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<CollectionView>("list");
   /** Its code, fetched before it is needed: shown only once it is here, so Add
@@ -141,6 +143,15 @@ export function useCollect({
     setView("list");
     setOpen(true);
   }, []);
+  /** Not from Add recipes, which draws it, so that opens underneath. */
+  const showOver = useCallback(() => {
+    setAddDialogFrom("new");
+    setSwapDialogOpen(false);
+    setShowAddRecipeDialog(true);
+    show();
+    // State setters, all stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show]);
   const setup = useCollectionSetup({
     uid,
     bookId,
@@ -150,15 +161,25 @@ export function useCollect({
     ready: offered && loaded && !projectLoading && items !== null && projectAttachChecked,
     started,
     open,
-    show,
+    show: () => showOver(),
     getStudio: () => getStudio("create"),
     saveBook,
   });
   const openCollect = useCallback(() => {
     if (failed) retry();
-    track("collection_opened", { collectionId: bookId, started, locked: !canCollect });
+    track("collection_opened", { collectionId: bookId, started, locked: !canCollect, from: "add_recipes" });
     show();
   }, [failed, retry, show, bookId, started, canCollect]);
+  // `/print?add=collect`: the new cookbook opens on it.
+  useEffect(() => {
+    if (!offered) return;
+    const arrive = () => {
+      track("collection_opened", { collectionId: bookId, started: false, locked: !canCollect, from: "landing_page" });
+      showOver();
+    };
+    window.addEventListener(OPEN_COLLECT_EVENT, arrive);
+    return () => window.removeEventListener(OPEN_COLLECT_EVENT, arrive);
+  }, [offered, showOver, bookId, canCollect]);
 
   /** Added without their photos since this was opened. */
   const withoutPhoto = useRef<string[]>([]);
@@ -196,6 +217,7 @@ export function useCollect({
   /** Declining takes one press, so it can be taken back with one. */
   async function decline(submission: CollectionSubmission) {
     await state.setStatus(submission.id, "declined");
+    track("collection_declined", { collectionId: bookId });
     const undo = () =>
       void state
         .setStatus(submission.id, "pending")
@@ -233,7 +255,10 @@ export function useCollect({
         failed={failed}
         onRetry={retry}
         view={view}
-        setView={setView}
+        setView={(next) => {
+          if (typeof next === "object") track("collection_reviewed", { collectionId: bookId });
+          setView(next);
+        }}
         inbox={state.inbox}
         canCollect={canCollect}
         getStudio={getStudio}

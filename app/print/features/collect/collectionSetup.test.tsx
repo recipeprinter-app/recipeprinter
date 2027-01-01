@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { useCollect } from "@/app/print/features/collect";
 import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import type { RecipeCollection } from "@/lib/book/collection";
+import { openCollectOnArrival } from "@/lib/collectArrival";
 import { forgetPublishPresses } from "@/lib/collectionDraft";
 
 /* Setting a collection up before having Studio (Amelia, 2027-01-01): the form
@@ -29,7 +30,7 @@ const setPage = (next: Partial<Page>) => {
 const usePage = () =>
   useSyncExternalStore((wake) => (page.subscribers.add(wake), () => void page.subscribers.delete(wake)), now);
 
-const calls = vi.hoisted(() => ({ create: vi.fn(), store: vi.fn(), saveBook: vi.fn(), studio: vi.fn(), errorToast: vi.fn(), track: vi.fn() }));
+const calls = vi.hoisted(() => ({ create: vi.fn(), store: vi.fn(), saveBook: vi.fn(), studio: vi.fn(), errorToast: vi.fn(), addRecipes: vi.fn(), track: vi.fn() }));
 /** This browser's IndexedDB. */
 const idb = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("@/lib/idb", () => ({
@@ -51,6 +52,7 @@ vi.mock("@/app/print/state/collectionInbox", () => ({
   }),
 }));
 vi.mock("@/app/print/state/stores", () => ({
+  useAddDialogStore: () => ({ setAddDialogFrom: vi.fn(), setSwapDialogOpen: vi.fn(), setShowAddRecipeDialog: calls.addRecipes }),
   useBookIdentityStore: () => ({ savedProjectId: usePage().projectId, projectAttachChecked: true, workingId: (id: string) => id }),
   useProjectMetaStore: () => ({ meta: { sections: [], projectId: usePage().bookId, projectTitle: "Our book" } }),
   usePrintJobStore: () => ({ items: [] }),
@@ -75,7 +77,9 @@ vi.mock("@/lib/collections", () => ({
 }));
 vi.mock("@/lib/photoStorage", () => ({ materializeDataUrl: calls.store, storeCroppedPhoto: calls.store }));
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Loaded on demand, which a busy machine can take over a second to do.
+  await import("@/app/print/features/collect/CollectionDialog");
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -158,6 +162,8 @@ it("carries on publishing once they have Studio, with or without a reload, and o
 
     await act(async () => setPage({ studio: true }));
     await waitFor(() => expect(sharing(), `${reloads}`).toBeTruthy());
+    // Add recipes draws it, so a page that came back opens that too.
+    expect(calls.addRecipes).toHaveBeenLastCalledWith(true);
     expect(calls.create, `${reloads}`).toHaveBeenCalledTimes(1);
     expect(calls.create.mock.calls[0]!.slice(0, 2), `${reloads}`).toEqual(["book", expect.objectContaining({ title: "Gran's book" })]);
     // Published: the next visit opens nothing and makes nothing.
@@ -255,4 +261,13 @@ it("waits for a save that answers before it has landed", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   await act(async () => setPage({ projectId: "book", saveStatus: "saved" }));
   await waitFor(() => expect(sharing()).toBeTruthy());
+});
+
+it("opens on the form for someone who came from the page about collecting", async () => {
+  await openPage(false);
+  expect(title()).toBeNull();
+  await act(async () => openCollectOnArrival());
+  await waitFor(() => expect(title()).toBeTruthy());
+  expect(calls.addRecipes).toHaveBeenCalledWith(true);
+  expect(calls.track).toHaveBeenCalledWith("collection_opened", { collectionId: "book", started: false, locked: true, from: "landing_page" });
 });

@@ -119,6 +119,7 @@ const addReadyRecipes = async (next: QueueItem[]) => {
   return fresh.length;
 };
 vi.mock("@/app/print/state/stores", () => ({
+  useAddDialogStore: () => ({ setAddDialogFrom: vi.fn(), setSwapDialogOpen: vi.fn(), setShowAddRecipeDialog: vi.fn() }),
   useBookIdentityStore: () => ({ savedProjectId: usePage().projectId, projectAttachChecked: true, workingId: (id: string) => id }),
   useProjectMetaStore: () => ({ meta: { sections: [], projectId: "book" } }),
   usePrintJobStore: () => ({ items: usePage().items }),

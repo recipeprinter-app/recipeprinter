@@ -6,6 +6,8 @@
  * (chapters, cover, contents), and the build that waits for the book to
  * settle before it shows. Moved out of the page unchanged.
  */
+import { openCollectOnArrival } from "@/lib/collectArrival";
+import { collectRecipesLive } from "@/lib/collectRecipesLive";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { bookKindOf } from "@/lib/bookKind";
 import { buildSections, namedSectionCount, workingProjectId, type ProjectMeta } from "@/lib/project";
@@ -24,7 +26,7 @@ export interface CookbookBuildDeps {
   setCookbookBuilding: Dispatch<SetStateAction<boolean>>;
   activeNavIndexResetRef: MutableRefObject<((index: number) => void) | null>;
   setBookHiddenUntilBuilt: Dispatch<SetStateAction<boolean>>;
-  arrivalAddSource: MutableRefObject<"paprika" | null>;
+  arrivalAddSource: MutableRefObject<"paprika" | "collect" | null>;
 }
 
 export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource }: CookbookBuildDeps) {
@@ -232,9 +234,15 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
           // 2026-12-18; it used to skip it and open Add). Its Add
           // dialog opens on the Paprika import, and keeps doing so until a
           // recipe comes in some other way (lib/paprikaLead).
-          if (arrivalAddSource.current === "paprika") startPaprikaLead();
+          const arrival = arrivalAddSource.current;
+          if (arrival === "paprika") startPaprikaLead();
           arrivalAddSource.current = null;
           setBookHiddenUntilBuilt(false);
+          // They asked for a page to collect recipes with, so that is what opens.
+          if (arrival === "collect" && collectRecipesLive()) {
+            openCollectOnArrival();
+            return;
+          }
           setShowCookbookOfferDialog(true);
         });
       }, 120);

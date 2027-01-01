@@ -89,6 +89,13 @@ export const LinkIcon = (p: IconProps) => (
   </Base>
 );
 
+export const QrCodeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
+    <path d="M14 14h2v2h-2zM20 14v2M17 17h3v3M14 20h1" />
+  </Base>
+);
+
 export const CameraIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z" />

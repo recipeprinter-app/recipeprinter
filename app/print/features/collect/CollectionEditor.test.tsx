@@ -7,6 +7,8 @@ import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor"
 
 const calls = vi.hoisted(() => ({ track: vi.fn(), status: vi.fn(), remember: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ track: calls.track }));
+const qr = vi.hoisted(() => ({ png: vi.fn() }));
+vi.mock("@/lib/qrImage", () => ({ qrPng: qr.png }));
 vi.mock("@/lib/collectionReferral", () => ({ rememberReferringCollection: calls.remember }));
 vi.mock("@/lib/collections", () => ({
   collectionUrl: (token: string) => `https://x/c/${token}`,
@@ -291,4 +293,32 @@ it("previews a full page only while nothing declined has made room", () => {
   // The link's own total, which a new link starts again.
   expect(form({ submissionCount: 6, declined: 6 })).toBe(false);
   expect(form({ submissionCount: 6, linkStartCount: 6, declined: 6 })).toBe(true);
+});
+
+it("gives the link itself as a QR code, and a way on when it can't be drawn", async () => {
+  const collection: RecipeCollection = {
+    id: "p", projectId: "p", ownerUid: "u", title: "Emma's shower", message: "", ownerName: "Amelia", coverUrl: null,
+    status: "open", token: "t", maxSubmissions: 300, submissionCount: 0,
+  };
+  qr.png.mockRejectedValueOnce(new Error("no canvas")).mockResolvedValue("data:image/png;base64,QR");
+  render(
+    <CollectionEditor
+      heading="Edit" collection={collection} bookPhotos={[]} submitLabel="Save it" recipes={onForm}
+      initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }} onSubmit={async () => null} onClose={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Share" }));
+  fireEvent.click(await screen.findByRole("button", { name: "QR code" }));
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect((await screen.findByRole("img", { name: /QR code/ })).getAttribute("src")).toBe("data:image/png;base64,QR");
+  // Nothing added to the link to tell a scan from a press.
+  expect(qr.png.mock.calls).toEqual([["https://x/c/t"], ["https://x/c/t"]]);
+  const download = screen.getByRole("link", { name: "Download image" }) as HTMLAnchorElement;
+  expect([download.download.endsWith(".png"), download.getAttribute("href")]).toEqual([true, "data:image/png;base64,QR"]);
+  fireEvent.click(download);
+  expect(calls.track).toHaveBeenCalledWith("collection_shared", { collectionId: "p", method: "qr" });
+  // Closing it goes back to the other ways to share.
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(await screen.findByRole("button", { name: "QR code" })).toBeTruthy();
 });

@@ -1167,13 +1167,17 @@ export type EventProps = {
   /** The organizer used a way to share the link (`method`), or copied it. */
   collection_shared: {
     collectionId: string;
-    method: "copy" | "native_share" | "text" | "email" | "facebook" | "whatsapp";
+    method: "copy" | "native_share" | "text" | "email" | "facebook" | "whatsapp" | "qr";
   };
   /** The organizer replaced the link: the old one reached someone it shouldn't have. */
   collection_link_replaced: { collectionId: string };
   /** The organizer opened Collect recipes: setting one up, or (`started`) the
       one they have. `locked`: they need Studio to publish it. */
-  collection_opened: { collectionId: string; started: boolean; locked: boolean };
+  collection_opened: { collectionId: string; started: boolean; locked: boolean; from: "add_recipes" | "landing_page" };
+  /** The organizer opened one recipe people sent, to read it. */
+  collection_reviewed: { collectionId: string };
+  /** The organizer declined a sent recipe. Bringing it back isn't taken off. */
+  collection_declined: { collectionId: string };
   /** Someone opened a collection's link. */
   collection_viewed: { collectionId: string; status: "open" | "closed" };
   /** Collecting asked for a plan the organizer doesn't have (create, reopen). */

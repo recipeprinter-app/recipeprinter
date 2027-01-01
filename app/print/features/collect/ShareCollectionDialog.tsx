@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { CollectionQrCode } from "@/app/print/features/collect/CollectionQrCode";
 import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBox";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
@@ -12,6 +13,7 @@ import {
   MailIcon,
   MessageIcon,
   MoreHorizontalIcon,
+  QrCodeIcon,
   WhatsAppIcon,
   XIcon,
 } from "@/components/icons";
@@ -42,6 +44,7 @@ export function ShareCollectionDialog({
   onClose: () => void;
 }) {
   const titleId = useId();
+  const [showingQr, setShowingQr] = useState(false);
   const [asking, setAsking] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +62,22 @@ export function ShareCollectionDialog({
   const message = encodeURIComponent(`${words} ${url}`);
   const sent = (method: "text" | "email" | "facebook" | "whatsapp") => () =>
     track("collection_shared", { collectionId: collection.id, method });
+
+  if (showingQr) {
+    return (
+      <Dialog
+        key="qr"
+        // Back to the ways to share, which is where it was opened.
+        onClose={() => setShowingQr(false)}
+        labelledBy={titleId}
+        className="sheet-scrim"
+        panelClassName="sheet sheet--sm"
+        portal
+      >
+        <CollectionQrCode collection={collection} titleId={titleId} onClose={() => setShowingQr(false)} />
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="sheet-scrim" panelClassName="sheet sheet--sm" portal>
@@ -100,6 +119,10 @@ export function ShareCollectionDialog({
         <Way newTab href={`https://wa.me/?text=${message}`} icon={<WhatsAppIcon size={ICON_SIZE.md} />} onClick={sent("whatsapp")}>
           WhatsApp
         </Way>
+        <button type="button" className="btn btn-secondary col-span-2" onClick={() => setShowingQr(true)}>
+          <QrCodeIcon size={ICON_SIZE.md} />
+          QR code
+        </button>
         {/* The phone's own list: Messenger, Instagram and whatever else is on it. */}
         {opensShareSheet() ? (
           <button
@@ -133,7 +156,7 @@ export function ShareCollectionDialog({
       <ConfirmDialog
         open={asking}
         title="Get a new link?"
-        description="Your current link stops working, so anyone who still wants to send a recipe needs the new one. Recipes you already have stay here."
+        description="Your current link stops working, and so do any QR codes you've printed. Anyone who still wants to send a recipe needs the new one. Recipes you already have stay here."
         confirmLabel="Get a new link"
         busy={replacing}
         onCancel={() => setAsking(false)}
