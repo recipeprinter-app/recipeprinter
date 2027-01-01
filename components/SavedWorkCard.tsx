@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type MouseEvent } from "react";
 import { BookIcon } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { projectListTitle } from "@/lib/projectLibrary";
@@ -29,7 +29,8 @@ export function SavedWorkCard({
 }) {
   const [work, setWork] = useState<SavedWork>({ state: "none" });
   const [opening, setOpening] = useState(false);
-  useEffect(() => watchSavedWork(setWork), []);
+  // Before it paints, so the place held while this loaded never closes up.
+  useLayoutEffect(() => watchSavedWork(setWork), []);
 
   const shown = work.state === "cookbook" || work.state === "recipes" ? work : null;
   const card = shown?.state;

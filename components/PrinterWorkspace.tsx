@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
-import { SavedWorkCard } from "@/components/SavedWorkCard";
 import { HolidayCookbookBanner } from "@/components/HolidayCookbookBanner";
 import { CookbookIntro } from "@/components/CookbookIntro";
 import { useHomeKind, type ImportKind } from "@/components/HomeKind";
@@ -30,6 +29,20 @@ import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/i
 const WhichCookbookDialog = dynamic(
   () => retryChunkLoad(() => import("@/components/WhichCookbookDialog")).then((m) => m.WhichCookbookDialog),
   { ssr: false, loading: OpeningStatus },
+);
+
+/** After the page, which most people open to print something new. Holds its
+    place for a cook who was signed in, and is simply missing if it can't load. */
+const SavedWorkCard = dynamic(
+  () =>
+    retryChunkLoad(() => import("@/components/SavedWorkCard")).then(
+      (m) => m.SavedWorkCard,
+      () => () => null,
+    ),
+  {
+    ssr: false,
+    loading: () => (readCookPilotWasSignedIn() ? <div aria-hidden className="saved-work saved-work--waiting mt-cp-6" /> : null),
+  },
 );
 
 /** How long Start a cookbook waits to learn which cookbooks this cook has.
