@@ -318,11 +318,6 @@
      to the field's own border. Zero keeps focus a single clean ring. */
   --cp-focus-ring-offset: 0;
 
-  /* How much the on-screen keyboard currently covers, kept in sync by
-     KeyboardInsetWatcher. Fixed-position bottom bars sit above this instead
-     of `bottom: 0`, so the keyboard doesn't cover or scroll them away. */
-  --rp-keyboard-inset: 0px;
-
   /* ── Spacing ─────────────────────────────────────────────────────────────
      The 4px scale Tailwind's `p-cp-*` / `gap-cp-*` utilities use, as
      variables so CSS reads the same values (it used literals: 8% of paddings

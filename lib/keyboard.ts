@@ -45,3 +45,33 @@ export function readKeyboard(): { open: boolean; inset: number } {
   const covered = Math.max(inset, tallest.height - viewport.height - viewport.offsetTop);
   return { open: covered >= KEYBOARD_MIN, inset };
 }
+
+/** The panels that sit above the keyboard, and the height they were last given. */
+const panels = new Set<HTMLElement>();
+let lastInset = 0;
+
+const setInset = (panel: HTMLElement) => panel.style.setProperty("--rp-keyboard-inset", `${lastInset}px`);
+
+/**
+ * Gives a panel `--rp-keyboard-inset`, how much of the screen's foot the
+ * keyboard covers, until the returned function is called. Works as a `ref`.
+ *
+ * Set on each panel, never on <html>: every element inherits from there, so
+ * each move of the keyboard restyled the whole page, over a second in Safari
+ * with a large deck (2026-12-30).
+ */
+export function keepAboveKeyboard(panel: HTMLElement | null): () => void {
+  if (!panel) return () => {};
+  panels.add(panel);
+  setInset(panel);
+  return () => {
+    panels.delete(panel);
+  };
+}
+
+/** Called by KeyboardInsetWatcher as the keyboard moves. */
+export function updateKeyboardInset(inset: number): void {
+  if (inset === lastInset) return;
+  lastInset = inset;
+  panels.forEach(setInset);
+}
