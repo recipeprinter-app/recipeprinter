@@ -108,7 +108,7 @@ export function HomeHighlights() {
       {HOME_HIGHLIGHTS[kind].map(({ title, body, link, src, alt }) => (
         <li key={title} className="flex flex-col gap-cp-2">
           <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
-            <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 400px" className="object-cover" />
+            <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 320px" className="object-cover" />
           </div>
           <h3 className="mt-cp-2 text-balance text-[min(1.1rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.1rem,2.2cqi)]">{title}</h3>
           <p className="text-cp-body leading-relaxed text-ink-soft">{link ? <LinkedBody body={body} link={link} /> : body}</p>
