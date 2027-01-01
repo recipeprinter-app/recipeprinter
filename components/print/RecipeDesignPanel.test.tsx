@@ -110,7 +110,7 @@ describe("Recipe design panel", () => {
     }
   });
 
-  it("keeps the themes up through a pick on a desktop; on a phone a pick closes the sheet, the chosen theme too", () => {
+  it("keeps the themes up through a pick on a desktop; on a phone too where the page shows over the sheet, and a pick closes a sheet that covers it", () => {
     const desktop = renderPanel();
     fireEvent.click(document.querySelector(".recipe-template-option--garden")!);
     expect(desktop.setTemplate).toHaveBeenCalledWith("garden");
@@ -122,12 +122,16 @@ describe("Recipe design panel", () => {
       { mobileDrawer: "basics", cookbookMode: true },
     ] as const;
     for (const phone of phones) {
-      for (const theme of ["garden", "bistro"]) {
-        const props = renderPanel(phone);
-        fireEvent.click(document.querySelector(`.recipe-template-option--${theme}`)!);
-        expect(props.setTemplate).toHaveBeenCalledWith(theme);
-        expect(props.setMobileDrawer, `${phone.mobileDrawer}, ${theme}`).toHaveBeenCalledWith(null);
-        cleanup();
+      for (const fits of [true, false]) {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: fits, media: query, addEventListener() {}, removeEventListener() {} }));
+        for (const theme of ["garden", "bistro"]) {
+          const props = renderPanel(phone);
+          fireEvent.click(document.querySelector(`.recipe-template-option--${theme}`)!);
+          expect(props.setTemplate).toHaveBeenCalledWith(theme);
+          expect(props.setMobileDrawer, `${phone.mobileDrawer}, ${theme}, fits ${fits}`).toHaveBeenCalledTimes(fits ? 0 : 1);
+          cleanup();
+        }
+        vi.unstubAllGlobals();
       }
       // Its Customize button opens the theme's settings in the same sheet.
       const props = renderPanel(phone);

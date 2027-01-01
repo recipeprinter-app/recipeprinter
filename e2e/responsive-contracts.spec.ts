@@ -183,7 +183,7 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Theme sheet: the themes full height, two across", async ({ page, isMobile }) => {
+test("the phone Theme sheet: two across, with the page showing over it", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the Recipe design sheet is the phone layout's");
   await openDeck(page);
   await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Theme$/ }).tap();
@@ -195,7 +195,7 @@ test("the phone Theme sheet: the themes full height, two across", async ({ page,
     const firstRow = cells.filter((c) => Math.abs(c.top - cells[0].top) < 2);
     return { height: el.getBoundingClientRect().height, screen: innerHeight, across: firstRow.length };
   });
-  expect(m.height, "the sheet fills the screen, as other phone sheets do").toBeGreaterThanOrEqual(m.screen * 0.9);
+  expect(m.height, "the sheet leaves the page in view").toBeLessThanOrEqual(m.screen * 0.6);
   expect(m.across).toBe(2);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 });
