@@ -3108,6 +3108,27 @@
     overflow: hidden;
   }
 
+  /* The Recipes tab: the same rows, smaller, for a page that is the list. */
+  .recipe-page-list .import-recipe-list {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .recipe-page-list .import-recipe-row {
+    gap: var(--cp-space-2);
+    padding: 6px var(--cp-space-2) 6px 6px;
+  }
+  .recipe-page-list .import-recipe-row > div:first-child {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .recipe-page-list .import-recipe-row__text {
+    min-height: 2.5rem;
+  }
+  .recipe-page-list .import-recipe-row__title {
+    font-size: var(--cp-fs-small);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
   .import-recipe-row__meta {
     display: flex;
     align-items: center;
@@ -3496,258 +3517,50 @@
     border-radius: 7px;
   }
 
-  /* The app's table (components/DataTable): hairline rules, a quiet header
-     in the label style, rows that tint when chosen. */
-  /* Clip, not scroll, from 640px up: a scroll box would stop the sticky
-     header row sticking to the page. Columns fit by truncating
-     (table-layout: fixed). On a phone it scrolls sideways instead, so a table
-     with a `minWidth` keeps every column readable. */
-  .data-table-wrap {
-    overflow: clip;
-    border: 1px solid var(--cp-line);
-    border-radius: var(--cp-radius-xl);
+  /* What to do with the recipes ticked on the Recipes tab: under the list and
+     held at the foot of the screen; across the whole foot of a phone. */
+  .recipe-library__bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-direction: column;
+    gap: var(--cp-space-3);
+    padding: var(--cp-space-3) var(--cp-space-4) max(var(--cp-space-3), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cp-line);
     background: var(--cp-card);
   }
+  .recipe-library__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cp-space-2);
+  }
+  .recipe-library__create {
+    flex: 1;
+  }
   @media (max-width: 639px) {
-    .data-table-wrap {
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-    }
-    /* Edge to edge: out past the page's 16px side padding (px-cp-4). */
-    .data-table-wrap--bleed {
-      margin-right: -16px;
-      margin-left: -16px;
-      border-right: 0;
-      border-left: 0;
-      border-radius: 0;
-    }
-    /* Frozen while the rest scrolls sideways (DataTableColumn `pinned`): the
-       checkboxes at the edge, the pinned column beside them, opaque so the
-       scrolled cells pass under them, with a hairline at their edge. */
-    .data-table .data-table__check-cell,
-    .data-table .data-table__pinned {
-      position: sticky;
-      z-index: 1;
-      background: var(--cp-card);
-    }
-    .data-table .data-table__check-cell {
-      left: 0;
-    }
-    .data-table .data-table__pinned {
-      left: 36px;
-    }
-    .data-table .data-table__pinned::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: 1px;
-      background: var(--cp-line);
-    }
-    .data-table tbody tr:hover .data-table__check-cell,
-    .data-table tbody tr:hover .data-table__pinned {
-      background:
-        linear-gradient(var(--cp-overlay-hover), var(--cp-overlay-hover)),
-        var(--cp-card);
-    }
-    .data-table tbody tr.is-selected .data-table__check-cell,
-    .data-table tbody tr.is-selected .data-table__pinned {
-      background: var(--cp-selected-fill);
-    }
-    /* The count and actions stay in view while the table scrolls sideways,
-       side by side from the left edge. */
-    /* Just right of the frozen checkbox column (36px) and the cell's own
-       10px padding, where it starts, so scrolling never slides it under. */
-    .data-table .data-table__bulk-row {
-      position: sticky;
-      left: 46px;
-      justify-content: flex-start;
-      width: max-content;
-      max-width: calc(100vw - 58px);
-      gap: 6px 10px;
-    }
-    /* On a phone the header row keeps only the count; the buttons float at
-       the foot of the screen (`.data-table__float`), where a thumb is. */
-    .data-table .data-table__bulk-actions {
-      display: none;
+    /* Room at the foot of the page so the bar never covers the last of it. */
+    body:has(.recipe-library__bar) {
+      padding-bottom: 9rem;
     }
   }
-  .data-table {
-    width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
-    font-size: var(--cp-fs-small);
-    color: var(--cp-ink);
-  }
-  .data-table th {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--cp-line);
-    color: var(--cp-ink-soft);
-    font-size: var(--cp-fs-label);
-    font-weight: var(--cp-fw-bold);
-    letter-spacing: 0.04em;
-    text-align: left;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .data-table td {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--cp-line);
-    vertical-align: middle;
-  }
-  .data-table tbody tr:last-child td {
-    border-bottom: 0;
-  }
-  .data-table tbody tr {
-    cursor: default;
-    transition: background-color 150ms ease;
-  }
-  .data-table tbody tr:hover {
-    background: var(--cp-overlay-hover);
-  }
-  .data-table tbody tr.is-selected {
-    background: var(--cp-selected-fill);
-  }
-  .data-table col {
-    width: var(--data-table-col-width, auto);
-  }
-  .data-table col.data-table__check-col {
-    width: 44px;
-  }
-  .data-table__check-cell {
-    padding-right: 0;
-  }
-  /* Kept in view under the site header, from 640px up. On a phone the table
-     is its own sideways scroll box, and a header stuck to that box's top
-     would slide down over the rows. */
   @media (min-width: 640px) {
-    .data-table--sticky th {
+    .recipe-library__bar {
       position: sticky;
-      top: 55px;
-      z-index: 2;
-      /* Its rule drawn in the background, in place of the border (one
-         hairline, not two): with collapsed borders, a sticky cell's own
-         border scrolls away from it. */
-      border-bottom: 0;
-      background:
-        linear-gradient(var(--cp-line), var(--cp-line)) bottom / 100% 1px no-repeat,
-        var(--cp-card);
-    }
-  }
-  /* The header row while rows are ticked: the count and what to do with them,
-     in ordinary type rather than the column labels' caps. */
-  .data-table th.data-table__bulk {
-    padding-top: var(--cp-space-1);
-    padding-bottom: var(--cp-space-1);
-    color: var(--cp-ink);
-    font-size: var(--cp-fs-small);
-    letter-spacing: normal;
-    text-transform: none;
-  }
-  /* The count on the left, the actions on the right. */
-  .data-table__bulk-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--cp-space-1) var(--cp-space-3);
-    min-height: 32px;
-  }
-  .data-table__bulk-count {
-    font-weight: var(--cp-fw-bold);
-  }
-  /* The selection's buttons on a phone (DataTable): a pill floating at the foot
-     of the screen, only while something is ticked (Amelia, 2026-12-03). It
-     floats, so it takes a shadow (flat everywhere else). */
-  .data-table__float {
-    display: none;
-  }
-  @media (max-width: 639px) {
-    .data-table__float {
-      position: fixed;
-      left: 50%;
-      bottom: max(16px, env(safe-area-inset-bottom));
-      z-index: var(--z-sticky);
-      display: flex;
+      bottom: var(--cp-space-4);
+      flex-direction: row;
       align-items: center;
-      gap: var(--cp-space-2);
-      max-width: calc(100vw - 24px);
-      padding: var(--cp-space-2);
+      justify-content: space-between;
+      padding: var(--cp-space-3) var(--cp-space-4);
       border: 1px solid var(--cp-line);
-      border-radius: 999px;
-      background: var(--cp-card);
+      border-radius: var(--cp-radius-card);
       box-shadow: var(--cp-shadow-lg);
-      transform: translateX(-50%);
-      white-space: nowrap;
     }
-    .data-table__float .btn {
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
-    }
-    .data-table__float .icon-button {
+    .recipe-library__create {
       flex: none;
-      width: 40px;
-      height: 40px;
-      border-radius: 999px;
-    }    /* Room at the foot of the page so the bar never covers the last of it. */
-    body:has(.data-table__float) {
-      padding-bottom: 80px;
-    }
-  }
-  /* The narrowest phones (320px) fit the labels, not their icons too. */
-  @media (max-width: 359px) {
-    .data-table__float .btn > svg {
-      display: none;
-    }
-  }
-  /* A selection button's label: the long one in the header row, the short one
-     in the phone's floating bar. */
-  .data-table__float .data-table__label-long,
-  .data-table__bulk-actions .data-table__label-short {
-    display: none;
-  }
-  .data-table__bulk-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  /* Smaller than .btn-compact: they sit inside a table's header row. */
-  .data-table__bulk-actions .btn {
-    min-height: 28px;
-    padding: 0 10px;
-    border-radius: 7px;
-  }
-  .data-table__bulk-actions .icon-button {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-  }
-  .data-table th.data-table__check-cell,
-  .data-table td.data-table__check-cell {
-    padding-right: 2px;
-  }
-  @media (max-width: 639px) {
-    .data-table th.data-table__col--hide-phone,
-    .data-table td.data-table__col--hide-phone {
-      display: none;
-    }
-    .data-table col.data-table__col--hide-phone {
-      width: 0;
-    }
-    /* Tighter on a phone: a narrower checkbox column, less padding, and the
-       columns' own phone widths. */
-    .data-table col {
-      width: var(--data-table-col-width-phone, var(--data-table-col-width, auto));
-    }
-    .data-table col.data-table__check-col {
-      width: 36px;
-    }
-    .data-table th,
-    .data-table td {
-      padding: 8px 10px;
     }
   }
 
@@ -4265,47 +4078,70 @@
     min-width: 0;
   }
 
-  /* "Pick up where you left off": the cover, what it is, and its button; on a
-     phone the button takes a row of its own. The height holds while the account
-     is read, so the photos under it don't move. */
-  .rp-pick-up {
+  /* A cook's own cookbook or recipes, under the import box (SavedWorkCard): on
+     a phone its buttons take a row of their own. */
+  .saved-work {
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    grid-template-rows: minmax(5.75rem, auto) minmax(2.5rem, auto);
+    grid-template-columns: 3.5rem minmax(0, 1fr);
     align-items: center;
-    gap: var(--cp-space-3) var(--cp-space-4);
-    padding: var(--cp-space-4);
+    gap: var(--cp-space-3);
+    padding: var(--cp-space-3);
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-card);
     background: var(--cp-card);
   }
-  .rp-pick-up__cover {
+  /* Holds its place while the account is read, so what's under it doesn't move. */
+  .saved-work--waiting {
+    min-height: 8.75rem;
+    visibility: hidden;
+  }
+  .saved-work__photos {
     display: grid;
-    place-items: center;
     align-self: start;
-    aspect-ratio: 4 / 5;
+    width: 3.5rem;
+    height: 3.5rem;
+    gap: 2px;
     overflow: hidden;
+    place-items: center;
     border-radius: var(--cp-radius-md);
     background: var(--cp-surface-muted);
     color: var(--cp-ink-soft);
   }
-  .rp-pick-up__cover img {
+  .saved-work__photos--cookbook {
+    height: 4.375rem;
+  }
+  .saved-work__photos--four {
+    grid-template: 1fr 1fr / 1fr 1fr;
+    background: var(--cp-card);
+  }
+  .saved-work__photos img {
+    display: block;
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
     object-fit: cover;
   }
-  .rp-pick-up__open {
+  .saved-work__actions {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
     grid-column: 1 / -1;
+    gap: var(--cp-space-2);
   }
   @media (min-width: 640px) {
-    .rp-pick-up {
-      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-      grid-template-rows: minmax(6.5rem, auto);
+    .saved-work {
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+      gap: var(--cp-space-4);
     }
-    .rp-pick-up__cover {
+    .saved-work--waiting {
+      min-height: 5.125rem;
+    }
+    .saved-work__photos {
       align-self: center;
     }
-    .rp-pick-up__open {
+    .saved-work__actions {
+      display: flex;
       grid-column: auto;
     }
   }

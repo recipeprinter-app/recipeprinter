@@ -11,6 +11,8 @@ data ship readers first").
 |---|---|---|
 | The tab (session storage) | Until the tab closes | What is on screen |
 | The browser's draft and shelf (`lib/workingDraft.ts`, `lib/localProjects.ts`) | Until the browser clears it. Safari can after 7 days without a visit | The last open work, and projects not in an account. 40 at most |
+| This browser's imported recipes (`lib/localRecipeHistory.ts`) | The same, and the oldest go past 150. Signing in moves them to the account | Recipes imported signed out |
+| The account's recipes (`lib/recipeLibrary.ts`) | Until the cook deletes them, whatever happens to their projects | Every recipe imported or saved signed in. A new project takes copies, so these stay as they are |
 | The account (`lib/printProjects.ts`) | Until the cook deletes it | Every saved project, with a `revision` |
 
 Signed out, the browser is the only copy. That is the product's choice (nobody owns anything signed
@@ -45,7 +47,7 @@ out), and why saving is offered.
     shelf each carry whose it is, and nobody else lists it, opens it, files over it or saves it. Work
     made signed out has no owner and goes to whoever signs in next, which is how a cook's first
     project reaches their account. Every reader of the shelf has to say who is asking. The home page
-    names one project aloud (`lib/pickUpProject.ts`), so it also skips a copy from before 2026-12-31
+    names one cookbook aloud (`lib/savedWork.ts`), so it also skips a copy from before 2026-12-31
     that doesn't say whose it is.
 11. **Signing out saves the open project and leaves it on screen** (`components/SignOut.tsx`,
     `lib/sessionEnd.ts`). It's the same cook, signed in or out (Amelia, 2026-12-31; for a day it

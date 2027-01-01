@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { closeCookbookWalkthrough, openBooksAreBought } from "./workspace";
+import { keepRecipesHere } from "./savedRecipes";
 
 /**
  * What a program can check of WCAG 2.2 AA, on the screens a cook works in, on
@@ -80,17 +81,13 @@ test("the home page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("tablist").first()).toBeVisible();
   await clean(page);
-  await page.evaluate(
-    (items) =>
-      localStorage.setItem(
-        "recipeprinter:local-projects:v1",
-        JSON.stringify({ p1: { id: "p1", kind: "printProject", title: "Minestrone", ownerUid: "", updatedAt: Date.now(), sections: [{ id: "s1", title: "", items }] } }),
-      ),
-    [recipe("r0", "Minestrone")],
-  );
+  await keepRecipesHere(page);
   await page.reload();
-  await expect(page.getByRole("region", { name: "Pick up where you left off" })).toBeVisible();
-  await clean(page, "with a project to pick up");
+  await expect(page.getByRole("region", { name: "Your recipes" })).toBeVisible();
+  await clean(page, "with saved recipes");
+  await page.goto("/projects?view=recipes&choose=all");
+  await expect(page.getByRole("button", { name: /^Create cookbook/ })).toBeVisible();
+  await clean(page, "the Recipes tab");
 });
 
 test("a book: its pages, organizing it, and adding to it", async ({ page, isMobile }) => {

@@ -512,8 +512,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       const intoNewBook = !projectMeta.meta.cookbookMode && projectMeta.clearCookbookIntent();
       if (intoNewBook) {
         // A book made from recipe cards had its own dialog first, so it skips
-        // the welcome (see MakeCookbookDialog).
-        beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromCards, followImport: pending.kind !== "empty" });
+        // the welcome (see MakeCookbookDialog), and so does one made from saved
+        // recipes, whose price was beside the button.
+        beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromCards && !projectMeta.meta.bookFromRecipes, followImport: pending.kind !== "empty" });
       }
       // An empty book is always the one just begun, even when the page's own
       // effect took its intent first (it usually does).
@@ -596,7 +597,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // A library pick of several was allowed by the page it was made on,
       // which had already read the account as Pro (see `pickedAsMulti`).
       else if (pending.kind === "ready")
-        queue.addReadyRecipes(pending.recipes, { ...importOptions, pickedAsMulti: pending.recipes.length > 1 || replaces !== startsFresh });
+        queue.addReadyRecipes(pending.recipes, { ...importOptions, pickedAsMulti: pending.recipes.length > 1 || replaces !== startsFresh, alreadyKept: pending.alreadyKept });
       // Files, not data URLs: the decode now happens HERE, inside `runParse`,
       // so the placeholder row goes up first and the photo is worked on in
       // front of the cook instead of behind a spinner on the page they left.

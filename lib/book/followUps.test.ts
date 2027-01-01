@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cookbookPurchaseCanResume, saveCanResume, signInToSaveCanOpen, type PageRebuilt } from "@/lib/book/followUps";
+import { cookbookPurchaseCanResume, saveCanResume, type PageRebuilt } from "@/lib/book/followUps";
 import { hasSomethingToSave } from "@/lib/printAutosave";
 
 /* When a save or a cookbook purchase pressed before signing in carries on
@@ -38,16 +38,5 @@ describe("carrying on after signing in", () => {
       return true;
     };
     for (const page of Array.from(pages())) expect(cookbookPurchaseCanResume(page), JSON.stringify(page)).toBe(before(page));
-  });
-
-  // Opened a beat early it would cover a page that then changes under it, or
-  // ask someone to sign in who already is.
-  it("sign-in opens for a project to keep only once it's on screen and nobody is signed in", () => {
-    for (const page of Array.from(pages())) {
-      for (const authReady of [false, true]) {
-        const onScreen = !page.projectLoading && page.metaHydrated && page.itemCount !== null && (page.cookbook || page.itemCount > 0);
-        expect(signInToSaveCanOpen({ ...page, authReady }), JSON.stringify(page)).toBe(authReady && !page.signedIn && onScreen);
-      }
-    }
   });
 });

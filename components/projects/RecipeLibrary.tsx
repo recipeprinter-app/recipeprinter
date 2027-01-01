@@ -1,139 +1,33 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
-import { SearchField } from "@/components/SearchField";
-import { MenuChoiceButton } from "@/components/MenuChoiceButton";
-import { DataTable, type DataTableColumn } from "@/components/DataTable";
-import {
-  BookIcon,
-  FilterIcon,
-  ICON_SIZE,
-  MoreHorizontalIcon,
-  PrintIcon,
-  SortIcon,
-  SpinnerIcon,
-  TrashIcon,
-} from "@/components/icons";
-import {
-  visibleLibraryRows,
-  type LibraryFilter,
-  type LibraryRow,
-  type LibrarySort,
-} from "@/lib/recipeLibrary";
-
-/** Rows drawn at first, and added each time the list nears its end. */
-const PAGE_SIZE = 50;
-
-function shortDate(timestamp: number): string {
-  return Number.isFinite(timestamp) && timestamp > 0
-    ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(timestamp)
-    : "";
-}
-
-const SORT_OPTIONS: Array<{ value: LibrarySort; label: string }> = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "edited", label: "Recently edited" },
-  { value: "az", label: "A to Z" },
-];
-
-/** The page the recipe came from, when it is one a browser can open. */
-function sourceLink(row: LibraryRow): string | null {
-  const url = row.recipe.sourceUrl || row.item.originalUrl;
-  return url && /^https?:\/\//i.test(url) ? url : null;
-}
-
-const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
-  {
-    id: "name",
-    header: "Name",
-    pinned: true,
-    cell: (row) => {
-      const link = sourceLink(row);
-      return (
-        <div className="flex min-w-0 items-center gap-cp-2 sm:gap-cp-3">
-          {row.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={row.image}
-              alt=""
-              referrerPolicy="no-referrer"
-              loading="lazy"
-              className="h-8 w-8 flex-shrink-0 rounded-lg object-cover sm:h-10 sm:w-10"
-            />
-          ) : (
-            <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft sm:h-10 sm:w-10" aria-hidden>
-              <BookIcon size={ICON_SIZE.md} />
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-cp-small font-bold leading-snug text-ink sm:text-cp-body">{row.title}</p>
-            {link && (
-              <a
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block truncate text-cp-caption text-ink-soft underline-offset-2 hover:text-ink hover:underline"
-              >
-                {row.sourceHost ?? link}
-              </a>
-            )}
-          </div>
-        </div>
-      );
-    },
-  },
-  {
-    id: "project",
-    header: "Project",
-    width: "220px",
-    phoneWidth: "150px",
-    cell: (row) => {
-      if (row.projects.length === 0) return <span className="text-ink-soft">Not in a project</span>;
-      const [first, ...rest] = row.projects;
-      return (
-        <span className="block truncate" title={row.projects.map((ref) => ref.title).join(", ")}>
-          {/* Opens the project. Plain text at rest; the colour and underline
-              on hover or press say it's a link. */}
-          <Link
-            href={`/print?project=${encodeURIComponent(first.id)}`}
-            className="rounded-sm text-ink underline-offset-2 hover:text-accent-ink hover:underline active:text-accent-ink active:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
-          >
-            {first.title}
-          </Link>
-          {rest.length > 0 && <span className="text-ink-soft"> and {rest.length} more</span>}
-        </span>
-      );
-    },
-  },
-  {
-    id: "added",
-    header: "Date added",
-    width: "140px",
-    phoneWidth: "112px",
-    className: "whitespace-nowrap text-ink-soft",
-    cell: (row) => shortDate(row.addedAt),
-  },
-];
+import { PriceText } from "@/components/PriceText";
+import { RecipeSourceList } from "@/components/import/RecipeSourceList";
+import { BookIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { withRecipeCount } from "@/lib/importSelection";
+import { visibleLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
+import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 /**
- * Your recipes, as a table (components/DataTable): one row per recipe, which
- * stays readable at hundreds. Search, Sort and Filter above it; tick recipes to start a
- * cookbook or recipe cards from them (separate copies, see lib/recipeLibrary),
- * or delete them from the selection bar. One that is also in a project stays
- * in the project (`removeLibraryRows`).
+ * Every recipe we keep for a cook, signed in or out, in the same photo list the
+ * Add dialog's picker uses (Amelia, 2027-01-01: one list, not two). Tick some
+ * to start a cookbook or recipe cards from separate copies (lib/recipeLibrary),
+ * or delete them. One that is also in a project stays in the project.
  */
 export function RecipeLibrary({
   rows,
   loading,
   loadingMore = false,
   error,
+  signedIn,
+  ownsStudio,
+  chooseAll = false,
   onRetry,
+  onSignIn,
   onStart,
   onDelete,
 }: {
@@ -142,63 +36,64 @@ export function RecipeLibrary({
   /** The rest of the projects are still being read. */
   loadingMore?: boolean;
   error: string | null;
+  signedIn: boolean;
+  /** On Studio, so there is no price to say. Null while it isn't known. */
+  ownsStudio: boolean | null;
+  /** Opens with every recipe ticked: "Create a cookbook" on the home page. */
+  chooseAll?: boolean;
   onRetry: () => void;
-  onStart: (chosen: LibraryRow[], cookbook: boolean) => void;
+  onSignIn: () => void;
+  /** Answers false when nothing was started, which `error` then explains. */
+  onStart: (chosen: LibraryRow[], cookbook: boolean) => Promise<boolean>;
   onDelete: (rows: LibraryRow[]) => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<LibrarySort>("newest");
-  const [filter, setFilter] = useState<LibraryFilter>("all");
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [shown, setShown] = useState(PAGE_SIZE);
-  /** The selection a Delete is asking about. */
+  /** The ticked rows. "all" is every one of them, those still loading too. */
+  const [selected, setSelected] = useState<Set<string> | "all">(() => (chooseAll ? "all" : new Set()));
   const [pendingDelete, setPendingDelete] = useState<LibraryRow[] | null>(null);
   const [deleting, setDeleting] = useState(false);
+  /** A press on Create or Print, until the page goes. */
+  const [starting, setStarting] = useState<"cookbook" | "cards" | null>(null);
+  const begunRef = useRef(false);
 
-  const filterOptions = useMemo(() => {
-    const seen = new Map<string, { id: string; title: string; cookbook: boolean }>();
-    rows.forEach((row) => row.projects.forEach((ref) => seen.set(ref.id, ref)));
-    const projects = Array.from(seen.values()).sort(
-      (a, b) => Number(b.cookbook) - Number(a.cookbook) || a.title.localeCompare(b.title),
-    );
-    return [
-      { value: "all", label: "All recipes" },
-      { value: "loose", label: "Not in a project" },
-      ...projects.map((ref) => ({ value: ref.id, label: ref.title })),
-    ];
-  }, [rows]);
+  const visible = useMemo(() => visibleLibraryRows(rows, query), [rows, query]);
+  const summaries = useMemo(
+    () =>
+      visible.map((row) => ({ id: row.key, queueId: row.key, title: row.title, imageURL: row.image, searchText: row.searchText })),
+    [visible],
+  );
+  const chosen = useMemo(
+    () => visibleLibraryRows(rows, "").filter((row) => selected === "all" || selected.has(row.key)),
+    [rows, selected],
+  );
+  const chosenKeys = useMemo(() => new Set(chosen.map((row) => row.key)), [chosen]);
+  const allVisibleChosen = visible.length > 0 && visible.every((row) => chosenKeys.has(row.key));
 
-  const visible = useMemo(() => visibleLibraryRows(rows, { query, filter, sort }), [rows, query, filter, sort]);
-  const chosen = useMemo(() => rows.filter((row) => selected.has(row.key)), [rows, selected]);
-
-  // Infinite scroll: more rows join as the end of the list nears.
-  const endRef = useRef<HTMLDivElement | null>(null);
-  const hasMore = visible.length > shown;
+  // Every recipe was asked for, so a press waits for the ones still loading
+  // rather than leave them out. If they can't be read, the page says so.
+  const waitingForRest = selected === "all" && loadingMore;
   useEffect(() => {
-    const end = endRef.current;
-    if (!end || !hasMore) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setShown((count) => count + PAGE_SIZE);
-      },
-      { rootMargin: "0px 0px 800px 0px" },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [hasMore, shown]);
+    if (!starting || begunRef.current || waitingForRest) return;
+    if (chosen.length === 0) return setStarting(null);
+    begunRef.current = true;
+    void onStart(chosen, starting === "cookbook").then((started) => {
+      if (started) return;
+      begunRef.current = false;
+      setStarting(null);
+    });
+  }, [starting, waitingForRest, chosen, onStart]);
 
   function toggle(key: string) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    const next = new Set(chosenKeys);
+    if (!next.delete(key)) next.add(key);
+    setSelected(next);
   }
 
-  /** The header checkbox: clears a selection, or selects every match. */
   function toggleAllVisible() {
-    setSelected((current) => (current.size > 0 ? new Set() : new Set(visible.map((row) => row.key))));
+    if (!query.trim()) return setSelected(allVisibleChosen ? new Set() : "all");
+    const next = new Set(chosenKeys);
+    visible.forEach((row) => (allVisibleChosen ? next.delete(row.key) : next.add(row.key)));
+    setSelected(next);
   }
 
   async function confirmDelete() {
@@ -206,11 +101,9 @@ export function RecipeLibrary({
     setDeleting(true);
     try {
       await onDelete(pendingDelete);
-      setSelected((current) => {
-        const next = new Set(current);
-        pendingDelete.forEach((row) => next.delete(row.key));
-        return next;
-      });
+      const next = new Set(chosenKeys);
+      pendingDelete.forEach((row) => next.delete(row.key));
+      setSelected(next);
       setPendingDelete(null);
     } finally {
       setDeleting(false);
@@ -238,107 +131,105 @@ export function RecipeLibrary({
     );
   }
 
+  const signIn = (
+    <button
+      type="button"
+      className="border-0 bg-transparent p-0 font-semibold text-ink underline underline-offset-2 touch:-my-3 touch:py-3"
+      onClick={onSignIn}
+    >
+      Sign in
+    </button>
+  );
+
   if (rows.length === 0) {
     return (
       <EmptyState
         icon={<BookIcon size={28} />}
         title="No recipes yet"
         description="Every recipe you import shows up here, so you can use it again anytime."
+        action={signedIn ? undefined : <p className="text-cp-body text-ink-soft">{signIn} to see the ones in your account.</p>}
       />
     );
   }
 
   return (
-    <div className="flex flex-col gap-cp-4">
-      <div className="flex items-center gap-cp-2">
-        <SearchField
-          className="flex-1"
-          placeholder="Search by name, ingredient or site"
-          label="Search your recipes"
-          value={query}
-          onChange={(next) => {
-            setQuery(next);
-            setShown(PAGE_SIZE);
-          }}
-        />
-        <MenuChoiceButton
-          label="Sort recipes"
-          icon={<SortIcon size={ICON_SIZE.md} />}
-          sections={[{
-            options: SORT_OPTIONS,
-            value: sort,
-            onChange: (next: LibrarySort) => {
-              setSort(next);
-              setShown(PAGE_SIZE);
-            },
-          }]}
-        />
-        <MenuChoiceButton
-          label="Filter recipes"
-          icon={<FilterIcon size={ICON_SIZE.md} />}
-          sections={[{
-            options: filterOptions,
-            value: filter,
-            onChange: (next: LibraryFilter) => {
-              setFilter(next);
-              setShown(PAGE_SIZE);
-            },
-          }]}
-        />
-      </div>
+    <div>
+      <p className="-mt-cp-3 mb-cp-4 text-cp-body text-ink-soft sm:-mt-cp-4">
+        {signedIn ? "Saved to your account, ready to use again." : <>Saved in this browser, ready to use again. {signIn} to save them to your account.</>}
+      </p>
+      <RecipeSourceList
+        page
+        heading="Your recipes"
+        summaries={summaries}
+        showMeta={false}
+        addedIds={NONE}
+        selectedIds={chosenKeys}
+        allSelectableSelected={allVisibleChosen}
+        onToggle={(row) => toggle(row.queueId)}
+        onToggleAll={toggleAllVisible}
+        onCommit={() => undefined}
+        commitLabel=""
+        hideCommit
+        queryText={query}
+        onQueryChange={setQuery}
+        searchId="your-recipes-search"
+        searchLabel="Search your recipes"
+        fallbackIcon={BookIcon}
+        footer={
+          loadingMore && (
+            <div className="recipe-loading-state">
+              <SpinnerIcon size={ICON_SIZE.md} />
+              <span>Loading more recipes…</span>
+            </div>
+          )
+        }
+      />
 
-      {error && <p className="field-error" role="alert">{error}</p>}
-
-      {visible.length === 0 ? (
-        <EmptyState title="No matches" description="Try a different name, ingredient or site." />
-      ) : (
-        <DataTable
-          label={`Your recipes, ${visible.length}`}
-          rows={visible.slice(0, shown)}
-          rowKey={(row) => row.key}
-          columns={COLUMNS}
-          selection={{
-            selected,
-            matching: visible.map((row) => row.key),
-            onToggle: toggle,
-            onToggleAll: toggleAllVisible,
-            rowLabel: (row) => `Select ${row.title}`,
-          }}
-          stickyHeader
-          minWidth="480px"
-          bleedOnPhone
-          selectionActions={
-            <>
-              <button type="button" className="btn btn-primary btn-compact" onClick={() => onStart(chosen, true)}>
-                <BookIcon size={ICON_SIZE.md} />
-                <span className="data-table__label-long">Make a cookbook</span>
-                <span className="data-table__label-short">Cookbook</span>
-              </button>
-              <button type="button" className="btn btn-secondary btn-compact" onClick={() => onStart(chosen, false)}>
-                <PrintIcon size={ICON_SIZE.md} />
-                <span className="data-table__label-long">Print as recipe cards</span>
-                <span className="data-table__label-short">Recipe cards</span>
-              </button>
-              <SelectionOverflow onDelete={() => setPendingDelete(chosen)} />
-            </>
-          }
-        />
+      {error && (
+        <p className="field-error mt-cp-4" role="alert">
+          {error}
+        </p>
       )}
 
-      {hasMore && <div ref={endRef} aria-hidden className="h-px" />}
-      {loadingMore && !hasMore && (
-        <div className="recipe-loading-state">
-          <SpinnerIcon size={ICON_SIZE.md} />
-          <span>Loading more recipes…</span>
+      {chosen.length > 0 && (
+        <div className="recipe-library__bar sm:mt-cp-4">
+          <p className="text-cp-small text-ink-soft">
+            {ownsStudio === false && (
+              <>
+                Cookbooks are free to preview. Studio, <PriceText>{`${STUDIO_PRICE_FALLBACKS.monthly}/month`}</PriceText>, lets you
+                customize and download them.
+              </>
+            )}
+          </p>
+          <div className="recipe-library__actions">
+            <SelectionOverflow onDelete={() => setPendingDelete(chosen)} />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-busy={starting === "cards" || undefined}
+              onClick={() => setStarting((current) => current ?? "cards")}
+            >
+              {starting === "cards" ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} />}
+              Print
+            </button>
+            <button
+              type="button"
+              className="recipe-library__create btn btn-primary"
+              aria-busy={starting === "cookbook" || undefined}
+              onClick={() => setStarting((current) => current ?? "cookbook")}
+            >
+              {starting === "cookbook" && <SpinnerIcon size={ICON_SIZE.md} />}
+              <span className="sm:hidden">{`Create cookbook (${chosen.length})`}</span>
+              <span className="max-sm:hidden">{`Create cookbook with ${chosen.length} recipe${chosen.length === 1 ? "" : "s"}`}</span>
+            </button>
+          </div>
         </div>
       )}
 
       <ConfirmDialog
         open={pendingDelete !== null}
         title={
-          pendingDelete?.length === 1
-            ? `Delete “${pendingDelete[0].title}”?`
-            : `Delete ${pendingDelete?.length ?? 0} recipes?`
+          pendingDelete?.length === 1 ? `Delete “${pendingDelete[0].title}”?` : `${withRecipeCount("Delete", pendingDelete?.length ?? 0)}?`
         }
         description={
           deleteInProjects.length === 0
@@ -356,6 +247,8 @@ export function RecipeLibrary({
     </div>
   );
 }
+
+const NONE = new Set<string>();
 
 /** The selection's less common actions, behind a "⋯": Delete. */
 function SelectionOverflow({ onDelete }: { onDelete: () => void }) {

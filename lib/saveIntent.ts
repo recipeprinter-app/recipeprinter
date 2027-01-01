@@ -39,29 +39,11 @@ interface StoredSaveIntent {
       to save, however sure we are that they wanted to save SOMETHING. */
   projectId?: string;
   at: number;
-  /** Asked for on another page ("Sign in to keep it", on the home page), so
-      the print page still has to open sign-in for it (`takeSignInToSave`). */
-  signIn?: boolean;
 }
 
 /** Records that a save is waiting for an account. */
 export function rememberSaveIntent(projectId?: string): void {
   sessionStore.setJson(SAVE_INTENT_KEY, { projectId, at: Date.now() } satisfies StoredSaveIntent);
-}
-
-/** "Sign in to keep it", pressed away from the project: the print page opens
-    it, asks them to sign in, and saves it. */
-export function askToSignInAndSave(projectId: string): void {
-  sessionStore.setJson(SAVE_INTENT_KEY, { projectId, at: Date.now(), signIn: true } satisfies StoredSaveIntent);
-}
-
-/** Whether to open sign-in for the project in front of us. Asked once: closing
-    it, or reloading, doesn't bring it back. The promise to save stays. */
-export function takeSignInToSave(projectId: string, now = Date.now()): boolean {
-  const intent = sessionStore.getJson<StoredSaveIntent>(SAVE_INTENT_KEY);
-  if (!intent?.signIn || intent.projectId !== projectId || !(now - intent.at <= SAVE_INTENT_TTL_MS)) return false;
-  sessionStore.setJson(SAVE_INTENT_KEY, { projectId, at: intent.at } satisfies StoredSaveIntent);
-  return true;
 }
 
 /** Drops it — the cook walked away from the sign-in dialog, or the save ran. */

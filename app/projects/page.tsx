@@ -24,6 +24,7 @@ import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
+import { forgetLocally, useLocalHistory, type LocalHistoryEntry } from "@/lib/localRecipeHistory";
 import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
 import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
@@ -58,14 +59,7 @@ const VIEW_KEY = "recipeprinter:library-view:v1";
 /** Why a new project didn't start: the open one couldn't be set aside yet. */
 const OPEN_PROJECT_STILL_SAVING = "Your open project is still saving. Try again in a moment.";
 
-/** The Recipes view is hidden until it has a cleaner design (Amelia,
-    2026-12-13): no switch, and the page is always Projects. Recipes are still
-    kept (lib/queue.ts, keepProjectRecipes), and a project search still finds
-    them by recipe name. Set true to bring the switch back. */
-const RECIPES_VIEW_SHOWN = false;
-
 function storedView(): LibraryView {
-  if (!RECIPES_VIEW_SHOWN) return "projects";
   try {
     // A link can ask for a view (Settings' "See your cookbooks in Projects"
     // sends ?view=projects); otherwise the last one chosen on this device.
@@ -75,6 +69,11 @@ function storedView(): LibraryView {
   } catch {
     return "projects";
   }
+}
+
+/** "Create a cookbook" on the home page: Recipes opens with every one ticked. */
+function askedForAll(): boolean {
+  return new URLSearchParams(window.location.search).get("choose") === "all";
 }
 
 function projectDate(project: PrintProjectSummary): string {
@@ -244,6 +243,7 @@ export default function ProjectsPage() {
     };
   }, [user]);
   const [view, setView] = useState<LibraryView>("projects");
+  const [chooseAll, setChooseAll] = useState(false);
   const [projectQuery, setProjectQuery] = useState("");
   const [projectSort, setProjectSort] = useState<ProjectSort>("updated");
   /** Your recipes: the kept imports and every saved project in full. Read only
@@ -263,6 +263,7 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     setView(storedView());
+    setChooseAll(askedForAll());
   }, []);
 
   function chooseView(next: LibraryView) {
@@ -315,7 +316,7 @@ export default function ProjectsPage() {
 
   const cookbooks = projects.filter((project) => project.kind !== "printProject");
   const recipeCardProjects = projects.filter((project) => project.kind === "printProject");
-  const showingRecipes = Boolean(user) && view === "recipes";
+  const showingRecipes = view === "recipes";
 
   useEffect(() => {
     if (readCookPilotWasSignedIn()) warmSavedProjectsRead();
@@ -415,11 +416,22 @@ export default function ProjectsPage() {
   }, [wantsLibrary, library, libraryLoading, libraryError, loadYourRecipes]);
 
   // Only projects still listed: one deleted here leaves the library's copy.
+  // Signed out, the recipes this browser kept. Just after signing in those are
+  // still on their way into the account (`adoptLocalHistory`), so they are held
+  // here until the next read of it, rather than vanish as they move.
+  const inThisBrowser = useLocalHistory();
+  const movingIn = useRef<{ uid: string | null; rows: Map<string, LocalHistoryEntry> }>({ uid: null, rows: new Map() });
   const libraryRows = useMemo<LibraryRow[]>(() => {
+    const uid = user?.uid ?? null;
+    if (!uid) return ready ? buildLibraryRows(inThisBrowser, []) : [];
+    if (movingIn.current.uid !== uid) movingIn.current = { uid, rows: new Map() };
+    inThisBrowser.forEach((entry) => movingIn.current.rows.set(entry.id, entry));
     if (!library) return [];
     const listed = new Set(accountProjectIds.split(","));
-    return buildLibraryRows(library.docs, library.projects.filter((project) => listed.has(project.id)));
-  }, [library, accountProjectIds]);
+    const held = new Set(library.docs.map((entry) => entry.id));
+    const moving = Array.from(movingIn.current.rows.values()).filter((entry) => !held.has(entry.id));
+    return buildLibraryRows([...library.docs, ...moving], library.projects.filter((project) => listed.has(project.id)));
+  }, [library, accountProjectIds, inThisBrowser, ready, user?.uid]);
 
   /** Project ids whose recipes match the search, once the library is read. */
   const projectsMatchingRecipes = useMemo(() => {
@@ -450,19 +462,21 @@ export default function ProjectsPage() {
   }
 
   /** Opens a new cookbook or set of cards holding copies of the chosen recipes. */
-  async function startFromRecipes(chosen: LibraryRow[], cookbook: boolean) {
-    if (!queueHydrated || !metaHydrated || chosen.length === 0) return;
-    if (!startInPlaceOfWorkingProject(items, meta, clearQueue, () => startNewProject({ cookbook }))) {
+  async function startFromRecipes(chosen: LibraryRow[], cookbook: boolean): Promise<boolean> {
+    setLibraryError(null);
+    if (!startInPlaceOfWorkingProject(items, meta, clearQueue, () => startNewProject({ cookbook, fromRecipes: true }))) {
       // The open project has edits its save hasn't caught up with, and the
       // device can't hold a copy. Say so rather than leave the button dead.
       setLibraryError(OPEN_PROJECT_STILL_SAVING);
-      return;
+      return false;
     }
-    if (!(await stashPendingImport({ kind: "ready", recipes: copiesOfLibraryRows(chosen) }))) {
+    if (!(await stashPendingImport({ kind: "ready", recipes: copiesOfLibraryRows(chosen), alreadyKept: true }))) {
       setLibraryError("We couldn’t open those recipes. Try again.");
-      return;
+      return false;
     }
+    track("saved_recipes_used", { as: cookbook ? "cookbook" : "cards", recipes: chosen.length, of: libraryRows.length, signedIn: Boolean(user) });
     router.push("/print");
+    return true;
   }
 
   /**
@@ -479,11 +493,14 @@ export default function ProjectsPage() {
   }
 
   async function deleteFromLibrary(rows: LibraryRow[]) {
-    if (!user) return;
     noteDiscarded(
       rows.flatMap((row) => row.projects.map((project) => project.id)),
       rows.map((row) => row.item.id),
     );
+    const here = rows.flatMap((row) => row.libraryDocIds);
+    forgetLocally(here);
+    here.forEach((id) => movingIn.current.rows.delete(id));
+    if (!user) return;
     try {
       const { deletedIds, hidden } = await removeLibraryRows(user.uid, rows);
       const gone = new Set(deletedIds);
@@ -610,40 +627,44 @@ export default function ProjectsPage() {
               {showingRecipes ? "Recipes" : "Projects"}
             </h1>
             {/* How many there are, beside the title, once they've loaded. */}
-            {showingRecipes && library && libraryRows.length > 0 && (
+            {showingRecipes && libraryRows.length > 0 && (
               <Badge>
                 <span className="tabular-nums">{libraryRows.length}</span>
               </Badge>
             )}
           </div>
-          {/* Recipes is the account's own list, so it's there once signed in
-              (while RECIPES_VIEW_SHOWN). */}
-          {user && RECIPES_VIEW_SHOWN && (
-            <SegmentedControl<LibraryView>
-              // Switching swaps the whole page, so the highlight just moves.
-              animate={false}
-              label="Show"
-              value={view}
-              onChange={chooseView}
-              options={[
-                { id: "recipes", label: "Recipes" },
-                { id: "projects", label: "Projects" },
-              ]}
-            />
-          )}
+          <SegmentedControl<LibraryView>
+            // Switching swaps the whole page, so the highlight just moves.
+            animate={false}
+            label="Show"
+            value={view}
+            onChange={chooseView}
+            options={[
+              { id: "recipes", label: "Recipes" },
+              { id: "projects", label: "Projects" },
+            ]}
+          />
         </header>
 
         {showingRecipes ? (
           <RecipeLibrary
             rows={libraryRows}
-            loading={loading || (!library && !libraryError)}
-            loadingMore={libraryLoading}
-            error={libraryError}
+            // Whoever this is, from the start: a choice made by one cook is never
+            // another's. The stores it starts a project from are read first.
+            key={`${user?.uid ?? ""}:${chooseAll}`}
+            signedIn={Boolean(user)}
+            ownsStudio={ownsStudio}
+            chooseAll={chooseAll}
+            loading={!ready || !queueHydrated || !metaHydrated || (Boolean(user) && !library && !libraryError && !error)}
+            loadingMore={Boolean(user) && libraryLoading}
+            error={libraryError ?? (user ? error : null)}
             onRetry={() => {
               setLibraryError(null);
-              void loadYourRecipes();
+              if (error) void refresh();
+              else void loadYourRecipes();
             }}
-            onStart={(chosen, cookbook) => void startFromRecipes(chosen, cookbook)}
+            onSignIn={() => setShowLogin(true)}
+            onStart={startFromRecipes}
             onDelete={deleteFromLibrary}
           />
         ) : loading ? (
