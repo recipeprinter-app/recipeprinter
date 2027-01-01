@@ -1144,6 +1144,15 @@ export type EventProps = {
       or not. `daysSinceSaved` counts midnights since it was last stored. Not
       sent for a tab left open that never reloaded. From 2026-12-30. */
   saved_work_reopened: { from: "account" | "browser"; daysSinceSaved: number; cookbook: boolean; recipes: number };
+  /** The home page showed a returning cook their latest cookbook, or the recipes
+      we keep for them. Once for each thing the card shows. From 2027-01-01. */
+  saved_work_card_shown: { card: "cookbook" | "recipes"; signedIn: boolean; recipes: number };
+  /** They pressed a button on it. */
+  saved_work_card_pressed: { choice: "open_cookbook" | "see_recipes" | "create_cookbook"; signedIn: boolean; recipes: number };
+  /** A new cookbook or set of cards begun from the Recipes tab, which copies
+      recipes already saved and uses no imports. `of` is how many there were to
+      choose from. From 2027-01-01. */
+  saved_recipes_used: { as: "cookbook" | "cards"; recipes: number; of: number; signedIn: boolean };
   /** The first change to a recipe that came back with `saved_work_reopened`.
       A recipe added since doesn't count, nor does a layout change. */
   saved_work_edited: { from: "account" | "browser"; daysSinceSaved: number };

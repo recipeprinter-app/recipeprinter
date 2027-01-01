@@ -1,6 +1,7 @@
 import { devices, type Browser, type Page } from "@playwright/test";
 import { strToU8, zlibSync } from "fflate";
 import { expect, test } from "./guarded";
+import { keepRecipesHere } from "./savedRecipes";
 
 /**
  * Every control on a touch screen can be tapped anywhere within 44px of its
@@ -85,12 +86,16 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
     ["account", "/account"],
     ["print cards", handoff(false)],
     ["print cookbook", handoff(true)],
+    ["home with recipes", "/"],
+    ["recipes", "/projects?view=recipes&choose=all"],
   ];
   for (const [name, path] of pages) {
     await page.goto("/");
+    if (name === "home with recipes") await keepRecipesHere(page);
     await page.goto(path);
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(800);
+    if (name === "home with recipes") await page.getByRole("region", { name: /^(Your recipes|Continue your cookbook)$/ }).scrollIntoViewIfNeeded();
     for (const miss of await misses(page)) found.push(`${device} ${name}: ${miss}`);
   }
   await ctx.close();
