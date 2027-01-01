@@ -108,3 +108,11 @@ export const sessionStore = safeStorage(() => window.sessionStorage);
     (app/print/state/untouchedBook.ts). On the device, because the working copy
     comes back after a reload or in a new tab too. Cleared at sign-out. */
 export const UNTOUCHED_BOOK_KEY = "recipeprinter:untouched-book:v1";
+
+/* Read by the home page's first-paint script (lib/savedWorkPlace.ts), which the
+   server writes. A server file gets `undefined` for anything a "use client"
+   module exports, so these two are named here. */
+/** Whether this browser was signed in (lib/cookPilotSession.ts). */
+export const COOKPILOT_SIGNED_IN_STORAGE_KEY = "recipeprinter:cookpilot-was-signed-in:v1";
+/** How many tiles the home page showed last time. Cleared at sign-out. */
+export const SAVED_TILES_KEY = "recipeprinter:saved-tiles:v1";

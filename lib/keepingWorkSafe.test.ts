@@ -49,7 +49,7 @@ const KEPT_IN_BROWSER = {
     "lib/cookPilotSession.ts", "lib/cookbookUnlocks.ts", "lib/emailCodePending.ts", "lib/firebase/recipePrinterAccount.ts", "lib/gift.ts",
     "lib/importMeter.ts", "lib/importPackIntent.ts", "lib/ownSaveStamps.ts", "lib/partnerMenu.ts", "lib/proCancelAsked.ts",
     "lib/proUpgradeIntent.ts", "lib/projectCount.ts", "lib/promoCredit.tsx", "lib/purchaseAfterSignIn.ts", "lib/recipeLibrary.ts",
-    "lib/recipePrinterPurchases.ts", "lib/rememberedStudio.ts", "lib/saveIntent.ts", "lib/sessionEnd.ts", "lib/signedOutAccounts.ts",
+    "lib/recipePrinterPurchases.ts", "lib/rememberedStudio.ts", "lib/saveIntent.ts", "lib/savedWorkPlace.ts", "lib/sessionEnd.ts", "lib/signedOutAccounts.ts",
     "lib/useImportPackPurchase.ts",
   ],
   DEVICE: [

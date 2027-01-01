@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { firestoreRunning, returningUser, signIn, signedIn } from "./account";
+import { AS_OWNER, FIRESTORE, firestoreRunning, returningUser, signIn, signedIn } from "./account";
 import { chooseCookbookTab, KEPT_RECIPES, keepRecipesHere, keptHere } from "./savedRecipes";
 
 /**
@@ -99,3 +99,48 @@ for (const who of ["out", "in"] as const) {
     await expect(saved(page)).toHaveCount(0);
   });
 }
+
+/* A cook's projects arrive a moment after the page. The photo cards below used
+   to be drawn where the row goes, then pushed off the screen by a blank space
+   until it came (Amelia, 2027-01-01). */
+test("nothing on the home page moves when a returning cook's projects arrive", async ({ page, request }) => {
+  test.skip(!(await firestoreRunning(request)), "needs the Firestore emulator, which needs Java");
+  const { email, uid } = await returningUser(request);
+  for (const [at, title] of ["Weeknight soups", "Taco night"].entries()) {
+    const saved = await request.patch(`${FIRESTORE}/products/recipePrinter/users/${uid}/printProjects/p${at}`, {
+      headers: AS_OWNER,
+      data: {
+        fields: {
+          id: { stringValue: `p${at}` }, kind: { stringValue: "printProject" }, ownerUid: { stringValue: uid }, title: { stringValue: title },
+          createdAt: { integerValue: "1800000000000" }, updatedAt: { integerValue: "1800000000000" }, recipeCount: { integerValue: "3" },
+          coverThumbs: { arrayValue: { values: [{ stringValue: "/images/bruschetta.jpg" }] } }, sections: { arrayValue: { values: [] } }, contentVersion: { integerValue: "2" },
+        },
+      },
+    });
+    expect(saved.ok()).toBe(true);
+  }
+  await signIn(page, email);
+  await expect(saved(page).getByRole("listitem")).toHaveCount(2);
+
+  // From here, where the first photo card sits, every frame.
+  await page.addInitScript(() => {
+    const tops: number[] = [];
+    Object.assign(window, { tops });
+    const look = () => {
+      const card = [...document.querySelectorAll("h3")].find((heading) => heading.textContent === "Less scrolling, more cooking");
+      if (card && document.fonts.status === "loaded") tops.push(Math.round(card.getBoundingClientRect().top + scrollY));
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.route(/:8180\//, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(saved(page).getByRole("listitem")).toHaveCount(2);
+  await page.waitForTimeout(500);
+  const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+  expect(tops.length).toBeGreaterThan(20);
+  expect(Math.max(...tops) - Math.min(...tops), [...new Set(tops)].join(", ")).toBeLessThanOrEqual(2);
+});

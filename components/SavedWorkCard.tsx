@@ -5,8 +5,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "r
 import type { ImportKind } from "@/components/HomeKind";
 import { PlusIcon } from "@/components/icons";
 import { ProjectTile, Tile, TileArt } from "@/components/projects/ProjectTile";
+import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { track } from "@/lib/analytics";
 import { watchSavedWork, type SavedRecipes, type SavedWork } from "@/lib/savedWork";
+import { rememberSavedTiles } from "@/lib/savedWorkPlace";
 
 /**
  * "Continue working", under the home page's import box, for a cook who has
@@ -47,7 +49,7 @@ export function SavedWorkCard({
     let current = true;
     work.recipes().then(
       (recipes) => current && setKept({ of: work, recipes }),
-      () => {},
+      () => current && setKept({ of: work, recipes: null }),
     );
     return () => {
       current = false;
@@ -69,7 +71,14 @@ export function SavedWorkCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showing]);
 
-  if (work.state === "waiting") return <div aria-hidden className="saved-work saved-work--waiting" />;
+  const lookingForRecipes = wantsRecipes && kept?.of !== work;
+  // What to hold room for next time.
+  const tiles = recipes ? 2 : projects.length;
+  useEffect(() => {
+    if (work.state === "ready" && !lookingForRecipes) rememberSavedTiles(kind, tiles);
+  }, [work, lookingForRecipes, kind, tiles]);
+
+  if (work.state === "waiting" || lookingForRecipes) return <SavedWorkWaiting />;
   if (!card) return null;
 
   const pressed = (choice: "open_project" | "see_all" | "see_recipes" | "create_cookbook", holds = count) =>

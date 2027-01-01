@@ -1,7 +1,7 @@
 "use client";
 
 import { forgetStudio } from "@/lib/rememberedStudio";
-import { localStore } from "@/lib/storage";
+import { COOKPILOT_SIGNED_IN_STORAGE_KEY, SAVED_TILES_KEY, localStore } from "@/lib/storage";
 
 /**
  * "Has this browser ever been signed in?" — answered without loading Firebase.
@@ -16,7 +16,7 @@ import { localStore } from "@/lib/storage";
  * go and ask it.
  */
 
-export const COOKPILOT_SIGNED_IN_STORAGE_KEY = "recipeprinter:cookpilot-was-signed-in:v1";
+export { COOKPILOT_SIGNED_IN_STORAGE_KEY };
 
 export function readCookPilotWasSignedIn(): boolean {
   // Can't tell — assume they were. An absent key means "not signed in", but an
@@ -58,6 +58,8 @@ export function rememberCookPilotSignedIn(signedIn: boolean) {
     localStore.remove(COOKPILOT_SIGNED_IN_STORAGE_KEY);
     // The remembered plan belongs to the account that just left.
     forgetStudio();
+    // So do the home page's outlines of their projects (lib/savedWorkPlace).
+    if (changed) localStore.remove(SAVED_TILES_KEY);
   }
   if (changed) signedInListeners.forEach((listener) => listener(signedIn));
 }

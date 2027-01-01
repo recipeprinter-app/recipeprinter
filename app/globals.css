@@ -2642,6 +2642,28 @@
   .segmented-control--compact .segmented-control__thumb {
     border-radius: 9px;
   }
+  /* The page's own title, on /projects: both lists by name, the open one
+     underlined like the home page's tabs. */
+  .segmented-control--title {
+    gap: var(--cp-space-5);
+  }
+  .segmented-control--title .segmented-control__option {
+    padding: 0 0 var(--cp-space-2);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-page-title);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+  }
+  .segmented-control--title .segmented-control__option.is-active {
+    color: var(--cp-ink);
+  }
+  .segmented-control--title .segmented-control__thumb {
+    top: auto;
+    height: 3px;
+    border-radius: 0;
+    background: var(--cp-accent);
+  }
   /* Controls.tsx Switch: a pill with a knob, accent when on. */
   .control-switch {
     position: relative;
@@ -4159,10 +4181,42 @@
   .saved-work {
     margin-top: var(--cp-space-6);
   }
-  /* Holds its place while the account is read, so what's under it doesn't move. */
+  /* Outlines of the tiles shown last time, from the first paint, so what's
+     under them doesn't move when they arrive (lib/savedWorkPlace.ts). */
   .saved-work--waiting {
-    min-height: 13.5rem;
-    visibility: hidden;
+    display: none;
+  }
+  html[data-saved-tiles] .saved-work--waiting {
+    display: block;
+  }
+  html[data-saved-tiles="1"] .saved-work--waiting .project-tile:nth-child(n + 2),
+  html[data-saved-tiles="2"] .saved-work--waiting .project-tile:nth-child(n + 3),
+  html[data-saved-tiles="3"] .saved-work--waiting .project-tile:nth-child(n + 4) {
+    display: none;
+  }
+  .saved-work__line {
+    display: inline-block;
+    height: 0.7em;
+    border-radius: 4px;
+    background: var(--cp-line);
+  }
+  /* The photos and words come in over the outlines. */
+  .saved-work .project-tile__photos,
+  .saved-work .project-tile__link,
+  .saved-work .project-tile__meta {
+    animation: saved-work-in 250ms ease-out;
+  }
+  @keyframes saved-work-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .saved-work .project-tile__photos,
+    .saved-work .project-tile__link,
+    .saved-work .project-tile__meta {
+      animation: none;
+    }
   }
   .saved-work__head {
     display: flex;
@@ -4172,11 +4226,6 @@
     gap: 0 var(--cp-space-3);
     min-height: 2.25rem;
     margin-bottom: var(--cp-space-3);
-  }
-  @media (min-width: 640px) {
-    .saved-work--waiting {
-      min-height: 13rem;
-    }
   }
 
   /* Saved projects as small tiles (ProjectTile): two across on a phone, five
@@ -4208,6 +4257,8 @@
     aspect-ratio: 3 / 2;
     overflow: hidden;
     border-radius: var(--cp-radius-card);
+    /* Until its photos arrive. */
+    background: var(--cp-line);
   }
   @media (min-width: 640px) {
     .project-tile__art {
