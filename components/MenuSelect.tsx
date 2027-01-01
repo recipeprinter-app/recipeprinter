@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnchoredMenu } from "@/components/AnchoredMenu";
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AnchoredMenu, MenuRoomContext } from "@/components/AnchoredMenu";
 import { CheckIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 
 /**
@@ -78,9 +78,12 @@ export function MenuSelect<T extends string>({
     };
   }, [open]);
 
+  // With the page in view over a phone's sheet, the list stays open through a
+  // pick, so several can be tried one after another: a phone has no hover.
+  const staysOpen = useContext(MenuRoomContext) !== null;
   const choose = (next: T | null) => {
     onChange(next);
-    setOpen(false);
+    if (!staysOpen) setOpen(false);
   };
 
   return (

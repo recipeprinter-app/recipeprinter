@@ -109,9 +109,9 @@ export function ThemePicker({
         premium: premiumTemplate !== null,
       });
       setToastMessage(null);
-      // On a phone the sheet covers the page, so a pick closes it to show the
-      // theme (Amelia, 2026-12-28). A desktop's themes sit beside the page and
-      // stay for the next pick: there's no sheet, so this does nothing there.
+      // A phone's sheet that covers the page closes to show the theme (Amelia,
+      // 2026-12-28); one with the page over it stays (PrintConfigPanel). A
+      // desktop has no sheet, so this does nothing there.
       setMobileDrawer(null);
     };
 

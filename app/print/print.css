@@ -5839,9 +5839,8 @@ textarea.recipe-page-fields__input {
     grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 10px) / 2), 1fr));
   }
 
-  /* Themes is a full-height sheet (Amelia, 2026-12-16; half height since
-     2026-12-13): more themes at a glance. Picking one closes the sheet, so
-     the card shows the change straight after. */
+  /* Full height, for what isn't shown with the page over it: Headings &
+     fields, and every sheet on a screen too short for both (below). */
   .recipe-config-panel[data-mobile-drawer="template"] {
     height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
   }
@@ -5849,6 +5848,94 @@ textarea.recipe-page-fields__input {
      (Amelia, 2026-12-24). */
   .recipe-config-panel[data-mobile-drawer="template"][data-design-sheet="size"] {
     height: auto;
+  }
+
+  /* ── The page over the settings ──
+     While a sheet's settings change the page (Theme, Layout), it stops halfway
+     up and the deck takes the room above it, so the cook sees each change as
+     they make it (Amelia, 2027-01-01). Each page shows whole, a full page
+     zoomed out to fit (`--deck-sheet-preview`, read by useDeckScroller). Nothing on it can be edited meanwhile: a press closes the
+     sheet (usePagePreviewPress). Not on a screen too short for both. */
+  @media (min-height: 481px) {
+    .recipe-config-panel[data-mobile-drawer="template"][data-page-preview] {
+      height: var(--rp-preview-sheet-h);
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) {
+      /* The deck runs on behind the sheet, so a page isn't cut off while it
+         moves into place. */
+      padding-bottom: 0 !important;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) > .recipe-mobile-settings-backdrop {
+      display: none;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck {
+      --deck-sheet-preview: 1;
+      padding: 0 0 var(--rp-preview-sheet-h);
+      scroll-padding-bottom: var(--rp-preview-sheet-h);
+      scroll-snap-type: none;
+      overflow-anchor: none;
+      cursor: pointer;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck > * {
+      pointer-events: none;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-canvas__controls {
+      visibility: hidden;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-deck-swipe-hint {
+      display: none;
+    }
+    /* Nothing snaps while the pages change size. Set by useDeckScroller, which
+       lifts it once the page is back. */
+    .recipe-page-deck[data-sheet-preview] {
+      padding-bottom: var(--rp-preview-sheet-h);
+      scroll-snap-type: none;
+      overflow-anchor: none;
+    }
+    .recipe-page-deck[data-pages-moving] {
+      scroll-snap-type: none;
+      overflow-anchor: none;
+    }
+    /* All page: the top bar steps out of the way, leaving the room a notch
+       needs, and the page is a sheet of paper on a darker ground (Amelia,
+       2027-01-01). */
+    .recipe-print-page:has(.recipe-config-panel[data-page-preview]) .recipe-mobile-topbar {
+      visibility: hidden;
+      height: env(safe-area-inset-top);
+      min-height: 0;
+      overflow: hidden;
+      padding-top: 0;
+      padding-bottom: 0;
+      border: 0;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-canvas {
+      background: var(--rp-preview-ground);
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck .recipe-page-scaler {
+      box-shadow: 0 6px 20px rgba(34, 48, 58, 0.18);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      /* The sheet slides down off the page as the page shrinks up into place
+         (movePagesFrom, useDeckScroller). */
+      .recipe-config-panel.is-mobile-open[data-mobile-drawer="template"] {
+        transition:
+          transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+          height 300ms cubic-bezier(0.4, 0, 0.2, 1),
+          visibility 0s;
+      }
+    }
+    /* The sheet no longer covers it, so it would sit on the page. */
+    body:has(.recipe-config-panel[data-page-preview]) .rp-signin-hint {
+      display: none;
+    }
+    /* Half a sheet: less of it for the title, more for the settings. */
+    .recipe-config-panel[data-page-preview] {
+      padding-top: 6px;
+      box-shadow: 0 -4px 16px rgba(34, 48, 58, 0.12);
+    }
+    body:has(.recipe-config-panel[data-page-preview]) .recipe-sizes-popover {
+      max-height: calc(var(--rp-preview-sheet-h) - 16px);
+    }
   }
 
   /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
@@ -16536,6 +16623,9 @@ span.recipe-design-words__eye {
   cursor: pointer;
 }
 .recipe-design-drill {
+  /* Keeps its room in a sheet shorter than its settings, which squeezed it
+     against the divider (Amelia, 2027-01-01). */
+  flex: none;
   padding: 16px 0;
 }
 .recipe-design-drill__text {

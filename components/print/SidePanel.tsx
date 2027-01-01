@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, XIcon } from "@/components/icons";
+import { keepAboveKeyboard } from "@/lib/keyboard";
 
 /**
  * A small panel that opens beside Recipe design's sidebar from a button in
@@ -68,6 +69,7 @@ export function SidePanel({
   if (!panel.at) return null;
   return createPortal(
     <div
+      ref={keepAboveKeyboard}
       id={panel.id}
       className="recipe-sizes-popover no-print"
       role="dialog"
