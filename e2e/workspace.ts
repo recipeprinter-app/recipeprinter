@@ -138,8 +138,7 @@ export async function showBookSettings(page: Page) {
 }
 
 /** Recipe design's Basics tab, where every theme's tile is (a card's phone
-    has a Theme button of its own). A pick stays there on a desktop and
-    closes a phone's sheet; calling this again is harmless. */
+    has a Theme button of its own). A pick stays there; calling this again is harmless. */
 export async function openThemes(page: Page) {
   const basics = page.getByRole("button", { name: /^(Basics|Theme)$/ }).filter({ visible: true });
   if ((await basics.count()) > 0) await basics.first().click();
@@ -163,6 +162,12 @@ export async function pickTheme(page: Page, theme: string) {
   // The seasonal themes sit behind their own toggle.
   if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).filter({ visible: true }).first().click();
   await option.first().click();
+  // A phone's sheet stays for the next pick, over the bottom bar.
+  const sheet = page.locator(".recipe-design-panel.is-mobile-open");
+  if ((await sheet.count()) > 0) {
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  }
 }
 
 /** The page the deck is showing, where its editable fields are. */

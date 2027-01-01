@@ -2197,12 +2197,7 @@
 }
 @keyframes rp-preview-deck-in {
   from {
-    transform: translateY(44px);
-  }
-}
-@keyframes rp-preview-bar-in {
-  from {
-    opacity: 0;
+    transform: translateY(95px);
   }
 }
 @keyframes rp-swipe-hint-bob {
@@ -4960,7 +4955,6 @@ textarea.recipe-page-fields__input {
 .recipe-mobile-topbar,
 .recipe-mobile-toolbar,
 .recipe-mobile-actions,
-.recipe-preview-bar,
 .recipe-config-panel__close {
   display: none;
 }
@@ -5677,9 +5671,8 @@ textarea.recipe-page-fields__input {
     grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 10px) / 2), 1fr));
   }
 
-  /* Themes is a full-height sheet (Amelia, 2026-12-16; half height since
-     2026-12-13): more themes at a glance. Picking one closes the sheet, so
-     the card shows the change straight after. */
+  /* Full height, for what isn't shown with the page over it: Headings &
+     fields, and every sheet on a screen too short for both (below). */
   .recipe-config-panel[data-mobile-drawer="template"] {
     height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
   }
@@ -5690,8 +5683,7 @@ textarea.recipe-page-fields__input {
   }
 
   /* ── The page over the settings ──
-     While a sheet's settings change the page (a theme's colors and fonts,
-     Layout), it stops halfway up and the deck takes the room above it, so the
+     While a sheet's settings change the page (Theme, Layout), it stops halfway up and the deck takes the room above it, so the
      cook sees each change as they make it (Amelia, 2027-01-01). The page keeps
      its full width and scrolls (`--deck-sheet-preview`, read by
      useDeckScroller). Nothing on it can be edited meanwhile: a press closes the
@@ -5712,8 +5704,7 @@ textarea.recipe-page-fields__input {
       padding: 0;
       cursor: pointer;
     }
-    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck > *,
-    .recipe-print-page:has(.recipe-config-panel[data-page-preview]) .recipe-mobile-topbar > * {
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck > * {
       pointer-events: none;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-canvas__controls {
@@ -5727,44 +5718,23 @@ textarea.recipe-page-fields__input {
     .recipe-page-deck[data-sheet-preview] {
       scroll-snap-type: none;
     }
-    /* A preview, not half a screen: its own bar over the top bar, and the page
-       as a sheet of paper on a darker ground (Amelia, 2027-01-01). */
-    .recipe-preview-bar {
-      position: fixed;
-      top: calc(var(--rp-sale-banner-h, 0px) + var(--rp-gift-banner-h, 0px));
-      right: 0;
-      left: 0;
-      z-index: 78;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: calc(51px + env(safe-area-inset-top));
-      padding: env(safe-area-inset-top) 12px 0 16px;
-      background: var(--rp-preview-ground);
-    }
-    .recipe-preview-bar__title {
-      color: var(--cp-ink);
-      font-size: var(--cp-fs-body);
-      font-weight: 700;
-    }
-    .recipe-preview-bar .btn {
-      position: relative;
-    }
-    .recipe-preview-bar .btn::after {
-      content: "";
-      position: absolute;
-      inset: -6px;
+    /* All page: the top bar steps out of the way, leaving the room a notch
+       needs, and the page is a sheet of paper on a darker ground (Amelia,
+       2027-01-01). Its width stays, so what it has room for doesn't change. */
+    .recipe-print-page:has(.recipe-config-panel[data-page-preview]) .recipe-mobile-topbar {
+      visibility: hidden;
+      height: env(safe-area-inset-top);
+      min-height: 0;
+      overflow: hidden;
+      padding-top: 0;
+      padding-bottom: 0;
+      border: 0;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-canvas {
       background: var(--rp-preview-ground);
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck .recipe-page-scaler {
       box-shadow: 0 6px 20px rgba(34, 48, 58, 0.18);
-    }
-    /* Shown to the keyboard only; Done is the press. */
-    .recipe-config-panel[data-page-preview] .recipe-config-panel__close:not(:focus-visible) {
-      opacity: 0;
-      pointer-events: none;
     }
     @media (prefers-reduced-motion: no-preference) {
       /* The sheet slides down off the page as the page comes up to meet it. */
@@ -5776,9 +5746,6 @@ textarea.recipe-page-fields__input {
       }
       .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck {
         animation: rp-preview-deck-in 300ms cubic-bezier(0.4, 0, 0.2, 1);
-      }
-      .recipe-preview-bar {
-        animation: rp-preview-bar-in 200ms ease-out;
       }
     }
     /* The sheet no longer covers it, so it would sit on the page. */

@@ -82,17 +82,15 @@ counted per file and only go down (`heightLiteralLimits`).
   that reveals the settings (the photo-style tip) opens it. Code:
   `app/print/features/config/useSettingsOverlay.ts`, print.css "Settings over
   the page".
-- `compact`: settings are bottom sheets from the phone toolbar. Themes is a
-  full-height sheet, two themes to a row; picking one closes it, so the page
-  shows the new theme.
-  A sheet whose settings change the page (Customize this theme, Layout) stops
-  halfway up and the page shows above it at full width, scrollable (Amelia,
-  2027-01-01). It reads as a preview: a "Preview" bar with Done in the top bar's
-  place, the page on a darker ground, and the page scrolls to a changed font's
-  or photo's part when that's out of sight (`showPartInPreview`). Its lists open inside the sheet and stay open through a pick;
-  a press on the page closes the list, then the sheet. Headings & fields, which
-  are typed, and screens under 481px tall keep the full sheet. Code: print.css
-  "The page over the settings", `components/print/usePagePreviewPress.ts`.
+- `compact`: settings are bottom sheets from the phone toolbar. A sheet whose
+  settings change the page (Theme, two to a row, and Customize this theme;
+  Layout) stops halfway up, and the page shows above it at full width on a
+  darker ground, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
+  sheet open, its lists open inside it, and the page scrolls to a changed font's
+  or photo's part when that's out of sight (`showPartInPreview`). Its X or a
+  press on the page closes it. Headings & fields, which are typed, and screens
+  under 481px tall keep the full sheet, where picking a theme closes it. Code:
+  print.css "The page over the settings", `components/print/usePagePreviewPress.ts`.
 
 ## Dialogs
 

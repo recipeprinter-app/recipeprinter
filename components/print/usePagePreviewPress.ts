@@ -1,7 +1,12 @@
 import { useEffect, useRef } from "react";
 
 /** What of the page shows over a phone's settings sheet while it customizes. */
-const OVER_THE_SHEET = ".recipe-page-deck, .recipe-mobile-topbar";
+const OVER_THE_SHEET = ".recipe-page-deck";
+
+/** Whether the screen is tall enough for the page and the sheet both: the same
+    height print.css asks for. */
+export const sheetPreviewFits = () => window.matchMedia?.("(min-height: 481px)").matches ?? false;
+
 /** Floating over the sheet: a press outside one closes it, not the sheet. */
 const OPEN_OVER_SHEET = ".anchored-menu, .recipe-sizes-popover";
 

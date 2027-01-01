@@ -237,9 +237,9 @@
      whose content fits stays as short as its content; one that scrolls takes
      the screen rather than stopping halfway (Amelia, 2026-12-14). */
   /* /print on a phone: the settings sheet with the page showing above it. */
-  --rp-preview-sheet-h: min(54dvh, 440px);
+  --rp-preview-sheet-h: min(54vh, 440px); /* dvh below, too */
   --rp-preview-ground: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-page));
-  --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
+  --cp-sheet-max-h: calc(100vh - max(16px, env(safe-area-inset-top) + 8px)); /* dvh below, where it's known */
   /* The room under a phone sheet's last item, over the phone's home bar where
      it has one (Amelia, 2026-12-24). */
   --cp-sheet-end: max(24px, calc(env(safe-area-inset-bottom) + 12px));
@@ -370,6 +370,14 @@
      to 32 at 640px, so a narrow window got desktop padding around cards
      stacked as on a phone. */
   --cp-dialog-pad-wide: clamp(1.25rem, -0.25rem + 3vw, 2rem);
+}
+
+/* A phone's moving address bar, where the browser can follow it. */
+@supports (height: 100dvh) {
+  :root {
+    --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
+    --rp-preview-sheet-h: min(54dvh, 440px);
+  }
 }
 
 /* ── Cookbook premium workspace ───────────────────────────────────────── */
