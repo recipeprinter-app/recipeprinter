@@ -44,15 +44,19 @@ const inView = (page: Page) =>
     const pages = [...document.querySelectorAll<HTMLElement>("#recipe-page-deck .recipe-page-scaler")];
     const at = pages.findIndex((each) => each.getBoundingClientRect().bottom > deck.top + 60);
     const box = pages[at]?.getBoundingClientRect();
-    return { at, top: box ? Math.round(box.top - deck.top) : null, shown: box ? Math.round(Math.min(box.bottom, floor) - Math.max(box.top, deck.top)) : 0, wide: box ? box.width / innerWidth : 0 };
+    return { at, top: box ? Math.round(box.top - deck.top) : null, shown: box ? Math.round(Math.min(box.bottom, floor) - Math.max(box.top, deck.top)) : 0, whole: box ? box.top >= deck.top && box.bottom <= floor : false };
   });
 
-for (const cookbook of [false, true]) {
+for (const { cookbook, size, kind } of [
+  { cookbook: false, size: "card-6x4", kind: "cards" },
+  { cookbook: false, size: "letter", kind: "full pages" },
+  { cookbook: true, size: "card-6x4", kind: "cookbook" },
+]) {
   for (const viewport of [{ width: 375, height: 553 }, { width: 390, height: 844 }]) {
-    test(`${cookbook ? "cookbook" : "cards"} at ${viewport.width}x${viewport.height}: the page shows over its settings`, async ({ page }) => {
+    test(`${kind} at ${viewport.width}x${viewport.height}: the page shows over its settings`, async ({ page }) => {
       await page.setViewportSize(viewport);
       if (cookbook) await openBooksAreBought(page);
-      await open(page, cookbook);
+      await open(page, cookbook, size);
       // Partway through the deck, so a page lost on the way would show.
       const start = 3;
       await scrollToPage(page, start);
@@ -70,12 +74,12 @@ for (const cookbook of [false, true]) {
           await expect(theme).toHaveAttribute("aria-pressed", "true");
           await deckSettled(page);
           await expect.poll(async () => (await inView(page)).at, { message: "the same page in the new theme" }).toBe(before.at);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-list.png` });
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${kind.replace(" ", "-")}-${viewport.width}-list.png` });
           await sheet(page).locator(".recipe-template-customize").first().click();
         }
         await expect.poll(async () => (await inView(page)).shown, { message: name }).toBeGreaterThan(150);
         await expect.poll(async () => (await inView(page)).at, { message: `${name}: the same page` }).toBe(before.at);
-        expect((await inView(page)).wide, `${name}: at full width`).toBeGreaterThan(0.85);
+        await expect.poll(async () => (await inView(page)).whole, { message: `${name}: the whole page` }).toBe(true);
 
         if (name !== "Layout") {
           // Its list stays below the page, and open through a pick.
@@ -121,7 +125,7 @@ for (const cookbook of [false, true]) {
           await scrollToPage(page, start);
           await expect.poll(async () => (await inView(page)).at, { message: "back on the page" }).toBe(before.at);
         }
-        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-${name}.png` });
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${kind.replace(" ", "-")}-${viewport.width}-${name}.png` });
         // The sheet closes by its X, or a press on the page.
         if (name === "Layout") await sheet(page).getByRole("button", { name: "Close recipe design" }).click();
         else await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });

@@ -81,15 +81,18 @@ const MOBILE_PAGE_BOTTOM = 16;
 
 /**
  * Whether the deck is the preview over a phone's settings sheet (print.css,
- * "The page over the settings", which sets this on the deck). The page then
- * takes the full width and scrolls, rather than shrinking to fit whole in half
- * a screen, where nobody could see a font change.
+ * "The page over the settings", which sets this on the deck). Each page then
+ * shows whole over the sheet: a 4x6 card at full width, a full page zoomed out
+ * (Amelia, 2027-01-01).
  */
 function isSheetPreview(deck: HTMLElement): boolean {
   return getComputedStyle(deck).getPropertyValue("--deck-sheet-preview").trim() === "1";
 }
 /** No toolbar floats over a page there, so it needs no band. */
 const PREVIEW_PAGE_TOP = 12;
+/** Below it: the same again, and the sheet's round corners, which the deck
+    runs on behind (print.css). */
+const PREVIEW_PAGE_BOTTOM = 32;
 
 /** `isDeckMobile`, kept current as the window crosses the breakpoint. For
     what decides layout in JS rather than a class CSS can switch. */
@@ -113,8 +116,8 @@ const PREVIEW_PARTS = {
 } as const;
 export type PreviewPart = keyof typeof PREVIEW_PARTS;
 
-/** Where the deck must go for `part` to show over the sheet, or null when it
-    shows already or no page has one. The page on screen first, then the ones
+/** Where the deck must go for the page with `part` to show over the sheet, or
+    null when the part shows already or no page has one. The page on screen first, then the ones
     after it (a cover has no ingredients), then back. */
 function previewScrollTop(deck: HTMLElement, part: PreviewPart): number | null {
   const view = deck.getBoundingClientRect();
@@ -126,7 +129,7 @@ function previewScrollTop(deck: HTMLElement, part: PreviewPart): number | null {
       .find((each) => each.width > 0 && each.height > 0);
     if (!box) continue;
     if (box.top >= view.top && box.top + Math.min(box.height, 64) <= view.bottom) return null;
-    return deck.scrollTop + box.top - view.top - 2 * PREVIEW_PAGE_TOP;
+    return deck.scrollTop + page.getBoundingClientRect().top - view.top - PREVIEW_PAGE_TOP;
   }
   return null;
 }
@@ -616,10 +619,9 @@ export function useDeckScroller({
         // phone shows a page per cell (print.css), as large as fits under the
         // band its toolbar floats in.
         const cardShare = cardSize === "letter" ? 1 : CARD_FIT_SHARE;
+        const around = preview ? PREVIEW_PAGE_TOP + PREVIEW_PAGE_BOTTOM : MOBILE_PAGE_TOP + MOBILE_PAGE_BOTTOM;
         const fit = mobile
-          ? preview
-            ? Math.max(0.12, Math.min(1.05, widthScale))
-            : Math.max(0.12, Math.min(1.05, widthScale, (availH - MOBILE_PAGE_TOP - MOBILE_PAGE_BOTTOM) / pageHeight))
+          ? Math.max(0.12, Math.min(1.05, widthScale, (availH - around) / pageHeight))
           : Math.max(0.12, Math.min(widthScale, snapportScale) * cardShare);
         setFitScale(fit);
         applyDeckGeometry(el, fit * zoom);
