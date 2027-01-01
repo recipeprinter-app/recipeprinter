@@ -2149,11 +2149,6 @@
     }
   }
 }
-@keyframes rp-preview-deck-in {
-  from {
-    transform: translateY(95px);
-  }
-}
 @keyframes rp-swipe-hint-bob {
   0%, 100% { transform: rotate(180deg) translateY(0); }
   50% { transform: rotate(180deg) translateY(4px); }
@@ -5879,15 +5874,19 @@ textarea.recipe-page-fields__input {
       height: var(--rp-preview-sheet-h);
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) {
-      /* Less the sheet's corners, so the page runs on behind them. */
-      padding-bottom: calc(var(--rp-preview-sheet-h) - 20px) !important;
+      /* The deck runs on behind the sheet, so a page isn't cut off while it
+         moves into place. */
+      padding-bottom: 0 !important;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) > .recipe-mobile-settings-backdrop {
       display: none;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck {
       --deck-sheet-preview: 1;
-      padding: 0;
+      padding: 0 0 var(--rp-preview-sheet-h);
+      scroll-padding-bottom: var(--rp-preview-sheet-h);
+      scroll-snap-type: none;
+      overflow-anchor: none;
       cursor: pointer;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck > * {
@@ -5902,7 +5901,13 @@ textarea.recipe-page-fields__input {
     /* Nothing snaps while the pages change size. Set by useDeckScroller, which
        lifts it once the page is back. */
     .recipe-page-deck[data-sheet-preview] {
+      padding-bottom: var(--rp-preview-sheet-h);
       scroll-snap-type: none;
+      overflow-anchor: none;
+    }
+    .recipe-page-deck[data-pages-moving] {
+      scroll-snap-type: none;
+      overflow-anchor: none;
     }
     /* All page: the top bar steps out of the way, leaving the room a notch
        needs, and the page is a sheet of paper on a darker ground (Amelia,
@@ -5923,15 +5928,13 @@ textarea.recipe-page-fields__input {
       box-shadow: 0 6px 20px rgba(34, 48, 58, 0.18);
     }
     @media (prefers-reduced-motion: no-preference) {
-      /* The sheet slides down off the page as the page comes up to meet it. */
+      /* The sheet slides down off the page as the page shrinks up into place
+         (movePagesFrom, useDeckScroller). */
       .recipe-config-panel.is-mobile-open[data-mobile-drawer="template"] {
         transition:
           transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
           height 300ms cubic-bezier(0.4, 0, 0.2, 1),
           visibility 0s;
-      }
-      .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck {
-        animation: rp-preview-deck-in 300ms cubic-bezier(0.4, 0, 0.2, 1);
       }
     }
     /* The sheet no longer covers it, so it would sit on the page. */
@@ -16633,6 +16636,9 @@ span.recipe-design-words__eye {
   cursor: pointer;
 }
 .recipe-design-drill {
+  /* Keeps its room in a sheet shorter than its settings, which squeezed it
+     against the divider (Amelia, 2027-01-01). */
+  flex: none;
   padding: 16px 0;
 }
 .recipe-design-drill__text {
