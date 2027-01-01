@@ -666,11 +666,10 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        {/* The switch is the title (Amelia, 2027-01-01), so a list isn't named twice. */}
+        {/* The switch stands in for a title, at the left (Amelia, 2027-01-01), so a list isn't named twice. */}
         <header className="mb-cp-5 sm:mb-cp-6">
           <h1 className="sr-only">{showingRecipes ? "Recipes" : "Projects"}</h1>
           <SegmentedControl<LibraryView>
-            className="segmented-control--title"
             // Switching swaps the whole page, so the highlight just moves.
             animate={false}
             label="Show"

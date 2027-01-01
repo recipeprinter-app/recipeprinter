@@ -7,7 +7,7 @@ export default function Loading() {
       title={
         <>
           <span className="sr-only">Projects</span>
-          <span aria-hidden className="segmented-control segmented-control--title">
+          <span aria-hidden className="segmented-control tracking-normal">
             <span className="segmented-control__option">Recipes</span>
             <span className="segmented-control__option">Projects</span>
           </span>
