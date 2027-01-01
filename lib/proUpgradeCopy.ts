@@ -423,7 +423,7 @@ export interface ProDialogImage {
 
 /** The flat colour the dialog's mockups are drawn on: they show whole on
     a panel of it, never cropped to fit (Amelia, 2026-12-10). */
-const DIALOG_BACKDROP = "#e2e8f4";
+export const DIALOG_BACKDROP = "#e2e8f4";
 
 export const PRO_DIALOG_IMAGES = {
   cards: {
@@ -459,9 +459,9 @@ export const PRO_DIALOG_IMAGES = {
     height: 2400,
   },
   collection: {
-    src: "/images/dialog-collection-library.jpg",
+    src: "/images/dialog-recipe-library.jpg",
     backdrop: DIALOG_BACKDROP,
-    alt: "A recipe collection of 48 recipes, each with its photo, from pumpkin bread to Nana's handwritten cookie card",
+    alt: "A recipe collection of 48 recipes, each with its photo, from bruschetta to Nana's handwritten cookie card",
     width: 1600,
     height: 2400,
   },

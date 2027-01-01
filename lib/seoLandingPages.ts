@@ -5,6 +5,7 @@ import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import type { FeatureCard } from "@/lib/seoAssets";
 import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
+import { collectRecipesLive, whenCollecting } from "@/lib/collectRecipesLive";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import {
   CARD_DOWNLOAD_FORMATS_PHRASE,
@@ -20,6 +21,9 @@ import {
   GIFT_COOKBOOK_PRICE,
   COOKBOOK_PREVIEW_STEP,
   STUDIO_ANY_SIZE_SENTENCE,
+  STUDIO_COLLECT_ANSWER,
+  STUDIO_COLLECT_SENTENCE,
+  STUDIO_COST_INCLUDES_PHRASE,
   STUDIO_MONTHLY_PRICE,
   STUDIO_MONTHLY_NOTE,
   STUDIO_PRICE_SENTENCE,
@@ -2820,7 +2824,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Gather your family recipes",
-        text: "Ask everyone for the dishes they're known for. A photo of a handwritten card, a screenshot or a link is all you need.",
+        text: whenCollecting(
+            "Share one link and everyone can send in their favorites, no account needed. RecipePrinter automatically formats them from photos, links or whatever they type.",
+            "Ask everyone for the dishes they're known for. A photo of a handwritten card, a screenshot or a link is all you need.",
+          ),
       },
       {
         name: "Import them into RecipePrinter",
@@ -2844,7 +2851,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Everyone's favorites in one cookbook",
         image: "organize-cookbook",
         body:
-          "From Dad's Sunday pancakes to Grandma's Christmas cookies, collect recipes from across the family. Organize them into chapters and include the name of the person each recipe came from.",
+          `From Dad's Sunday pancakes to Grandma's Christmas cookies, collect recipes from across the family${whenCollecting(" with one link")}. Organize them into chapters and include the name of the person each recipe came from.`,
       },
       {
         heading: "Keep the stories behind the recipes",
@@ -2872,7 +2879,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can other family members contribute recipes?",
         answer:
-          "Ask them to send their recipes by text or email. You can import their photos, screenshots, links and written recipes directly into your family cookbook.",
+          whenCollecting(
+            STUDIO_COLLECT_ANSWER,
+            "Ask them to send their recipes by text or email. You can import their photos, screenshots, links and written recipes directly into your family cookbook.",
+          ),
       },
       {
         question: "Can I include old handwritten family recipes?",
@@ -2882,7 +2892,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make a family recipe book?",
         answer:
-          `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You can preview your cookbook for free and cancel Studio once you've finished your book.`,
+          `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes ${STUDIO_COST_INCLUDES_PHRASE}. You can preview your cookbook for free and cancel Studio once you've finished your book.`,
       },
       {
         question: "Do I have to pay RecipePrinter for every copy of my cookbook?",
@@ -2934,7 +2944,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Gather your recipes",
-        text: "Start with your favorites from websites, handwritten cards, screenshots and recipe apps.",
+        text: `Start with your favorites from websites, handwritten cards, screenshots and recipe apps.${whenCollecting(" You can also share one link and let friends and family add theirs.")}`,
       },
       {
         name: "Import them into RecipePrinter",
@@ -3001,7 +3011,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make your own cookbook?",
         answer:
-          `You can preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You can cancel once you've finished your cookbook. Printing costs are separate.`,
+          `You can preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes ${STUDIO_COST_INCLUDES_PHRASE}. You can cancel once you've finished your cookbook. Printing costs are separate.`,
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -3136,6 +3146,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "RecipePrinter automatically pulls ingredients and instructions from recipe links, handwritten cards, screenshots and recipe apps. Every imported recipe becomes editable, so you can make corrections, add family notes or include your own photos.",
       },
+      ...(collectRecipesLive()
+        ? [
+            {
+              heading: "Everyone's recipes, from one link",
+              image: "handwritten-card",
+              body: `No more chasing people for recipes. ${STUDIO_COLLECT_SENTENCE} They can send a photo of a handwritten card or a link, or type it out, and RecipePrinter turns each one into a finished cookbook page with their name on it. You choose what goes in.`,
+              links: [{ phrase: "family and friends", href: "/family-recipe-book" }],
+            },
+          ]
+        : []),
       {
         heading: "A cookbook that puts itself together",
         exampleCookbook: true,
@@ -3160,13 +3180,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to design and download your cookbooks. You only need to stay subscribed while you're working on your books.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to ${whenCollecting("collect everyone's recipes, then ")}design and download your cookbooks. You only need to stay subscribed while you're working on your books.`,
       },
       {
         question: "What types of recipes can I import?",
         answer:
           "Import recipes from websites, social media, handwritten cards, photos, screenshots, text and apps like Paprika and CookPilot. Every imported recipe is automatically formatted and fully editable.",
       },
+      ...(collectRecipesLive()
+        ? [{ question: "Can other people add recipes to my cookbook?", answer: STUDIO_COLLECT_ANSWER }]
+        : []),
       {
         question: "How many recipes can I add to my cookbook?",
         answer:
@@ -3455,7 +3478,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqs: [
       {
         question: "Can I create a cookbook PDF for free?",
-        answer: `You can import recipes and preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} a month and includes unlimited cookbook creation, customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE}`,
+        answer: `You can import recipes and preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} a month and includes unlimited cookbook creation, ${whenCollecting("a link to collect recipes from everyone, ")}customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE}`,
       },
       {
         question: "What size is the cookbook PDF?",
@@ -3589,7 +3612,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost to make a cookbook?",
-        answer: `You can preview your cookbook for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month and includes unlimited recipe imports, cookbook customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE}`,
+        answer: `You can preview your cookbook for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month and includes ${STUDIO_COST_INCLUDES_PHRASE}. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE}`,
       },
       {
         question: "Does RecipePrinter print and ship my cookbook?",
@@ -3726,7 +3749,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost to make a cookbook?",
-        answer: `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to create and design your cookbooks. You only need to subscribe for as long as you're working on your cookbook.`,
+        answer: `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to create and design your cookbooks${whenCollecting(", with one link to collect recipes from everyone")}. You only need to subscribe for as long as you're working on your cookbook.`,
       },
       {
         question: "Where can I get my cookbook printed?",
@@ -3796,7 +3819,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         },
         {
           heading: "For friends and roommates",
-          body: "Collect the meals you've made together, late-night favorites and recipes that remind you of each other.",
+          body: `Collect the meals you've made together, late-night favorites and recipes that remind you of each other.${whenCollecting(" Send one link and everyone can add theirs.")}`,
           image: "spiral-and-binder",
         },
         {
@@ -3851,7 +3874,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I collect recipes from other people?",
         answer:
-          "Absolutely! Ask friends and family to send you recipe links, photos, screenshots or handwritten recipes. They don't need a RecipePrinter account or have to type anything into a template.",
+          whenCollecting(
+            STUDIO_COLLECT_ANSWER,
+            "Absolutely! Ask friends and family to send you recipe links, photos, screenshots or handwritten recipes. They don't need a RecipePrinter account or have to type anything into a template.",
+          ),
         links: [
           { href: "/family-recipe-book", label: "Create a family recipe book" },
           { href: "/handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
@@ -3860,7 +3886,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make a personalized recipe book?",
         answer:
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. You can cancel once you've finished your cookbook and print as many copies as you'd like.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, ${whenCollecting("a link to collect recipes from everyone, ")}full cookbook customization and PDF downloads. You can cancel once you've finished your cookbook and print as many copies as you'd like.`,
       },
       {
         question: "How long does it take to make a recipe book?",
@@ -3921,7 +3947,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Gather your favorite recipes",
-        text: "The cookies everyone asks for, the Christmas dinner sides, the handwritten card that comes out every December.",
+        text: `The cookies everyone asks for, the Christmas dinner sides, the handwritten card that comes out every December.${whenCollecting(" Share one link and the whole family can add theirs.")}`,
       },
       {
         name: "Import them into RecipePrinter",
@@ -3979,7 +4005,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make a Christmas cookbook?",
         answer:
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads. You only need to stay subscribed while you're working on your books. Printing costs are separate.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes ${STUDIO_COST_INCLUDES_PHRASE}. You only need to stay subscribed while you're working on your books. Printing costs are separate.`,
       },
       {
         question: "Can I print multiple copies to give as Christmas gifts?",
@@ -4033,7 +4059,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Collect a recipe from every guest",
-        text: "Ask guests to bring a favorite recipe on a card, printed sheet or handwritten note. You can also have blank recipe cards ready at the shower.",
+        text: `Ask guests to bring a favorite recipe on a card, printed sheet or handwritten note. You can also have blank recipe cards ready at the shower${whenCollecting(", or put a link in the invitation so they can send theirs from their phone")}.`,
       },
       {
         name: "Import them into RecipePrinter",
@@ -4096,7 +4122,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How do I collect recipes from guests?",
         answer:
-          "Ask guests to bring a favorite recipe on a recipe card, printed sheet, or handwritten note. You can also include a blank recipe card with the invitation or set cards out at the shower. Guests who can't come can send a photo, a link, or the recipe typed in a message.",
+          whenCollecting(
+            "Put one link in the invitation. With Studio, each guest opens it and sends a photo, a link or a recipe they type out, no account needed, and every recipe arrives with their name on it. You can still set out blank recipe cards at the shower and photograph them afterward.",
+            "Ask guests to bring a favorite recipe on a recipe card, printed sheet, or handwritten note. You can also include a blank recipe card with the invitation or set cards out at the shower. Guests who can't come can send a photo, a link, or the recipe typed in a message.",
+          ),
       },
       {
         question: "Can I make the book after the shower is over?",
@@ -4725,7 +4754,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         },
       ],
       // A quiet line, not the price box: smaller and subtler (Amelia, 2026-12-22).
-      priceLine: `You can start your cookbook and preview it for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
+      priceLine: `You can start your cookbook and preview it for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes ${STUDIO_COST_INCLUDES_PHRASE}.`,
     },
     faqHeading: "Questions about RecipePrinter and Canva cookbooks",
     faqs: [
@@ -4746,7 +4775,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does RecipePrinter cost compared to Canva?",
-        answer: `Canva offers free templates and paid design features. You can preview your cookbook in RecipePrinter for free. Studio costs ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
+        answer: `Canva offers free templates and paid design features. You can preview your cookbook in RecipePrinter for free. Studio costs ${STUDIO_MONTHLY_PRICE}/month and includes ${STUDIO_COST_INCLUDES_PHRASE}.`,
       },
       {
         question: "Can I print my RecipePrinter cookbook anywhere?",
@@ -4843,7 +4872,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       ],
       priceNote: {
         title: `Make your cookbook for ${STUDIO_MONTHLY_PRICE}/month`,
-        body: "Import unlimited recipes, personalize your cookbook and download a PDF that is yours to keep. Cancel when you're finished.",
+        body: `Import unlimited recipes, ${whenCollecting("collect more from everyone with one link, ")}personalize your cookbook and download a PDF that is yours to keep. Cancel when you're finished.`,
         note: "Printing costs are paid directly to your chosen printing service.",
       },
     },
@@ -4851,7 +4880,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqs: [
       {
         question: "How much does CreateMyCookbook cost compared to RecipePrinter?",
-        answer: `CreateMyCookbook offers a free designer, with printed books starting at $19.95 for softcover, $24.95 for spiral-bound and $39.95 for hardcover. Additional recipe imports and shipping may cost extra. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You pay your chosen printing service directly.`,
+        answer: `CreateMyCookbook offers a free designer, with printed books starting at $19.95 for softcover, $24.95 for spiral-bound and $39.95 for hardcover. Additional recipe imports and shipping may cost extra. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes ${STUDIO_COST_INCLUDES_PHRASE}. You pay your chosen printing service directly.`,
       },
       {
         question: "Can I try RecipePrinter before paying?",
@@ -4865,7 +4894,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can family members contribute recipes?",
         answer:
-          "Yes. Ask your family members to send photos, screenshots, links or written recipes, and RecipePrinter will automatically import them into your collection.",
+          whenCollecting(
+            STUDIO_COLLECT_ANSWER,
+            "Yes. Ask your family members to send photos, screenshots, links or written recipes, and RecipePrinter will automatically import them into your collection.",
+          ),
       },
       {
         question: "Can I continue making changes after I cancel Studio?",

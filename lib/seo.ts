@@ -8,6 +8,7 @@
 // re-deriving titles, canonical URLs, or schema in five different places.
 // ─────────────────────────────────────────────────────────────────────────
 
+import { collectRecipesLive, whenCollecting } from "@/lib/collectRecipesLive";
 import type { Metadata } from "next";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import { proAnnualSavingsPercent } from "@/lib/proProduct";
@@ -20,6 +21,7 @@ import {
   PRO_SHORT_PHRASE,
   SIMPLER_PLANS_TITLE,
   STUDIO_ANNUAL_PRICE,
+  STUDIO_COLLECT_ANSWER,
   STUDIO_INCLUDES_PHRASE,
   STUDIO_MONTHLY_PRICE,
   STUDIO_MONTHLY_NOTE,
@@ -439,6 +441,16 @@ export const FAQ: FaqItem[] = [
       "how-to-print-a-cookbook",
     ],
   },
+  ...(collectRecipesLive()
+    ? [
+        {
+          question: "Can other people add recipes to my cookbook?",
+          group: "cookbooks" as const,
+          answer: STUDIO_COLLECT_ANSWER,
+          guides: ["family-recipe-book"],
+        },
+      ]
+    : []),
   {
     question: "Does RecipePrinter print and ship the book?",
     group: "cookbooks",
@@ -457,7 +469,7 @@ export const FAQ: FaqItem[] = [
   {
     question: "How much does a cookbook cost?",
     group: "cookbooks",
-    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_NOTE}`,
+    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts${whenCollecting(", a link to collect recipes from everyone")} and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_NOTE}`,
   },
   {
     // computeProLocks lifts every theme, card-size and Customize lock in
@@ -661,7 +673,7 @@ export function webApplicationNode() {
       {
         "@type": "Offer",
         name: "RecipePrinter Studio",
-        description: "Cookbook downloads, your own cover, chapters and page layouts, and everything in Pro",
+        description: `Cookbook downloads, your own cover, chapters and page layouts, ${whenCollecting("a link to collect recipes from family and friends, ")}and everything in Pro`,
         priceCurrency: "USD",
         priceSpecification: [
           {
@@ -690,6 +702,7 @@ export function webApplicationNode() {
       "Build printable recipe binders",
       "RecipePrinter Pro: every theme, 4×6 recipe cards, and a way to print several recipes at once",
       "Make a cookbook with a cover, chapters, and an automatic table of contents",
+      ...(collectRecipesLive() ? ["Collect recipes from family and friends with one link"] : []),
       "Download a print-ready cookbook PDF for home printing or professional binding",
     ],
     publisher: { "@id": ORG_ID },

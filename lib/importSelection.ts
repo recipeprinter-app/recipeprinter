@@ -61,6 +61,20 @@ export function toggleSingleSelection(
 }
 
 /**
+ * Tick or untick one row where only `limit` can be ticked at once (a guest
+ * sending recipes to someone's cookbook). A tick past the limit changes
+ * nothing and answers null, so the caller can say why.
+ */
+export function toggleWithinLimit(
+  selected: ReadonlySet<string>,
+  queueId: string,
+  limit: number,
+): Set<string> | null {
+  if (!selected.has(queueId) && selected.size >= limit) return null;
+  return toggleSelection(selected, queueId);
+}
+
+/**
  * Whether the header control should read "Clear selection" rather than
  * "Select all".
  *

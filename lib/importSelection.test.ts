@@ -5,6 +5,7 @@ import {
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
+  toggleWithinLimit,
 } from "@/lib/importSelection";
 import type { ImportSummary } from "@/lib/importSummary";
 
@@ -70,6 +71,15 @@ describe("allSelectableSelected", () => {
   it("is false when there is nothing left to select", () => {
     const added = new Set(["cookpilot:a", "cookpilot:b"]);
     expect(allSelectableSelected(rows, added, new Set())).toBe(false);
+  });
+});
+
+describe("toggleWithinLimit", () => {
+  it("ticks up to the limit, refuses past it, and always unticks", () => {
+    const two = toggleWithinLimit(new Set(["a"]), "b", 2)!;
+    expect([...two]).toEqual(["a", "b"]);
+    expect(toggleWithinLimit(two, "c", 2)).toBeNull();
+    expect([...toggleWithinLimit(two, "a", 2)!]).toEqual(["b"]);
   });
 });
 

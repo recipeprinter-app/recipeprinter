@@ -100,6 +100,8 @@ import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
 import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useFreeWays, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
+import { useCollect } from "@/app/print/features/collect";
+import { CollectRecipesContext } from "@/components/import/CollectRecipesContext";
 import { FeedbackDialog } from "@/app/print/features/feedback";
 
 
@@ -112,9 +114,6 @@ function sectionRecipeImages(section: Section, imageOf: (item: QueueItem) => str
     .filter((url): url is string => Boolean(url))
     .slice(0, 9);
 }
-
-
-
 
 /**
  * A deck carried here from an app that cannot print (see lib/printHandoff),
@@ -1077,6 +1076,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
+  const collectRecipes = useCollect({ access, cookbookMode, openUpgrade: openProUpgradeDialog, bookPhotos: coverPhotoCandidates, saveBook: handleSaveProject }); // Collect recipes (app/print/features/collect)
   const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave: () => openAddRecipeBelow(), recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
 
 
@@ -1359,7 +1359,7 @@ function PrintPage() {
   const deleteDialog = deleteDialogText(pendingDelete, cookbookMode);
 
   return (
-    <ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
+    <CollectRecipesContext.Provider value={collectRecipes}><ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
     <RecipeFieldsProvider value={fieldSwitches} headings={projectMeta.meta.recipeHeadings} words={projectMeta.meta.printedWords}>
     <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
@@ -1468,6 +1468,6 @@ function PrintPage() {
     </BookUploadsProvider>
     </QuietThemeProvider>
     </RecipeFieldsProvider>
-    </StudioFieldGateProvider></ThemeArtProvider>
+    </StudioFieldGateProvider></ThemeArtProvider></CollectRecipesContext.Provider>
   );
 }

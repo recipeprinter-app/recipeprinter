@@ -23,6 +23,9 @@ sometimes. Every non-interactive thing meant to draw the eye is clay's:
 illustration, counters, marks, highlights, and the warm panels behind them.
 That is what makes the product feel like the logo instead of like a blue form.
 
+Not a large clay panel in a form or right after one: there the tint reads as an
+error (Amelia, 2026-12-31). The contributor's thank-you uses `--cp-accent-soft`.
+
 A button inside a clay banner is still cornflower. The banner is the message;
 the button is the thing you press. Getting that backwards is what made the
 protect bar's action read as part of the notice rather than as the way out of
@@ -71,6 +74,10 @@ a border, a rule or an ICON answers to, and nothing else. So:
   is scoped to the `svg` so the intent is stated rather than guessed.
 - **Not a text background** at UI sizes — a tinted panel with an ink word is the
   way to make something warm and readable at once.
+
+So the count of recipes waiting (`.collect-count`) isn't clay: it has a red of
+its own. On the Add recipes button it is white on `--cp-count` (4.8:1); inside,
+`--cp-count-ink` on `--cp-count-soft`.
 
 Everywhere it *can* go, it should.
 

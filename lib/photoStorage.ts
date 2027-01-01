@@ -1,6 +1,6 @@
 import { getFirebaseAuth, firebaseConfigured } from "./firebase/client";
 import { holdWork } from "@/lib/workInProgress";
-import { encodePhotoJpeg, encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
+import { encodeCroppedJpeg, encodePhotoJpeg, encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
 import { HAS_PREVIEW_SUFFIX, PREVIEW_MAX_DIMENSION, PREVIEW_TOKEN_PARAM, previewPathFor } from "./photoPreview";
 import type {
   CookbookFrontMatter,
@@ -243,6 +243,30 @@ export async function materializeDataUrl(value: string | undefined): Promise<str
   if (!isLocalImage(value)) return value;
   const blob = await (await fetch(value)).blob();
   return uploadBlob(await uploadablePhotoBlob(blob));
+}
+
+/**
+ * Stores a photo cut to its crop, for a place that keeps a photo's address and
+ * no crop (a collection's cover). Its download URL.
+ *
+ * A stored photo's bytes come through /api/website-photo: Storage lets a page
+ * show a photo but not read it (no CORS on the bucket), so a plain fetch of
+ * one fails.
+ */
+export async function storeCroppedPhoto(
+  url: string,
+  aspect: number,
+  crop: { focusX: number; focusY: number; zoom: number },
+): Promise<string> {
+  const store = async (blob: Blob) => uploadBlob(await encodeCroppedJpeg(blob, aspect, crop));
+  if (isLocalImage(url)) return store(await (await fetch(url)).blob());
+  const { copyWebsitePhoto } = await import("./websitePhotoCopy");
+  const outcome = await copyWebsitePhoto(url, {
+    idToken: async () => (await getFirebaseAuth().currentUser?.getIdToken()) ?? null,
+    store,
+  });
+  if ("url" in outcome) return outcome.url;
+  throw new Error("Could not store the cropped photo");
 }
 
 /** The largest photo Storage accepts: storage.rules `validImage`. */

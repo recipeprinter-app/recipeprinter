@@ -50,7 +50,7 @@ const PRO: readonly Capability[] = [
   "no_branding",
   "large_books",
 ];
-const EVERYTHING: readonly Capability[] = [...PRO, "book_design", "book_download"];
+const EVERYTHING: readonly Capability[] = [...PRO, "book_design", "book_download", "collect_recipes"];
 
 const PLAN_GIVES: Record<PlanId, readonly Capability[]> = { free: [], pro: PRO, studio: EVERYTHING };
 
@@ -85,6 +85,7 @@ const GATES: readonly { name: string; feature: Feature; needs: Capability | null
   { name: "book chapters", feature: { kind: "book_design", tool: "chapters" }, needs: "book_design" },
   { name: "book layout", feature: { kind: "book_design", tool: "layout" }, needs: "book_design" },
   { name: "book download", feature: { kind: "book_download" }, needs: "book_download" },
+  { name: "collect recipes", feature: { kind: "collect_recipes" }, needs: "collect_recipes" },
 ];
 
 // ---------------------------------------------------------------------------

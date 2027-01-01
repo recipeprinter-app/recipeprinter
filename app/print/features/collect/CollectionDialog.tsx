@@ -1,0 +1,348 @@
+"use client";
+
+import { useState } from "react";
+import { Dialog } from "@/components/Dialog";
+import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
+import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
+import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
+import { track } from "@/lib/analytics";
+import { referringCollectionId } from "@/lib/collectionReferral";
+import {
+  createCollection,
+  setCollectionStatus,
+  updateCollection,
+  type CollectionDetails,
+  type OrganizerAnswer,
+} from "@/lib/collections";
+import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
+
+/**
+ * "Collect recipes": set up a cookbook's collection, share its link, and work
+ * through what people send in. Collecting is Studio's, or a bought book's
+ * (`collect_recipes`): without it, a collection already made is paused. Its
+ * link takes nothing new, and what was sent can still be added or declined.
+ * CookPilot's callable checks the same thing on every call that needs it.
+ */
+
+const DEFAULT_MESSAGE =
+  "I'm putting together a cookbook and I'd love to include one of your favorite recipes!";
+
+const STORAGE_HOSTS = ["firebasestorage.googleapis.com", "storage.googleapis.com"];
+function isStoredPhoto(url: string | null | undefined): url is string {
+  if (!url) return false;
+  try {
+    return STORAGE_HOSTS.includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** The two sides of a collection's window, what people sent ("list") and its
+    form; one sent recipe opened to read; or the form just published, with
+    sharing it open. A collection opens on its form while it is being made, and
+    on the list every time after (Amelia, 2026-12-31). */
+export type CollectionView = "list" | "form" | "published" | { read: string };
+
+export function CollectionDialog({
+  projectId,
+  bookTitle,
+  bookCoverUrl,
+  bookPhotos,
+  ownerFirstName,
+  collection: current,
+  onSaved,
+  onChangesSaved,
+  loaded,
+  failed = false,
+  onRetry,
+  view,
+  setView,
+  inbox,
+  canCollect,
+  getStudio,
+  onApprove,
+  onDecline,
+  onRestore,
+  onBack,
+  onClose,
+}: {
+  projectId: string;
+  bookTitle: string;
+  bookCoverUrl: string | null;
+  /** The book's recipe photos, offered for the cover. */
+  bookPhotos: string[];
+  ownerFirstName: string;
+  collection: RecipeCollection | null;
+  /** Made or edited: shown until the live listener catches up with it. */
+  onSaved: (collection: RecipeCollection) => void;
+  /** Changes to one already published are saved, all of them: says so, since the
+      window stays as it is. */
+  onChangesSaved: () => void;
+  loaded: boolean;
+  /** It couldn't be read: neither set up nor empty, as far as anyone knows. */
+  failed?: boolean;
+  onRetry?: () => void;
+  view: CollectionView;
+  setView: (view: CollectionView) => void;
+  inbox: Inbox;
+  /** The organizer holds `collect_recipes` here. */
+  canCollect: boolean;
+  /** Opens the Studio upgrade, for collecting again. */
+  getStudio: (action: "create" | "reopen") => void;
+  onApprove: (submission: CollectionSubmission, options: { includeNote: boolean }) => Promise<ApproveOutcome>;
+  onDecline: (submission: CollectionSubmission) => Promise<void>;
+  /** A declined one, back to waiting. */
+  onRestore: (submission: CollectionSubmission) => Promise<void>;
+  /** One step back: from a recipe to the list, then out of the collection. */
+  onBack: () => void;
+  /** Closes everything, Add recipes too. */
+  onClose: () => void;
+}) {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  /** Sent recipes whose note the organizer wants with them. */
+  const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
+  /** Still being made, and looking at where the recipes will be. */
+  const [lookingAhead, setLookingAhead] = useState(false);
+
+  async function create(details: CollectionDetails): Promise<string | null> {
+    const referredBy = referringCollectionId();
+    const answer: OrganizerAnswer | null = await createCollection(projectId, details, referredBy).catch(() => null);
+    if (answer?.status === "needs_plan") {
+      getStudio("create");
+      return null;
+    }
+    if (answer?.status !== "ok") {
+      return answer?.status === "rate_limited"
+        ? "You've started a lot of collections today. Try again tomorrow."
+        : "We couldn't start your collection. Check your connection and try again.";
+    }
+    track("collection_created", {
+      collectionId: answer.collection.id,
+      hasCover: Boolean(answer.collection.coverUrl),
+      ...(referredBy ? { referredByCollectionId: referredBy } : {}),
+    });
+    onSaved(answer.collection);
+    setView("published");
+    return null;
+  }
+
+  /** The page's words, then whether it takes recipes, which is its own call:
+      reopening is checked against their plan. Closing keeps the link and
+      everything sent, so opening it again is the same link. */
+  async function saveChanges(details: CollectionDetails, accepting: boolean): Promise<string | null> {
+    const answer = await updateCollection(projectId, details).catch(() => null);
+    if (answer?.status !== "ok") return "That didn't save. Try again.";
+    onSaved(answer.collection);
+    // Paused reads as off. Left off, it stays as it is and collects again with Studio.
+    const open = answer.collection.status === "open";
+    if (accepting && !canCollect) {
+      getStudio("reopen");
+      return null;
+    }
+    if (canCollect && accepting !== open) {
+      const status = await setCollectionStatus(projectId, accepting ? "open" : "closed").catch(() => null);
+      if (status?.status === "needs_plan") {
+        getStudio("reopen");
+        return null;
+      }
+      if (status?.status !== "ok") {
+        return accepting
+          ? "Your changes saved, but your collection didn't open. Try again."
+          : "Your changes saved, but your collection didn't close. Try again.";
+      }
+      onSaved(status.collection);
+    }
+    // Nothing opens or closes: they stay where they pressed it (Amelia, 2027-01-01).
+    onChangesSaved();
+    return null;
+  }
+
+  // CookPilot keeps only our own stored photos, never a website's.
+  const photos = bookPhotos.filter(isStoredPhoto);
+
+  // A moment, over Add recipes: it stays as it is until the answer comes.
+  if (!loaded && !failed) return null;
+
+  if (!current && loaded) {
+    return (
+      <Dialog onClose={onBack} labelledBy="collection-editor-title" className="sheet-scrim" panelClassName="sheet sheet--full" portal>
+        <CollectionEditor
+          heading="Collect recipes"
+          initial={{
+            title: bookTitle,
+            message: DEFAULT_MESSAGE,
+            ownerName: ownerFirstName,
+            coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
+          }}
+          bookPhotos={photos}
+          submitLabel="Save & publish"
+          onSubmit={create}
+          onClose={onBack}
+          recipes={{
+            showing: lookingAhead,
+            onShow: setLookingAhead,
+            reading: null,
+            content: (
+              <div className="recipe-add-dialog__body">
+                <h3 className="field-label">Recipes to review</h3>
+                <p className="text-ink-soft">
+                  No recipes yet. Publish your form to get a link to share, and the recipes people send will show up here.
+                </p>
+              </div>
+            ),
+          }}
+        />
+      </Dialog>
+    );
+  }
+
+  // Added recipes are in the book behind this, so it closes on them, as every
+  // other way of adding does (Amelia, 2026-12-28).
+  const added = () => {
+    setView("list");
+    onClose();
+  };
+
+  if (!current) {
+    return (
+      <Dialog
+        onClose={onBack}
+        labelledBy="collection-dialog-title"
+        className="recipe-add-dialog no-print"
+        backdropClassName="recipe-add-dialog__backdrop"
+        panelClassName="recipe-add-dialog__panel"
+        portal
+      >
+        <header className="recipe-add-dialog__header">
+          <h2 id="collection-dialog-title" className="truncate">
+            Collected recipes
+          </h2>
+          <button type="button" className="recipe-add-dialog__close icon-close-btn" onClick={onBack} aria-label="Close">
+            <XIcon size={ICON_SIZE.md} />
+          </button>
+        </header>
+        <div className="recipe-add-dialog__body"><NotLoaded onRetry={onRetry} /></div>
+      </Dialog>
+    );
+  }
+
+  const reading = typeof view === "object" ? inbox.waiting.find((s) => s.id === view.read) : undefined;
+  const approve = (submission: CollectionSubmission) =>
+    onApprove(submission, { includeNote: withNote.has(submission.id) });
+  // Just published, leaving goes back to the book with nothing left open over it.
+  const leave = view === "published" ? onClose : onBack;
+
+  const recipes = reading ? (
+    <CollectionRecipeView
+      submission={reading}
+      includeNote={withNote.has(reading.id)}
+      onIncludeNote={(include) => {
+        const next = new Set(withNote);
+        if (include) next.add(reading.id);
+        else next.delete(reading.id);
+        setWithNote(next);
+      }}
+      onApprove={approve}
+      onDecline={onDecline}
+      onAdded={added}
+      onDeclined={onBack}
+    />
+  ) : (
+    <div className="recipe-add-dialog__body">
+      {failed ? (
+        <NotLoaded onRetry={onRetry} />
+      ) : !loaded ? (
+        <Loading />
+      ) : (
+        <div className="flex flex-col gap-cp-5">
+          {!canCollect ? <PausedNote waiting={inbox.waiting.length > 0} onGetStudio={() => getStudio("reopen")} /> : null}
+          <CollectionInbox
+            collection={current}
+            canCollect={canCollect}
+            inbox={inbox}
+            selected={selected}
+            onSelect={setSelected}
+            onOpen={(s) => setView({ read: s.id })}
+            onApprove={approve}
+            onAdded={added}
+            onRestore={onRestore}
+          />
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <Dialog
+      onClose={() => {
+        leave();
+        if (reading) return false;
+      }}
+      labelledBy="collection-editor-title"
+      className="sheet-scrim"
+      panelClassName="sheet sheet--full"
+      portal
+    >
+      <CollectionEditor
+        heading={canCollect ? "Recipe collection" : "Collected recipes"}
+        collection={current}
+        justPublished={view === "published"}
+        canCollect={canCollect}
+        initial={{
+          title: current.title,
+          message: current.message,
+          ownerName: current.ownerName,
+          coverUrl: current.coverUrl,
+        }}
+        bookPhotos={photos}
+        submitLabel="Save"
+        onSubmit={saveChanges}
+        onClose={leave}
+        recipes={{
+          showing: view !== "form" && view !== "published",
+          onShow: (show) => setView(show ? "list" : "form"),
+          reading: reading ? { title: reading.recipe.title, facts: submissionFacts(reading) } : null,
+          content: recipes,
+        }}
+      />
+    </Dialog>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="grid place-items-center py-cp-7" role="status" aria-label="Loading">
+      <SpinnerIcon size={ICON_SIZE.lg} />
+    </div>
+  );
+}
+
+function NotLoaded({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-cp-3">
+      <p role="alert" className="text-cp-body">
+        We couldn&apos;t load your collected recipes. Check your connection and try again.
+      </p>
+      <button type="button" className="btn btn-secondary" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Collecting needs Studio, or a bought book, and this organizer has neither
+ * now: the link takes nothing new until they do. What was sent stays, and can
+ * still be added or declined.
+ */
+function PausedNote({ waiting, onGetStudio }: { waiting: boolean; onGetStudio: () => void }) {
+  return (
+    <div className="rounded-lg border border-line p-cp-3 text-cp-body">
+      <p>{waiting ? "Your link is paused. You can still add the recipes people already sent." : "Your link is paused."}</p>
+      <button type="button" className="btn btn-secondary mt-cp-2" onClick={onGetStudio}>
+        Get Studio to collect again
+      </button>
+    </div>
+  );
+}

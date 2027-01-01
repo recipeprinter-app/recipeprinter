@@ -39,6 +39,7 @@ import {
   TrashIcon,
   XIcon,
 } from "@/components/icons";
+import { CollectWaitingBadge } from "@/components/import/CollectRecipes";
 import { IconButton } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge"; import { AddChapterLabel } from "@/components/print/AddChapterLabel"; import { useBookKindWords } from "@/lib/bookKind"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
@@ -62,6 +63,7 @@ import {
   type RecipeReplacePlan,
   type ReplaceOptions,
 } from "@/lib/organizeReplace";
+import { AddRecipesMenuItem, addToBookLabel } from "@/components/print/AddRecipesMenu";
 import { ChapterAddSplit, type ChapterAddFrom } from "@/components/print/ChapterAddSplit";
 import { SearchField } from "@/components/SearchField";
 import { OrganizeSortMenu } from "@/components/print/OrganizeSortMenu";
@@ -772,6 +774,11 @@ export function PageRail(props: PageRailProps) {
   };
 
   const bookPagesToAdd = BOOK_PAGE_ORDER.filter((page) => missingBookPages.includes(page));
+  const addLabel = addToBookLabel(bookCapReached, bookUnlockIsGift);
+  const addRecipes = () => {
+    setAddMenuOpen(false);
+    openAddRecipeBelow();
+  };
 
   return (
         <nav
@@ -794,12 +801,11 @@ export function PageRail(props: PageRailProps) {
           {!organizeMode && (
             <div className="recipe-page-rail__head">
               {bookHeader}
-              {/* Adding a recipe gets the rail's full width. It had been
-                  squeezed onto one line beside a recipe count, which cost the
-                  primary action of this panel most of its size to state a
-                  number you can also just see in the list underneath. */}
+              {/* Adding a recipe gets the rail's full width: it's this
+                  panel's primary action. */}
               <div className="recipe-page-rail__head-actions">
             <div className="recipe-page-rail__add-row" ref={addMenuRef}>
+              <CollectWaitingBadge />
               <button
                 type="button"
                 /* `btn-compact` like every other button in the chrome; it was
@@ -811,28 +817,22 @@ export function PageRail(props: PageRailProps) {
                 className={`btn btn-compact recipe-page-rail__add-main ${
                   projectMeta.meta.cookbookMode ? "btn-primary recipe-page-rail__add-main--paired" : "btn-neutral"
                 }`}
-                onClick={() => {
-                  setAddMenuOpen(false);
-                  openAddRecipeBelow();
-                }}
+                onClick={addRecipes}
               >
                 {/* `md`, the size Save and Buy & download use for theirs. The type
                     already matched them; the icon was a step down, which made the
                     whole button read as smaller than the ones in the header. */}
                 <PlusIcon size={ICON_SIZE.md} />
-                {bookCapReached
-                  ? bookUnlockIsGift ? "Unlock & add recipes" : BUY_AND_ADD_RECIPES
-                  : projectMeta.meta.cookbookMode
-                    ? "Add recipes"
-                    : hasRecipes
-                      ? (
-                        // One span: the button is a flex row, and loose text
-                        // nodes would each become their own spaced-out item.
-                        <span>
-                          Add<span className="recipe-page-rail__add-more"> more</span> recipes
-                        </span>
-                      )
-                      : "Add recipe"}
+                {bookCapReached || projectMeta.meta.cookbookMode ? (
+                  addLabel
+                ) : hasRecipes ? (
+                  // One span: loose text in the flex row would be spaced out.
+                  <span>
+                    Add<span className="recipe-page-rail__add-more"> more</span> recipes
+                  </span>
+                ) : (
+                  "Add recipe"
+                )}
                 {multiRecipeAddLocked && (
                   <ProBadge variant="inline" label={false} tooltip="Add more recipes with Pro" />
                 )}
@@ -863,6 +863,7 @@ export function PageRail(props: PageRailProps) {
                         className="cp-menu recipe-page-rail__add-menu"
                         role="menu"
                       >
+                        <AddRecipesMenuItem label={addLabel} onSelect={addRecipes} />
                         <button
                           type="button"
                           role="menuitem"

@@ -138,7 +138,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "A Honey Garlic Salmon Stir Fry Noodles recipe saved as a PDF file.",
   },
   "paprika-import": {
-    src: "/images/paprika-import-flat.jpg",
+    src: "/images/paprika-pick-flat.jpg",
     kind: "screenshot",
     width: 2400,
     height: 1436,
@@ -179,7 +179,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // Nothing tilted (Amelia, 2026-12-22): the newest recipe is marked by its
   // outline alone. Its card was rotated level from the earlier tilted file.
   "addrecipes-cookbook": {
-    src: "/images/cookbook-add-even.jpg",
+    src: "/images/cookbook-family-recipes-flat.jpg",
     kind: "screenshot",
     width: 2400,
     height: 1436,
@@ -205,7 +205,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt: "A cookbook's contents page listing Breads, Mains and Desserts with their page numbers, beside the chapter list being reordered.",
   },
   "organize-cookbook": {
-    src: "/images/cookbook-organize-flat.jpg",
+    src: "/images/cookbook-chapter-flat.jpg",
     kind: "screenshot",
     width: 2400,
     height: 1436,

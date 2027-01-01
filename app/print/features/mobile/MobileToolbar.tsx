@@ -22,6 +22,7 @@ import { Dispatch, SetStateAction } from "react";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
 import { usePrintOutputStore } from "@/app/print/state/stores";
+import { CollectWaitingBadge } from "@/components/import/CollectRecipes";
 
 export interface MobileToolbarProps {
   mobileBarRef: (bar: HTMLDivElement | null) => void;
@@ -98,6 +99,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
               A full free preview says "Buy & add", as the rail does: this
               tile goes to the same checkout. */}
           {phoneAddTileLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
+          <CollectWaitingBadge />
         </button>
         {/* Pages: the same overview the page count's caret opens, a strip of
             every page under the top bar (MobilePagesPanel), with Organize

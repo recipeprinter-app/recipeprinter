@@ -1,3 +1,4 @@
+import { isCollectionPage, keepCollectionsPrivate, recordingPrivacy } from "@/lib/collectionPrivacy";
 import type { PostHog } from "posthog-js";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
@@ -1163,6 +1164,34 @@ export type EventProps = {
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
 
+  /** Collect recipes (lib/book/collection.ts). Never a photo URL, a token, a
+      contributor's name or anything they wrote in these: the token is the
+      link's whole secret, and contributors never agreed to be tracked by name. */
+  collection_created: {
+    collectionId: string;
+    hasCover: boolean;
+    referredByCollectionId?: string;
+  };
+  collection_shared: {
+    collectionId: string;
+    method: "copy" | "native_share" | "text" | "email" | "facebook" | "whatsapp";
+  };
+  /** Someone opened a collection's link. */
+  collection_viewed: { collectionId: string; status: "open" | "closed" };
+  /** Collecting asked for a plan the organizer doesn't have (create, reopen). */
+  collection_needs_plan: { collectionId: string; action: "create" | "reopen" };
+  collection_submitted: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; photoCount: number; edited: boolean };
+  /** What a contributor gave couldn't be read, so they were asked to type it in. */
+  collection_read_failed: {
+    collectionId: string;
+    method: "photo" | "url" | "text" | "paprika";
+    reason: "unreadable" | "rate_limited" | "unavailable";
+  };
+  /** Send was pressed and a recipe didn't go. `reason` is the callable's answer. */
+  collection_send_failed: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; reason: string };
+  collection_approved: { collectionId: string; edited: boolean };
+  /** A contributor's way out: start their own collection, or print recipe cards. */
+  collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
   /**
    * A press on an available control that got no answer (lib/pressWatch.ts says
    * what is left out). `slipped` and `no_response` are failures; `before_ready`
@@ -1179,6 +1208,19 @@ export type EventProps = {
 };
 
 export type AnalyticsEventName = keyof EventProps;
+
+/**
+ * The collection whose link brought this browser here (lib/collectionReferral),
+ * first one wins: on every later event as a super property (purchases
+ * included), and on the person, so a contributor who goes on to make or buy a
+ * book of their own can be traced back to the collection that reached them.
+ */
+export function registerCollectionReferral(collectionId: string): void {
+  enqueue((client) => {
+    client.register_once({ referred_by_collection_id: collectionId });
+    client.setPersonProperties(undefined, { referred_by_collection_id: collectionId });
+  });
+}
 
 /** Parser messages can be long and are for our eyes; keep them bounded. */
 export function truncateReason(value: unknown): string {
@@ -1439,18 +1481,19 @@ function bootPostHog(
     // PostHog shows. Setting it true captures pageleave independently.
     capture_pageleave: true,
 
-    // Session replay is off unless enabled in project settings; this just
-    // guarantees typed text is masked from the first recording if it ever is.
-    session_recording: {
-      maskAllInputs: true,
-    },
+    // Typed text is always masked, a contributor's page shows no words or
+    // pictures, and no collection's private link gets out (lib/collectionPrivacy).
+    session_recording: recordingPrivacy(window.location.pathname),
+    // We use no feature flags, and asking for them sends the page's address
+    // straight from the browser, past `before_send`.
 
     // A print hand-off link holds the cook's recipes after `#rp=`, and
     // posthog-js adds the page's address to events, people, sessions and
     // recordings by itself. Only that part goes. `disable_capture_url_hashes`
     // would also drop `#plan` and `#faq-…`, which say what a link opened.
     // It never drops an event, and it leaves what a recording shows alone.
-    before_send: withoutPrintDeck,
+    // Beside it, the collection links above (lib/collectionPrivacy).
+    before_send: (event) => withoutPrintDeck(keepCollectionsPrivate(event)),
     // We use no feature flags. PostHog asks for them anyway, and that request
     // carries the first address this browser opened, past `before_send`.
     advanced_disable_feature_flags: true,

@@ -23,7 +23,7 @@ describe("button hover colours", () => {
   it("never apply on a touch screen, where they'd stick after a tap", () => {
     let found = 0;
     const sticky: string[] = [];
-    for (const file of ["app/globals.css", "app/print/print.css"]) {
+    for (const file of ["app/globals.css", "app/print/print.css", "components/photo-picker.css"]) {
       postcss.parse(readFileSync(file, "utf8")).walkRules(BUTTON_HOVER, (rule) => {
         found += 1;
         if (!mouseOnly(rule.parent as Container)) sticky.push(`${file}:${rule.source?.start?.line} ${rule.selector}`);

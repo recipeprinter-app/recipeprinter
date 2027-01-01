@@ -1,3 +1,4 @@
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
@@ -32,8 +33,21 @@ export const STUDIO_ANNUAL_PRICE = STUDIO_PRICE_FALLBACKS.annual;
 export const STUDIO_PRICE_SENTENCE = `${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year`;
 /** What Studio adds over Pro, for "Studio adds …". Recipes first: other
     cookbook makers charge more for a bigger book, and Studio doesn't. */
-export const STUDIO_INCLUDES_PHRASE =
-  "unlimited recipes and downloads in every cookbook, custom covers and chapters, and flexible cookbook layouts";
+export const STUDIO_INCLUDES_PHRASE = `unlimited recipes and downloads in every cookbook, ${whenCollecting(
+  "one link that collects recipes from family and friends, ",
+)}custom covers and chapters, and flexible cookbook layouts`;
+/** The same for a cost answer: "Studio costs … and includes …". */
+export const STUDIO_COST_INCLUDES_PHRASE = `unlimited recipe imports, ${whenCollecting(
+  "a link to collect recipes from everyone, ",
+)}cookbook customization and PDF downloads`;
+/** Collect recipes, for a page to sell it: what someone does, then what it
+    saves them. Empty until it's live. */
+export const STUDIO_COLLECT_SENTENCE = whenCollecting(
+  "Share one link and family and friends can add their own recipes, no account needed.",
+);
+/** "Can other people add their recipes?" */
+export const STUDIO_COLLECT_ANSWER =
+  "Yes! With Studio, you share one link and everyone sends in their own: a photo, a link or a recipe they type out, no account needed. You choose what goes in your cookbook, and each recipe says who it's from.";
 /** Studio's price doesn't grow with the book. Said once per cookbook page,
     where the cost is (lib/seoLandingPages.ts). The printer's price still
     does, which each of those pages says beside it. */
@@ -48,7 +62,7 @@ export const SIMPLER_PLANS_TITLE = "A simpler way to use RecipePrinter";
  * What a cookbook costs, in one sentence, for the cost FAQs and pricing
  * paragraphs: Studio, with monthly's promise.
  */
-export const COOKBOOK_COST_SENTENCE = `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_NOTE}`;
+export const COOKBOOK_COST_SENTENCE = `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts${whenCollecting(", a link to collect recipes from everyone")} and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_NOTE}`;
 /**
  * The end of the "Preview your cookbook for free" step on every cookbook page:
  * what's free, then what Studio costs, said before the design step that needs

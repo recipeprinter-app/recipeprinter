@@ -1,3 +1,4 @@
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import type { FeatureCard } from "@/lib/seoAssets";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -87,7 +88,7 @@ export const PRINT_CARDS: FeatureCard[] = [
     heading: "Make your own cookbook",
     image: "bound-cookbook",
     body:
-      "Bring your favorite recipes together in a personalized cookbook. RecipePrinter takes care of everything from the cover to the page numbers.",
+      `Bring your favorite recipes together in a personalized cookbook. ${whenCollecting("Share one link and everyone can add their own. ")}RecipePrinter takes care of everything from the cover to the page numbers.`,
   },
 ];
 

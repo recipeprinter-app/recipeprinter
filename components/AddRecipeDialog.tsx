@@ -6,7 +6,10 @@ import { IMAGE_SUBMIT_LABEL, ImportPanel, type ImportCommitRef } from "@/compone
 import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import { CollectRecipesCard } from "@/components/import/CollectRecipes";
+import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
+import type { RecipeAppsSourceId } from "@/lib/recipeAppsSource";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
@@ -115,6 +118,11 @@ export function AddRecipeDialog({
   // recipe" / "Existing recipe"), never as a switch inside it (Amelia,
   // 2026-12-03).
   const fromBook = offersBook && from === "book";
+  const collect = useCollectRecipesEntry();
+  const leaveCollect = collect?.close;
+  useEffect(() => {
+    if (!open) leaveCollect?.();
+  }, [open, leaveCollect]);
   useEffect(() => {
     if (!open) setBookSelection(new Set());
     setBookError(null);
@@ -133,6 +141,12 @@ export function AddRecipeDialog({
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(openingSource);
+  /** The app open on the Apps tab, its file or its recipes; `null` on the list. */
+  const [openApp, setOpenApp] = useState<RecipeAppsSourceId | null>(null);
+  /** Collect recipes is one of the ways in, so it is offered only where one is
+      being chosen: inside an app the import has the window to itself (Amelia,
+      2026-12-28). Never for the book's own recipes or changing one. */
+  const offersCollect = !fromBook && !replacing && !(mode === "apps" && (openApp || primarySource));
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /** The recipe-app tab's refusal, shown above Add rather than under a long
@@ -245,6 +259,11 @@ export function AddRecipeDialog({
         mode === "text" ? "recipe-add-dialog__panel--paste" : ""
       }`}
     >
+      {collect?.page?.(() => {
+        collect.close();
+        // Recipes ticked in the form still ask first.
+        requestClose();
+      })}
       <div className="recipe-add-dialog__header">
         {/* With a chapter to aim at, the title says where: "Add recipes to
             [Desserts ▾]", the chapter picked right in it rather than on a
@@ -302,6 +321,7 @@ export function AddRecipeDialog({
           initialMode={openingSource}
           primarySource={primarySource}
           onModeChange={setMode}
+          onAppChange={setOpenApp}
           onLibraryError={setLibraryError}
           items={items}
           onAddUrl={handleAddUrl}
@@ -366,6 +386,9 @@ export function AddRecipeDialog({
                   ? withRecipeCount("Add", selectedCount)
                   : "Add"}
         </button>
+        {/* Other people's recipes, not one of the cook's own sources, so it
+            sits under the tabs rather than among the apps (Amelia, 2026-12-28). */}
+        {offersCollect && <CollectRecipesCard />}
         {footnote}
       </div>
       {/* Inside the dialog, so closing both at once closes this one first

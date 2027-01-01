@@ -45,6 +45,12 @@
   --cp-accent: #4a6fa8;
   --cp-accent-soft: rgba(74, 111, 168, 0.12);
   --cp-accent-warm: #c96a4c;
+  /* The count waiting on Add recipes, under a white number (Amelia,
+     2026-12-28). Not --cp-error: nothing is wrong. */
+  --cp-count: #d92d20;
+  /* The same count said in words inside Add recipes: quieter, once found. */
+  --cp-count-soft: #fde5e1;
+  --cp-count-ink: #b42318;
   --cp-accent-warm-soft: rgba(201, 106, 76, 0.18);
   /* ── Premium: a reserved semantic, not an accent ─────────────────────────
      "This costs money" is a meaning the five-colour palette does not carry,
@@ -2782,6 +2788,25 @@
     background: var(--cp-card);
   }
 
+  /* Recipes sent through Collect recipes and not yet decided on
+     (components/import/CollectRecipes.tsx). Solid red on the button, to be
+     noticed; its tint inside Add recipes and on Projects, beside the words it belongs to
+     (Amelia, 2026-12-28). */
+  .collect-count {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 var(--cp-space-2);
+    border-radius: 999px;
+    background: var(--cp-count-soft);
+    color: var(--cp-count-ink);
+    font-size: var(--cp-fs-label);
+    font-weight: 800;
+    line-height: 1;
+  }
+
   /* Base look for the shared Pro indicator (components/ProBadge.tsx) — one
      consistent "requires Pro" treatment (themes, card sizes, Add more
      recipes, the /account Plan section, any future gated control), so no
@@ -3024,8 +3049,10 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    margin-top: -16px;
-    padding: var(--cp-space-3) 0 var(--cp-space-2);
+    /* As wide as the rows, which reach past the column (`.import-recipe-list`),
+       or a selected row would show either side of it while scrolling behind. */
+    margin: -16px calc(-1 * var(--cp-space-2)) 0;
+    padding: var(--cp-space-3) var(--cp-space-2) var(--cp-space-2);
     background: var(--cp-card);
   }
 
@@ -3044,15 +3071,84 @@
        makes one rather than two 215px cells too narrow to hold a title and its
        cooking time without one of them breaking. */
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: var(--cp-space-2);
+    gap: var(--cp-space-1) var(--cp-space-2);
     align-items: stretch;
+    /* The rows have no edge of their own, so what is IN them lines up with the
+       heading above, and the fill behind a hovered or selected one reaches past. */
+    margin-inline: calc(-1 * var(--cp-space-2));
   }
 
-  /* The card fills its cell. `align-items: stretch` stretches the grid ITEM,
-     and the bordered card is a button inside it, so without this two cards in
-     the same row ended at different depths inside a row sized by the taller. */
+  /* The row fills its cell. `align-items: stretch` stretches the grid ITEM,
+     and the row is inside it, so without this two rows side by side ended at
+     different depths when one was taller. */
   .import-recipe-list > li {
     display: flex;
+    min-width: 0;
+  }
+
+  /* One row, in every recipe picker: Paprika, CookPilot, Your recipes, the
+     book's own, found recipes and collected ones (RecipeSourceList). Flat, no
+     border and no line between: nothing at rest, neutral under the pointer,
+     the shared selected fill once chosen (Amelia, 2026-12-28). The focus ring
+     is the app's own (`:focus-visible`, above). */
+  .import-recipe-row {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    gap: var(--cp-space-3);
+    padding: var(--cp-space-2);
+    border-radius: var(--cp-radius-md);
+    text-align: left;
+    transition: background-color 150ms ease;
+  }
+  @media (hover: hover) {
+    .import-recipe-row:not(:disabled, .is-selected):hover {
+      background: var(--cp-surface-muted);
+    }
+  }
+  .import-recipe-row.is-selected {
+    background: var(--cp-selected-fill);
+    color: var(--cp-selected-text);
+  }
+
+  /* One that opens too: the tickbox and the rest are two controls, which hold
+     the row's padding themselves so that all of it can be pressed. */
+  .import-recipe-row--opens {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+  .import-recipe-row__tick {
+    display: grid;
+    flex: 0 0 auto;
+    width: 48px;
+    align-items: center;
+    justify-content: start;
+    padding-left: var(--cp-space-2);
+    border-radius: inherit;
+  }
+  .import-recipe-row__open {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--cp-space-3);
+    padding: var(--cp-space-2) var(--cp-space-2) var(--cp-space-2) 0;
+    border-radius: inherit;
+    text-align: left;
+  }
+
+  .import-recipe-row__picture {
+    display: grid;
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--cp-radius-thumbnail);
+    background: var(--cp-surface-strong);
+    color: var(--cp-ink-soft);
   }
 
   /* ── One card height, arrived at rather than imposed ──────────────────────
@@ -3096,6 +3192,7 @@
   }
 
   .import-recipe-row__title {
+    overflow-wrap: anywhere;
     font-size: var(--cp-fs-body);
     font-weight: var(--cp-fw-bold);
     line-height: 1.375;
@@ -3191,9 +3288,12 @@
      these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
        .sheet--sm     420px: one decision (welcome, a short choice).
+       .sheet--md     720px: a whole recipe to fill in.
        .sheet--lg     800px: plans side by side, or words beside a picture.
                       Padding grows with the window (--cp-dialog-pad-wide),
                       so the wider panel isn't a small dialog with margins.
+       .sheet--full   the whole window: making something, its preview beside
+                      it (the Collect recipes page).
        .sheet--split  a picture beside the words from 640px: no padding of
                       its own (each side pads itself), a row, and only the
                       words side scrolls on a computer.
@@ -3216,12 +3316,31 @@
   .sheet--sm {
     @apply sm:max-w-[420px] sm:p-cp-5;
   }
+  .sheet--md {
+    @apply sm:max-w-[720px];
+  }
   .sheet--lg {
     @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
+  }
+  /* The whole window, for making something with its preview beside it. The
+     dialog lays out and scrolls its own parts. */
+  .sheet-scrim:has(> .sheet--full) {
+    @apply p-0;
+  }
+  .sheet--full {
+    @apply h-[100dvh] max-h-none max-w-none gap-0 overflow-hidden rounded-none border-0 p-0;
   }
   .sheet__footer {
     @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;
     padding-bottom: max(var(--cp-space-2), env(safe-area-inset-bottom));
+  }
+  /* The pinned button carries the sheet's bottom padding itself. Pinned above
+     it, a sliver of the form scrolled past underneath. */
+  .sheet--pins:has(.sheet__footer, .import-source-commit) {
+    @apply pb-0;
+  }
+  .sheet--pins :is(.sheet__footer, .import-source-commit) {
+    padding-bottom: max(var(--cp-space-5), env(safe-area-inset-bottom));
   }
   /* After the sizes, so a split dialog keeps its own zero padding. */
   .sheet--split {
@@ -3344,6 +3463,10 @@
     color: var(--cp-ink);
     font-size: var(--cp-fs-small);
     cursor: pointer;
+  }
+  /* "Type it out" on one line on the narrowest phones. */
+  .rp-import-panel--guest .btn-toggle__option {
+    padding: 0 var(--cp-space-2);
   }
   @media (hover: hover) and (pointer: fine) {
     .btn-toggle__option:hover:not(.is-active):not(:disabled) {
@@ -4559,6 +4682,10 @@
     .rp-import-panel .field {
       min-height: 48px;
       padding: 12px 14px;
+    }
+    /* Room to type a whole recipe, not the one line of a link box. */
+    .rp-import-panel--guest textarea.field {
+      min-height: 14rem;
     }
   }
 

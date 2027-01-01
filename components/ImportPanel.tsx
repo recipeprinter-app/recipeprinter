@@ -82,6 +82,15 @@ const MODES: {
   { id: "text", label: "Text", hint: "Paste recipe text to import", icon: TextIcon },
 ];
 
+/** A guest most often has a card or a cookbook page in front of them, so Photo
+    leads (Amelia, 2026-12-28), and one app to bring recipes from, so that tab
+    names it. */
+const GUEST_MODES = (["image", "url", "apps", "text"] as const).map((id) => {
+  const mode = MODES.find((option) => option.id === id)!;
+  if (id === "apps") return { ...mode, label: "Paprika", hint: "Add recipes from Paprika", icon: PaprikaLogoIcon };
+  return id === "text" ? { ...mode, label: "Type it out", hint: "Type or paste a recipe" } : mode;
+});
+
 const PRIMARY_MODES = MODES.filter((mode) => mode.id === "url" || mode.id === "apps");
 const OVERFLOW_MODES = MODES.filter((mode) => mode.id === "image" || mode.id === "text");
 
@@ -161,6 +170,8 @@ export type ImportCommitRef = MutableRefObject<{
   commit: () => boolean | Promise<boolean>;
   /** Recipes ticked in the open library and not added yet. */
   ticked: () => number;
+  /** A link or text is in the box and not added yet. */
+  typed: () => boolean;
 } | null>;
 
 const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));
@@ -190,6 +201,7 @@ export function ImportPanel({
   fieldCopy,
   onModeChange,
   onLibraryError,
+  onAppChange,
   autoFocusUrl = true,
   submitVariant = "primary",
   onAddUrl,
@@ -203,6 +215,7 @@ export function ImportPanel({
   onStartEmpty,
   onLibraryLockedTap,
   primarySource,
+  guest,
 }: {
   items: QueueItem[];
   workspace?: boolean;
@@ -236,6 +249,8 @@ export function ImportPanel({
       the surface that owns the button to show beside it. Given, the panel
       doesn't show it itself: under a library it sat at the foot of the whole
       list, out of sight of anyone scrolled up it (2026-12-06). */
+  /** Which app is open on the Apps tab; `null` on its list. */
+  onAppChange?: (source: RecipeAppsSourceId | null) => void;
   onLibraryError?: (message: string | null) => void;
   /** Show every source, whatever is already in the queue. The overflow exists to
       keep the workspace rail quiet; a dialog whose only job is adding has no
@@ -288,6 +303,14 @@ export function ImportPanel({
    * line of text buttons under it. Pass `initialMode="apps"` with it.
    */
   primarySource?: PrimaryImportSource;
+  /**
+   * Someone sending recipes to another cook's book (`/c/{token}`), who has no
+   * account here and isn't asked for one. Paprika is the only app, so its tab
+   * says Paprika and opens straight on the export; nothing offers Pro; and
+   * `room` is how many more recipes can be ticked. The panel sits inside that
+   * page's own card, so it draws none of its own.
+   */
+  guest?: { room: number };
 }) {
   // Wake the free-import meter and the parsers now, so they have started by
   // the time the cook presses Add (see lib/wakeFunctions). Touching the panel
@@ -393,7 +416,8 @@ export function ImportPanel({
   }, []);
   // Unfiltered by default (every existing caller), so this changes nothing
   // for the workspace rail or the Add-recipe dialog.
-  const enabledModes = modes ? MODES.filter((option) => modes.includes(option.id)) : MODES;
+  const offered = guest ? GUEST_MODES : MODES;
+  const enabledModes = modes ? offered.filter((option) => modes.includes(option.id)) : offered;
   const enabledPrimary = modes ? PRIMARY_MODES.filter((option) => modes.includes(option.id)) : PRIMARY_MODES;
   const enabledOverflow = modes ? OVERFLOW_MODES.filter((option) => modes.includes(option.id)) : OVERFLOW_MODES;
   const overflowActive = enabledOverflow.some((option) => option.id === mode);
@@ -459,9 +483,10 @@ export function ImportPanel({
   const [appsView, setAppsView] = useState<{ source: RecipeAppsSourceId | null; yourRecipes: boolean }>({ source: null, yourRecipes: false });
   const [wantSaved, setWantSaved] = useState(false);
   const onAppsViewChange = useCallback((view: { source: RecipeAppsSourceId | null; yourRecipes: boolean }) => {
+    onAppChange?.(view.source);
     setAppsView((current) => (current.source === view.source && current.yourRecipes === view.yourRecipes ? current : view));
     if (view.source === "saved") setWantSaved(false);
-  }, []);
+  }, [onAppChange]);
 
   // On the other tabs a second press is read the same way people were reading
   // it: as asking for the thing the tab is for. A phone replay (2026-12-04)
@@ -594,8 +619,8 @@ export function ImportPanel({
 
     const trimmed = text.trim();
     if (!trimmed && onStartEmpty) return startEmpty(onStartEmpty);
-    if (!trimmed) return fail("Paste a recipe first.");
-    if (trimmed.length < 20) return fail("Paste a bit more recipe text first.");
+    if (!trimmed) return fail(guest ? "Type your recipe first." : "Paste a recipe first.");
+    if (trimmed.length < 20) return fail(guest ? "Add a bit more of the recipe first." : "Paste a bit more recipe text first.");
     // Left in the box, like a link: taking it leaves this panel, and an import
     // that's refused (no free ones left) still has what they pasted.
     onAddText(trimmed);
@@ -678,6 +703,7 @@ export function ImportPanel({
     commitRef.current = {
       // Read when asked: a tick re-renders the library, not this panel.
       ticked: () => appsCommitRef.current?.ticked ?? 0,
+      typed: () => (mode === "url" ? url : mode === "text" ? text : "").trim() !== "",
       commit: () => {
         // Recipe apps: Add adds whatever is ticked in the open library.
         if (mode === "apps") {
@@ -709,7 +735,7 @@ export function ImportPanel({
       // fields, labels and buttons stay on the same left edge as the headline
       // above them and the photographs below. Written here rather than in
       // globals.css because the padding utility on this element would win.
-      className={`rp-import-panel panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up ${
+      className={`rp-import-panel ${guest ? "rp-import-panel--guest" : "panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up"} ${
         workspace || homeSpacing ? "rp-import-panel--workspace" : ""
       } ${mode === "apps" ? "rp-import-panel--apps" : ""}`}
       // The visible "Add a recipe" heading is gone: the mode buttons, the
@@ -785,20 +811,21 @@ export function ImportPanel({
                says what every other source's submit says. Four import types
                that all end in the same words read as one panel with four ways
                in; four different verbs read as four different tools. */
-            commitLabel={submitLabel}
+            commitLabel={guest ? "Add recipes" : submitLabel}
             commitLeavesPage={workspace}
             reselects={reselects}
             locked={libraryLocked}
-            singleSelect={librarySingleSelect}
+            singleSelect={guest ? false : librarySingleSelect}
+            pickLimit={guest?.room ?? null}
             onCommitEmpty={onStartEmpty}
             /* With the submit hidden, the parent's own button finishes the
                job, so it commits the library's selection too and the library
                drops its own Add. */
             commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
-            primarySource={primarySource}
+            primarySource={guest ? "paprika" : primarySource}
             openSaved={wantSaved}
-            onViewChange={primarySource ? onAppsViewChange : undefined}
+            onViewChange={primarySource || onAppChange ? onAppsViewChange : undefined}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
@@ -1014,7 +1041,7 @@ export function ImportPanel({
               ref={textRef}
               placeholder={
                 copy?.placeholder ??
-                "Paste a full recipe with the title, ingredients, and steps.\n\nGrandma's Banana Bread\n\n2 cups flour\n3 ripe bananas\n…\n\nwww.example.com/banana-bread"
+                `${guest ? "Type or paste your recipe" : "Paste a full recipe"} with the title, ingredients, and steps.\n\nGrandma's Banana Bread\n\n2 cups flour\n3 ripe bananas\n…\n\nwww.example.com/banana-bread`
               }
               value={text}
               onChange={(e) => {
@@ -1026,7 +1053,9 @@ export function ImportPanel({
           </div>
         )}
 
-        {mode !== "url" && !hideSubmit && (
+        {/* A guest's photo is added the moment it is chosen, and a second button
+            under it read as another way to send. */}
+        {mode !== "url" && !hideSubmit && !(guest && mode === "image") && (
           <button
             ref={submitRef}
             type="submit"

@@ -9,6 +9,7 @@
  * lib/recipePrinterPurchases.ts). Don't add one without wiring the real thing
  * behind it first.
  */
+import { collectRecipesLive } from "@/lib/collectRecipesLive";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
@@ -95,14 +96,19 @@ export const proLedBenefit = (key: ProLedBenefit): string => PRO_LED_BENEFITS[ke
 
 export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything included with Pro";
 export const STUDIO_BOOKS_BENEFIT = "Create unlimited cookbooks";
-export const STUDIO_DESIGN_BENEFIT = "Customize covers, chapters and page layouts";
-export const STUDIO_DOWNLOAD_BENEFIT = "Download print-ready cookbook PDFs";
+export const STUDIO_DESIGN_BENEFIT = "Personalize covers, chapters and layouts";
+export const STUDIO_DOWNLOAD_BENEFIT = "Download print-ready PDFs";
+
+/** Collect recipes (lib/book/collection.ts), first in the dialog it opens. In
+    STUDIO_BENEFITS, so in every list of them, wherever the feature is live. */
+export const STUDIO_COLLECT_BENEFIT = "Collect recipes with one shareable link";
 
 /** Studio's one list (Amelia, 2026-12-24): every upgrade dialog, plan card
     and account page that lists what Studio includes shows these lines. */
 export const STUDIO_BENEFITS: readonly string[] = [
   STUDIO_INCLUDES_PRO_BENEFIT,
   STUDIO_BOOKS_BENEFIT,
+  ...(collectRecipesLive() ? [STUDIO_COLLECT_BENEFIT] : []),
   STUDIO_DESIGN_BENEFIT,
   STUDIO_DOWNLOAD_BENEFIT,
 ];

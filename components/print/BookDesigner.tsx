@@ -11,6 +11,7 @@ import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
 import { EXAMPLE_COOKBOOK } from "@/lib/exampleCookbook";
 import { useQueueStore } from "@/app/print/state/stores";
 import { isRecipeEntry } from "@/lib/bookPages";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 
 /**
@@ -59,7 +60,10 @@ function DesignCard({ className, getStudio }: { className: string; getStudio: ()
         </>
       ) : (
         <p className="book-designer__lede">
-          {say("Unlock Studio to personalize your design and download your finished cookbook.")}
+          {say(whenCollecting(
+            "Unlock Studio to collect recipes from everyone, personalize your design, and download your finished cookbook.",
+            "Unlock Studio to personalize your design and download your finished cookbook.",
+          ))}
         </p>
       )}
       <div className="book-designer__actions">

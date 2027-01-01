@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { whenCollecting } from "@/lib/collectRecipesLive";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { Dialog } from "@/components/Dialog";
 import { emailNeedsConfirming } from "@/lib/accountPassword";
@@ -15,7 +16,10 @@ const WELCOME = {
   },
   studio: {
     title: "Welcome to Studio!",
-    body: "Enjoy everything in Pro, plus cookbooks you can design, download and print.",
+    body: whenCollecting(
+      "Enjoy everything in Pro, plus cookbooks you can design and download, and one link to collect recipes from everyone.",
+      "Enjoy everything in Pro, plus cookbooks you can design, download and print.",
+    ),
   },
 } as const;
 

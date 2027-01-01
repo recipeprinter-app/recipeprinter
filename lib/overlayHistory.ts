@@ -47,6 +47,15 @@ export function isOwnOverlayEntry(state: unknown, id: number): boolean {
 }
 
 /**
+ * Whether the entry on top is this overlay's or one opened after it, whose ids
+ * are higher. Either way this overlay is still meant to be open. Asking only
+ * for its own closed the bottom of three when Back was pressed on the top.
+ */
+export function isOverlayEntryFrom(state: unknown, id: number): boolean {
+  return hasOverlayEntry(state) && Number((state as Record<string, unknown>)[OVERLAY_STATE_KEY]) >= id;
+}
+
+/**
  * Whether the entry on top of the stack belongs to ANY open overlay.
  *
  * The question `isOwnOverlayEntry` asks is "is this still mine to pop". This

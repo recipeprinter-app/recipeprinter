@@ -8,7 +8,7 @@ export function toastDurationMs(message: string): number {
   return Math.max(TOAST_DURATION_MS, message.length * 70);
 }
 
-/** `done`: something finished, with the next step on it. Shown with a
+/** `done`: something finished, usually with the next step on it. Shown with a
     check. */
 export type ToastTone = "info" | "error" | "done";
 
@@ -22,6 +22,8 @@ export type ToastTone = "info" | "error" | "done";
  *   4. The change landed somewhere the cook can't see from where they acted
  *      (a move made from the page while the rail is off screen), or the app
  *      did it on its own with nobody pressing anything (the first autosave).
+ *   5. They pressed Save in a window that stays open and looks the same after
+ *      (the Collect recipes form; Amelia, 2027-01-01).
  * Never toast to confirm what the cook did and can already see (a sort, a
  * move or a new chapter in the rail), to confirm a cancel they chose, or to
  * report that nothing happened ("no purchases found" on an ordinary sign-in).
@@ -43,6 +45,9 @@ interface ToastState {
   message: string | null;
   tone: ToastTone;
   action: ToastAction | null;
+  /** Shown in front of an open dialog, which otherwise covers it: for what
+      was done inside one that stays open. */
+  overDialog?: boolean;
 }
 
 export function useToast() {
@@ -61,7 +66,7 @@ export function useToast() {
 
   /** A new message with no action: whatever action the last one had goes. */
   const setToastMessage = useCallback((message: string | null) => {
-    setToast((current) => ({ ...current, message, action: null }));
+    setToast((current) => ({ ...current, message, action: null, overDialog: false }));
   }, []);
 
   /** Only the colour and announcement; the message and its action stay. */
@@ -69,20 +74,20 @@ export function useToast() {
     setToast((current) => ({ ...current, tone }));
   }, []);
 
-  const showToast = useCallback((message: string, action: ToastAction | null = null) => {
-    setToast({ message, tone: "info", action });
+  const showToast = useCallback((message: string, action: ToastAction | null = null, overDialog = false) => {
+    setToast({ message, tone: "info", action, overDialog });
   }, []);
 
   /** A failure the cook needs to notice: red, and announced assertively to
       screen readers. Import failures do not come through here (they hold their
       own page); sign-in and purchase failures do. */
-  const showErrorToast = useCallback((message: string, action: ToastAction | null = null) => {
-    setToast({ message, tone: "error", action });
+  const showErrorToast = useCallback((message: string, action: ToastAction | null = null, overDialog = false) => {
+    setToast({ message, tone: "error", action, overDialog });
   }, []);
 
-  /** Something finished, with what to do next as its action. */
-  const showDoneToast = useCallback((message: string, action: ToastAction | null = null) => {
-    setToast({ message, tone: "done", action });
+  /** Something finished, with what to do next, if anything, as its action. */
+  const showDoneToast = useCallback((message: string, action: ToastAction | null = null, overDialog = false) => {
+    setToast({ message, tone: "done", action, overDialog });
   }, []);
 
   const clearToast = useCallback(() => {
@@ -95,6 +100,7 @@ export function useToast() {
     toastTone: toast.tone,
     setToastTone,
     toastAction: toast.action,
+    toastOverDialog: toast.overDialog ?? false,
     showToast,
     showErrorToast,
     showDoneToast,

@@ -36,6 +36,11 @@ import { SEO_LANDING_PAGE_MAP, SEO_LANDING_PAGES, type SeoLandingPage } from "@/
  * descriptions, plus its title and description.
  */
 type Entry = { modified: string; content: string };
+// What production shows: copy for a feature that is off there is not an edit yet.
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_APP_ENV = "production";
+});
+
 const FILE = fileURLToPath(new URL("./pageDates.json", import.meta.url));
 const mode = process.env.SEO_DATES;
 
