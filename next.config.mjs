@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { appEnvironmentFrom, assertEnvironment } from "./lib/environmentGuard.mjs";
 
 // Which environment this build is (development, staging or production), from VERCEL_ENV, and the
@@ -72,6 +73,12 @@ const socialBioRedirects = SOCIAL_BIO_SOURCES.flatMap(({ path, utmSource }) => {
   ];
 });
 
+// Our own CSS build steps. Next reuses a stylesheet from the last build unless that file changed, so a
+// change to a step alone shipped print.css without it (2027-01-01). Held by lib/cssBuildCache.test.ts.
+const CSS_BUILD_STEPS = ["./postcss.config.mjs", "./postcss-dvh-fallback.cjs"].map((file) =>
+  fileURLToPath(new URL(file, import.meta.url)),
+);
+
 const nextConfig = {
   // The browser's copy of the environment, read by lib/appEnvironment.ts.
   // NEXT_PUBLIC_BUILD_STAMP names this build, so layouts measured by one build
@@ -94,6 +101,7 @@ const nextConfig = {
   webpack(config, { isServer, dev }) {
     const split = config.optimization.splitChunks;
     if (!isServer && !dev && split) split.maxInitialRequests = 30;
+    if (config.cache?.buildDependencies) config.cache.buildDependencies.css = CSS_BUILD_STEPS;
     return config;
   },
 
