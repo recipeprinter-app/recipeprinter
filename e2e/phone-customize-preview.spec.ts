@@ -107,6 +107,10 @@ for (const cookbook of [false, true]) {
               }),
             )
             .toBe(true);
+          // A press on the page closes the list, then the sheet.
+          await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
+          await expect(menu).toHaveCount(0);
+          await expect(sheet(page)).toBeVisible();
           // Reset is by the heading, and only while there's something to reset.
           const reset = sheet(page).getByRole("button", { name: "Reset to theme defaults" });
           await reset.click();
@@ -116,10 +120,6 @@ for (const cookbook of [false, true]) {
           await deckSettled(page);
           await scrollToPage(page, start);
           await expect.poll(async () => (await inView(page)).at, { message: "back on the page" }).toBe(before.at);
-          // A press on the page closes the list, then the sheet.
-          await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
-          await expect(menu).toHaveCount(0);
-          await expect(sheet(page)).toBeVisible();
         }
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-${name}.png` });
         // The sheet closes by its X, or a press on the page.
