@@ -60,8 +60,9 @@ scroll lock). A new dialog's look is the shared sheet in globals.css:
     padding grows with the window (`--cp-dialog-pad-wide`, 20 to 32px), so a
     wide panel doesn't read as a small dialog with margins.
   - `sheet--full`, the whole window: making something with its preview beside it
-    (the Collect recipes page). A phone shows one side at a time, with an Edit /
-    Preview switch. Not for a form that has nothing to preview.
+    (the Collect recipes page, which switches between its form and the recipes
+    people sent). A phone shows one side at a time, on one switch. Not for a form
+    that has nothing to preview.
 - `sheet--split` adds a picture beside the words from 640px (the words side pads
   and scrolls itself).
 - On a phone (below 640px) every sheet is a bottom sheet: full width, slides up,
@@ -117,9 +118,11 @@ says why, where the cook is looking, and points at the next step (Amelia,
 
 Disable only while something is **in flight**: a purchase, checkout, save,
 sign-in or a file being made, where a second press would do it twice. Show a
-spinner or "Opening…" with it. Three other cases may stay disabled because a
-press has nothing useful to say: undo and redo with nothing to undo, the ends
-of a range or pager (zoom at its limit, Move chapter up on the first chapter),
+spinner or "Opening…" with it. Four other cases may stay disabled because a
+press has nothing useful to say: undo and redo with nothing to undo, Save with
+nothing changed since the last one (the Collect recipes form; Amelia,
+2026-12-31), the ends of a range or pager (zoom at its limit, Move chapter up on
+the first chapter),
 and a rule that protects the cook's work (Replace can't empty a recipe, and the
 row says so). A countdown that names its wait ("Send a new code in 12s") is
 fine too.

@@ -1123,8 +1123,8 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const collect = useCollect({ access, cookbookMode, openUpgrade: openProUpgradeDialog, bookPhotos: coverPhotoCandidates }); // Collect recipes (app/print/features/collect)
-  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave: () => openAddRecipeBelow(), recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog, collectRecipes: collect.entry });
+  const collectRecipes = useCollect({ access, cookbookMode, openUpgrade: openProUpgradeDialog, bookPhotos: coverPhotoCandidates }); // Collect recipes (app/print/features/collect)
+  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave: () => openAddRecipeBelow(), recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
@@ -1406,7 +1406,7 @@ function PrintPage() {
   const deleteDialog = deleteDialogText(pendingDelete, cookbookMode);
 
   return (
-    <CollectRecipesContext.Provider value={collect.entry}><ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
+    <CollectRecipesContext.Provider value={collectRecipes}><ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
     <RecipeFieldsProvider value={fieldSwitches} headings={projectMeta.meta.recipeHeadings} words={projectMeta.meta.printedWords}>
     <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
@@ -1462,7 +1462,7 @@ function PrintPage() {
       </main>
     </>
 
-      {websitePhotosAsk}{collect.pane}<ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
+      {websitePhotosAsk}<ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
       <PrintDialogs
         showDonateDialog={showDonateDialog}
         onCloseDonateDialog={() => setShowDonateDialog(false)}

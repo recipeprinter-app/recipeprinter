@@ -24,23 +24,33 @@ export function CollectRecipesCard() {
   }, [away]);
   if (!collect) return null;
   const { open, started, locked, waitingCount } = collect;
+  // Without Studio, recipes already sent are still theirs to add, so that is
+  // what it offers, uncrowned (Amelia, 2027-01-01).
+  const onlyReview = locked && waitingCount > 0;
   return (
     <div className="collect-card-row">
       <button
         ref={button}
         type="button"
-        onClick={() => open("add")}
+        onClick={open}
         className="-mx-cp-2 flex w-[calc(100%+2*var(--cp-space-2))] items-center gap-cp-3 rounded p-cp-2 text-left transition-colors hover:bg-[var(--cp-surface-muted)]"
       >
         <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-cp-2 gap-y-cp-1 text-cp-body font-bold leading-snug">
-            {started ? "Collected recipes" : "Collect recipes from others"}
-            {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
+            {onlyReview ? "See submissions" : started ? "Collected recipes" : "Collect recipes from others"}
+            {!started && <CollectNewBadge locked={locked} />}
+            {started && locked && !onlyReview && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
             {started && <CollectReadyBadge count={waitingCount} />}
           </span>
           <span className="block text-cp-caption text-ink-soft">
-            {started ? "Review recipes and manage your sharing link." : "Share a link so anyone can send you recipes."}
+            {onlyReview
+              ? "Add the recipes people sent you."
+              : !started
+                ? "Share a link so anyone can send you recipes."
+                : locked
+                  ? "Your link is paused."
+                  : "Review recipes and manage your sharing link."}
           </span>
         </span>
         <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
@@ -49,9 +59,25 @@ export function CollectRecipesCard() {
   );
 }
 
+/** Beside its name until this book has a collection, one chip holding the crown
+    too for anyone who needs Studio (Amelia, 2027-01-01). */
+function CollectNewBadge({ locked }: { locked: boolean }) {
+  return (
+    <span className="new-badge">
+      New
+      {locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
+    </span>
+  );
+}
+
 /** How many wait, in words, beside the name of what they wait in. */
 export function CollectReadyBadge({ count }: { count: number }) {
   return count > 0 ? <span className="collect-count">{readyLabel(count)}</span> : null;
+}
+
+/** The same on a cookbook in Projects, beside how many recipes it holds. */
+export function CollectNewRecipesBadge({ count }: { count: number }) {
+  return count > 0 ? <span className="collect-count">{`${count} new ${count === 1 ? "recipe" : "recipes"}`}</span> : null;
 }
 
 /** How many wait, on the corner of an Add recipes button, while any wait. */

@@ -3,7 +3,7 @@
 /**
  * Collect recipes on /print (lib/book/collection.ts): whether it is offered,
  * its dialog, and approving into the open book. The page calls this once and
- * passes the entry to the header's "⋯" and the Add dialog's sources.
+ * gives it to Add recipes, the one way in (Amelia, 2027-01-01).
  *
  * Offered in a cookbook, signed in or not. Opening it without
  * `collect_recipes` and no collection yet opens the Studio upgrade, which
@@ -39,16 +39,15 @@ export function useCollect({
   openUpgrade: (trigger: string) => void;
   /** The book's recipe photos, offered for the link's cover. */
   bookPhotos: string[];
-}): { entry: CollectRecipesEntry | null; pane: React.ReactNode } {
+}): CollectRecipesEntry | null {
   const { user } = useCookPilotAuth();
   const { savedProjectId, projectAttachChecked, lastSavedAt } = useBookIdentityStore();
   const { saveStatus, projectLoading, lastSavedFingerprintRef } = useSaveStateStore();
   const { meta } = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
-  const { showToast, showErrorToast } = useToastStore();
-  /** Where it is open: a page of Add recipes, or a window of its own. */
-  const [open, setOpen] = useState<"add" | "window" | null>(null);
+  const { showToast, showErrorToast, showDoneToast } = useToastStore();
+  const [open, setOpen] = useState(false);
   const [view, setView] = useState<CollectionView>("list");
   /** Its code, fetched before it is needed: shown only once it is here, so Add
       recipes never empties and shrinks while waiting for it. */
@@ -78,16 +77,16 @@ export function useCollect({
       else, or in another book, nothing of this one's is waiting any more. */
   const latest = useRef({ bookItemIds, waiting: state.inbox.waiting });
   latest.current = { bookItemIds, waiting: state.inbox.waiting };
-  const close = useCallback(() => setOpen(null), []);
+  const close = useCallback(() => setOpen(false), []);
   const back = useCallback(() => {
-    if (view === "list") setOpen(null);
-    else setView("list");
+    if (typeof view === "object") setView("list");
+    else setOpen(false);
   }, [view]);
 
   const getStudio = useCallback(
     (action: "create" | "reopen") => {
       track("collection_needs_plan", { collectionId: projectId ?? "", action });
-      setOpen(null);
+      setOpen(false);
       openUpgrade(STUDIO_TRIGGERS.collect);
     },
     [openUpgrade, projectId],
@@ -95,7 +94,7 @@ export function useCollect({
 
   const started = collection !== null;
   const { failed, retry } = state;
-  const fetchDialog = started || open !== null;
+  const fetchDialog = started || open;
   useEffect(() => {
     if (!fetchDialog || Dialog) return;
     let stale = false;
@@ -106,7 +105,7 @@ export function useCollect({
       (error) => {
         console.warn("RecipePrinter: Collect recipes did not load", error);
         // The next press asks again.
-        if (!stale) setOpen(null);
+        if (!stale) setOpen(false);
       },
     );
     return () => {
@@ -114,7 +113,7 @@ export function useCollect({
     };
   }, [fetchDialog, open, Dialog]);
   const openCollect = useCallback(
-    (inside?: "add") => {
+    () => {
       if (failed) retry();
       // Not known to be there or not: no reason to sell one.
       else if (!canCollect && !started) {
@@ -122,7 +121,7 @@ export function useCollect({
         return;
       }
       setView("list");
-      setOpen(inside ?? "window");
+      setOpen(true);
     },
     [canCollect, started, failed, retry, getStudio],
   );
@@ -169,10 +168,10 @@ export function useCollect({
         ownerFirstName={(user?.displayName ?? "").trim().split(/\s+/)[0] ?? ""}
         collection={collection}
         onSaved={setSaved}
+        onChangesSaved={() => showDoneToast("Saved", null, true)}
         loaded={ready}
         failed={failed}
         onRetry={retry}
-        inside={open === "add"}
         view={view}
         setView={setView}
         inbox={state.inbox}
@@ -185,18 +184,15 @@ export function useCollect({
         onClose={closeWindow}
       />
     ) : null;
-  // Takes over Add recipes only with all of it to show, or to say it couldn't be
-  // read. Until then Add recipes stays as it is, and setting a collection up, or
-  // not knowing whether there is one, opens over it.
-  const page = open === "add" && projectId && Dialog && collection && (ready || failed) ? render : null;
+  // Add recipes draws it when it was opened there, so that adding what was sent
+  // can close both.
+  const page = open && projectId && Dialog ? render : null;
 
-  const entry = useMemo(
+  return useMemo(
     () =>
       offered
-        ? { open: openCollect, page, back, close, started, locked: !canCollect, waitingCount: state.waitingCount }
+        ? { open: openCollect, page, close, started, locked: !canCollect, waitingCount: state.waitingCount }
         : null,
-    [offered, openCollect, page, back, close, started, canCollect, state.waitingCount],
+    [offered, openCollect, page, close, started, canCollect, state.waitingCount],
   );
-
-  return { entry, pane: offered && (open === "window" || (open === "add" && !collection)) ? render(close) : null };
 }

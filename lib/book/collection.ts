@@ -302,6 +302,19 @@ export function recipeFacts(time: string | undefined, servings: string): string 
     .join(" · ");
 }
 
+/** "9 ingredients · 6 steps", and that it has notes, which are the one part
+    someone might not want to send without looking. */
+export function recipeCounts(form: SubmissionForm): string {
+  const count = (text: string, one: string) => {
+    const { length } = linesOf(text);
+    return length > 0 && `${length} ${length === 1 ? one : `${one}s`}`;
+  };
+  const counts = [count(form.ingredients, "ingredient"), count(form.steps, "step")].filter(Boolean);
+  if (counts.length === 0) counts.push("No ingredients or steps yet");
+  if (form.notes.trim()) counts.push("Notes");
+  return counts.join(" · ");
+}
+
 export function submissionFormFrom(recipe: Partial<SubmittedRecipe>): SubmissionForm {
   return {
     title: recipe.title ?? "",

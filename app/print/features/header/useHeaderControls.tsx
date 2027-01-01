@@ -14,7 +14,6 @@ import { datedCardsTitle, projectDisplayTitle, signedOutProjectTitle } from "@/l
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
-import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
@@ -39,11 +38,9 @@ export interface HeaderControlsDeps {
   place: Place;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
-  /** A cookbook's Collect recipes (app/print/features/collect), when offered. */
-  collectRecipes: CollectRecipesEntry | null;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog, collectRecipes }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -138,10 +135,11 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   }
   /**
    * The middle of the desktop top bar (Amelia, 2026-12-19), for recipe cards
-   * and cookbooks: once the project is in Projects, its name, which one click
-   * or tap renames in place (ProjectTitle, 2026-12-20), and the save cloud
-   * to its right. Before it's saved, only the cloud, in the same spot, so
-   * saving doesn't move it. A failed save's retry words sit there too.
+   * and cookbooks: its name, which one click or tap renames in place
+   * (ProjectTitle, 2026-12-20), and the save cloud to its right. The name is
+   * always there, saved or not (Amelia, 2026-12-31): a project nobody named
+   * goes by its recipe, "Recipe cards" or "Untitled cookbook", the same name
+   * Projects gives it once saved. A failed save's retry words sit there too.
    * Signed out, "Untitled" (or what they renamed it) beside the cloud
    * (Amelia, 2026-12-21); the cloud asks them to sign in to save it, and so
    * does renaming it.
@@ -149,7 +147,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   function renderProjectCenter() {
     return (
       <div className="rp-project-center">
-        {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
+        <ProjectTitle name={projectName()} onRename={renameProject} />
         {/* How many recipes, beside the name, cards and cookbooks alike
             (Amelia, 2026-12-22): a quiet badge, not a heading. */}
         {recipeCount > 0 && (
@@ -182,14 +180,13 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * it has one of those to hold; saving is the cloud beside it.
    */
   function renderMoreMenu(size: "header" | "compact", historyFolded = false, save?: FoldedSave) {
-    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered && !collectRecipes) return null;
+    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
     return (
       <PrintMoreMenu
         size={size}
         save={save}
         printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
         makeCookbook={makeCookbookOffered ? openMakeCookbook : undefined}
-        collectRecipes={collectRecipes ?? undefined}
         history={
           historyFolded
             ? {
@@ -205,9 +202,9 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   }
   /**
    * The phone bar's save: inside the "⋯", for recipe cards and cookbooks
-   * (Amelia, 2026-12-16), as Save (or Sign in to save) until there is a copy
-   * in Projects, then the project's name (one tap renames it) and "Changes
-   * saved". A failed save stays in the bar beside it, because it has to be
+   * (Amelia, 2026-12-16): the project's name (one tap renames it), then Save
+   * (or Sign in to save) until there is a copy in Projects, and "Changes
+   * saved" after. A failed save stays in the bar beside it, because it has to be
    * read without pressing.
    */
   function renderPhoneSaveControl(historyFolded: boolean) {

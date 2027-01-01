@@ -264,7 +264,6 @@ function RecipeRow({
 
 export function RecipeSourceList({
   heading,
-  secondaryAction,
   countLabel,
   summaries,
   addedIds,
@@ -302,9 +301,6 @@ export function RecipeSourceList({
   groups,
 }: {
   heading: string;
-  /** A button of the source's own under the pinned one, there with or without
-      recipes to choose. */
-  secondaryAction?: ReactNode;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
   countLabel?: string;
   /** Already filtered by `queryText`; this list renders what it is given. */
@@ -570,7 +566,7 @@ export function RecipeSourceList({
 
           It says what the panel's other submit buttons say — see `commitLabel`.
           The count it used to carry is up beside "Select all". */}
-      {(canCommit || secondaryAction) && (
+      {canCommit && (
         <div className="import-source-commit">
           {commitNote && (
             <p className="field-error" role="alert" data-error="commit-note">
@@ -582,42 +578,39 @@ export function RecipeSourceList({
               {singleSelect ? "Choose a recipe first." : "Select the recipes you want first."}
             </p>
           )}
-          {canCommit && (
-            <button
-              type="button"
-              className="btn btn-primary w-full"
-              onClick={
-                selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
-              }
-              disabled={committing}
-            >
-              {/* Trailing arrow when the button is a door, leading plus when it
-                  adds to the page you are on — the same order the panel's own
-                  submit uses (see ImportPanel). The spinner takes whichever slot
-                  the icon it replaces was in, so the label does not jump sideways
-                  mid-commit. */}
-              {commitLeavesPage ? (
-                <>
-                  {commitLabel}
-                  {committing ? (
-                    <SpinnerIcon size={ICON_SIZE.md} />
-                  ) : (
-                    <ArrowRightIcon size={ICON_SIZE.md} />
-                  )}
-                </>
-              ) : (
-                <>
-                  {committing ? (
-                    <SpinnerIcon size={ICON_SIZE.md} />
-                  ) : onOpen ? null : (
-                    <PlusIcon size={ICON_SIZE.md} />
-                  )}
-                  {commitLabel}
-                </>
-              )}
-            </button>
-          )}
-          {secondaryAction ? <div className={canCommit ? "mt-cp-2" : ""}>{secondaryAction}</div> : null}
+          <button
+            type="button"
+            className="btn btn-primary w-full"
+            onClick={
+              selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
+            }
+            disabled={committing}
+          >
+            {/* Trailing arrow when the button is a door, leading plus when it
+                adds to the page you are on — the same order the panel's own
+                submit uses (see ImportPanel). The spinner takes whichever slot
+                the icon it replaces was in, so the label does not jump sideways
+                mid-commit. */}
+            {commitLeavesPage ? (
+              <>
+                {commitLabel}
+                {committing ? (
+                  <SpinnerIcon size={ICON_SIZE.md} />
+                ) : (
+                  <ArrowRightIcon size={ICON_SIZE.md} />
+                )}
+              </>
+            ) : (
+              <>
+                {committing ? (
+                  <SpinnerIcon size={ICON_SIZE.md} />
+                ) : onOpen ? null : (
+                  <PlusIcon size={ICON_SIZE.md} />
+                )}
+                {commitLabel}
+              </>
+            )}
+          </button>
         </div>
       )}
     </div>

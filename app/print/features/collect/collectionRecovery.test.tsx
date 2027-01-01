@@ -141,11 +141,24 @@ vi.mock("@/lib/collections", () => ({
   updateCollection: vi.fn(),
   setCollectionStatus: vi.fn(),
 }));
-// Setting one up: all these tests ask is whether it is offered.
+// Setting one up: all these tests ask is whether it is offered. Once made, what
+// was sent is one of its two sides, and that is real.
 vi.mock("@/app/print/features/collect/CollectionEditor", () => ({
-  CollectionEditor: ({ onSubmit }: { onSubmit: (details: object, accepting: boolean) => void }) => (
-    <button onClick={() => onSubmit({ title: "Book" }, true)}>Set one up</button>
-  ),
+  CollectionEditor: ({ collection, onSubmit, onClose, recipes }: {
+    collection?: object;
+    onSubmit: (details: object, accepting: boolean) => void;
+    onClose: () => void;
+    recipes: { showing: boolean; onShow: (show: boolean) => void; content: React.ReactNode };
+  }) =>
+    collection ? (
+      <>
+        <button onClick={onClose}>Back</button>
+        <button onClick={() => recipes.onShow(false)}>To form</button>
+        {recipes.showing ? recipes.content : null}
+      </>
+    ) : (
+      <button onClick={() => onSubmit({ title: "Book" }, true)}>Set one up</button>
+    ),
 }));
 
 beforeAll(() => {
@@ -186,9 +199,9 @@ const getStudio = vi.fn();
 function Book({ can }: { can: boolean }) {
   const { uid, projectId } = usePage();
   const collect = useCollect({ access: { can: () => can }, cookbookMode: true, openUpgrade: getStudio, bookPhotos: [] });
-  entry = collect.entry!;
+  entry = collect!;
   shown.push({ uid, projectId, started: entry.started, waiting: entry.waitingCount });
-  return collect.pane;
+  return entry.page?.(entry.close) ?? null;
 }
 async function openBook(can = true) {
   shown = [];
@@ -378,4 +391,18 @@ it("adds nothing from a collection that goes away while its recipe is being adde
   await act(async () => copied(null));
   expect(inBook()).toEqual([]);
   expect(entry.started).toBe(false);
+});
+
+it("opens on what was sent every time, even after leaving it on the form", async () => {
+  send("amelia", "Soup");
+  await openBook();
+  for (let time = 0; time < 2; time += 1) {
+    await openInbox();
+    await waitFor(() => expect(waiting()).toEqual(["Soup"]));
+    fireEvent.click(screen.getByText("To form"));
+    expect(waiting()).toEqual([]);
+    // Back leaves the collection from either side, not to the other one.
+    fireEvent.click(screen.getByText("Back"));
+    await waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
+  }
 });

@@ -33,8 +33,7 @@ const READ_STOPPED = "The page reloaded before we finished reading this one. You
 
 /**
  * The recipes a contributor is about to send. What they add goes straight on
- * the list, from the moment it starts being read, and opens there to be looked
- * over (Amelia, 2026-12-28). Rules are lib/book/guestRecipes. They stay through
+ * the list, from the moment it starts being read (Amelia, 2026-12-28). Rules are lib/book/guestRecipes. They stay through
  * a reload until they are sent (lib/guestDraft).
  */
 export function useGuestRecipes({
@@ -59,8 +58,6 @@ export function useGuestRecipes({
     list.current = next;
     setRecipes(next);
   }, []);
-  /** The one shown in full: the last one added, or none when several came at once. */
-  const [openId, setOpenId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   /** Stored already, though still listed while the rest go. */
@@ -73,7 +70,6 @@ export function useGuestRecipes({
     const kept = readGuestDraft(draftId);
     if (kept.length === 0) return;
     commit(withReadsStopped(kept, READ_STOPPED));
-    setOpenId(kept.at(-1)!.id);
   }, [draftId, commit]);
   // A moment after the last change, and on the way out: photos make it big.
   useEffect(() => {
@@ -104,7 +100,6 @@ export function useGuestRecipes({
     const id = newCollectionKey();
     const keptText = source.kind === "text" ? source.text : undefined;
     commit([...list.current, readingRecipe(id, methodOf(source), LABEL[source.kind], keptText)]);
-    setOpenId(id);
 
     // The read's own id: the entry's is what it will be sent under.
     const importId = newCollectionKey();
@@ -131,7 +126,6 @@ export function useGuestRecipes({
     }
     const result = withRecipesRead(list.current, id, read.recipes, read.photos, newCollectionKey);
     commit(result.list);
-    if (read.recipes.length > 1) setOpenId((open) => (open === id ? null : open));
     if (result.dropped > 0) {
       setMessage(`You can send ${MAX_GUEST_RECIPES} recipes at a time, so ${result.dropped} didn't fit. Send these, then add the rest.`);
     }
@@ -149,7 +143,6 @@ export function useGuestRecipes({
     }
     const taken = ready.slice(0, roomFor(list.current));
     commit([...list.current, ...taken]);
-    setOpenId(taken.length === 1 ? taken[0]!.id : null);
     return taken.length;
   }
 
@@ -160,8 +153,6 @@ export function useGuestRecipes({
     /** The first one with no name, or neither ingredients nor steps. */
     incomplete: recipes.find((entry) => entry.status === "ready" && !submissionFormComplete(entry.form)),
     message,
-    openId,
-    setOpenId,
     add,
     addReady,
     patch,
@@ -178,7 +169,6 @@ export function useGuestRecipes({
     },
     clear: () => {
       commit([]);
-      setOpenId(null);
       setMessage(null);
     },
   };

@@ -214,6 +214,7 @@ it("brings back what they typed when the page reloads while it is being read", a
   await waitFor(() => expect(read).toHaveBeenCalled());
   await reload();
   expect(listed()).toEqual(["Gran's soup"]);
+  press(/^Gran's soup/);
   expect(screen.getByText("salt and plenty of water")).toBeTruthy();
 });
 

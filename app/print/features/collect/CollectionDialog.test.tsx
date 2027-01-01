@@ -14,11 +14,21 @@ vi.mock("@/lib/collections", () => ({
   updateCollection: calls.update,
   setCollectionStatus: calls.setStatus,
 }));
-// Its Save, with the switch on or off.
+// Its Save, with the switch on or off, and its two sides.
 vi.mock("@/app/print/features/collect/CollectionEditor", () => ({
-  CollectionEditor: ({ onSubmit, justPublished }: { onSubmit: (details: object, accepting: boolean) => void; justPublished?: boolean }) => (
+  CollectionEditor: ({ onSubmit, justPublished, recipes, onClose }: {
+    onSubmit: (details: object, accepting: boolean) => void;
+    justPublished?: boolean;
+    recipes?: { showing: boolean; onShow: (show: boolean) => void; content: React.ReactNode };
+    onClose: () => void;
+  }) => (
     <>
+      <button onClick={onClose}>Back</button>
       {justPublished ? <p>Sharing</p> : null}
+      <p>Showing {recipes?.showing ? "recipes" : "form"}</p>
+      {recipes?.showing ? recipes.content : null}
+      {recipes ? <button onClick={() => recipes.onShow(false)}>To form</button> : null}
+      {recipes ? <button onClick={() => recipes.onShow(true)}>To recipes</button> : null}
       <button onClick={() => onSubmit({ title: "New" }, true)}>Save open</button>
       <button onClick={() => onSubmit({ title: "New" }, false)}>Save closed</button>
     </>
@@ -65,8 +75,8 @@ it("adds the ticked recipes, with the note chosen while reading one, and stops a
         status: "open", token: "t", maxSubmissions: 300, submissionCount: 4,
       }}
       onSaved={() => {}}
+      onChangesSaved={() => {}}
       loaded
-      inside={false}
       view={view}
       setView={setView}
       inbox={{ waiting: [sent("Pie", "From Gran"), sent("Soup"), sent("Bars"), sent("Stew")], added: [], declined: [], toMarkApproved: [] }}
@@ -132,6 +142,8 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
     calls.update.mockReset().mockResolvedValue({ status: "ok", collection });
     calls.setStatus.mockReset().mockResolvedValue({ status: "ok", collection });
     const getStudio = vi.fn();
+    const setView = vi.fn();
+    const onChangesSaved = vi.fn();
     render(
       <CollectionDialog
         projectId="p"
@@ -141,10 +153,10 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
         ownerFirstName="Amelia"
         collection={collection}
         onSaved={() => {}}
+        onChangesSaved={onChangesSaved}
         loaded
-        inside={false}
-        view="list"
-        setView={() => {}}
+          view="form"
+        setView={setView}
         inbox={{ waiting: [], added: [], declined: [], toMarkApproved: [] }}
         canCollect={canCollect}
         getStudio={getStudio}
@@ -156,12 +168,14 @@ it("saves whether it takes recipes only when that changed, and asks for Studio t
       />,
     );
     const name = `${status}, ${canCollect ? "" : "no "}plan, ${press}`;
-    fireEvent.click(screen.getByRole("button", { name: /edit page/i }));
     fireEvent.click(screen.getByText(press));
-    await waitFor(() => (studio ? expect(getStudio, name).toHaveBeenCalled() : expect(screen.queryByText(press), name).toBeNull()));
+    await waitFor(() => expect(studio ? getStudio : onChangesSaved, name).toHaveBeenCalled());
     expect(calls.update, name).toHaveBeenCalledTimes(1);
     expect(calls.setStatus.mock.calls.map((call) => call[1]), name).toEqual(sets ? [sets] : []);
     expect(getStudio, name).toHaveBeenCalledTimes(studio ? 1 : 0);
+    // Says so only when all of it saved, and stays where it was pressed.
+    expect(onChangesSaved, name).toHaveBeenCalledTimes(studio ? 0 : 1);
+    expect(setView, name).not.toHaveBeenCalled();
     cleanup();
   }
 });
@@ -175,8 +189,8 @@ it("lists declined recipes to bring back only when there are some, and never the
           id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
           status: "open", token: "t", maxSubmissions: 300, submissionCount: 2,
         }}
+        canCollect
         inbox={{ waiting: [], added: [sent("Pie")], declined, toMarkApproved: [] }}
-        onEditPage={() => {}}
         selected={new Set()}
         onSelect={() => {}}
         onOpen={() => {}}
@@ -198,21 +212,19 @@ it("lists declined recipes to bring back only when there are some, and never the
   expect(onRestore).toHaveBeenCalledWith(soup);
 });
 
-it("offers to share a page as soon as it is published, and only then", async () => {
+it("opens on the form while it is made, offers to share it once published, and stays on the form when saved again", async () => {
   const made: RecipeCollection = {
     id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
     status: "open", token: "t", maxSubmissions: 300, submissionCount: 0,
   };
   calls.create.mockResolvedValue({ status: "ok", collection: made });
   calls.update.mockReset().mockResolvedValue({ status: "ok", collection: made });
+  const onChangesSaved = vi.fn();
   function Collection() {
     const [collection, setCollection] = useState<RecipeCollection | null>(null);
     const [view, setView] = useState<CollectionView>("list");
     return (
       <CollectionDialog
-        // Publishing from Add recipes moves it from a window of its own to a
-        // page of that one, which starts it afresh.
-        key={collection ? "page" : "window"}
         projectId="p"
         bookTitle="Book"
         bookCoverUrl={null}
@@ -220,8 +232,8 @@ it("offers to share a page as soon as it is published, and only then", async () 
         ownerFirstName="Amelia"
         collection={collection}
         onSaved={setCollection}
+        onChangesSaved={onChangesSaved}
         loaded
-        inside={collection !== null}
         view={view}
         setView={setView}
         inbox={{ waiting: [], added: [], declined: [], toMarkApproved: [] }}
@@ -236,13 +248,18 @@ it("offers to share a page as soon as it is published, and only then", async () 
     );
   }
   render(<Collection />);
+  expect(screen.getByText("Showing form")).toBeTruthy();
   expect(screen.queryByText("Sharing")).toBeNull();
+  // Where the recipes will be can be looked at first, with no link to share yet.
+  fireEvent.click(screen.getByText("To recipes"));
+  expect(screen.getByText("Showing recipes")).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
   fireEvent.click(screen.getByText("Save open"));
   await screen.findByText("Sharing");
-  // Saving again closes the editor; opened later, it waits to be asked.
+  expect(screen.getByText("Showing form")).toBeTruthy();
+  // Publishing says so by offering to share; a save after it has only the toast.
+  expect(onChangesSaved).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Save open"));
-  await waitFor(() => expect(screen.queryByText("Save open")).toBeNull());
-  fireEvent.click(screen.getByRole("button", { name: /edit page/i }));
-  expect(screen.getByText("Save open")).toBeTruthy();
-  expect(screen.queryByText("Sharing")).toBeNull();
+  await waitFor(() => expect(onChangesSaved).toHaveBeenCalledTimes(1));
+  expect(screen.getByText("Showing form")).toBeTruthy();
 });

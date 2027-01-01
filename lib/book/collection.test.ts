@@ -4,6 +4,7 @@ import {
   approvedItem,
   collectionItemId,
   inboxOf,
+  recipeCounts,
   recipeFromSubmission,
   recipeFromSubmissionForm,
   submissionFormComplete,
@@ -110,6 +111,13 @@ describe("reading stored submissions", () => {
 });
 
 describe("the contributor's form", () => {
+  it("counts what was read, leaving out what isn't there and saying when there are notes", () => {
+    const form = { title: "Rolls", ingredients: "flour\n\nbutter\n", steps: "Mix", servings: "", time: "", notes: "" };
+    expect(recipeCounts(form)).toBe("2 ingredients · 1 step");
+    expect(recipeCounts({ ...form, steps: " ", notes: "Mum's oven runs hot" })).toBe("2 ingredients · Notes");
+    expect(recipeCounts({ ...form, ingredients: "", steps: "" })).not.toMatch(/\d/);
+  });
+
   const read: Recipe = {
     title: "Rolls",
     description: "Soft.",
