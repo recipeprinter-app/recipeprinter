@@ -19,7 +19,7 @@ it("is new until there is a collection, and crowned without Studio unless recipe
   for (const { isNew, crown, ...state } of cases) {
     const open = vi.fn();
     const { container } = render(
-      <CollectRecipesContext.Provider value={{ open, page: null, close: () => {}, ...state }}>
+      <CollectRecipesContext.Provider value={{ open, opening: false, page: null, close: () => {}, ...state }}>
         <CollectRecipesCard />
       </CollectRecipesContext.Provider>,
     );

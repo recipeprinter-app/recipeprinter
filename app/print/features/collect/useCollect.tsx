@@ -8,6 +8,9 @@
  * Offered in a cookbook, signed in or not. Opening it without
  * `collect_recipes` and no collection yet opens the Studio upgrade, which
  * handles signing in; with a collection, the inbox opens paused.
+ *
+ * A collection belongs to a saved cookbook, and a new one left alone isn't
+ * saved. Pressing it there saves the cookbook first, then opens.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
@@ -33,12 +36,15 @@ export function useCollect({
   cookbookMode,
   openUpgrade,
   bookPhotos,
+  saveBook,
 }: {
   access: Pick<Access, "can">;
   cookbookMode: boolean;
   openUpgrade: (trigger: string) => void;
   /** The book's recipe photos, offered for the link's cover. */
   bookPhotos: string[];
+  /** The page's Save. It may answer before writing, its status "saving". */
+  saveBook: () => Promise<void>;
 }): CollectRecipesEntry | null {
   const { user } = useCookPilotAuth();
   const { savedProjectId, projectAttachChecked, lastSavedAt } = useBookIdentityStore();
@@ -48,6 +54,8 @@ export function useCollect({
   const queue = useQueueStore();
   const { showToast, showErrorToast, showDoneToast } = useToastStore();
   const [open, setOpen] = useState(false);
+  /** The save asked for by opening it has answered. */
+  const [saveAnswered, setSaveAnswered] = useState(false);
   const [view, setView] = useState<CollectionView>("list");
   /** Its code, fetched before it is needed: shown only once it is here, so Add
       recipes never empties and shrinks while waiting for it. */
@@ -104,14 +112,29 @@ export function useCollect({
       },
       (error) => {
         console.warn("RecipePrinter: Collect recipes did not load", error);
+        if (stale) return;
         // The next press asks again.
-        if (!stale) setOpen(false);
+        if (open) showErrorToast("Collect recipes didn't open. Try again.", null, true);
+        setOpen(false);
       },
     );
     return () => {
       stale = true;
     };
+    // `showErrorToast` is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchDialog, open, Dialog]);
+  // Opened in a cookbook that had to be saved first, and it wasn't.
+  const notSaved = open && !projectId && saveAnswered && saveStatus !== "saving";
+  useEffect(() => {
+    if (!notSaved) return;
+    setOpen(false);
+    showErrorToast("Your cookbook didn't save, so Collect recipes couldn't open. Try again.", null, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notSaved]);
+  /** The save as last rendered, for a press to ask of. */
+  const saving = useRef({ open, saveBook });
+  saving.current = { open, saveBook };
   const openCollect = useCallback(
     () => {
       if (failed) retry();
@@ -120,10 +143,21 @@ export function useCollect({
         getStudio("create");
         return;
       }
+      if (!projectId) {
+        // Already on its way.
+        if (saving.current.open) return;
+        // Signed out, saving asks for sign-in and carries on from there.
+        if (!uid) {
+          void saving.current.saveBook();
+          return;
+        }
+        setSaveAnswered(false);
+        void saving.current.saveBook().catch(() => {}).then(() => setSaveAnswered(true));
+      }
       setView("list");
       setOpen(true);
     },
-    [canCollect, started, failed, retry, getStudio],
+    [canCollect, started, failed, retry, getStudio, projectId, uid],
   );
 
   const approve = useCallback(
@@ -191,8 +225,8 @@ export function useCollect({
   return useMemo(
     () =>
       offered
-        ? { open: openCollect, page, close, started, locked: !canCollect, waitingCount: state.waitingCount }
+        ? { open: openCollect, opening: open && !page, page, close, started, locked: !canCollect, waitingCount: state.waitingCount }
         : null,
-    [offered, openCollect, page, close, started, canCollect, state.waitingCount],
+    [offered, openCollect, open, page, close, started, canCollect, state.waitingCount],
   );
 }

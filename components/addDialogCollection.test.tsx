@@ -26,6 +26,7 @@ function Page({ onClose }: { onClose: () => void }) {
     <CollectRecipesContext.Provider
       value={{
         open: () => setOn(true),
+        opening: false,
         page: on
           ? (closeWindow) => (
               <Dialog onClose={() => setOn(false)} label="Collection" portal>
