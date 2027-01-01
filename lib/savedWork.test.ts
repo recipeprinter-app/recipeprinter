@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { OWNERS_RECORDED_AT, projectToPickUp } from "@/lib/pickUpProject";
+import { OWNERS_RECORDED_AT, latestCookbook } from "@/lib/savedWork";
 import type { PrintProjectSummary } from "@/types/recipe";
 
-/* The home page names one project out loud, on a computer other people may use.
+/* The home page names one cookbook out loud, on a computer other people may use.
    These hold whose it may be and which one it is
    (docs/product-principles.md, 6; docs/keeping-work-safe.md, 10). */
 
@@ -13,13 +13,15 @@ const entry = (id: string, days: number, more: Partial<Entry> = {}): Entry =>
   ({ id, kind: "cookbook", title: id, recipeCount: 3, coverThumbs: [], sections: [], ownerUid: "", updatedAt: at(days), ...more }) as Entry;
 const owned = (uid: string) => (project: PrintProjectSummary) => project.ownerUid || (project.id.startsWith("owed") ? uid : null);
 const pick = (input: { uid: string | null; shelf?: Entry[]; account?: PrintProjectSummary[] }) =>
-  projectToPickUp({ shelf: [], account: [], ownerOf: owned("ana"), ...input })?.id ?? null;
+  latestCookbook({ shelf: [], account: [], ownerOf: owned("ana"), ...input })?.id ?? null;
 
 describe("signed out", () => {
   it.each<[string, Entry[], string | null]>([
     ["nothing in this browser", [], null],
     ["the latest of what was begun signed out", [entry("old", 1), entry("new", 3), entry("mid", 2)], "new"],
-    ["one printed recipe", [entry("soup", 1, { kind: "printProject", recipeCount: 1 })], "soup"],
+    ["a printing project, however new", [entry("book", 1), entry("soup", 4, { kind: "printProject" })], "book"],
+    ["only printing projects", [entry("soup", 4, { kind: "printProject" })], null],
+    ["a cookbook with nothing in it yet", [entry("book", 1), entry("empty", 4, { recipeCount: 0 })], "book"],
     ["never an account's work, however new", [entry("mine", 1), entry("anas", 5, { ownerUid: "ana" })], "mine"],
     ["only an account's work", [entry("anas", 5, { ownerUid: "ana" })], null],
     ["work promised to an account", [entry("owed", 5)], null],
@@ -37,6 +39,7 @@ describe("signed out", () => {
 describe("signed in", () => {
   it.each<[string, Entry[], PrintProjectSummary[], string | null]>([
     ["nothing anywhere", [], [], null],
+    ["a printing project, however new", [], [entry("book", 1), entry("soup", 4, { kind: "printProject" })], "book"],
     ["the account's latest, in any order", [], [entry("a", 1), entry("b", 4), entry("c", 2)], "b"],
     ["work begun signed out, when it is newer", [entry("fresh", 6)], [entry("b", 4)], "fresh"],
     ["the account's, when it is newer", [entry("stale", 2)], [entry("b", 4)], "b"],
@@ -53,7 +56,7 @@ describe("signed in", () => {
     const account = [entry("b", 4, { ownerUid: "ana", revision: 7, title: "Account" })];
     const local = (revision?: number) => [entry("b", 5, { ownerUid: "ana", revision, title: "Here" })];
     const title = (revision?: number) =>
-      projectToPickUp({ uid: "ana", shelf: local(revision), account, ownerOf: owned("ana") })?.title;
+      latestCookbook({ uid: "ana", shelf: local(revision), account, ownerOf: owned("ana") })?.title;
     expect(title()).toBe("Account");
     expect(title(6)).toBe("Account");
     expect(title(7)).toBe("Here");

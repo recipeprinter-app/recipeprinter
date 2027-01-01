@@ -1,6 +1,6 @@
 "use client";
 
-import { TableCheckbox } from "@/components/DataTable";
+import { TableCheckbox } from "@/components/TableCheckbox";
 import { selectionCount } from "@/lib/importSelection";
 import { ChevronDownIcon, ICON_SIZE, TrashIcon } from "@/components/icons";
 

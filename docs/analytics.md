@@ -71,6 +71,7 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-31 | `book_session_performance` says whether the page was left unsaved (`endedUnsaved`) and how many first saves are waiting (`waitingSaves`), and `project_save_failed` can say `other_account`. Before, a failure that landed later and one that never did look the same |
 | 2026-12-31 | Add more is titled for people printing one at a time again (`title: "print_the_rest"`), and Change recipe's line starts (`several_recipes_line_shown`, trigger `change_recipe`). `pro_feature_used` after a sale from Add more says `batch_print`; before, `theme` |
 | 2026-12-31 | `press_unanswered` leaves out expected behaviour (a finger stopping a scroll, a file window, a control acting on the way down), counts a control once a page and names it by the app's own class. Don't read 12-30's events against later ones |
+| 2027-01-01 | `saved_work_card_shown`, `saved_work_card_pressed` and `saved_recipes_used` start. A cookbook begun from saved recipes opens without the welcome, so `cookbook_welcome_shown` no longer counts every new book |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.

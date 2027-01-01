@@ -177,7 +177,7 @@ describe("what a project takes from its metadata", () => {
    came back missing after a reload). */
 describe("a saved book reopens with every part it was saved with", () => {
   /** Only these are not the book: they steer the first arrival and are spent. */
-  type Transient = "cookbookIntent" | "cookbookBornFresh" | "cookbookIntroduced" | "cardsFromCookbook" | "bookFromCards" | "fillFromProjectId" | "fillFromLinked" | "fillFromItemIds";
+  type Transient = "cookbookIntent" | "cookbookBornFresh" | "cookbookIntroduced" | "cardsFromCookbook" | "bookFromCards" | "bookFromRecipes" | "fillFromProjectId" | "fillFromLinked" | "fillFromItemIds";
   /** Every field, at every depth a cook fills in: a chapter, a cover, a page's
       own choices. Those are copied by hand in more than one place. */
   type Whole = Omit<Required<Omit<ProjectMeta, Transient>>, "sections" | "cover" | "backCover" | "frontMatter" | "itemPlacements"> & {

@@ -13,11 +13,11 @@
  * answer.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { cookbookPurchaseCanResume, saveCanResume, signInToSaveCanOpen } from "@/lib/book/followUps";
+import { cookbookPurchaseCanResume, saveCanResume } from "@/lib/book/followUps";
 import { clearHeldImports, heldImports, subscribeHeldImports } from "@/lib/heldImports";
 import { takeProUpgradeIntent, type ProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import { takeCookbookPurchaseThenAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
-import { forgetSaveIntent, rememberSaveIntent, takeSaveIntent, takeSignInToSave } from "@/lib/saveIntent";
+import { forgetSaveIntent, rememberSaveIntent, takeSaveIntent } from "@/lib/saveIntent";
 import type { QueueItem } from "@/types/recipe";
 
 interface Page {
@@ -36,7 +36,7 @@ interface Page {
  * path (desktop) and a browser that can't store anything. Either being set
  * means the same thing, and both are spent together.
  */
-export function useSaveAfterSignIn(page: Page & { authReady: boolean; cookbook: boolean; save: () => void }) {
+export function useSaveAfterSignIn(page: Page & { cookbook: boolean; save: () => void }) {
   const armedRef = useRef(false);
 
   /** Signing in first: written down, because a phone's sign-in takes the page away. */
@@ -54,7 +54,7 @@ export function useSaveAfterSignIn(page: Page & { authReady: boolean; cookbook: 
     forgetSaveIntent();
   }, []);
 
-  const { uid, authReady, attachChecked, projectLoading, items, metaHydrated, projectId, cookbook } = page;
+  const { uid, attachChecked, projectLoading, items, metaHydrated, projectId, cookbook } = page;
   useEffect(() => {
     if (
       !saveCanResume({ signedIn: Boolean(uid), attachChecked, projectLoading, itemCount: items?.length ?? null, metaHydrated, cookbook })
@@ -72,14 +72,6 @@ export function useSaveAfterSignIn(page: Page & { authReady: boolean; cookbook: 
     // token refresh, and this should fire on signing in, not hourly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, attachChecked, projectLoading, items, metaHydrated]);
-
-  // "Sign in to keep it" on the home page: signed out, saving opens sign-in.
-  useEffect(() => {
-    const ready = { signedIn: Boolean(uid), authReady, projectLoading, itemCount: items?.length ?? null, metaHydrated, cookbook };
-    if (signInToSaveCanOpen(ready) && takeSignInToSave(projectId)) page.save();
-    // `save` is this render's; the project's arrival is what this waits on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, authReady, projectLoading, items, metaHydrated, projectId, cookbook]);
 
   return { armThroughSignIn, armUntilAttached, cancel };
 }

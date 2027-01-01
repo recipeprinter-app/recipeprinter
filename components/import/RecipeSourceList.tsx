@@ -69,6 +69,7 @@ function RecipeRow({
   locked,
   singleSelect,
   fallbackIcon: FallbackIcon,
+  label,
   onToggle,
 }: {
   summary: ImportSummary;
@@ -92,6 +93,8 @@ function RecipeRow({
    *  instead of a filled box, closer to a radio than a checklist. */
   singleSelect: boolean;
   fallbackIcon: ComponentType<{ size?: number }>;
+  /** What a screen reader calls it, where ticking doesn't mean adding. */
+  label?: string;
   onToggle: () => void;
 }) {
   const time = formatRecipeTime(summary.totalTimeMinutes);
@@ -106,13 +109,14 @@ function RecipeRow({
       disabled={added}
       onClick={onToggle}
       aria-label={
-        added
+        label ??
+        (added
           ? `${summary.title} is already in your print list`
           : locked
             ? `${summary.title} — printing more than one recipe needs Pro`
             : selected
               ? `Don't add ${summary.title}`
-              : `Add ${summary.title}`
+              : `Add ${summary.title}`)
       }
       className={`import-recipe-row group flex w-full items-center gap-cp-3 rounded-xl border text-left transition-colors ${
         thumbnail ? "p-cp-2" : "px-cp-3 py-cp-2"
@@ -244,6 +248,7 @@ export function RecipeSourceList({
   searchable = true,
   thumbnails = true,
   groups,
+  page = false,
 }: {
   heading: string;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
@@ -318,6 +323,11 @@ export function RecipeSourceList({
   /** `summaries` split into runs, each under its own small heading. Together
       they hold every summary; counts and Select all still go by `summaries`. */
   groups?: Array<{ heading: string; summaries: ImportSummary[] }>;
+  /** The list is the page (Recipes, on /projects), not a picker inside one:
+      search and Select all share one line, rows are smaller and four across
+      (Amelia, 2027-01-01), the title above says how many there are, and a row
+      is named for its recipe, since ticking it adds it to nothing yet. */
+  page?: boolean;
 }) {
   const isSearching = queryText.trim().length > 0;
   const selectedCount = selectedIds.size;
@@ -345,6 +355,24 @@ export function RecipeSourceList({
     !singleSelect &&
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
 
+  const Heading = page ? "h2" : "h3";
+  const searchBox = searchable && (
+    <div className={page ? "relative min-w-0 flex-1" : "relative"}>
+      <SearchIcon
+        size={page ? ICON_SIZE.md : ICON_SIZE.lg}
+        className={`absolute top-1/2 -translate-y-1/2 text-ink-soft ${page ? "left-3" : "left-4"}`}
+      />
+      <input
+        id={searchId}
+        className={`field ${page ? "!pl-9" : "!pl-11"}`}
+        placeholder={page ? "Search" : "Search your recipes..."}
+        aria-label={searchLabel}
+        value={queryText}
+        onChange={(event) => onQueryChange(event.target.value)}
+      />
+    </div>
+  );
+
   const row = (summary: ImportSummary) => (
     <li key={summary.queueId}>
       <RecipeRow
@@ -356,18 +384,20 @@ export function RecipeSourceList({
         locked={locked}
         singleSelect={singleSelect}
         fallbackIcon={fallbackIcon}
+        label={page ? summary.title : undefined}
         onToggle={() => onToggle(summary)}
       />
     </li>
   );
 
   return (
-    <div className="flex flex-col gap-cp-4">
+    <div className={`flex flex-col ${page ? "recipe-page-list gap-cp-3" : "gap-cp-4"}`}>
       <div className="flex items-center justify-between gap-cp-3">
-        <h3 className="field-label mb-0">
+        <Heading className={page ? "sr-only" : "field-label mb-0"}>
           {heading}
           {countLabel ? ` ${countLabel}` : ""}
-        </h3>
+        </Heading>
+        {page && searchBox}
         <div className="flex flex-shrink-0 items-center gap-cp-2">
           {/* The count used to be inside the commit button ("Add 5 recipes").
               It reads here instead so that button can say exactly what every
@@ -382,7 +412,7 @@ export function RecipeSourceList({
               `singleSelect` it's always zero or one, which the row's own
               highlight (and the checkmark next to it) already says. */}
           {!singleSelect && selectedCount > 0 && (
-            <span className="text-cp-caption font-bold text-ink" role="status">
+            <span className={`text-cp-caption font-bold text-ink${page ? " max-sm:sr-only" : ""}`} role="status">
               {selectionCount(selectedCount, hiddenCount)}
               {alreadyAdded > 0 && (
                 <span className="font-medium text-ink-soft">
@@ -427,22 +457,7 @@ export function RecipeSourceList({
         </p>
       )}
 
-      {searchable && (
-      <div className="relative">
-        <SearchIcon
-          size={ICON_SIZE.lg}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft"
-        />
-        <input
-          id={searchId}
-          className="field !pl-11"
-          placeholder="Search your recipes..."
-          aria-label={searchLabel}
-          value={queryText}
-          onChange={(event) => onQueryChange(event.target.value)}
-        />
-      </div>
-      )}
+      {!page && searchBox}
 
       {loading && (
         <div className="h-40 grid place-items-center text-ink-soft rounded-2xl border border-dashed border-line-strong">

@@ -576,6 +576,9 @@ export interface AddImportOptions {
    * before printing more than one recipe.
    */
   pickedAsMulti?: boolean;
+  /** Recipes the cook already had, chosen from their own list: the page doesn't
+      say it imported them. */
+  alreadyKept?: boolean;
 }
 
 /** Recipes that didn't fit an unbought cookbook's free preview size. */
@@ -1668,7 +1671,7 @@ export function useQueueState() {
         : kept;
       commit([...keptNow, ...nextRecipes]);
       sayRefused?.();
-      if (!capped && !full && !sayRefused && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
+      if (!capped && !full && !sayRefused && !opts?.alreadyKept && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
       // These can arrive from ANOTHER document: a Paprika pick made on the home
       // page is handed to /print through lib/pendingImport, and an object URL
       // dies with the document that minted it. A soft navigation keeps the same
