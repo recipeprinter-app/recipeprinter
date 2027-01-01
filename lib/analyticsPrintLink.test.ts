@@ -26,12 +26,14 @@ afterEach(() => {
 
 type Captured = { event: string; properties: Record<string, unknown> };
 
+/** One for the file: posthog-js loads once and keeps the `fetch` it found. */
+const network = vi.fn(
+  async (_address: string) => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+);
+
 async function bootAt(address: string) {
   window.history.replaceState(null, "", address);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })),
-  );
+  vi.stubGlobal("fetch", network);
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
   vi.useFakeTimers();
   const { initAnalytics, track } = await import("./analytics");
@@ -95,6 +97,20 @@ describe("the address PostHog records", () => {
       { type: 2, data: compressed, cv: "2024-10" },
       typed,
     ]);
+  });
+
+  // PostHog asks for feature flags by itself, when someone signs in for one, and
+  // that request carries the first address they opened, past `before_send`.
+  test("never goes out with a request for feature flags, which we don't use", async () => {
+    const address = handoffAddress();
+    const { posthog } = await bootAt(address);
+    posthog.identify("account-1");
+    posthog.reloadFeatureFlags();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const asked = network.mock.calls.map(([url]) => String(url));
+    // It is reaching the network, for its settings.
+    expect(asked.some((url) => url.includes("/config"))).toBe(true);
+    expect(asked.filter((url) => url.includes("/flags"))).toEqual([]);
   });
 
   test("keeps which part of a page a link opened", async () => {

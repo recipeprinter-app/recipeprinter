@@ -404,6 +404,8 @@ export type EventProps = {
     recipes?: number;
     photos?: number;
     skipped?: number;
+    /** Recipes left out because one alone was too big to open. From 2026-12-31. */
+    tooBig?: number;
     category?: string;
     reason?: string;
     /** read, failed file: the first bytes as hex. A zip is 504b0304, an
@@ -1446,6 +1448,9 @@ function bootPostHog(
     // would also drop `#plan` and `#faq-…`, which say what a link opened.
     // It never drops an event, and it leaves what a recording shows alone.
     before_send: withoutPrintDeck,
+    // We use no feature flags. PostHog asks for them anyway, and that request
+    // carries the first address this browser opened, past `before_send`.
+    advanced_disable_feature_flags: true,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

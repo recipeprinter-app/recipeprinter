@@ -40,12 +40,56 @@ function releaseThumbnails(): void {
 }
 
 export function paprikaThumbnail(entry: PaprikaEntry): string | undefined {
-  if (!entry.photo) return undefined;
   const existing = thumbnails.get(entry.id);
   if (existing) return existing;
+  if (!entry.photo) return undefined;
   const url = URL.createObjectURL(entry.photo);
   thumbnails.set(entry.id, url);
   return url;
+}
+
+const THUMBNAIL_PX = 168;
+
+/** A small copy of a photo, so scrolling a large library doesn't fill memory
+    with full-size ones. The photo itself where the browser can't make one. */
+async function shrink(photo: Blob): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(photo);
+    const scale = Math.min(1, THUMBNAIL_PX / Math.min(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const small = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
+    return small ?? photo;
+  } catch {
+    return photo;
+  }
+}
+
+// One at a time: each reads and unpacks a whole recipe.
+let lastThumbnail: Promise<unknown> = Promise.resolve();
+
+/** The thumbnail of a photo still in the file (`photoLater`). Undefined when it
+    can't be read or the library was replaced meanwhile. */
+function loadPaprikaThumbnail(entry: PaprikaEntry): Promise<string | undefined> {
+  const library = openLibrary;
+  const load = lastThumbnail.then(async () => {
+    const existing = thumbnails.get(entry.id);
+    if (existing || !entry.photoLater || openLibrary !== library) return existing;
+    try {
+      const small = await shrink(await entry.photoLater());
+      if (openLibrary !== library) return undefined;
+      const url = URL.createObjectURL(small);
+      thumbnails.set(entry.id, url);
+      return url;
+    } catch {
+      return undefined;
+    }
+  });
+  lastThumbnail = load;
+  return load;
 }
 
 /** Minutes, when the export gave a total time we can read as one. Paprika
@@ -64,11 +108,13 @@ function totalMinutes(value: string | undefined): number | undefined {
 
 export function paprikaImportSummary(entry: PaprikaEntry): ImportSummary {
   const { recipe } = entry;
+  const imageURL = paprikaThumbnail(entry);
   return {
     id: entry.id,
     queueId: entry.queueId,
     title: recipe.title,
-    imageURL: paprikaThumbnail(entry),
+    imageURL,
+    loadImage: !imageURL && entry.photoLater ? () => loadPaprikaThumbnail(entry) : undefined,
     servings: recipe.servings,
     totalTimeMinutes: totalMinutes(recipe.totalTime ?? recipe.cookTime),
     searchText: importSearchText(

@@ -200,8 +200,9 @@ say why; don't loosen the test.
 | A server request to an address a person or page gave | `fetchPublicUrl` (`lib/server/publicFetch.ts`), which checks the address it connects to on every redirect | `lib/server/publicFetch.test.ts` |
 | Something paid for that a server makes | Refusal for each kind of account, asked of the route. "Couldn't look" is 503, never "no" and never yes | `lib/server/paidExports.test.ts` |
 | A link whose code is worth something (a gift, an invite) | A route that moves the code into a cookie and lands on an address without it. PostHog and the ad tags keep every address they see | `lib/giftLink.test.ts`; `app/redeem/[code]/route.ts` is the pattern |
+| A header, or a third-party setting that sends an address | The frame rule kept (our pages and PostHog only), and nothing sent past `before_send` | `lib/siteHeaders.test.ts`, `lib/analyticsPrintLink.test.ts` |
 
-CookPilot holds the same for purchases, refunds and page fetches (its CLAUDE.md).
+CookPilot holds the same for purchases, refunds, page and photo fetches, and call limits (its CLAUDE.md).
 
 ## The print page is a composition root, not a home for features
 

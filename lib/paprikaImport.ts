@@ -22,6 +22,7 @@ import type { ImportFailureCode } from "@/lib/analytics";
 import { asString, type AnyRecord } from "@/lib/jsonCoerce";
 import { bestRecipeImageFrom } from "@/lib/recipeImages";
 import { hostnameOf } from "@/lib/url";
+import type { ZipEntry } from "@/lib/zipReader";
 import type { QueueItem, Recipe, RecipeIngredient, RecipeInstruction } from "@/types/recipe";
 
 /**
@@ -100,13 +101,26 @@ export class PaprikaImportError extends Error {
    A recipe archive is a file someone hands us, so it gets the same suspicion
    as any other input: a small archive can claim to decompress into gigabytes,
    and the browser tab is what pays for believing it. These caps are far above
-   any real library — a thousand recipes with photos lands well under them. */
+   any real library.
 
-const MAX_FILE_BYTES = 250 * 1024 * 1024;
+   An archive is read from disk one recipe at a time (lib/zipReader.ts), so its
+   own size barely matters: what has to fit in memory is one recipe, the text of
+   all of them, and the photos of a file up to HOLD_PHOTOS_BYTES. An 818 MB library was
+   turned away by a 250 MB limit from when the whole file was read at once
+   (2026-12-30). */
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024;
+/** A file with no archive around it, which has to be read whole. */
+const MAX_WHOLE_FILE_BYTES = 250 * 1024 * 1024;
 export const MAX_ENTRIES = 5_000;
-/** One recipe's JSON, photo included. A 4MB photo is ~5.5MB of base64. */
-export const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
-export const MAX_TOTAL_BYTES = 400 * 1024 * 1024;
+/** One recipe's JSON, photos included. A 4MB photo is ~5.5MB of base64. */
+export const MAX_ENTRY_BYTES = 64 * 1024 * 1024;
+/** A zipped HTML export, which is unpacked whole: its pages point at photos
+    anywhere in it. */
+const MAX_HTML_ZIP_BYTES = 400 * 1024 * 1024;
+/** A file up to this size keeps its photos in memory once read. A larger one's
+    stay in the file, and are read again when they're shown or added. */
+const HOLD_PHOTOS_BYTES = 100 * 1024 * 1024;
 
 /** How long a large library is read before the page gets a turn (its spinner, a press of Cancel). */
 const READ_SLICE_MS = 30;
@@ -117,7 +131,9 @@ const UNREADABLE =
 const NO_RECIPES =
   "We opened that file but didn't find any recipes in it. If it came from Paprika's " +
   "Export Recipes, try exporting again with the Paprika Recipe Format selected.";
-export const TOO_BIG = "That file is larger than we can open in the browser.";
+export const TOO_BIG =
+  "That's too big to open all at once. In Paprika, export one category or a few recipes at a time, " +
+  "then add each file here.";
 
 /** A page of Paprika's HTML export, by its name. */
 export function isHtmlPath(path: string): boolean {
@@ -137,6 +153,9 @@ export interface PaprikaEntry {
   recipe: Recipe;
   /** The embedded photo, decoded but neither stored nor uploaded. */
   photo?: Blob;
+  /** Instead of `photo` in a large library: the photo is still in the file, and
+      this reads it. Throws if the file can't be read any more. */
+  photoLater?: () => Promise<Blob>;
 }
 
 export interface PaprikaLibrary {
@@ -146,6 +165,9 @@ export interface PaprikaLibrary {
       these). Counted rather than reported: a cook doesn't need to hear about
       the bookkeeping files in their own export. */
   skipped: number;
+  /** Recipes too big to open, by the name the export gave them. The rest open,
+      and the picker says which these were. */
+  tooBig?: string[];
 }
 
 export function paprikaQueueId(id: string): string {
@@ -186,15 +208,63 @@ function parseJsonBytes(bytes: Uint8Array): unknown {
   }
 }
 
+/**
+ * The browser's own gunzip, six times faster than ours in Safari (6 ms against
+ * 38 ms for a 1 MB photo, measured 2026-12-31) and off the page's thread. Ours
+ * where the browser has none (Safari before 16.4) or refuses the file.
+ */
+async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream !== "undefined") {
+    const unpacked = await nativeGunzip(bytes).catch((error) => {
+      if (error instanceof PaprikaImportError) throw error;
+      return null;
+    });
+    if (unpacked) return unpacked;
+  }
+  const { gunzipSync } = await import("fflate");
+  return gunzipSync(bytes);
+}
+
+async function nativeGunzip(bytes: Uint8Array): Promise<Uint8Array> {
+  // Written straight in, never through a Blob: Safari keeps a Blob's bytes
+  // until it next cleans up, which over a large library was most of the file.
+  const stream = new DecompressionStream("gzip");
+  const writer = stream.writable.getWriter();
+  // A damaged file is reported by the reader below.
+  writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => {});
+  writer.close().catch(() => {});
+  const reader = stream.readable.getReader();
+  // Filled as it arrives, and stopped at the limit: the size in the trailer is
+  // only a claim.
+  const parts: Uint8Array[] = [];
+  let length = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > MAX_ENTRY_BYTES) {
+      void reader.cancel().catch(() => {});
+      throw new PaprikaImportError(TOO_BIG, "too_large");
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(length);
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
 /** One archive entry → its JSON, whether it was gzipped or stored plain. */
 async function entryJson(bytes: Uint8Array): Promise<unknown> {
   if (isGzip(bytes)) {
     if (gzipClaimedSize(bytes) > MAX_ENTRY_BYTES) {
       throw new PaprikaImportError(TOO_BIG, "too_large");
     }
-    const { gunzipSync } = await import("fflate");
     try {
-      return parseJsonBytes(gunzipSync(bytes));
+      return parseJsonBytes(await gunzip(bytes));
     } catch (error) {
       if (error instanceof PaprikaImportError) throw error;
       return null;
@@ -203,97 +273,122 @@ async function entryJson(bytes: Uint8Array): Promise<unknown> {
   return parseJsonBytes(bytes);
 }
 
-/**
- * Reads an export's bytes into a library.
- *
- * Takes bytes rather than a `File` so the whole reader is testable without a
- * browser — the tests build real ZIP archives and hand them straight in.
- */
+interface ReadOptions {
+  /** Whether photos stay in memory, instead of by the file's size. Tests set it. */
+  holdPhotos?: boolean;
+}
+
+/** Reads an export already in memory. The tests build real archives and hand
+    them straight in. */
 export async function readPaprikaArchive(
   bytes: Uint8Array,
   fileName: string,
+  options?: ReadOptions,
 ): Promise<PaprikaLibrary> {
-  if (bytes.length === 0) throw new PaprikaImportError(UNREADABLE);
-  if (bytes.length > MAX_FILE_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
+  return readExport(new Blob([bytes as Uint8Array<ArrayBuffer>]), fileName, options);
+}
+
+/** Browser entry point: a chosen file → its library. */
+export async function readPaprikaFile(file: File, options?: ReadOptions): Promise<PaprikaLibrary> {
+  return readExport(file, file.name, options);
+}
+
+function isTooBig(error: unknown): boolean {
+  return error instanceof PaprikaImportError && error.code === "too_large";
+}
+
+async function readExport(
+  file: Blob,
+  fileName: string,
+  { holdPhotos = file.size <= HOLD_PHOTOS_BYTES }: ReadOptions = {},
+): Promise<PaprikaLibrary> {
+  if (file.size === 0) throw new PaprikaImportError(UNREADABLE);
+  if (file.size > MAX_FILE_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
 
   const entries: PaprikaEntry[] = [];
+  const tooBig: string[] = [];
   let skipped = 0;
   // Each recipe is taken out of its document as it's read, its photo moved into
-  // a Blob, so the document (mostly base64 photo) can go before the next one: a
-  // thousand of them held together is hundreds of megabytes.
-  const take = (document: unknown) => {
+  // a Blob or left in the file, so the document (mostly base64 photo) can go
+  // before the next one.
+  const take = (document: unknown, readAgain?: () => Promise<unknown>) => {
     // A few exports hold an array of recipes in one document rather than one
     // recipe per archive entry.
-    for (const candidate of Array.isArray(document) ? document : [document]) {
-      const entry = toEntry(candidate);
-      if (entry) entries.push(entry);
-      else skipped += 1;
+    const candidates = Array.isArray(document) ? document : [document];
+    for (let index = 0; index < candidates.length; index += 1) {
+      const photoLater = async () => {
+        const again = await readAgain?.();
+        const photo = toEntry(Array.isArray(again) ? again[index] : again)?.photo;
+        if (!photo) throw new Error("The photo is no longer in the file");
+        return photo;
+      };
+      const entry = toEntry(candidates[index], undefined, readAgain && !holdPhotos ? photoLater : undefined);
+      if (!entry) {
+        skipped += 1;
+        continue;
+      }
+      entries.push(entry);
     }
   };
 
-  if (isZip(bytes)) {
-    const { unzipSync } = await import("fflate");
-    let total = 0;
-    let count = 0;
-    let unzipped: Record<string, Uint8Array>;
+  if (isZip(new Uint8Array(await file.slice(0, 8).arrayBuffer()))) {
+    let files: ZipEntry[];
     try {
-      unzipped = unzipSync(bytes, {
-        filter: (file) => {
-          // The central directory's own claim about each entry, available
-          // before anything is inflated — so an oversized entry is refused
-          // rather than decompressed and then measured.
-          if (file.originalSize && file.originalSize > MAX_ENTRY_BYTES) {
-            throw new PaprikaImportError(TOO_BIG, "too_large");
-          }
-          total += file.originalSize || file.size;
-          if (total > MAX_TOTAL_BYTES) {
-            throw new PaprikaImportError(TOO_BIG, "too_large");
-          }
-          count += 1;
-          if (count > MAX_ENTRIES) {
-            throw new PaprikaImportError(TOO_BIG, "too_large");
-          }
-          // Mac archivers slip their own metadata into a zip; it isn't a recipe
-          // and it isn't a problem.
-          return !file.name.startsWith("__MACOSX/") && !file.name.endsWith("/");
-        },
-      });
-    } catch (error) {
-      if (error instanceof PaprikaImportError) throw error;
+      const { readZipIndex } = await import("@/lib/zipReader");
+      files = await readZipIndex(file);
+    } catch {
       throw new PaprikaImportError(UNREADABLE);
     }
+    // Mac archivers slip their own metadata into a zip; it isn't a recipe
+    // and it isn't a problem.
+    files = files.filter(({ name }) => !name.startsWith("__MACOSX/") && !name.endsWith("/"));
+    if (files.length > MAX_ENTRIES) throw new PaprikaImportError(TOO_BIG, "too_large");
+
     // A zipped HTML export (one recipe page per file, photos beside them) is
     // read as the folder it was.
-    const names = Object.keys(unzipped);
-    if (names.some(isHtmlPath)) {
+    if (files.some(({ name }) => isHtmlPath(name))) {
+      const total = files.reduce((sum, { size }) => sum + size, 0);
+      if (total > MAX_HTML_ZIP_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
       const { readPaprikaHtmlExport } = await import("@/lib/paprikaHtmlImport");
-      return readPaprikaHtmlExport(
-        names.map((path) => ({ path, blob: new Blob([unzipped[path] as Uint8Array<ArrayBuffer>]) })),
-        fileName,
-      );
+      const unpacked = [];
+      for (const { name, read } of files) unpacked.push({ path: name, blob: new Blob([await readable(read)]) });
+      return readPaprikaHtmlExport(unpacked, fileName);
     }
+
     let restedAt = performance.now();
-    for (const name of names) {
-      take(await entryJson(unzipped[name]));
-      delete unzipped[name];
+    for (const { name, size, read } of files) {
+      const readDocument = async () => entryJson(await readable(read));
+      try {
+        // Refused on the index's own claim, before anything is unpacked.
+        if (size > MAX_ENTRY_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
+        take(await readDocument(), readDocument);
+      } catch (error) {
+        if (!isTooBig(error)) throw error;
+        tooBig.push(name.replace(/^.*\//, "").replace(/\.paprikarecipe$/i, ""));
+      }
       if (performance.now() - restedAt > READ_SLICE_MS) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         restedAt = performance.now();
       }
     }
   } else {
-    take(await entryJson(bytes));
+    if (file.size > MAX_WHOLE_FILE_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
+    take(await entryJson(new Uint8Array(await file.arrayBuffer())));
   }
 
-  if (entries.length === 0) throw new PaprikaImportError(NO_RECIPES);
-  return { fileName, entries, skipped };
+  if (entries.length === 0) {
+    throw tooBig.length > 0 ? new PaprikaImportError(TOO_BIG, "too_large") : new PaprikaImportError(NO_RECIPES);
+  }
+  return { fileName, entries, skipped, ...(tooBig.length > 0 ? { tooBig } : {}) };
 }
 
-/** Browser entry point: a chosen file → its library. */
-export async function readPaprikaFile(file: File): Promise<PaprikaLibrary> {
-  if (file.size > MAX_FILE_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  return readPaprikaArchive(bytes, file.name);
+/** An archive entry's bytes, or the one message for a damaged archive. */
+async function readable(read: ZipEntry["read"]): Promise<Uint8Array<ArrayBuffer>> {
+  try {
+    return await read();
+  } catch {
+    throw new PaprikaImportError(UNREADABLE);
+  }
 }
 
 /* ── Field mapping ────────────────────────────────────────────────────────── */
@@ -442,6 +537,12 @@ function toTags(value: unknown): string[] | undefined {
 function decodeBase64(value: string): Uint8Array<ArrayBuffer> | null {
   try {
     const clean = value.includes(",") ? value.slice(value.indexOf(",") + 1) : value;
+    // Newer browsers read it directly, without a string of the photo in between.
+    const { fromBase64 } = Uint8Array as { fromBase64?: (text: string) => Uint8Array<ArrayBuffer> };
+    if (fromBase64) {
+      const bytes = fromBase64.call(Uint8Array, clean);
+      return bytes.length > 0 ? bytes : null;
+    }
     const binary = atob(clean.replace(/\s/g, ""));
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
@@ -543,9 +644,14 @@ function firstListedPhoto(value: unknown): Uint8Array<ArrayBuffer> | null {
  *
  * `photo` is for a record that didn't carry its photo inside it: the HTML
  * export (lib/paprikaHtmlImport.ts) keeps each photo as a file beside the page,
- * and hands it over already read.
+ * and hands it over already read. `photoLater` leaves an embedded photo in the
+ * file instead of making a Blob of it.
  */
-export function toEntry(value: unknown, photo?: Blob): PaprikaEntry | null {
+export function toEntry(
+  value: unknown,
+  photo?: Blob,
+  photoLater?: () => Promise<Blob>,
+): PaprikaEntry | null {
   const recipe = adaptPaprikaRecipe(value);
   if (!recipe) return null;
   const data = value as AnyRecord;
@@ -567,7 +673,8 @@ export function toEntry(value: unknown, photo?: Blob): PaprikaEntry | null {
     // The type is a guess in the same way every Paprika photo is a JPEG: the
     // browser sniffs the real one when it renders, and Storage re-reads it on
     // upload, so a wrong guess here costs nothing.
-    photo: photo ?? (photoBytes ? new Blob([photoBytes], { type: "image/jpeg" }) : undefined),
+    photo: photo ?? (photoBytes && !photoLater ? new Blob([photoBytes], { type: "image/jpeg" }) : undefined),
+    ...(photoBytes && photoLater ? { photoLater } : {}),
   };
 }
 

@@ -193,7 +193,8 @@ are about the shared pieces:
   the deck glides and a phone's keyboard closes on their own.
 - **Nothing moves under a press.** The deck stops while a finger or mouse button
   is down in it, and finishes its glide afterwards (`useDeckScroller`). Move it
-  only through that hook.
+  only through that hook. A line left empty stays on the card until the press that
+  leaves it is over (`lib/emptiedLinePress.ts`).
 - **A dialog a press opens** loads with `loadOnDemand` (or, if few visits open it,
   `next/dynamic` with `retryChunkLoad` and `loading: OpeningStatus`), so a dropped download is asked for again and a slow
   one says "Opening…". Never `catch` a load and carry on in silence.
