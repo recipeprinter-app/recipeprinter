@@ -684,8 +684,7 @@ export default function ProjectsPage() {
               { id: "projects", label: "Projects" },
             ]}
           />
-          {/* An empty Projects offers both itself. */}
-          {(showingRecipes || loading || projects.length > 0) && <NewProjectMenu onStart={startNew} />}
+          <NewProjectMenu onStart={startNew} />
         </header>
 
         {showingRecipes ? (
