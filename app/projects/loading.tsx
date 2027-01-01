@@ -1,6 +1,18 @@
 import { PageLoading } from "@/components/PageLoading";
-import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
 
+/** Both lists, as the page's title names them, with neither open yet. */
 export default function Loading() {
-  return <PageLoading title="Projects" titleSize={PROJECTS_TITLE_SIZE} />;
+  return (
+    <PageLoading
+      title={
+        <>
+          <span className="sr-only">Projects</span>
+          <span aria-hidden className="segmented-control segmented-control--title">
+            <span className="segmented-control__option">Recipes</span>
+            <span className="segmented-control__option">Projects</span>
+          </span>
+        </>
+      }
+    />
+  );
 }

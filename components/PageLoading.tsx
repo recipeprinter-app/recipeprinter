@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
 
@@ -11,7 +12,7 @@ export function PageLoading({
   title,
   titleSize = "text-cp-hero-sm",
 }: {
-  title: string;
+  title: ReactNode;
   /** The page's own heading size, so nothing jumps when the page arrives. */
   titleSize?: string;
 }) {
