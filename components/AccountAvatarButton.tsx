@@ -11,6 +11,7 @@ import {
   GiftIcon,
   LinkIcon,
   ICON_SIZE,
+  LoginIcon,
   LogoutIcon,
   SettingsIcon,
 } from "@/components/icons";
@@ -319,18 +320,22 @@ export default function AccountAvatarButton({
         >
           {user && <MenuIdentity user={user} />}
           {!user && (
-            /* One button, not a list of every way in (Amelia, 2027-01-01): the
+            /* One row, not a list of every way in (Amelia, 2027-01-01): the
                sign-in page it opens has Google, Apple and email. */
-            <div className="mb-cp-1 border-b border-line px-cp-1 pb-cp-3 pt-cp-1">
+            <div className="mb-cp-1 border-b border-line pb-cp-1">
               <button
                 type="button"
-                className="btn btn-primary btn-compact w-full"
+                className="flex w-full items-start gap-2 rounded-lg px-cp-2 py-1.5 text-left text-cp-small hover:bg-page"
                 onClick={() => {
                   closeMenu();
                   setLogin({});
                 }}
               >
-                Sign in or create an account
+                <LoginIcon size={ICON_SIZE.md} className="mt-0.5 shrink-0 text-ink-soft" />
+                <span>
+                  <span className="block font-semibold text-ink">Sign in or create an account</span>
+                  <span className="block text-cp-caption text-ink-soft">Keep your recipes across devices.</span>
+                </span>
               </button>
             </div>
           )}

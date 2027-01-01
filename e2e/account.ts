@@ -36,7 +36,7 @@ export async function enterEmail(page: Page, email: string) {
   await untilHydrated(account);
   await account.click();
   // The avatar opens the account menu; one button there opens the sign-in page.
-  await page.getByRole("button", { name: "Sign in or create an account" }).click();
+  await page.getByRole("button", { name: /^Sign in or create an account/ }).click();
   const field = page.locator('input[type="email"]').first();
   await field.fill(email);
   await field.press("Enter");
