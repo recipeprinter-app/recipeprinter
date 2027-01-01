@@ -262,6 +262,20 @@ service cloud.firestore {
         }
       }
 
+      // The record that a project was deleted, so an old tab can't save it back
+      // (docs/deletion-records.md). Its id and when, never a title or a recipe.
+      // Written in the delete itself and kept for good: a browser's copy can
+      // come back at any age. Never for a project that is still there.
+      match /printProjectTombstones/{projectId} {
+        allow read: if owns(uid);
+        allow create: if owns(uid)
+          && request.resource.data.keys().hasOnly(["deletedAt", "lastRevision"])
+          && request.resource.data.deletedAt == request.time
+          && request.resource.data.lastRevision is int
+          && !existsAfter(/databases/$(database)/documents/products/recipePrinter/users/$(uid)/printProjects/$(projectId));
+        allow update, delete: if false;
+      }
+
       // Recipes shared between projects (lib/linkedRecipeStore): a cookbook and
       // the recipe cards printed from it agree through one of these. Recipe
       // content and bookkeeping only, never anything about a purchase: what a
