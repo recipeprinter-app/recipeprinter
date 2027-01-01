@@ -96,13 +96,29 @@ export async function keepCollectionDraft(bookId: string, uid: string | null, dr
   }
 }
 
+/** Signed out there is one cookbook at a time, and starting again makes a new
+    one, so the page being set up goes to it: nothing else leads back to it. */
+async function bringAlong(bookId: string): Promise<Stored | undefined> {
+  const last = all().find((draft) => draft.ownerUid === null);
+  if (!last) return undefined;
+  const moved: Stored = { ...last, bookId, publishAt: undefined };
+  if (last.photoKept) {
+    const blob = await photos.get<unknown>(photoKey(last.bookId, null));
+    // Written at its new place before its old one goes.
+    if (blob instanceof Blob && (await photos.put(photoKey(bookId, null), blob))) await photos.remove(photoKey(last.bookId, null));
+  }
+  written.delete(photoKey(last.bookId, null));
+  store(all().map((draft) => (sameDraft(draft, last) ? moved : draft)));
+  return moved;
+}
+
 /** The one this account (or nobody, signed out) was setting up, or null.
     `photoLost`: its cover was only in this browser, and isn't any more. */
 export async function readCollectionDraft(
   bookId: string,
   uid: string | null,
 ): Promise<{ draft: CollectionDraft; photoLost: boolean } | null> {
-  const found = find(bookId, uid);
+  const found = find(bookId, uid) ?? (uid === null ? await bringAlong(bookId) : undefined);
   if (!found) return null;
   const { title, ownerName, message, cover, photoKept } = found;
   const draft = { title, ownerName, message, cover };

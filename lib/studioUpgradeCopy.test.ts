@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { STUDIO_BENEFITS, STUDIO_DOWNLOAD_BENEFIT, STUDIO_INCLUDES_PRO_BENEFIT } from "@/lib/planBenefits";
+import { STUDIO_BENEFITS, STUDIO_INCLUDES_PRO_BENEFIT } from "@/lib/planBenefits";
 import { isStudioTrigger, planForTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "./studioUpgradeCopy";
 
 describe("planForTrigger", () => {
@@ -27,7 +27,7 @@ describe("planForTrigger", () => {
     const list = studioUpgradeCopy(STUDIO_TRIGGERS.collect).studioLed!;
     expect(list[0]).toMatch(/collect/i);
     expect(list.some((line) => /unlimited.*cookbooks/i.test(line))).toBe(true);
-    expect(list).toContain(STUDIO_DOWNLOAD_BENEFIT);
+    expect(list.some((line) => /pdf/i.test(line))).toBe(true);
     expect(list.at(-1)).toBe(STUDIO_INCLUDES_PRO_BENEFIT);
   });
 });

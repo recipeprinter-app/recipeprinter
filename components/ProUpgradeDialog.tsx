@@ -19,6 +19,7 @@ import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import { openingCycles, plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
+import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { StudioAddonDialog } from "@/components/StudioAddonDialog";
 import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
 import { BillingToggle, PLAN_NAME, PlanSwap, PLAN_USE } from "@/components/PlanPicker";
@@ -777,10 +778,12 @@ export function ProUpgradeDialog({
           in the page so the dialog's first focus lands there, not on an
           arrow; `order-first` draws it on top. A dialog offering Studio has
           none on a phone (Amelia, 2026-12-21): with its plans and lines it was
-          too much for the screen. */}
+          too much for the screen. Collecting recipes has a shorter one of its
+          own, where the button still shows under it (globals.css,
+          `.pro-dialog-art--if-it-fits`). */}
       <ProDialogArt
         images={view.images}
-        className={`order-first h-[112px] shrink-0 sm:order-none sm:block sm:h-auto sm:w-[44%]${proLed && art?.runsOff ? " pro-dialog-art--foot" : ""}${offer.plans.includes("studio") ? " hidden" : ""}`}
+        className={`order-first h-[112px] shrink-0 sm:order-none sm:block sm:h-auto sm:w-[44%]${proLed && art?.runsOff ? " pro-dialog-art--foot" : ""}${offer.plans.includes("studio") ? (trigger === STUDIO_TRIGGERS.collect ? " pro-dialog-art--if-it-fits" : " hidden") : ""}`}
       />
     </Dialog>
   );

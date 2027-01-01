@@ -51,8 +51,8 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
           {
             title: "Bring everyone's recipes together.",
             body: "Share a link with family and friends and collect their favorite recipes for your cookbook. No account needed for them.",
-            src: "/images/collected-recipes.jpg",
-            alt: "Recipes from your family: Grandma's bruschetta, Mom's Sunday pot roast and Aunt Sarah's apple crisp, each picked for the cookbook.",
+            src: "/images/recipes-received.jpg",
+            alt: "Recipes you've received: Grandma's bruschetta, Mom's Sunday pot roast and Aunt Sarah's apple crisp, each picked for the cookbook.",
           },
           {
             title: "Make it yours. Print it your way.",

@@ -39,7 +39,7 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
 }
 
 /** "Create unlimited cookbooks" as the Collect recipes dialog says it. */
-export const COLLECT_BOOKS_BENEFIT = "Create unlimited personalized cookbooks";
+export const COLLECT_BOOKS_BENEFIT = "Create unlimited cookbooks and download print-ready PDFs";
 
 /** Each Studio paywall's title, and the line of Studio's list
     (lib/planBenefits) that goes first there. `list` is a whole list of its
@@ -56,13 +56,13 @@ const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; body?: string; lea
     // The outcome, not the plan; what comes with Pro goes last. Her own words
     // and list, for someone asking other people for recipes (Amelia, 2027-01-01).
     title: "Bring everyone's recipes together",
-    body: "Invite family and friends to share their favorite recipes with you. They'll send them through your personal link, and you can add them directly to your cookbook.",
+    body: "Share a link with family and friends so they can send you their favorite recipes. Choose which ones to add to your cookbook.",
     lead: [],
     list: [
-      "Collect recipes without contributors needing an account",
+      "Collect recipes without requiring contributors to sign up",
       "Choose which recipes to include in your cookbook",
+      "Personalize covers, chapters and page layouts",
       COLLECT_BOOKS_BENEFIT,
-      STUDIO_DOWNLOAD_BENEFIT,
       STUDIO_INCLUDES_PRO_BENEFIT,
     ],
     cta: "Get Studio and collect recipes",
@@ -83,7 +83,8 @@ const STUDIO_IMAGE = {
     link, and under it, everyone's recipes picked (Amelia's concept,
     2027-01-01), on the same blue as the other dialogs (2027-01-01). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-family-recipes.jpg",
+  src: "/images/dialog-collect-recipes.jpg",
+  phoneSrc: "/images/dialog-collect-tall-phone.jpg",
   backdrop: DIALOG_BACKDROP,
   alt: "Grandma sending her bruschetta to Our Family Cookbook through a shared link, above recipes from Grandma, Mom and Aunt Sarah, all picked",
   width: 1600,

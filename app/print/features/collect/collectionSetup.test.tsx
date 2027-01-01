@@ -227,6 +227,24 @@ it("keeps what was filled in for its own book and account, and nobody else's", a
   expect(title()!.value).toBe("Signed out");
 });
 
+it("comes along when someone signed out starts again in a new cookbook", async () => {
+  await openPage();
+  typeTitle("Maya's shower");
+  await settle();
+  setPage({ bookId: "second" });
+  await openPage();
+  expect(title()!.value).toBe("Maya's shower");
+  typeTitle("Maya's shower!");
+  await settle();
+  // One page, not a copy left behind for the next cookbook to find.
+  setPage({ uid: "amelia", bookId: "book" });
+  await openPage();
+  expect(title()!.value).toBe("Our book");
+  setPage({ uid: "amelia", bookId: "second" });
+  await openPage();
+  expect(title()!.value).toBe("Maya's shower!");
+});
+
 it("says so, and keeps the form, when the cookbook doesn't save or the page doesn't publish", async () => {
   setPage({ uid: "amelia", studio: true });
   await openPage();
