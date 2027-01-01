@@ -155,7 +155,9 @@ export function RecipeLibrary({
   return (
     <div>
       <p className="-mt-cp-3 mb-cp-4 text-cp-body text-ink-soft sm:-mt-cp-4">
-        {signedIn ? "Saved to your account, ready to use again." : <>Saved in this browser, ready to use again. {signIn} to save them to your account.</>}
+        {/* How many, once they have loaded. */}
+        {rows.length > 0 ? `${rows.length} ${rows.length === 1 ? "recipe" : "recipes"} saved ` : "Saved "}
+        {signedIn ? "to your account, ready to use again." : <>in this browser, ready to use again. {signIn} to save them to your account.</>}
       </p>
       <RecipeSourceList
         page

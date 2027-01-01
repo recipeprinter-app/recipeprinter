@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
@@ -21,6 +21,8 @@ import { nextPaint } from "@/lib/nextPaint";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { OpeningStatus } from "@/components/OpeningStatus";
+import { holdSavedTiles } from "@/lib/savedWorkPlace";
+import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import type { CookbookChoice } from "@/components/WhichCookbookDialog";
 import type { ImportMethod, ImportTab, PrintProjectSummary, QueueItem } from "@/types/recipe";
@@ -31,8 +33,8 @@ const WhichCookbookDialog = dynamic(
   { ssr: false, loading: OpeningStatus },
 );
 
-/** After the page, which most people open to print something new. Holds its
-    place for a cook who was signed in, and is simply missing if it can't load. */
+/** After the page, which most people open to print something new. Outlines
+    hold its place, and it is simply missing if it can't load. */
 const SavedWorkCard = dynamic(
   () =>
     retryChunkLoad(() => import("@/components/SavedWorkCard")).then(
@@ -41,7 +43,7 @@ const SavedWorkCard = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (readCookPilotWasSignedIn() ? <div aria-hidden className="saved-work saved-work--waiting" /> : null),
+    loading: SavedWorkWaiting,
   },
 );
 
@@ -118,6 +120,7 @@ export function PrinterWorkspace({
   const handingOffRef = useRef(false);
   // Shared with the page around it, which changes with the tab too.
   const { kind: importKind } = useHomeKind();
+  useLayoutEffect(() => holdSavedTiles(importKind), [importKind]);
   const leftCookbookRef = useRef(false);
   /** This load is the end of a purchase's sign-in, already sent back to it. */
   const sentBackRef = useRef(false);
@@ -487,7 +490,7 @@ export function PrinterWorkspace({
         )}
       </div>
       )}
-      {settled && <SavedWorkCard kind={importKind} onOpen={openSaved} onWarm={warmWorkspace} />}
+      {settled ? <SavedWorkCard kind={importKind} onOpen={openSaved} onWarm={warmWorkspace} /> : <SavedWorkWaiting />}
       {/* Starts an empty book from the Recipe cards tab, so it reaches
           `handoff` as a cookbook. Not under the Cookbook tab, which already is
           this pitch. */}

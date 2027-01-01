@@ -15,8 +15,8 @@ import { untilHydrated } from "./hydrated";
 
 export const PASSWORD = "correct-horse-battery-staple";
 const AUTH = "http://127.0.0.1:9199/identitytoolkit.googleapis.com/v1";
-const FIRESTORE = "http://127.0.0.1:8180/v1/projects/demo-recipeprinter/databases/(default)/documents";
-const AS_OWNER = { Authorization: "Bearer owner" };
+export const FIRESTORE = "http://127.0.0.1:8180/v1/projects/demo-recipeprinter/databases/(default)/documents";
+export const AS_OWNER = { Authorization: "Bearer owner" };
 /** Where every RecipePrinter record lives (lib/firebase/recipePrinterPaths.ts). */
 const PRODUCT = "products/recipePrinter/users";
 
