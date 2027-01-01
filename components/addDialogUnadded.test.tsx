@@ -185,7 +185,7 @@ describe("How many are selected", () => {
     expect(count()).toMatch(/\b3\b/);
     // Two of the three are out of sight now, and still going in.
     // (A Paprika file this short has no search box.)
-    const search = addDialog().querySelector("input.field");
+    const search = addDialog().querySelector('input[type="search"]');
     if (!search) return expect(picker).toBe("paprika");
     fireEvent.change(search, { target: { value: TITLES[0] } });
     await waitFor(() => expect(ticks()).toHaveLength(1));

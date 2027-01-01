@@ -365,19 +365,6 @@
   flex: 0 1 340px;
   min-width: 0;
 }
-/* A touch taller than the 32px buttons beside it (Amelia, 2026-12-04): the
-   field is the toolbar's main thing, and Replace sits under it at the same
-   height. */
-.recipe-organize-bar .search-field--compact {
-  height: 36px;
-}
-/* The search's options button sits inside the field, at its end, the same
-   size as the clear button beside it. */
-.recipe-print-shell--organizing .search-field .icon-button {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-}
 .recipe-organize-bar__search-options.is-active {
   box-shadow: none;
 }

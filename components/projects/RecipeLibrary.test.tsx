@@ -59,7 +59,7 @@ describe("Create a cookbook, from the home page", () => {
 it("starts with nothing ticked otherwise, and Select all in a search takes only what it found", async () => {
   render(<RecipeLibrary {...base} />);
   expect(screen.queryByRole("button", { name: /^Create cookbook/ })).toBeNull();
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "pie" } });
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "pie" } });
   fireEvent.click(screen.getByRole("button", { name: "Select all" }));
   await press();
   expect(started()).toEqual([[["Pie"], true]]);

@@ -6,7 +6,7 @@ import { untilHydrated } from "./hydrated";
 /**
  * /projects is one list, newest first, with a badge saying which are cookbooks
  * and which are recipe cards (Amelia, 2027-01-01). A tile's menu button is the
- * page's smallest control, never bigger than its own "New cookbook" button: the
+ * page's smallest control, never bigger than its own "New" button: the
  * old rename and delete stood 40px square, a third taller than every button
  * around them (2026-12-03). Real rendered size, so a browser test: both kinds,
  * at a computer's width and a phone's.
@@ -64,21 +64,33 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["Weeknight soups", "Grandma's Sunday dinners"]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [title, kind, newButton] of [
-      ["Grandma's Sunday dinners", "Cookbook", "New cookbook"],
-      ["Weeknight soups", "Recipe cards", "New recipe cards"],
+    const reference = (await page.getByRole("button", { name: "New", exact: true }).boundingBox())!.height;
+    for (const [title, kind] of [
+      ["Grandma's Sunday dinners", "Cookbook"],
+      ["Weeknight soups", "Recipe cards"],
     ] as const) {
       const tile = page.getByRole("listitem").filter({ hasText: title });
       await expect(tile.getByText(kind, { exact: true })).toBeVisible();
       const more = tile.getByRole("button", { name: `More actions for ${title}` });
-      const reference = (await page.getByRole("button", { name: newButton }).boundingBox())!.height;
       const box = (await more.boundingBox())!;
-      expect(box.height, `${title} at ${width}px, against ${newButton} (${reference}px)`).toBeLessThanOrEqual(reference);
+      expect(box.height, `${title} at ${width}px, against New (${reference}px)`).toBeLessThanOrEqual(reference);
       expect(box.width, `${title} at ${width}px is square`).toBeLessThanOrEqual(reference);
       await more.click();
       await expect(page.getByRole("menuitem")).toHaveText(["Rename", "Delete"]);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menuitem")).toHaveCount(0);
     }
+  }
+
+  // The filter lists one kind, and All brings both back.
+  const titles = page.getByRole("main").getByRole("heading", { level: 3 });
+  for (const [choice, left] of [
+    ["Cookbooks", ["Grandma's Sunday dinners"]],
+    ["Recipe cards", ["Weeknight soups"]],
+    ["All projects", ["Weeknight soups", "Grandma's Sunday dinners"]],
+  ] as const) {
+    await page.getByRole("button", { name: "Filter projects" }).click();
+    await page.getByRole("menuitemradio", { name: choice }).click();
+    await expect(titles).toHaveText([...left]);
   }
 });

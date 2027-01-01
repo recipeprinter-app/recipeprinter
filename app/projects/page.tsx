@@ -32,7 +32,7 @@ import { useQueue } from "@/lib/queue";
 import { forgetLocally, useLocalHistory, type LocalHistoryEntry } from "@/lib/localRecipeHistory";
 import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ChevronDownIcon, FilterIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import {
   deletePrintProject,
   loadPrintProjectSummaries,
@@ -52,13 +52,14 @@ import {
   pruneLocalProjects,
   renameLocalProject,
 } from "@/lib/localProjects";
-import { cookbookPurchaseBadge, libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
+import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 const RecipeLibrary = loadOnDemand(() => import("@/components/projects/RecipeLibrary").then((m) => m.RecipeLibrary));
 
 type LibraryView = "recipes" | "projects";
+type ProjectKind = "all" | "cookbook" | "cards";
 type ProjectSort = "updated" | "oldest" | "az";
 const VIEW_KEY = "recipeprinter:library-view:v1";
 
@@ -121,6 +122,42 @@ function StartNewProject({
   );
 }
 
+/** "New", beside the tabs: recipe cards or a cookbook. */
+function NewProjectMenu({ onStart }: { onStart: (cookbook: boolean) => void }) {
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const choose = (cookbook: boolean) => () => {
+    setOpen(false);
+    onStart(cookbook);
+  };
+  return (
+    <>
+      <button
+        ref={anchorRef}
+        type="button"
+        className="btn btn-secondary flex-shrink-0"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+      >
+        <PlusIcon size={ICON_SIZE.md} />
+        New
+        <ChevronDownIcon size={ICON_SIZE.sm} />
+      </button>
+      {open && (
+        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label="New" align="end">
+          <button type="button" role="menuitem" className="cp-menu__item" onClick={choose(false)}>
+            Recipe cards
+          </button>
+          <button type="button" role="menuitem" className="cp-menu__item" onClick={choose(true)}>
+            Cookbook
+          </button>
+        </AnchoredMenu>
+      )}
+    </>
+  );
+}
+
 /** Rename and delete, in a menu on the tile's corner. */
 function ProjectActions({ title, onRename, onDelete }: { title: string; onRename: () => void; onDelete?: () => void }) {
   const anchorRef = useRef<HTMLButtonElement | null>(null);
@@ -133,7 +170,7 @@ function ProjectActions({ title, onRename, onDelete }: { title: string; onRename
     <>
       <IconButton
         ref={anchorRef}
-        className="project-tile__menu icon-button--compact"
+        className="project-tile__menu"
         aria-label={`More actions for ${title}`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -231,10 +268,8 @@ export default function ProjectsPage() {
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
   /** Unlocked by a partnership, not bought: no "Purchased", and deletable. */
   const [partnerIds, setPartnerIds] = useState<Set<string>>(() => new Set());
-  // Studio holds every book, so a member's books never say "Not purchased"
-  // (lib/projectLibrary `cookbookPurchaseBadge`). Loaded only when signed in,
-  // and the same answer the cookbook price boxes use. Until it answers, no
-  // unbought badge is drawn either, so a member never sees one flash.
+  // Whether Create cookbook on Recipes says Studio's price. Loaded only when
+  // signed in, and the same answer the cookbook price boxes use.
   const [ownsStudio, setOwnsStudio] = useState<boolean | null>(null);
   useEffect(() => {
     if (!user) {
@@ -275,6 +310,7 @@ export default function ProjectsPage() {
   const [view, setView] = useState<LibraryView>("projects");
   const [chooseAll, setChooseAll] = useState(false);
   const [projectQuery, setProjectQuery] = useState("");
+  const [projectKind, setProjectKind] = useState<ProjectKind>("all");
   const [projectSort, setProjectSort] = useState<ProjectSort>("updated");
   /** Your recipes: the kept imports and every saved project in full. Read only
       once Recipes is open or a project search needs recipe names, so the plain
@@ -481,7 +517,8 @@ export default function ProjectsPage() {
           return terms.every((term) => title.includes(term)) || projectsMatchingRecipes.has(project.id);
         });
     const time = (project: PrintProjectSummary) => Number(project.updatedAt || project.createdAt) || 0;
-    return [...matching].sort((a, b) => {
+    const ofKind = matching.filter((project) => projectKind === "all" || (project.kind === "printProject") === (projectKind === "cards"));
+    return ofKind.sort((a, b) => {
       if (projectSort === "az") {
         return projectListTitle(a).localeCompare(projectListTitle(b), undefined, { sensitivity: "base", numeric: true });
       }
@@ -638,20 +675,13 @@ export default function ProjectsPage() {
 
   const listed = arrangeProjects(projects);
 
-  /** Whether a cookbook was bought. Recipe cards are free and always were, so
-      nothing is said about them. */
-  function purchaseLine(project: PrintProjectSummary) {
-    if (project.kind === "printProject" || partnerIds.has(project.id)) return null;
-    const badge = cookbookPurchaseBadge({
-      // A book only on this device has no account document, so its unlock is
-      // the one recorded here until the purchase reaches the account.
-      purchased: localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id),
-      // Unknown yet reads as Studio: nothing unbought is said until the plan is known.
-      ownsStudio: ownsStudio !== false,
-    });
-    if (!badge) return null;
-    return <p>{badge === "purchased" ? <><CheckIcon size={ICON_SIZE.sm} className="mr-cp-1 inline" />Purchased</> : "Not purchased"}</p>;
-  }
+  /** Said of a book bought outright, and never that one wasn't (Amelia, 2027-01-01).
+      A book only on this device has no account document, so its unlock is the one
+      recorded here until the purchase reaches the account. */
+  const bought = (project: PrintProjectSummary) =>
+    project.kind !== "printProject" &&
+    !partnerIds.has(project.id) &&
+    (localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id));
 
   return (
     <div className="min-h-screen bg-page text-ink">
@@ -667,7 +697,7 @@ export default function ProjectsPage() {
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
         {/* The switch stands in for a title, at the left (Amelia, 2027-01-01), so a list isn't named twice. */}
-        <header className="mb-cp-5 sm:mb-cp-6">
+        <header className="mb-cp-5 flex items-center justify-between gap-cp-3">
           <h1 className="sr-only">{showingRecipes ? "Recipes" : "Projects"}</h1>
           <SegmentedControl<LibraryView>
             // Switching swaps the whole page, so the highlight just moves.
@@ -680,6 +710,7 @@ export default function ProjectsPage() {
               { id: "projects", label: "Projects" },
             ]}
           />
+          <NewProjectMenu onStart={startNew} />
         </header>
 
         {showingRecipes ? (
@@ -750,13 +781,26 @@ export default function ProjectsPage() {
         ) : (
           <>
             {error && <p className="mb-cp-4 rounded-lg border border-[var(--cp-error-border)] bg-[var(--cp-error-soft)] p-cp-3 text-cp-small text-error">{error}</p>}
-            <div className="mb-cp-5 flex flex-wrap items-center gap-cp-2">
+            <div className="mb-cp-5 flex items-center gap-cp-2">
               <SearchField
                 className="min-w-0 flex-1"
                 placeholder="Search projects or the recipes in them"
                 label="Search projects"
                 value={projectQuery}
                 onChange={setProjectQuery}
+              />
+              <MenuChoiceButton
+                label="Filter projects"
+                icon={<FilterIcon size={ICON_SIZE.md} />}
+                sections={[{
+                  value: projectKind,
+                  onChange: setProjectKind,
+                  options: [
+                    { value: "all", label: "All projects" },
+                    { value: "cookbook", label: "Cookbooks" },
+                    { value: "cards", label: "Recipe cards" },
+                  ],
+                }]}
               />
               <MenuChoiceButton
                 label="Sort projects"
@@ -771,7 +815,6 @@ export default function ProjectsPage() {
                   ],
                 }]}
               />
-              <StartNewProject className="max-sm:w-full max-sm:[&>button]:flex-1" onStart={startNew} />
             </div>
             {/* One list, newest first (Amelia, 2027-01-01): a badge says which are
                 cookbooks and which are recipe cards. Signed out it only ever
@@ -803,7 +846,12 @@ export default function ProjectsPage() {
                       }
                     >
                       {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"} · {projectDate(project)}
-                      {purchaseLine(project)}
+                      {bought(project) && (
+                        <p>
+                          <CheckIcon size={ICON_SIZE.sm} className="mr-cp-1 inline" />
+                          Purchased
+                        </p>
+                      )}
                       <CollectNewRecipesBadge count={waitingIn(project.id)} />
                       {/* A paid book that the account does not hold yet is the
                           one case worth a line, and the line is about the
