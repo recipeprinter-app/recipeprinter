@@ -2642,28 +2642,6 @@
   .segmented-control--compact .segmented-control__thumb {
     border-radius: 9px;
   }
-  /* The page's own title, on /projects: both lists by name, the open one
-     underlined like the home page's tabs. */
-  .segmented-control--title {
-    gap: var(--cp-space-5);
-  }
-  .segmented-control--title .segmented-control__option {
-    padding: 0 0 var(--cp-space-2);
-    color: var(--cp-ink-soft);
-    font-size: var(--cp-fs-page-title);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1.08;
-  }
-  .segmented-control--title .segmented-control__option.is-active {
-    color: var(--cp-ink);
-  }
-  .segmented-control--title .segmented-control__thumb {
-    top: auto;
-    height: 3px;
-    border-radius: 0;
-    background: var(--cp-accent);
-  }
   /* Controls.tsx Switch: a pill with a knob, accent when on. */
   .control-switch {
     position: relative;
