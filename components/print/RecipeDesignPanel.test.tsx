@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { createRef, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import type { ProChange } from "@/lib/access/proChanges";
 import { accessFor, OWNS_NOTHING } from "@/lib/access/plans";
@@ -360,6 +362,52 @@ describe("Recipe design panel", () => {
       fireEvent.click(tab("Layout"));
       expect(screen.getByRole("button", { name: /^Photo placement/ })).toBeTruthy();
       cleanup();
+    }
+  });
+});
+
+/* The keyboard's height used to be set on <html>, which every element inherits:
+ * with 34 recipes, Safari spent over a second restyling the page each time the
+ * keyboard moved, and taps waited for it (a customer's iPhone, 2026-12-30). */
+describe("the phone keyboard's height", () => {
+  const INSET = "--rp-keyboard-inset";
+  const inset = (el: Element | null) => (el as HTMLElement).style.getPropertyValue(INSET);
+
+  it("goes to the panels that sit above the keyboard, and never to the whole page", () => {
+    const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0 });
+    vi.stubGlobal("visualViewport", viewport);
+    const keyboard = (height: number) => {
+      viewport.height = window.innerHeight - height;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+    const field = document.body.appendChild(document.createElement("input"));
+    try {
+      render(<KeyboardInsetWatcher />);
+      renderPanel({ partSizes: { recipes: { elements: {} } }, setPartSize: vi.fn() } as Partial<Props>);
+      field.focus();
+      keyboard(300);
+      const panels = [".recipe-config-panel", ".recipe-sizes-popover"];
+      expect(inset(document.querySelector(panels[0]))).toBe("300px");
+      // One opened while the keyboard is already up starts above it.
+      fireEvent.click(tab("Layout"));
+      fireEvent.click(screen.getByRole("button", { name: "Each size on its own" }));
+      expect(inset(document.querySelector(panels[1]))).toBe("300px");
+      keyboard(216);
+      for (const panel of panels) expect(inset(document.querySelector(panel)), panel).toBe("216px");
+      field.blur();
+      for (const panel of panels) expect(inset(document.querySelector(panel)), panel).toBe("0px");
+      expect(inset(document.documentElement)).toBe("");
+
+      // Nothing else in the stylesheets reads it: a new panel that does has to follow the keyboard too.
+      for (const file of ["app/globals.css", "app/print/print.css"]) {
+        const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+        for (const [, selector] of css.matchAll(/([^{}]*)\{[^{}]*--rp-keyboard-inset[^{}]*\}/g)) {
+          expect(panels.some((panel) => selector.trim().startsWith(panel)), `${file}: ${selector.trim()}`).toBe(true);
+        }
+      }
+    } finally {
+      field.remove();
+      vi.unstubAllGlobals();
     }
   });
 });
