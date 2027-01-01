@@ -10,6 +10,9 @@ import { createContext, useContext, type ReactNode } from "react";
 export interface CollectRecipesEntry {
   /** Fills the window, with Add recipes underneath to go back to. */
   open: () => void;
+  /** Pressed, and not showing yet: the cookbook is being saved first, or its
+      code is on its way. */
+  opening: boolean;
   /** The collection over Add recipes, while open. Adding what was
       sent closes both, which is Add recipes' to do. */
   page: ((closeWindow: () => void) => ReactNode) | null;

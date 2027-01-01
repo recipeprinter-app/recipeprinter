@@ -7,7 +7,7 @@
  * review): titles, benefit lines and the picture.
  */
 import { whenCollecting } from "@/lib/collectRecipesLive";
-import type { ProDialogImage, ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { DIALOG_BACKDROP, type ProDialogImage, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { wordsFor, type BookWords } from "@/lib/bookKind";
 import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, STUDIO_INCLUDES_PRO_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
@@ -81,10 +81,10 @@ const STUDIO_IMAGE = {
 
 /** Collect recipes' own picture: Grandma sending a recipe through the shared
     link, and under it, everyone's recipes picked (Amelia's concept,
-    2027-01-01). On warm cream, not blue (2026-12-29). */
+    2027-01-01), on the same blue as the other dialogs (2027-01-01). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-shared-link.jpg",
-  backdrop: "#f4ecdf",
+  src: "/images/dialog-collect-family-recipes.jpg",
+  backdrop: DIALOG_BACKDROP,
   alt: "Grandma sending her bruschetta to Our Family Cookbook through a shared link, above recipes from Grandma, Mom and Aunt Sarah, all picked",
   width: 1600,
   height: 2400,

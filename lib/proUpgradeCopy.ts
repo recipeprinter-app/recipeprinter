@@ -423,7 +423,7 @@ export interface ProDialogImage {
 
 /** The flat colour the dialog's mockups are drawn on: they show whole on
     a panel of it, never cropped to fit (Amelia, 2026-12-10). */
-const DIALOG_BACKDROP = "#e2e8f4";
+export const DIALOG_BACKDROP = "#e2e8f4";
 
 export const PRO_DIALOG_IMAGES = {
   cards: {
