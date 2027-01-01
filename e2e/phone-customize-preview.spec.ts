@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, openBooksAreBought } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, openBooksAreBought } from "./workspace";
 
 /**
  * Customizing on a phone, the page stays in view above the sheet: every sheet
@@ -97,7 +97,10 @@ for (const cookbook of [false, true]) {
               }),
             )
             .toBe(true);
+          // The pick lays the pages out again first.
+          await deckSettled(page);
           await scrollToPage(page, start);
+          await expect.poll(async () => (await inView(page)).at, { message: "back on the page" }).toBe(before.at);
           // A press on the page closes the list, then the sheet.
           await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
           await expect(menu).toHaveCount(0);
