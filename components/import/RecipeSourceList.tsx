@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
 import { selectionCount } from "@/lib/importSelection";
 import type { ImportSummary } from "@/lib/importSummary";
 import { formatRecipeTime } from "@/lib/time";
@@ -66,19 +66,7 @@ function RowPicture({
 }) {
   return (
     <div className="import-recipe-row__picture">
-      {summary.imageURL ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          referrerPolicy="no-referrer"
-          src={summary.imageURL}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <FallbackIcon size={22} />
-      )}
+      <RowImage summary={summary} fallback={<FallbackIcon size={22} />} />
     </div>
   );
 }
@@ -148,6 +136,54 @@ function OpenableRow({
 /** Given by a dialog whose own button adds the selection, told how many are
     selected as it changes. */
 export const SelectedCountContext = createContext<((count: number) => void) | null>(null);
+
+/** How long a row stays on screen before its picture is read, so flicking
+    through a large library doesn't read every photo it passes. */
+const ROW_SETTLED_MS = 150;
+
+/** A row's picture. One that has to be read first (`loadImage`) shows the
+    placeholder until then. */
+function RowImage({ summary, fallback }: { summary: ImportSummary; fallback: ReactNode }) {
+  const { imageURL, loadImage } = summary;
+  const [loaded, setLoaded] = useState<string>();
+  const placeholderRef = useRef<HTMLSpanElement>(null);
+  const src = imageURL ?? loaded;
+  useEffect(() => {
+    const placeholder = placeholderRef.current;
+    if (src || !loadImage || !placeholder || typeof IntersectionObserver === "undefined") return;
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(([row]) => {
+      clearTimeout(timer);
+      if (!row?.isIntersecting) return;
+      timer = setTimeout(() => {
+        observer.disconnect();
+        void loadImage().then((url) => {
+          if (!gone) setLoaded(url);
+        });
+      }, ROW_SETTLED_MS);
+    });
+    observer.observe(placeholder);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [src, loadImage]);
+
+  if (!src) return <span ref={placeholderRef}>{fallback}</span>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      referrerPolicy="no-referrer"
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className="h-full w-full object-cover"
+    />
+  );
+}
 
 function RecipeRow({
   summary,

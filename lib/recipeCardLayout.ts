@@ -923,7 +923,8 @@ export interface RecipeCardInlineEdit {
      about it any more. */
   editingTarget: RecipeCardEditTarget | null;
   value: string;
-  onFocusTarget: (target: RecipeCardEditTarget, value: string) => void;
+  /** Says which line opened: the pressed one's place once an emptied line above it has gone. */
+  onFocusTarget: (target: RecipeCardEditTarget, value: string) => RecipeCardEditTarget;
   onValueChange: (value: string) => void;
   onCommit: (value?: string) => void;
   /** Body ↔ heading for the field being edited (see `setLineKind`). */

@@ -37,10 +37,15 @@ const objectUrls = new Map<string, string>();
  * called: the recipe simply arrives without its photo rather than the whole
  * import failing over an image.
  */
-export async function putLocalPhoto(blob: Blob): Promise<string | null> {
+export async function putLocalPhoto(
+  blob: Blob,
+  /** False for one of many large photos: its URL is then made from the stored
+      copy, so this one can leave memory. */
+  { keepInMemory = true }: { keepInMemory?: boolean } = {},
+): Promise<string | null> {
   const id = uid();
   if (!(await photos.put(id, blob))) return null;
-  objectUrls.set(id, URL.createObjectURL(blob));
+  if (keepInMemory) objectUrls.set(id, URL.createObjectURL(blob));
   return id;
 }
 

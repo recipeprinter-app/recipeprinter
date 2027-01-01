@@ -3,6 +3,7 @@
 import { prepAndCookTyped, recipeTime } from "@/lib/time";
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { flushSync } from "react-dom";
 import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
@@ -17,6 +18,7 @@ import {
   replaceNoteLine,
 } from "@/lib/noteLines";
 import { fieldValue, storedFact } from "@/lib/recipeFields";
+import { holdsEmptiedLine, targetAfterEmptied } from "@/lib/emptiedLinePress";
 import type {
   RecipeCardEditTarget,
   RecipeCardInlineEdit,
@@ -566,13 +568,43 @@ export function useRecipeInlineEditor({
       ? items.find((item) => item.id === editingEdit.recipeId && item.recipe)
       : null;
 
+  // An emptied line stays put under a press on other words (lib/emptiedLinePress.ts).
+  const heldEmptyRef = useRef(false);
+  const editingOpen = editingEdit !== null;
+  useEffect(() => {
+    if (!editingOpen) return;
+    const onMouseDown = (event: MouseEvent) => {
+      heldEmptyRef.current = event.button === 0 && holdsEmptiedLine(event.target, document.activeElement);
+      if (heldEmptyRef.current) event.preventDefault();
+    };
+    document.addEventListener("mousedown", onMouseDown, true);
+    return () => {
+      heldEmptyRef.current = false;
+      document.removeEventListener("mousedown", onMouseDown, true);
+    };
+  }, [editingOpen]);
+
   const startEditTarget = useCallback(
-    (target: RecipeCardEditTarget, value: string) => {
-      if (!activeRecipeItem?.recipe) return;
+    (pressed: RecipeCardEditTarget, value: string) => {
+      const recipe = activeRecipeItem?.recipe;
+      if (!activeRecipeItem || !recipe) return pressed;
+      let target = pressed;
+      if (heldEmptyRef.current && editingEdit?.recipeId === activeRecipeItem.id) {
+        const left = applyRecipeTargetEdit(recipe, editingEdit.target, "", includeDescription, bookHeadings, bookWords);
+        target = targetAfterEmptied(pressed, editingEdit.target, recipe, left);
+        // Closed before the next one opens: lines are drawn by their place, so
+        // the line moving up would otherwise be given the emptied field.
+        flushSync(() => {
+          updateRecipe(activeRecipeItem.id, left);
+          setEditingEdit(null);
+        });
+      }
+      heldEmptyRef.current = false;
       setEditingEdit({ recipeId: activeRecipeItem.id, target });
       setEditValue(value);
+      return target;
     },
-    [activeRecipeItem],
+    [activeRecipeItem, editingEdit, updateRecipe, includeDescription, bookHeadings, bookWords],
   );
 
   const cancelEditTarget = useCallback(() => {

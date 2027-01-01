@@ -194,7 +194,7 @@ export async function magicOf(file: Blob): Promise<string | undefined> {
 /** What reading the pick or drop gave. */
 export function pickerRead(
   result:
-    | { ok: true; recipes: number; photos: number; skipped: number }
+    | { ok: true; recipes: number; photos: number; skipped: number; tooBig: number }
     | { ok: false; category: string; reason: string; magic?: string },
 ): void {
   const at = current;
@@ -206,7 +206,7 @@ export function pickerRead(
     surface: at.surface,
     openMs: since(at.openedAt),
     ...(result.ok
-      ? { ok: true, recipes: result.recipes, photos: result.photos, skipped: result.skipped }
+      ? { ok: true, recipes: result.recipes, photos: result.photos, skipped: result.skipped, tooBig: result.tooBig }
       : { ok: false, category: result.category, reason: truncateReason(result.reason), magic: result.magic }),
   });
 }

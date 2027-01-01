@@ -30,7 +30,7 @@ const noop = () => {};
 const RECIPE_EDIT: RecipeCardInlineEdit = {
   editingTarget: null,
   value: "",
-  onFocusTarget: noop,
+  onFocusTarget: (target) => target,
   onValueChange: noop,
   onCommit: noop,
   onSetLineKind: noop,
