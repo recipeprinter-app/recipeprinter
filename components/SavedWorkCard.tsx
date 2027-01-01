@@ -134,7 +134,7 @@ export function SavedWorkCard({
                 title="Your recipes"
                 href={RECIPES_PAGE}
                 onClick={() => pressed("see_recipes")}
-                art={<TileArt urls={recipes.photos} shape="cards" />}
+                art={<TileArt urls={recipes.photos} />}
               >
                 {recipes.count}
                 {recipes.more && "+"} recipes, ready to use again
@@ -145,7 +145,7 @@ export function SavedWorkCard({
                 title="Create a cookbook"
                 href={`${RECIPES_PAGE}&choose=all`}
                 onClick={() => pressed("create_cookbook")}
-                art={<TileArt shape="book" icon={<PlusIcon size={24} />} />}
+                art={<TileArt icon={<PlusIcon size={24} />} />}
               >
                 From the recipes you’ve saved
               </Tile>

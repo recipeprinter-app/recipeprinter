@@ -9,7 +9,7 @@ import { projectListTitle } from "@/lib/projectLibrary";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 /**
- * A saved project, small: its photos on a quiet ground, its name and a line
+ * A saved project, small: its photos, its name and a line
  * about it (Amelia, 2027-01-01). The one look for a project, on /projects and
  * under the home page's import box. Goes in a `.project-tiles` list.
  */
@@ -40,7 +40,7 @@ export function ProjectTile({
       href={href}
       onClick={onOpen}
       busy={opening}
-      art={<TileArt urls={project.coverThumbs} shape={cookbook ? "book" : "cards"} />}
+      art={<TileArt urls={project.coverThumbs} />}
       corner={
         <>
           {kindBadge && <Badge className="project-tile__badge">{cookbook ? "Cookbook" : "Recipe cards"}</Badge>}
@@ -85,27 +85,16 @@ export function Tile({
   );
 }
 
-/** A book standing up with its first photo, cards lying down with up to four,
-    or `icon` where no photo loads: a photo picked from this device is only an
-    address that ended with its page. */
-export function TileArt({
-  urls,
-  shape,
-  icon = <BookIcon size={24} />,
-}: {
-  urls?: readonly string[];
-  shape: "book" | "cards";
-  icon?: ReactNode;
-}) {
+/** Up to four photos filling the tile, or `icon` where none loads: a photo
+    picked from this device is only an address that ended with its page. */
+export function TileArt({ urls, icon = <BookIcon size={24} /> }: { urls?: readonly string[]; icon?: ReactNode }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
-  const good = [...new Set(urls ?? [])].filter((url) => !url.startsWith("blob:") && !failed.includes(url));
-  const photos = good.slice(0, shape === "book" ? 1 : 4);
+  const photos = [...new Set(urls ?? [])].filter((url) => !url.startsWith("blob:") && !failed.includes(url)).slice(0, 4);
   const { columns, firstSpans } = photoGridLayout(photos.length);
   return (
     <div
       aria-hidden
-      // Whole names: the build drops a style whose class it can't find written out.
-      className={`project-tile__sheet ${shape === "book" ? "project-tile__sheet--book" : "project-tile__sheet--cards"}`}
+      className={photos.length > 0 ? "project-tile__photos" : "project-tile__photos project-tile__photos--none"}
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
       {photos.map((url, at) => (

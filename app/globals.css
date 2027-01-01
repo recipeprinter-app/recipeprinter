@@ -4029,7 +4029,7 @@
   }
   @media (min-width: 640px) {
     .saved-work--waiting {
-      min-height: 17rem;
+      min-height: 15.5rem;
     }
   }
 
@@ -4056,55 +4056,39 @@
     min-width: 0;
   }
   .project-tile__art {
-    position: relative;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 2;
     overflow: hidden;
-    border: 1px solid transparent;
     border-radius: var(--cp-radius-card);
-    background: color-mix(in srgb, var(--cp-ink) 6%, var(--cp-page));
-    transition: border-color 150ms ease;
-  }
-  .project-tile:hover .project-tile__art {
-    border-color: var(--cp-line-strong);
   }
   @media (min-width: 640px) {
     .project-tile__art {
-      aspect-ratio: 3 / 2;
+      aspect-ratio: 16 / 9;
     }
   }
-  /* The book or cards: a book stands up and runs off the foot of the tile. */
-  .project-tile__sheet {
-    position: absolute;
-    left: 50%;
+  .project-tile__photos {
     display: grid;
     grid-auto-rows: minmax(0, 1fr);
     gap: 2px;
-    overflow: hidden;
+    height: 100%;
+  }
+  .project-tile__photos--none {
     place-items: center;
     border: 1px solid var(--cp-line);
-    border-radius: var(--cp-radius-sm);
+    border-radius: inherit;
     background: var(--cp-card);
     color: var(--cp-ink-soft);
-    transform: translateX(-50%);
   }
-  .project-tile__sheet--book {
-    top: 16%;
-    bottom: -1px;
-    width: 50%;
-    border-radius: var(--cp-radius-sm) var(--cp-radius-sm) 0 0;
-  }
-  .project-tile__sheet--cards {
-    top: 16%;
-    bottom: 12%;
-    width: 72%;
-  }
-  .project-tile__sheet img {
+  .project-tile__photos img {
     display: block;
     width: 100%;
     height: 100%;
     min-width: 0;
     min-height: 0;
     object-fit: cover;
+    transition: opacity 150ms ease;
+  }
+  .project-tile:hover .project-tile__photos img {
+    opacity: 0.92;
   }
   .project-tile__badge {
     position: absolute;
