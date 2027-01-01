@@ -3125,7 +3125,7 @@
   }
   .recipe-page-list .import-recipe-row__title {
     font-size: var(--cp-fs-small);
-    font-weight: var(--cp-fw-semibold);
+    font-weight: var(--cp-fw-medium);
     line-height: 1.25;
   }
 
