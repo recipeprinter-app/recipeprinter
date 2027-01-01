@@ -7,34 +7,32 @@ import {
   ICON_SIZE,
   ImageIcon,
   MessageIcon,
-  PencilIcon,
   SpinnerIcon,
   TrashIcon,
 } from "@/components/icons";
 import { PhotoField } from "@/components/PhotoField";
-import { linesOf, recipeFacts } from "@/lib/book/collection";
+import { recipeCounts } from "@/lib/book/collection";
 import { pickedPhoto } from "@/lib/collectionRead";
 import { FULL_PHOTO } from "@/lib/coverPhoto";
 import type { GuestRecipe } from "@/lib/book/guestRecipes";
 
 /**
- * One on the list to send (Amelia, 2026-12-28): open, it shows everything we
- * gathered, with a photo and a memory to add; closed, just its name. The only
- * one is always open.
+ * One on the list to send, as a compact card (Amelia, 2026-12-31): its name
+ * and how much of it we read. Pressing it opens the recipe itself
+ * (GuestRecipeDialog). A photo and a memory are added on the card, where
+ * nobody has to go looking for them.
  */
 export function GuestRecipeRow({
   recipe,
-  open,
-  onToggle,
+  onOpen,
   onEdit,
   onRemove,
   onChange,
   disabled,
 }: {
   recipe: GuestRecipe;
-  open: boolean;
-  /** Absent when it is the only one. */
-  onToggle?: () => void;
+  onOpen: () => void;
+  /** Opens it ready to type in. */
   onEdit: () => void;
   onRemove: () => void;
   onChange: (changes: Partial<GuestRecipe>) => void;
@@ -42,39 +40,27 @@ export function GuestRecipeRow({
 }) {
   const reading = recipe.status === "reading";
   const title = recipe.form.title.trim() || "Your recipe";
-  const facts = recipeFacts(recipe.form.time.trim(), recipe.form.servings);
-  const name = (
-    <span className="flex min-w-0 flex-1 flex-col">
-      <span className={`font-bold ${open ? "break-words" : "truncate"}`}>{title}</span>
-      {open && facts ? <span className="text-cp-small text-ink-soft">{facts}</span> : null}
-    </span>
-  );
   return (
-    <li className={open ? "rounded-lg bg-[color-mix(in_srgb,var(--cp-ink)_4%,var(--cp-card))] px-cp-4 py-cp-3" : ""}>
+    <li className="rounded-lg bg-[color-mix(in_srgb,var(--cp-ink)_4%,var(--cp-card))] px-cp-4 py-cp-2">
       <div className="flex min-h-[44px] items-center gap-cp-2">
         {reading ? (
           <p className="flex min-w-0 flex-1 items-center gap-cp-2 text-ink-soft" role="status">
             <SpinnerIcon size={ICON_SIZE.md} /> Reading {recipe.label}…
           </p>
-        ) : onToggle ? (
+        ) : (
           <button
             type="button"
             className="flex min-h-[44px] min-w-0 flex-1 items-center gap-cp-2 text-left"
-            aria-expanded={open}
-            onClick={onToggle}
+            aria-haspopup="dialog"
+            disabled={disabled}
+            onClick={onOpen}
           >
-            <span className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`}>
-              <ChevronRightIcon size={ICON_SIZE.md} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="line-clamp-2 break-words font-bold">{title}</span>
+              <span className="text-cp-small text-ink-soft">{recipeCounts(recipe.form)}</span>
             </span>
-            {name}
+            <ChevronRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
           </button>
-        ) : (
-          <p className="flex min-w-0 flex-1">{name}</p>
-        )}
-        {reading ? null : (
-          <IconButton aria-label={`Edit ${title}`} disabled={disabled} onClick={onEdit}>
-            <PencilIcon size={ICON_SIZE.md} />
-          </IconButton>
         )}
         <IconButton
           tone="danger"
@@ -85,54 +71,42 @@ export function GuestRecipeRow({
           <TrashIcon size={ICON_SIZE.md} />
         </IconButton>
       </div>
-      {open && !reading ? (
-        <div className="flex flex-col gap-cp-4 pt-cp-3 text-cp-body">
+      {reading ? null : (
+        <div className="text-cp-body">
           {recipe.notice ? (
-            <div>
+            <div className="py-cp-2">
               <p>{recipe.notice}</p>
               <button type="button" className="btn btn-secondary mt-cp-2" disabled={disabled} onClick={onEdit}>
                 Type it in
               </button>
             </div>
           ) : null}
-          <Lines heading="Ingredients" lines={linesOf(recipe.form.ingredients)} />
-          <Lines heading="Steps" lines={linesOf(recipe.form.steps)} numbered />
-          <Lines heading="Notes" lines={linesOf(recipe.form.notes)} />
-          <div className="flex flex-col">
-            <PhotoField
-              name="Recipe photo"
-              value={{ url: recipe.dishPhoto, crop: recipe.dishCrop ?? FULL_PHOTO }}
-              onChange={({ url, crop }) => onChange({ dishPhoto: url, dishCrop: crop })}
-              store={pickedPhoto}
-              disabled={disabled}
-              empty={(choose) => (
-                <AddLink icon={<ImageIcon size={ICON_SIZE.md} />} disabled={disabled} onClick={choose}>
-                  Add photo
-                </AddLink>
-              )}
-            />
+          {recipe.photosLost ? (
+            <p role="status" className="py-cp-2">
+              The page reloaded and we couldn&apos;t keep every photo. Add yours again if it&apos;s missing.
+            </p>
+          ) : null}
+          {/* Side by side until one has something in it, which takes the width. */}
+          <div className="flex flex-wrap items-center gap-x-cp-4">
+            <div className={recipe.dishPhoto ? "w-full py-cp-2" : ""}>
+              <PhotoField
+                name="Recipe photo"
+                value={{ url: recipe.dishPhoto, crop: recipe.dishCrop ?? FULL_PHOTO }}
+                onChange={({ url, crop }) => onChange({ dishPhoto: url, dishCrop: crop, photosLost: undefined })}
+                store={pickedPhoto}
+                disabled={disabled}
+                empty={(choose) => (
+                  <AddLink icon={<ImageIcon size={ICON_SIZE.md} />} disabled={disabled} onClick={choose}>
+                    Add photo
+                  </AddLink>
+                )}
+              />
+            </div>
             <Memory value={recipe.note} disabled={disabled} onChange={(note) => onChange({ note })} />
           </div>
         </div>
-      ) : null}
+      )}
     </li>
-  );
-}
-
-function Lines({ heading, lines, numbered = false }: { heading: string; lines: string[]; numbered?: boolean }) {
-  if (lines.length === 0) return null;
-  const List = numbered ? "ol" : "ul";
-  return (
-    <section>
-      <h3 className="font-bold">{heading}</h3>
-      <List className="mt-cp-2 flex flex-col gap-cp-2">
-        {lines.map((line, index) => (
-          <li key={index} className="break-words">
-            {numbered && lines.length > 1 ? `${index + 1}. ${line}` : line}
-          </li>
-        ))}
-      </List>
-    </section>
   );
 }
 
@@ -205,7 +179,7 @@ function MemoryField({
     if (box.scrollHeight) box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
   }, [value]);
   return (
-    <div className="py-cp-2">
+    <div className="w-full py-cp-2">
       <label className="field-label" htmlFor={id}>
         A memory or note
       </label>

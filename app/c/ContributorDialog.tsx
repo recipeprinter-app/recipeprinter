@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Dialog } from "@/components/Dialog";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 
-/** The contributor page's window: adding another recipe, or correcting one. */
+/** The contributor page's window: adding another recipe, or looking one over. */
 export function ContributorDialog({
   title,
   onClose,
@@ -22,7 +22,7 @@ export function ContributorDialog({
       portal
     >
       <div className="flex items-center justify-between gap-cp-3">
-        <h2 id="guest-recipe-title" className="text-cp-dialog-title font-bold tracking-tight">
+        <h2 id="guest-recipe-title" className="min-w-0 break-words text-cp-dialog-title font-bold tracking-tight">
           {title}
         </h2>
         <button type="button" className="icon-close-btn -mr-cp-2 shrink-0" onClick={() => onClose()} aria-label="Close">

@@ -2,10 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { ProBadge } from "@/components/ProBadge";
-import { CollectReadyBadge } from "@/components/import/CollectRecipes";
-import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
-import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon, UsersIcon } from "@/components/icons";
+import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { savedAgo } from "@/lib/savedAgo";
 
@@ -43,9 +40,9 @@ export interface FoldedSave {
  * On a computer, saving is the cloud beside it (`SaveCloudButton`, Amelia,
  * 2026-11-22), so this only shows when it has one of the rows above to hold.
  * On a phone, saving lives in here for recipe cards and cookbooks alike
- * (Amelia, 2026-12-16): Save, or Sign in to save, until there is a copy in
- * Projects, then the project's name first, renamed in place with one tap
- * (ProjectTitle, 2026-12-20), and "Changes saved" under it. Only a failed
+ * (Amelia, 2026-12-16): the project's name first, renamed in place with one
+ * tap (ProjectTitle, 2026-12-20), then Save, or Sign in to save, until there
+ * is a copy in Projects, and "Changes saved" from then on. Only a failed
  * save stays in the bar, because it has to be read without pressing anything.
  */
 export function PrintMoreMenu({
@@ -54,7 +51,6 @@ export function PrintMoreMenu({
   printAsCards,
   makeCookbook,
   save,
-  collectRecipes,
 }: {
   /** The bar it sits in: `SiteHeader`'s 32px controls or the phone's 30px. */
   size: "header" | "compact";
@@ -66,9 +62,6 @@ export function PrintMoreMenu({
   makeCookbook?: () => void;
   /** Present only when the phone bar has no room for the save cloud. */
   save?: FoldedSave;
-  /** A cookbook's "Collect recipes" (app/print/features/collect), with how
-      many sent recipes are waiting. */
-  collectRecipes?: CollectRecipesEntry;
 }) {
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -94,11 +87,10 @@ export function PrintMoreMenu({
       </button>
       {open && (
         <AnchoredMenu anchorRef={anchorRef} onClose={close} label="More" align="end" className="rp-save-menu">
-          {/* Signed out, its name ("Untitled" until renamed) above Sign in
-              to save, as the desktop bar shows it (Amelia, 2026-12-21). */}
-          {save && save.state === "unsaved" && !save.signedIn && (
-            <ProjectTitle name={save.name} onRename={save.onRename} menuItem />
-          )}
+          {/* What the project is called, first, saved or not (Amelia,
+              2026-12-31), with a pencil: one tap makes it a field (the
+              phone's way to rename, as the desktop bar's name is). */}
+          {save && <ProjectTitle name={save.name} onRename={save.onRename} menuItem />}
           {save && save.state === "unsaved" && (
             <button
               type="button"
@@ -118,26 +110,20 @@ export function PrintMoreMenu({
             </button>
           )}
           {save && save.state !== "unsaved" && (
-            <>
-              {/* What the project is called, first, with a pencil: one tap
-                  makes it a field (the phone's way to rename, as the desktop
-                  bar's name is). */}
-              <ProjectTitle name={save.name} onRename={save.onRename} menuItem />
-              <div
-                role="menuitem"
-                aria-disabled="true"
-                tabIndex={-1}
-                className="cp-menu__item cp-menu__item--stacked rp-save-menu__row"
-              >
-                <span className="rp-save-menu__label">
-                  {save.state === "saving" ? <SpinnerIcon size={ICON_SIZE.md} /> : <CloudCheckIcon size={ICON_SIZE.md} />}
-                  {save.state === "saving" ? "Saving…" : "Changes saved"}
-                </span>
-                <span className="cp-menu__note">
-                  {save.savedAt ? `Last saved ${savedAgo(save.savedAt, openedAt)}` : "Changes save automatically."}
-                </span>
-              </div>
-            </>
+            <div
+              role="menuitem"
+              aria-disabled="true"
+              tabIndex={-1}
+              className="cp-menu__item cp-menu__item--stacked rp-save-menu__row"
+            >
+              <span className="rp-save-menu__label">
+                {save.state === "saving" ? <SpinnerIcon size={ICON_SIZE.md} /> : <CloudCheckIcon size={ICON_SIZE.md} />}
+                {save.state === "saving" ? "Saving…" : "Changes saved"}
+              </span>
+              <span className="cp-menu__note">
+                {save.savedAt ? `Last saved ${savedAgo(save.savedAt, openedAt)}` : "Changes save automatically."}
+              </span>
+            </div>
           )}
           {history && (
             <>
@@ -209,28 +195,6 @@ export function PrintMoreMenu({
                   Print as recipe cards
                 </span>
                 <span className="cp-menu__note">Choose recipes from this cookbook.</span>
-              </button>
-            </>
-          )}
-          {collectRecipes && (
-            <>
-              {(save || history || makeCookbook || printAsCards) && rule}
-              <button
-                type="button"
-                role="menuitem"
-                className="cp-menu__item cp-menu__item--stacked"
-                onClick={() => {
-                  close();
-                  collectRecipes.open();
-                }}
-              >
-                <span className="rp-save-menu__label">
-                  <UsersIcon size={ICON_SIZE.md} />
-                  Collect recipes
-                  {collectRecipes.locked && <ProBadge variant="inline" plan="studio" tooltip="Collecting recipes is part of Studio" />}
-                  <CollectReadyBadge count={collectRecipes.waitingCount} />
-                </span>
-                <span className="cp-menu__note">Share a link to collect recipes from others.</span>
               </button>
             </>
           )}

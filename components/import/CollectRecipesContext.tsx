@@ -8,14 +8,11 @@ import { createContext, useContext, type ReactNode } from "react";
  * a cookbook, where the page can't open it (app/print/features/collect).
  */
 export interface CollectRecipesEntry {
-  /** `inside` Add recipes, its window turns to the collection's page and a
-      back arrow returns; otherwise (the "⋯" menu) it has a window of its own. */
-  open: (inside?: "add") => void;
-  /** What Add recipes shows in place of itself, while opened from there. Its X
-      closes the window, which is Add recipes' to do. */
+  /** Fills the window, with Add recipes underneath to go back to. */
+  open: () => void;
+  /** The collection over Add recipes, while open. Adding what was
+      sent closes both, which is Add recipes' to do. */
   page: ((closeWindow: () => void) => ReactNode) | null;
-  /** One step back on that page: Escape and the phone's Back. */
-  back: () => void;
   /** Leaves it. */
   close: () => void;
   /** The book has a collection: its link has been made. */

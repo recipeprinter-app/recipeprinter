@@ -9,7 +9,7 @@
 import { whenCollecting } from "@/lib/collectRecipesLive";
 import type { ProDialogImage, ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { wordsFor, type BookWords } from "@/lib/bookKind";
-import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_COLLECT_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
+import { STUDIO_BENEFITS, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, STUDIO_INCLUDES_PRO_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -39,20 +39,29 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
 }
 
 /** Each Studio paywall's title, and the line of Studio's list
-    (lib/planBenefits) that goes first there. */
+    (lib/planBenefits) that goes first there. `list` is a whole list of its
+    own instead. */
 const DESIGN_LEAD = [STUDIO_DESIGN_BENEFIT];
 /** The button says what happens next, for what opened it (Amelia, 2026-12-11). */
-const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; body?: string; lead: string[]; cta: string }> = {
+const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; body?: string; lead: string[]; list?: readonly string[]; cta: string }> = {
   studio_cover: { title: "Design your cover with Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
   studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_LEAD, cta: "Get Studio and add chapters" },
   studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD, cta: "Get Studio and change the layout" },
   studio_download: { title: "Download your cookbook with Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
   studio_collect: {
-    // The outcome, not the plan; what comes with Pro goes last (Amelia, 2026-12-29).
+    // The outcome, not the plan; what comes with Pro goes last. Her own words
+    // and list, for someone asking other people for recipes (Amelia, 2027-01-01).
     title: "Bring everyone's recipes together",
-    body: "Share a link with family and friends so they can contribute recipes to your cookbook. No account needed for contributors.",
-    lead: [STUDIO_COLLECT_BENEFIT, STUDIO_BOOKS_BENEFIT, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT],
+    body: "Invite family and friends to share their favorite recipes with you. They'll send them through your personal link, and you can add them directly to your cookbook.",
+    lead: [],
+    list: [
+      "Collect recipes without contributors needing an account",
+      "Choose which recipes to include in your cookbook",
+      "Create unlimited personalized cookbooks",
+      STUDIO_DOWNLOAD_BENEFIT,
+      STUDIO_INCLUDES_PRO_BENEFIT,
+    ],
     cta: "Get Studio and collect recipes",
   },
   studio_general: { title: "Make cookbooks with Studio", lead: [], cta: "Get Studio" },
@@ -67,13 +76,13 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
-/** Collect recipes' own picture: Grandma on the page Emma invited her to, and
-    under it, the recipes sent in being picked and given a chapter. On warm
-    cream, not the mockups' blue (Amelia, 2026-12-29). */
+/** Collect recipes' own picture: Grandma sending a recipe through the shared
+    link, and under it, everyone's recipes picked (Amelia's concept,
+    2027-01-01). On warm cream, not blue (2026-12-29). */
 const COLLECT_IMAGE: ProDialogImage = {
-  src: "/images/dialog-collect-invite-family.jpg",
+  src: "/images/dialog-collect-shared-link.jpg",
   backdrop: "#f4ecdf",
-  alt: "Emma's invitation to Our Family Cookbook, with Grandma sending her bruschetta, above four recipes: three picked for the Appetizers, Mains and Desserts chapters and one left out",
+  alt: "Grandma sending her bruschetta to Our Family Cookbook through a shared link, above recipes from Grandma, Mom and Aunt Sarah, all picked",
   width: 1600,
   height: 2400,
 };
@@ -147,12 +156,13 @@ export function studioAddonTitle(title: string): string {
 export const benefitIn = (words: BookWords) => (benefit: string) => (benefit === STUDIO_BOOKS_BENEFIT ? benefit : words.say(benefit));
 
 export function studioUpgradeCopy(trigger: StudioTrigger, words: BookWords = wordsFor("cookbook")): ProUpgradeCopy {
-  const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
+  const { title, body, lead, list, cta } = LEAD_BY_TRIGGER[trigger];
   return {
     title: words.say(title.replace("your book ", `your ${words.kind === "binder" ? "binder" : "book"} `)),
+    body: body && words.say(body),
     benefits: STUDIO_BENEFITS.map(benefitIn(words)),
     highlights: STUDIO_BENEFITS.map(benefitIn(words)),
-    studioLed: studioBenefits(...lead).map(benefitIn(words)),
+    studioLed: (list ?? studioBenefits(...lead)).map(benefitIn(words)),
     ctaLabel: words.say(cta),
     listHeading: "Studio includes",
     images: [IMAGE_BY_TRIGGER[trigger] ?? STUDIO_IMAGE],

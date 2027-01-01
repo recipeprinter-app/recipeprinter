@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { RecipeCollection } from "@/lib/book/collection";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
@@ -15,6 +16,8 @@ vi.mock("@/lib/collections", () => ({
   submitToCollection: vi.fn(),
 }));
 vi.mock("next/link", () => ({ default: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
+
+const onForm = { showing: false, onShow: () => {}, reading: null, content: null };
 
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({
@@ -41,6 +44,7 @@ it("draws the page as it is typed, saves what it shows, and counts no visit", as
       submitLabel="Save it"
       onSubmit={onSubmit}
       onClose={() => {}}
+      recipes={onForm}
     />,
   );
   const page = within(screen.getByRole("group", { name: "Preview" }));
@@ -75,6 +79,7 @@ it("shows the closed page as soon as it stops accepting, and closes nothing unti
       submitLabel="Save it"
       onSubmit={onSubmit}
       onClose={() => {}}
+      recipes={onForm}
     />,
   );
   const form = () => document.querySelector("#collection-name");
@@ -102,6 +107,7 @@ it("shares a published page every way with its link in it, and has nothing to sh
         submitLabel="Save it"
         onSubmit={async () => null}
         onClose={() => {}}
+        recipes={onForm}
       />,
     );
   editor();
@@ -119,4 +125,113 @@ it("shares a published page every way with its link in it, and has nothing to sh
   for (const link of links) expect(decodeURIComponent(link.href)).toContain("https://x/c/t");
   // The & in the title stays in the message, not the end of it.
   expect(new URL(links[1]!.href).searchParams.get("body")).toContain("Mom & Dad's");
+});
+
+it("keeps what was typed while looking at what was sent, and Save in reach until it is saved", async () => {
+  const onSubmit = vi.fn(async (): Promise<string | null> => "It didn't save.");
+  function Editor() {
+    const [showing, setShowing] = useState(true);
+    return (
+      <CollectionEditor
+        heading="Edit"
+        collection={{
+          id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+          status: "open", token: "t", maxSubmissions: 300, submissionCount: 1,
+        }}
+        initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }}
+        bookPhotos={[]}
+        submitLabel="Save it"
+        onSubmit={onSubmit}
+        onClose={() => {}}
+        recipes={{ showing, onShow: setShowing, reading: null, content: <p>Gran&apos;s soup</p> }}
+      />
+    );
+  }
+  render(<Editor />);
+  const show = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const title = () => document.querySelector<HTMLInputElement>("#collection-title")!;
+  // Nothing changed: the recipes have nothing to save.
+  expect(screen.getByText("Gran's soup")).toBeTruthy();
+  expect(screen.queryByText("Save it")).toBeNull();
+
+  show("Edit form");
+  expect(screen.queryByText("Gran's soup")).toBeNull();
+  // Nor has the form, until something is different from what was saved.
+  const canSave = () => !(screen.getByText("Save it") as HTMLButtonElement).disabled;
+  expect(canSave()).toBe(false);
+  fireEvent.change(title(), { target: { value: "Gran's book" } });
+  expect(canSave()).toBe(true);
+  fireEvent.change(title(), { target: { value: "Book" } });
+  expect(canSave()).toBe(false);
+  fireEvent.click(screen.getByRole("switch"));
+  expect(canSave()).toBe(true);
+  fireEvent.click(screen.getByRole("switch"));
+  fireEvent.change(title(), { target: { value: "Gran's book" } });
+  show("Collected recipes");
+  // One that didn't save turns to the form, where it says so.
+  fireEvent.click(screen.getByText("Save it"));
+  await screen.findByRole("alert");
+  expect(screen.queryByText("Gran's soup")).toBeNull();
+  expect(title().value).toBe("Gran's book");
+
+  onSubmit.mockResolvedValue(null);
+  fireEvent.click(screen.getByText("Save it"));
+  await waitFor(() => expect(canSave()).toBe(false));
+  show("Collected recipes");
+  await waitFor(() => expect(screen.queryByText("Save it")).toBeNull());
+});
+
+it("opens sharing once when published, and not again when changes are saved", async () => {
+  const onSubmit = vi.fn(async () => null);
+  render(
+    <CollectionEditor
+      heading="Edit"
+      collection={{
+        id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+        status: "open", token: "t", maxSubmissions: 300, submissionCount: 0,
+      }}
+      justPublished
+      initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }}
+      bookPhotos={[]}
+      submitLabel="Save it"
+      onSubmit={onSubmit}
+      onClose={() => {}}
+      recipes={onForm}
+    />,
+  );
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.change(document.querySelector("#collection-title")!, { target: { value: "Gran's book" } });
+  const save = () => screen.getByText("Save it") as HTMLButtonElement;
+  fireEvent.click(save());
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(save().disabled).toBe(true));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("without Studio has only what was sent: nothing to share, edit or save", () => {
+  for (const canCollect of [true, false]) {
+    render(
+      <CollectionEditor
+        heading="Edit"
+        collection={{
+          id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+          status: "open", token: "t", maxSubmissions: 300, submissionCount: 1,
+        }}
+        canCollect={canCollect}
+        initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }}
+        bookPhotos={[]}
+        submitLabel="Save it"
+        onSubmit={async () => null}
+        onClose={() => {}}
+        recipes={{ showing: false, onShow: () => {}, reading: null, content: <p>Gran&apos;s soup</p> }}
+      />,
+    );
+    const name = canCollect ? "Studio" : "no Studio";
+    for (const control of ["Share", "Edit form", "Save it", "Preview"]) {
+      expect(screen.queryAllByRole("button", { name: control }).length > 0, `${name}, ${control}`).toBe(canCollect);
+    }
+    expect(Boolean(screen.queryByText("Gran's soup")), name).toBe(!canCollect);
+    cleanup();
+  }
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { submissionFormComplete, type CollectionState } from "@/lib/book/collection";
 import {
   MAX_GUEST_RECIPES,
@@ -8,11 +8,13 @@ import {
   readyRecipe,
   roomFor,
   withReadFailed,
+  withReadsStopped,
   withRecipesRead,
   type GuestRecipe,
 } from "@/lib/book/guestRecipes";
 import { methodOf, readForCollection, sendablePhoto, type GuestSource } from "@/lib/collectionRead";
 import { newCollectionKey, reserveCollectionRead } from "@/lib/collections";
+import { keepGuestDraft, readGuestDraft } from "@/lib/guestDraft";
 import type { QueueItem } from "@/types/recipe";
 
 const READ_FAILED: Record<GuestSource["kind"], string> = {
@@ -27,17 +29,22 @@ const LABEL: Record<GuestSource["kind"], string> = {
   text: "your recipe",
 };
 
+const READ_STOPPED = "The page reloaded before we finished reading this one. You can type it in instead.";
+
 /**
  * The recipes a contributor is about to send. What they add goes straight on
- * the list, from the moment it starts being read, and opens there to be looked
- * over (Amelia, 2026-12-28). Rules are lib/book/guestRecipes.
+ * the list, from the moment it starts being read (Amelia, 2026-12-28). Rules are lib/book/guestRecipes. They stay through
+ * a reload until they are sent (lib/guestDraft).
  */
 export function useGuestRecipes({
   token,
+  draftId,
   onLinkState,
   onReadFailed,
 }: {
   token: string;
+  /** The collection they are for; null in the organizer's preview, which keeps nothing. */
+  draftId: string | null;
   /** The collection stopped taking recipes. */
   onLinkState: (state: CollectionState | "not_found") => void;
   /** Something they gave couldn't be read, and why. */
@@ -51,9 +58,36 @@ export function useGuestRecipes({
     list.current = next;
     setRecipes(next);
   }, []);
-  /** The one shown in full: the last one added, or none when several came at once. */
-  const [openId, setOpenId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  /** Stored already, though still listed while the rest go. */
+  const delivered = useRef(new Set<string>());
+  const keep = useCallback(() => {
+    if (draftId) keepGuestDraft(draftId, list.current.filter((entry) => !delivered.current.has(entry.submissionKey)));
+  }, [draftId]);
+  useEffect(() => {
+    if (!draftId) return;
+    const kept = readGuestDraft(draftId);
+    if (kept.length === 0) return;
+    commit(withReadsStopped(kept, READ_STOPPED));
+  }, [draftId, commit]);
+  // A moment after the last change, and on the way out: photos make it big.
+  useEffect(() => {
+    if (!draftId) return;
+    const timer = window.setTimeout(keep, 300);
+    return () => window.clearTimeout(timer);
+  }, [recipes, draftId, keep]);
+  useEffect(() => {
+    const leaving = () => {
+      if (document.visibilityState === "hidden") keep();
+    };
+    window.addEventListener("pagehide", keep);
+    document.addEventListener("visibilitychange", leaving);
+    return () => {
+      window.removeEventListener("pagehide", keep);
+      document.removeEventListener("visibilitychange", leaving);
+    };
+  }, [keep]);
 
   const patch = (id: string, changes: Partial<GuestRecipe>) =>
     commit(list.current.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)));
@@ -64,15 +98,16 @@ export function useGuestRecipes({
     setMessage(null);
     if (roomFor(list.current) === 0) return;
     const id = newCollectionKey();
-    commit([...list.current, readingRecipe(id, methodOf(source), LABEL[source.kind])]);
-    setOpenId(id);
     const keptText = source.kind === "text" ? source.text : undefined;
+    commit([...list.current, readingRecipe(id, methodOf(source), LABEL[source.kind], keptText)]);
 
     // The read's own id: the entry's is what it will be sent under.
     const importId = newCollectionKey();
     const reserved = await reserveCollectionRead(token, importId);
     if (reserved === "closed" || reserved === "paused" || reserved === "full" || reserved === "not_found") {
-      remove(id);
+      // Nothing can be sent, but what they typed is kept in case it opens again.
+      if (keptText) commit(withReadFailed(list.current, id, READ_FAILED.text, { text: keptText }));
+      else remove(id);
       onLinkState(reserved);
       return;
     }
@@ -91,7 +126,6 @@ export function useGuestRecipes({
     }
     const result = withRecipesRead(list.current, id, read.recipes, read.photos, newCollectionKey);
     commit(result.list);
-    if (read.recipes.length > 1) setOpenId((open) => (open === id ? null : open));
     if (result.dropped > 0) {
       setMessage(`You can send ${MAX_GUEST_RECIPES} recipes at a time, so ${result.dropped} didn't fit. Send these, then add the rest.`);
     }
@@ -109,7 +143,6 @@ export function useGuestRecipes({
     }
     const taken = ready.slice(0, roomFor(list.current));
     commit([...list.current, ...taken]);
-    setOpenId(taken.length === 1 ? taken[0]!.id : null);
     return taken.length;
   }
 
@@ -120,8 +153,6 @@ export function useGuestRecipes({
     /** The first one with no name, or neither ingredients nor steps. */
     incomplete: recipes.find((entry) => entry.status === "ready" && !submissionFormComplete(entry.form)),
     message,
-    openId,
-    setOpenId,
     add,
     addReady,
     patch,
@@ -129,9 +160,15 @@ export function useGuestRecipes({
       remove(id);
       setMessage(null);
     },
+    /** About to send: written down first, so a reload can't lose them. */
+    keep,
+    /** This one is stored: a reload doesn't bring it back. */
+    delivered: (submissionKey: string) => {
+      delivered.current.add(submissionKey);
+      keep();
+    },
     clear: () => {
       commit([]);
-      setOpenId(null);
       setMessage(null);
     },
   };

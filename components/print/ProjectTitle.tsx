@@ -5,7 +5,7 @@ import { ICON_SIZE, PencilIcon } from "@/components/icons";
 import { PROJECT_NAME_MAX } from "@/components/RenameProjectDialog";
 
 /**
- * A saved project's name, renamed in place: centred in the desktop /print top
+ * A project's name, saved or not, renamed in place: centred in the desktop /print top
  * bar beside its save cloud (Amelia, 2026-12-19), and the first row of the
  * phone bar's "⋯" with a pencil after it (`menuItem`, 2026-12-20).
  *

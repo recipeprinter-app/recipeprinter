@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { useState } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
+import { Dialog } from "@/components/Dialog";
 import { CollectRecipesContext } from "@/components/import/CollectRecipesContext";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
@@ -25,8 +26,13 @@ function Page({ onClose }: { onClose: () => void }) {
     <CollectRecipesContext.Provider
       value={{
         open: () => setOn(true),
-        page: on ? (closeWindow) => <button onClick={closeWindow}>Collection X</button> : null,
-        back: () => setOn(false),
+        page: on
+          ? (closeWindow) => (
+              <Dialog onClose={() => setOn(false)} label="Collection" portal>
+                <button onClick={closeWindow}>Added</button>
+              </Dialog>
+            )
+          : null,
         close: () => setOn(false),
         started: true,
         locked: false,
@@ -48,7 +54,7 @@ function Page({ onClose }: { onClose: () => void }) {
   );
 }
 
-it("turns to the collection in the same window: Escape goes back to what was typed, its X closes", () => {
+it("opens the collection over it: Escape goes back to what was typed, adding from it closes both", () => {
   const onClose = vi.fn();
   render(<Page onClose={onClose} />);
   const link = () => document.querySelector<HTMLInputElement>(".rp-import-panel input")!;
@@ -56,17 +62,16 @@ it("turns to the collection in the same window: Escape goes back to what was typ
   fireEvent.change(link(), { target: { value: "https://example.com/pie" } });
 
   fireEvent.click(card());
-  expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
-  expect(link().closest(".hidden")).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Collection" })).toBeTruthy();
 
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   expect(onClose).not.toHaveBeenCalled();
-  expect(link().closest(".hidden")).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "Collection" })).toBeNull();
   expect(link().value).toBe("https://example.com/pie");
   expect(document.activeElement).toBe(card());
 
   fireEvent.click(card());
-  fireEvent.click(screen.getByText("Collection X"));
+  fireEvent.click(screen.getByText("Added"));
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 

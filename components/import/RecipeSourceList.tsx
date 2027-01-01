@@ -268,7 +268,6 @@ function RecipeRow({
 
 export function RecipeSourceList({
   heading,
-  secondaryAction,
   countLabel,
   summaries,
   addedIds,
@@ -306,9 +305,6 @@ export function RecipeSourceList({
   groups,
 }: {
   heading: string;
-  /** A button of the source's own under the pinned one, there with or without
-      recipes to choose. */
-  secondaryAction?: ReactNode;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
   countLabel?: string;
   /** Already filtered by `queryText`; this list renders what it is given. */
@@ -585,7 +581,7 @@ export function RecipeSourceList({
 
           It says what the panel's other submit buttons say — see `commitLabel`.
           The count it used to carry is up beside "Select all". */}
-      {(canCommit || secondaryAction) && (
+      {canCommit && (
         <div className="import-source-commit">
           {commitNote && (
             <p className="field-error" role="alert" data-error="commit-note">
@@ -632,7 +628,6 @@ export function RecipeSourceList({
               )}
             </button>
           )}
-          {secondaryAction ? <div className={canCommit ? "mt-cp-2" : ""}>{secondaryAction}</div> : null}
         </div>
       )}
     </div>
