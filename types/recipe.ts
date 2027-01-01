@@ -985,5 +985,7 @@ export interface PrintProjectSummary {
   /** Up to four recipe photos in book order, for the cover mosaic. */
   coverThumbs: string[];
   sections: SectionMeta[];
+  /** Enough to say what it prints as: cards or full pages (lib/myRecipes). */
+  settings?: Pick<PrintProjectSettings, "cardSize">;
   contentVersion?: 1 | 2 | 3;
 }

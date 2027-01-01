@@ -87,7 +87,8 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
     ["print cards", handoff(false)],
     ["print cookbook", handoff(true)],
     ["home with recipes", "/"],
-    ["recipes", "/projects?view=recipes&choose=all"],
+    ["my recipes", "/projects"],
+    ["choosing recipes", "/projects?view=recipes&choose=all"],
   ];
   for (const [name, path] of pages) {
     await page.goto("/");

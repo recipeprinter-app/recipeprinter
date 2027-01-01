@@ -15357,6 +15357,11 @@ img[data-photo-zoom] {
 button.rp-project-title:hover {
   background: var(--cp-overlay-hover);
 }
+/* One recipe on its own: its name, which isn't renamed here. */
+.rp-project-title--recipe {
+  cursor: default;
+  user-select: text;
+}
 .rp-project-title__name {
   min-width: 0;
   overflow: hidden;

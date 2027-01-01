@@ -39,9 +39,8 @@ const pendingImages = idbStore("recipeprinter", 1, "pending-import");
 /** What the capture block asks the app to import on arrival. `ready` carries
     already-parsed recipes, whatever library they came from. */
 export type PendingImport = PendingPayload & {
-  /** The saved cookbook it was added to. /print opens that book first, and
-      drops an import meant for any other. Nothing writes it since
-      2026-12-30; still read for tabs open on the release before. */
+  /** The saved project it was added to, from My recipes. /print opens that
+      project first, and drops an import meant for any other. */
   intoProject?: string;
   /** What the landing page's button promised (lib/arrival.ts). Absent from
       anywhere else, and from a tab opened before 2026-12-31. */

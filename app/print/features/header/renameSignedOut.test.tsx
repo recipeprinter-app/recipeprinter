@@ -35,7 +35,7 @@ function Header({ user, save, saved = Boolean(user) }: { user: User | null; save
     savedToProfile: saved,
     cookPilotUser: user,
     handleSaveProject: save,
-    recipeCount: 1,
+    recipeCount: job.items.filter((item) => item.recipe).length,
     makeCookbookOffered: false,
     openPrintAsCards: () => {},
     openMakeCookbook: () => {},
@@ -76,7 +76,7 @@ describe("renaming the project in the top bar", () => {
 describe("recipe cards' name (Amelia, 2027-01-01)", () => {
   const pie = { addedAt: Date.UTC(2027, 4, 20, 12), recipe: { title: "Pie" } };
 
-  test("is never blank: signed in or out, saved or not, with no recipe, one or two", () => {
+  test("is never blank: signed in or out, saved or not, with no recipe, one or two. One goes by its own name", () => {
     meta.cookbookMode = false;
     for (const user of [null, { uid: "cook" } as User])
       for (const saved of user ? [false, true] : [false])
@@ -85,7 +85,12 @@ describe("recipe cards' name (Amelia, 2027-01-01)", () => {
           job.items = items;
           render(<Header user={user} save={async () => {}} saved={saved} />);
           const day = recipeCardsTitle(items[0]?.addedAt ?? Date.now());
-          expect(screen.getByRole("button", { name: `${day}, rename` })).toBeTruthy();
+          if (items.length === 1) {
+            expect(screen.getByText("Pie")).toBeTruthy();
+            expect(screen.queryByRole("button", { name: /rename/ })).toBeNull();
+            expect(screen.queryByText("1 recipe")).toBeNull();
+          } else expect(screen.getByRole("button", { name: `${day}, rename` })).toBeTruthy();
+          expect(Boolean(screen.queryByText("2 recipes"))).toBe(items.length === 2);
           cleanup();
         }
   });
@@ -93,7 +98,7 @@ describe("recipe cards' name (Amelia, 2027-01-01)", () => {
   test("renamed before it's saved, it saves; emptied, it goes back to the day", () => {
     meta.cookbookMode = false;
     meta.projectTitle = undefined;
-    job.items = [pie];
+    job.items = [pie, pie];
     const save = vi.fn(async () => {});
     const typeName = (value: string) => {
       const view = render(<Header user={{ uid: "cook" } as User} save={save} saved={false} />);
@@ -108,5 +113,20 @@ describe("recipe cards' name (Amelia, 2027-01-01)", () => {
     expect(save).toHaveBeenCalledTimes(1);
     typeName("  ");
     expect(meta.projectTitle).toBeUndefined();
+  });
+
+  test("a name given to a project waits while it holds one recipe, and a cookbook is always a project", () => {
+    meta.cookbookMode = false;
+    meta.projectTitle = "Pie night";
+    const shown = (items: typeof job.items) => {
+      job.items = items;
+      render(<Header user={{ uid: "cook" } as User} save={async () => {}} />);
+      const renames = Boolean(screen.queryByRole("button", { name: "Pie night, rename" }));
+      cleanup();
+      return renames;
+    };
+    expect([shown([pie, pie]), shown([pie]), shown([pie, pie])]).toEqual([true, false, true]);
+    meta.cookbookMode = true;
+    expect(shown([pie])).toBe(true);
   });
 });

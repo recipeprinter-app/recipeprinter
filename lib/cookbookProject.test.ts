@@ -5,7 +5,7 @@ import {
   normalizeProjectMeta,
   DATED_CARDS_FROM,
   datedCardsTitle,
-  DATED_SINGLE_CARD_FROM,
+  isSingleRecipe,
   projectDisplayTitle,
   recipeCardsTitle,
   recipePagePlacementHasValues,
@@ -462,7 +462,7 @@ describe("a chapter's description line", () => {
 describe("a project's name while signed out", () => {
   it("is the day for cards and Untitled for a cookbook, never the first recipe's title", () => {
     const pie = { addedAt: Date.UTC(2027, 4, 20, 12), recipe: { title: "Pie" } as QueueItem["recipe"] };
-    expect(signedOutProjectTitle({}, [pie])).toBe(recipeCardsTitle(pie.addedAt));
+    expect(signedOutProjectTitle({}, [pie, pie])).toBe(recipeCardsTitle(pie.addedAt));
     expect(signedOutProjectTitle({})).toBe(recipeCardsTitle(Date.now()));
     expect(signedOutProjectTitle({ cookbookMode: true })).toBe("Untitled");
   });
@@ -485,11 +485,12 @@ describe("recipe cards nobody named", () => {
     expect(title).toContain("2027");
   });
 
-  it("go by the day with one recipe too, unless it was named after it before the change", () => {
-    expect(datedCardsTitle([card(start)], false)).toBe(recipeCardsTitle(start));
-    expect(datedCardsTitle([card(DATED_SINGLE_CARD_FROM - 1)], false)).toBeUndefined();
+  it("go by the recipe's own name while there is only one", () => {
+    expect(datedCardsTitle([card(start)], false)).toBeUndefined();
     // A blank page isn't a second recipe.
-    expect(datedCardsTitle([card(DATED_SINGLE_CARD_FROM - 1), { addedAt: start }], false)).toBeUndefined();
+    expect(datedCardsTitle([card(start), { addedAt: start }], false)).toBeUndefined();
+    expect([1, 2].map((recipeCount) => isSingleRecipe({ cookbookMode: false, recipeCount }))).toEqual([true, false]);
+    expect(isSingleRecipe({ cookbookMode: true, recipeCount: 1 })).toBe(false);
   });
 
   it("leave no recipes, a cookbook, and cards from before the change to the first recipe's name", () => {
