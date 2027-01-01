@@ -6,11 +6,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useSignOut } from "@/components/SignOut";
 import { claimPendingCodeResume } from "@/lib/emailCodePending";
 import {
-  AppleIcon,
   BookIcon,
   GaugeIcon,
   GiftIcon,
-  GoogleIcon,
   LinkIcon,
   ICON_SIZE,
   LogoutIcon,
@@ -18,15 +16,11 @@ import {
 } from "@/components/icons";
 import {
   CookPilotLoginDialog,
-  appleProvider,
-  googleProvider,
   prewarmCookPilotAuth,
   prewarmProviderSignIn,
-  signInWithTrackedProvider,
   useCookPilotAuth,
 } from "@/components/CookPilotAuth";
 import { importAllowanceLine } from "@/lib/freeImports";
-import { friendlyAuthError } from "@/lib/friendlyErrors";
 import { SignedOutAccountGlyph, UsageRing, useImportRing } from "@/components/ImportUsageBadge";
 import { useImportUsage } from "@/lib/useImportUsage";
 import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
@@ -41,7 +35,7 @@ import { libraryProjects } from "@/lib/projectLibrary";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import { track } from "@/lib/analytics";
 import type { PrintProjectSummary } from "@/types/recipe";
-import type { AuthProvider, User } from "firebase/auth";
+import type { User } from "firebase/auth";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/Controls";
 
@@ -92,7 +86,7 @@ export function accountInitials(user: User): string {
 
 /**
  * The account avatar: one dropdown, signed in or not. Signed out it leads with
- * the ways to sign in, and its rows say what an account holds (Amelia,
+ * signing in, and its rows say what an account holds (Amelia,
  * 2026-10-13: people pressed the avatar, got a sign-in dialog they hadn't
  * asked for, and closed it).
  *
@@ -144,8 +138,6 @@ export default function AccountAvatarButton({
   const [openWhenReady, setOpenWhenReady] = useState(false);
   /** The sign-in dialog, and the page a row was headed for when it opened. */
   const [login, setLogin] = useState<{ destination?: Destination } | null>(null);
-  const [providerBusy, setProviderBusy] = useState(false);
-  const [providerError, setProviderError] = useState<string | null>(null);
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   /**
@@ -185,8 +177,8 @@ export default function AccountAvatarButton({
     router.prefetch("/account");
   }, [open, router]);
 
-  // The provider buttons open a popup from the press itself, which a browser
-  // only allows if nothing has to be fetched first.
+  // The sign-in page's provider buttons open a popup from the press itself,
+  // which a browser only allows if nothing has to be fetched first.
   useEffect(() => {
     if (open && ready && !user) {
       void prewarmCookPilotAuth();
@@ -216,30 +208,10 @@ export default function AccountAvatarButton({
     const destination = destinationRef.current;
     setOpen(false);
     setLogin(null);
-    setProviderBusy(false);
-    setProviderError(null);
     // The dialog's teardown pops the history entry it pushed; see
     // `navigateAfterOverlayHistory` for why the navigation waits for that.
     if (destination) navigateAfterOverlayHistory(() => router.push(destination));
   }, [ready, uid, router]);
-
-  async function signInWith(provider: AuthProvider, method: "google" | "apple") {
-    setProviderBusy(true);
-    setProviderError(null);
-    try {
-      await signInWithTrackedProvider(provider, method, () => setProviderBusy(false));
-    } catch (err) {
-      setProviderError(
-        friendlyAuthError(
-          err,
-          method === "google"
-            ? "We couldn't sign in with Google. Please try again."
-            : "We couldn't sign in with Apple. Please try again.",
-        ),
-      );
-      setProviderBusy(false);
-    }
-  }
 
   // The click that arrived before this chunk did. Waits for `ready` so it can
   // do exactly what the real button would have.
@@ -347,43 +319,21 @@ export default function AccountAvatarButton({
         >
           {user && <MenuIdentity user={user} />}
           {!user && (
-            /* The real buttons, not a "Sign in" row that opens a dialog: for
-               Google and Apple this is the whole of signing in, one press from
-               the avatar. Email needs fields, so it opens the dialog. */
+            /* What an account is for, then one button, not a list of every way
+               in (Amelia, 2027-01-01): the sign-in page it opens has Google,
+               Apple and email. */
             <div className="mb-cp-1 flex flex-col gap-cp-2 border-b border-line px-cp-1 pb-cp-3 pt-cp-1">
-              <p className="px-cp-2 text-cp-small font-bold text-ink">Sign in or create an account</p>
-              <div className="grid grid-cols-2 gap-cp-2">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact w-full"
-                  disabled={providerBusy}
-                  onClick={() => void signInWith(googleProvider, "google")}
-                >
-                  <GoogleIcon size={ICON_SIZE.md} />
-                  Google
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact w-full"
-                  disabled={providerBusy}
-                  onClick={() => void signInWith(appleProvider, "apple")}
-                >
-                  <AppleIcon size={ICON_SIZE.md} />
-                  Apple
-                </button>
-              </div>
+              <p className="px-cp-2 text-cp-small font-bold text-ink">Save your recipes on any device</p>
               <button
                 type="button"
                 className="btn btn-secondary btn-compact w-full"
-                disabled={providerBusy}
                 onClick={() => {
                   closeMenu();
                   setLogin({});
                 }}
               >
-                Continue with email
+                Sign in or sign up
               </button>
-              {providerError && <p className="field-error px-cp-2" role="alert">{providerError}</p>}
             </div>
           )}
           <MenuImportUsage onNavigate={closeMenu} />

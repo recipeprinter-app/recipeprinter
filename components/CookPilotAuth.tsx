@@ -632,7 +632,10 @@ function EmailCodeEntry({
  *   - none yet: create a password, and they're in. No trip to an inbox, which
  *     is where people gave up (Amelia, 2026-12-29);
  *   - has a password: enter it;
- *   - made with a code, so no password: a code, then the offer to add one;
+ *   - made with a code, so no password: told so, with a code on its way, and
+ *     asked whether to create a password or only use the code (Amelia,
+ *     2027-01-01). A password always waits for the code: an address alone
+ *     never sets one on an account that exists;
  *   - Google or Apple only: that provider.
  * A 6-digit code is always one press away from either password step.
  *
@@ -670,7 +673,9 @@ export function CookPilotLoginForm({
       goes back to the email instead. */
   back?: ReactNode;
 }) {
-  const [step, setStep] = useState<"email" | "code" | "password" | "create" | "add">("email");
+  const [step, setStep] = useState<"email" | "welcome" | "code" | "password" | "create" | "add">("email");
+  /** What a cook with no password chose on "Welcome back"; null when not asked. */
+  const [wantsPassword, setWantsPassword] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [hasPassword, setHasPassword] = useState(false);
   const [isNew, setIsNew] = useState(false);
@@ -793,6 +798,7 @@ export function CookPilotLoginForm({
 
       track("auth_email_checked", { outcome: result.hasPassword ? "password" : "code" });
       codeSent(normalizedEmail, result.hasPassword, false);
+      if (!result.hasPassword) setStep("welcome");
     } catch (err) {
       track("auth_email_checked", { outcome: "error", errorCode: authFailureCode(err) });
       noteGoogleFailure(err);
@@ -879,7 +885,7 @@ export function CookPilotLoginForm({
   }
 
   async function handleCodeAccepted(result: AcceptedCode, verifyMs: number) {
-    if (result.passwordRemoved || (offerPassword && !hasPassword)) {
+    if (result.passwordRemoved || (!hasPassword && (wantsPassword ?? offerPassword))) {
       heldTokenRef.current = result.token;
       setAccepted(result);
       setPassword("");
@@ -1000,6 +1006,7 @@ export function CookPilotLoginForm({
     setPassword("");
     // The next address has had no code, whatever this one had.
     setSentAtMs(0);
+    setWantsPassword(null);
     setIsNew(false);
     setHasPassword(false);
     setError(null);
@@ -1027,9 +1034,17 @@ export function CookPilotLoginForm({
     ? { title: "You're signed in" }
     : {
         email: { title, body },
+        welcome: { title: "Welcome back", body: emailLine },
         password: { title: "Welcome back", body: emailLine },
         create: { title: "Create your account", body: emailLine },
-        code: { title: "Check your email", body: <>Enter the 6-digit code we sent to {emailLine}</> },
+        code: {
+          title: "Check your email",
+          body: (
+            <>
+              {wantsPassword ? "To create your password, enter" : "Enter"} the 6-digit code we sent to {emailLine}
+            </>
+          ),
+        },
         add: {
           title: "Add a password",
           body: accepted?.passwordRemoved
@@ -1121,6 +1136,34 @@ export function CookPilotLoginForm({
               Continue with email
             </button>
           </form>
+        ) : step === "welcome" ? (
+          <div className="flex flex-col gap-cp-4">
+            <p className="text-cp-body leading-relaxed">
+              You haven&apos;t created a password yet. Create one now, or sign in with the 6-digit code we just emailed you.
+            </p>
+            <div className="sign-in-screen__actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setWantsPassword(true);
+                  setStep("code");
+                }}
+              >
+                Create a password
+              </button>
+              <button
+                type="button"
+                className="btn-ghost btn-compact -ml-[11px]"
+                onClick={() => {
+                  setWantsPassword(false);
+                  setStep("code");
+                }}
+              >
+                Use the code
+              </button>
+            </div>
+          </div>
         ) : step === "code" ? (
           <EmailCodeEntry
             email={normalizeEmail(email)}

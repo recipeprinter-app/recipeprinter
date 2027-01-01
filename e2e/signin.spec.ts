@@ -99,6 +99,24 @@ test("an address that isn't one gets our own error, not the browser's bubble", a
   await expect(dialog.locator(".field-error")).toBeVisible();
 });
 
+test("an account made with a code is welcomed back, and a password is only added after the code", async ({ page, request }, info) => {
+  const email = `code-only-${crypto.randomUUID()}@example.test`;
+  const made = await request.post("http://127.0.0.1:9199/identitytoolkit.googleapis.com/v1/projects/demo-recipeprinter/accounts", {
+    headers: { Authorization: "Bearer owner" },
+    data: { email, emailVerified: true },
+  });
+  expect(made.ok()).toBe(true);
+  await enterEmail(page, email);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("welcome-back.png") });
+  await page.getByRole("button", { name: "Create a password" }).click();
+  await expect(page.locator('input[name="new-password"]')).toHaveCount(0);
+  await enterCode(page, request, email);
+  await page.locator('input[name="new-password"]').fill(PASSWORD);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(signedIn(page)).toBeVisible();
+});
+
 test("the sign-in survives a reload", async ({ page, request }) => {
   const { email } = await returningUser(request);
   await enterEmail(page, email);
