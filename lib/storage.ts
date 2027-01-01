@@ -108,6 +108,7 @@ export const sessionStore = safeStorage(() => window.sessionStorage);
     (app/print/state/untouchedBook.ts). On the device, because the working copy
     comes back after a reload or in a new tab too. Cleared at sign-out. */
 export const UNTOUCHED_BOOK_KEY = "recipeprinter:untouched-book:v1";
+export const UNTOUCHED_RECIPE_KEY = "recipeprinter:untouched-recipe:v1";
 
 /* Read by the home page's first-paint script (lib/savedWorkPlace.ts), which the
    server writes. A server file gets `undefined` for anything a "use client"

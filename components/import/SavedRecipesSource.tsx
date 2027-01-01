@@ -234,7 +234,7 @@ export function SavedRecipesSource({
 
   return (
     <RecipeSourceList
-      heading="Your recipes"
+      heading="My recipes"
       countLabel={!loading ? `(${rows.length})` : undefined}
       summaries={visibleRows}
       showMeta={false}

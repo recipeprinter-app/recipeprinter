@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { readKeyboard } from "@/lib/keyboard";
+import { readKeyboard, updateKeyboardInset } from "@/lib/keyboard";
 
 /**
  * Keeps `--rp-keyboard-inset` in sync with how much the on-screen keyboard is
- * currently covering, so fixed-position bottom bars can sit above it instead
- * of scrolling away or hiding behind it. `interactive-widget=resizes-content`
+ * currently covering, on the panels that sit above it (`keepAboveKeyboard` in
+ * lib/keyboard.ts), so they don't scroll away or hide behind it. `interactive-widget=resizes-content`
  * (set in the root viewport) handles this natively on browsers that support
  * it; this VisualViewport-based fallback covers the rest (older iOS Safari
  * in particular).
@@ -29,7 +29,7 @@ export function KeyboardInsetWatcher() {
     // (lib/keyboard.ts says how it is measured).
     function update() {
       const { open, inset } = readKeyboard();
-      document.documentElement.style.setProperty("--rp-keyboard-inset", `${inset}px`);
+      updateKeyboardInset(inset);
       document.documentElement.toggleAttribute("data-keyboard-open", open);
     }
 

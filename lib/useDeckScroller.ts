@@ -9,6 +9,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { flushSync } from "react-dom";
 import { TOUCH_ZOOM_RANGE, pageOverflowsDeck, zoomFromPinch, zoomFromWheel } from "@/lib/deckZoom";
 
 /** A recipe card's 100% on a desktop, as a share of the window fit. */
@@ -90,9 +91,84 @@ function isSheetPreview(deck: HTMLElement): boolean {
 }
 /** No toolbar floats over a page there, so it needs no band. */
 const PREVIEW_PAGE_TOP = 12;
-/** Below it: the same again, and the sheet's round corners, which the deck
-    runs on behind (print.css). */
-const PREVIEW_PAGE_BOTTOM = 32;
+const PREVIEW_PAGE_BOTTOM = 12;
+/** The deck's height in view. It runs on behind the sheet, which its bottom
+    padding stands for (print.css). */
+function deckHeight(deck: HTMLElement): number {
+  return deck.clientHeight - (isSheetPreview(deck) ? parseFloat(getComputedStyle(deck).paddingBottom) || 0 : 0);
+}
+
+/** Each page near the screen, and where it is drawn. */
+type DrawnPages = Map<HTMLElement, DOMRect>;
+function pagesOnScreen(deck: HTMLElement, moved: number): DrawnPages {
+  const drawn: DrawnPages = new Map();
+  for (const page of deck.querySelectorAll<HTMLElement>(PREVIEW_SELECTOR)) {
+    const box = page.getBoundingClientRect();
+    if (box.bottom + moved < 0 || box.top + moved > window.innerHeight) continue;
+    drawn.set(page, new DOMRect(box.x, box.y + moved, box.width, box.height));
+  }
+  return drawn;
+}
+/** The page showing the most, the first of several whole ones: at the deck's
+    end the page before the last still shows its foot over it. */
+function pageMostInView(deck: HTMLElement): HTMLElement | null {
+  const view = deck.getBoundingClientRect();
+  let most = 0;
+  let found: HTMLElement | null = null;
+  for (const cell of deck.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")) {
+    const box = (cell.querySelector<HTMLElement>(PREVIEW_SELECTOR) ?? cell).getBoundingClientRect();
+    const shown = Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
+    if (shown > most + 2) {
+      most = shown;
+      found = cell;
+    }
+  }
+  return found;
+}
+/** The pages moving now. */
+const pageMoves = new Map<Element, Animation>();
+/** Where a page belongs, whatever a move is drawing: anything that scrolls to
+    a page mid-move would otherwise stop short by what was left of it. */
+function restingBox(el: HTMLElement): DOMRect {
+  const box = el.getBoundingClientRect();
+  if (!pageMoves.has(el)) return box;
+  const drawn = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  return new DOMRect(box.x - drawn.e, box.y - drawn.f, box.width / drawn.a, box.height / drawn.d);
+}
+/** The pages shrink and rise from where they were into the preview, and grow
+    back as it closes (Amelia, 2027-01-01). Drawing only: each page is already
+    in its new place, so a press lands where it will be. */
+function movePagesFrom(deck: HTMLElement, drawn: DrawnPages) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Safari keeps the scroll on a page it sees moving, and so scrolled the deck
+  // by as much as the page had left to go (print.css turns that off).
+  if (drawn.size > 0) deck.dataset.pagesMoving = "true";
+  for (const [page, was] of drawn) {
+    const now = page.getBoundingClientRect();
+    if (!page.isConnected || !now.width || !was.width) continue;
+    const move = page.animate(
+      [
+        {
+          transformOrigin: "0 0",
+          transform: `translate(${was.x - now.x}px, ${was.y - now.y}px) scale(${was.width / now.width})`,
+        },
+        { transformOrigin: "0 0", transform: "none" },
+      ],
+      { duration: 320, easing: "cubic-bezier(0.3, 0, 0.1, 1)" },
+    );
+    pageMoves.set(page, move);
+    move.onfinish = () => {
+      pageMoves.delete(page);
+      if (pageMoves.size === 0) delete deck.dataset.pagesMoving;
+    };
+  }
+  if (pageMoves.size === 0) delete deck.dataset.pagesMoving;
+}
+/** Ends a move partway, so a page is measured where it belongs. */
+function stopPageMoves() {
+  for (const move of pageMoves.values()) move.cancel();
+  pageMoves.clear();
+}
 
 /** `isDeckMobile`, kept current as the window crosses the breakpoint. For
     what decides layout in JS rather than a class CSS can switch. */
@@ -122,14 +198,14 @@ export type PreviewPart = keyof typeof PREVIEW_PARTS;
 function previewScrollTop(deck: HTMLElement, part: PreviewPart): number | null {
   const view = deck.getBoundingClientRect();
   const pages = [...deck.querySelectorAll<HTMLElement>(PREVIEW_SELECTOR)];
-  const at = Math.max(0, pages.findIndex((page) => page.getBoundingClientRect().bottom > view.top + MOBILE_PAGE_TOP));
+  const at = Math.max(0, pages.findIndex((page) => restingBox(page).bottom > view.top + MOBILE_PAGE_TOP));
   for (const page of [...pages.slice(at), ...pages.slice(0, at).reverse()]) {
     const box = [...page.querySelectorAll<HTMLElement>(PREVIEW_PARTS[part])]
       .map((el) => el.getBoundingClientRect())
       .find((each) => each.width > 0 && each.height > 0);
     if (!box) continue;
-    if (box.top >= view.top && box.top + Math.min(box.height, 64) <= view.bottom) return null;
-    return deck.scrollTop + page.getBoundingClientRect().top - view.top - PREVIEW_PAGE_TOP;
+    if (box.top >= view.top && box.top + Math.min(box.height, 64) <= view.top + deckHeight(deck)) return null;
+    return deck.scrollTop + restingBox(page).top - view.top - PREVIEW_PAGE_TOP;
   }
   return null;
 }
@@ -202,7 +278,7 @@ function snapScrollTopFor(deck: HTMLElement, slide: HTMLElement, sheet?: number 
   const padTop = parseFloat(deckStyle.scrollPaddingTop) || 0;
   const padBottom = parseFloat(deckStyle.scrollPaddingBottom) || 0;
   const deckRect = deck.getBoundingClientRect();
-  const rect = target.getBoundingClientRect();
+  const rect = restingBox(target);
   const top = rect.top - deckRect.top + deck.scrollTop;
   // One value applies to both axes; two are block-then-inline. This deck
   // scrolls in the block axis, so the first value is the one that governs.
@@ -351,6 +427,9 @@ export function useDeckScroller({
   /** The page on screen as the preview opens or closes, to come back to: every
       page is a different height then, and a book's spread holds two. */
   const previewPageRef = useRef<HTMLElement | null>(null);
+  /** Where the pages were drawn just before, for them to move from. */
+  const drawnPagesRef = useRef<DrawnPages | null>(null);
+  const deckTopRef = useRef(0);
   const deckScale = fitScale * zoom;
   /** Read by the gesture-end callback, which is bound once and must not close
       over a stale scale. */
@@ -447,7 +526,7 @@ export function useDeckScroller({
       // half a screen from what you are looking at.
       const snapTarget = snapTargetIn(slide);
       const target = snapTarget.classList.contains("recipe-spread__cell") ? slide : snapTarget;
-      const rect = target.getBoundingClientRect();
+      const rect = restingBox(target);
       if (rect.width > 0 && rect.height > 0) {
         return {
           top: rect.top - deckRect.top + scrollTop + rect.height / 2,
@@ -490,7 +569,7 @@ export function useDeckScroller({
       // to be a sideways filmstrip with its own geometry), so one set of
       // centring rules serves both.
       const availW = el.clientWidth - deckSideRoom();
-      const availH = el.clientHeight;
+      const availH = deckHeight(el);
       if (availW <= 0 || availH <= 0) return;
       // Centre the first card inside the SNAPPORT (the viewport inset by
       // `scroll-padding-top` AND `-bottom`), not the raw viewport — the same
@@ -580,18 +659,18 @@ export function useDeckScroller({
       // same vertical stack as the desktop, so a page takes the full width and
       // the next one follows underneath rather than beside it.
       const availW = el.clientWidth - deckSideRoom();
-      const availH = el.clientHeight;
+      const availH = deckHeight(el);
       if (availW > 0 && availH > 0) {
         const widthScale = availW / pageWidth;
         const preview = mobile && isSheetPreview(el);
         if (preview !== sheetPreviewRef.current) {
           sheetPreviewRef.current = preview;
           // Before the geometry below moves anything.
-          const top = el.getBoundingClientRect().top + MOBILE_PAGE_TOP;
-          previewPageRef.current =
-            [...el.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")].find(
-              (page) => page.getBoundingClientRect().bottom > top,
-            ) ?? null;
+          const deckTop = el.getBoundingClientRect().top;
+          // The top bar has already come or gone, and taken the deck with it.
+          drawnPagesRef.current = pagesOnScreen(el, deckTopRef.current - deckTop);
+          stopPageMoves();
+          previewPageRef.current = pageMostInView(el);
           // Off until the page is back in place (the centring effect), or the
           // browser snaps to another page first.
           el.dataset.sheetPreview = "true";
@@ -623,12 +702,18 @@ export function useDeckScroller({
         const fit = mobile
           ? Math.max(0.12, Math.min(1.05, widthScale, (availH - around) / pageHeight))
           : Math.max(0.12, Math.min(widthScale, snapportScale) * cardShare);
+        deckTopRef.current = el.getBoundingClientRect().top;
         setFitScale(fit);
         applyDeckGeometry(el, fit * zoom);
       }
     };
     update();
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(() => {
+      // Opening or closing the preview is drawn in this same frame, or the
+      // pages would show for one in the new place at the old size.
+      if ((isDeckMobile() && isSheetPreview(el)) !== sheetPreviewRef.current) flushSync(update);
+      else update();
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, [deckNode, cardSize, sheetsLength, pageWidth, pageHeight, layoutKey, zoom, applyDeckGeometry]);
@@ -968,7 +1053,7 @@ export function useDeckScroller({
       ?? el?.querySelector<HTMLElement>(".recipe-page-slide");
     if (!el || !page) return;
     const deckRect = el.getBoundingClientRect();
-    const rect = page.getBoundingClientRect();
+    const rect = restingBox(page);
     if (!rect.width || !rect.height) return;
     const x = deckRect.left + deckRect.width / 2;
     const y = deckRect.top + deckRect.height / 2;
@@ -1142,7 +1227,7 @@ export function useDeckScroller({
         const id =
           card.dataset.pendingImportId ?? card.dataset.failedImportId ?? null;
         if (!id) return;
-        const rect = card.getBoundingClientRect();
+        const rect = restingBox(card);
         const centre = rect.top - deckRect.top + rect.height / 2;
         const dist = Math.abs(centre - mid);
         if (!best || dist < best.dist) best = { id, dist };
@@ -1346,10 +1431,13 @@ export function useDeckScroller({
     const deck = deckRef.current;
     const previewed = previewPageRef.current;
     previewPageRef.current = null;
+    const drawn = drawnPagesRef.current;
+    drawnPagesRef.current = null;
     if (deck && previewed?.isConnected) {
       suppressScrollSync("auto");
       centerElement(deck, previewed);
       if (!sheetPreview) delete deck.dataset.sheetPreview;
+      if (drawn) movePagesFrom(deck, drawn);
       return;
     }
     if (deck && !sheetPreview) delete deck.dataset.sheetPreview;
@@ -1393,7 +1481,7 @@ export function useDeckScroller({
       const deck = deckRef.current;
       const slide = slideRefs.current[navIndex];
       if (!deck || !slide) return;
-      const at = snapTargetIn(slide, sheet).getBoundingClientRect();
+      const at = restingBox(snapTargetIn(slide, sheet));
       const view = deck.getBoundingClientRect();
       const middle = view.top + view.height / 2;
       if (!glideTarget.has(deck) && at.top <= middle && at.bottom >= middle) return;

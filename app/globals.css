@@ -324,11 +324,6 @@
      to the field's own border. Zero keeps focus a single clean ring. */
   --cp-focus-ring-offset: 0;
 
-  /* How much the on-screen keyboard currently covers, kept in sync by
-     KeyboardInsetWatcher. Fixed-position bottom bars sit above this instead
-     of `bottom: 0`, so the keyboard doesn't cover or scroll them away. */
-  --rp-keyboard-inset: 0px;
-
   /* ── Spacing ─────────────────────────────────────────────────────────────
      The 4px scale Tailwind's `p-cp-*` / `gap-cp-*` utilities use, as
      variables so CSS reads the same values (it used literals: 8% of paddings
@@ -3159,27 +3154,6 @@
     overflow: hidden;
   }
 
-  /* The Recipes tab: the same rows, smaller, for a page that is the list. */
-  .recipe-page-list .import-recipe-list {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  }
-  .recipe-page-list .import-recipe-row {
-    gap: var(--cp-space-2);
-    padding: 6px var(--cp-space-2) 6px 6px;
-  }
-  .recipe-page-list .import-recipe-row > div:first-child {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-  .recipe-page-list .import-recipe-row__text {
-    min-height: 2.5rem;
-  }
-  .recipe-page-list .import-recipe-row__title {
-    font-size: var(--cp-fs-small);
-    font-weight: var(--cp-fw-medium);
-    line-height: 1.25;
-  }
-
   .import-recipe-row__meta {
     display: flex;
     align-items: center;
@@ -3571,7 +3545,7 @@
     border-radius: 8px;
   }
 
-  /* What to do with the recipes ticked on the Recipes tab: under the list and
+  /* What to do with the recipes ticked on My recipes: under the list and
      held at the foot of the screen; across the whole foot of a phone. */
   .recipe-library__bar {
     position: fixed;
@@ -4204,6 +4178,17 @@
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
+  /* The newest over the recipes on My recipes: one row, or two on a phone. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .project-tiles--top > li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+  @media (max-width: 639px) {
+    .project-tiles--top > li:nth-child(n + 5) {
+      display: none;
+    }
+  }
   .project-tile {
     position: relative;
     min-width: 0;
@@ -4306,6 +4291,185 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     line-height: 1.45;
+  }
+
+  /* My recipes (/projects): a search with its filters, then each list under its name. */
+  .library-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cp-space-3);
+  }
+  .library-tools__search {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .library-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cp-space-3);
+    min-height: 40px;
+    margin-bottom: var(--cp-space-2);
+  }
+  .library-head__title {
+    font-size: var(--cp-fs-h2);
+    font-weight: var(--cp-fw-bold);
+    letter-spacing: -0.02em;
+  }
+  /* A plain button's words end where the list does. */
+  .library-head > .btn-ghost:last-child {
+    margin-right: -11px;
+  }
+  .library-head__count {
+    margin-left: var(--cp-space-1);
+    color: var(--cp-ink-soft);
+    font-weight: var(--cp-fw-medium);
+  }
+
+  /* One saved recipe a row, two rows across on a computer. */
+  .recipe-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--cp-space-6);
+  }
+  @media (min-width: 768px) {
+    .recipe-rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .recipe-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-3);
+    min-height: 60px;
+    border-top: 1px solid var(--cp-line);
+  }
+  .recipe-row__photo {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-line);
+    color: var(--cp-ink-soft);
+  }
+  .recipe-row__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .recipe-row__tick {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 7px;
+    background: var(--cp-card);
+  }
+  .recipe-row__tick.is-ticked {
+    border-color: var(--cp-accent);
+    background: var(--cp-accent);
+    color: var(--cp-on-accent);
+  }
+  .recipe-row__text {
+    flex: 1;
+    min-width: 0;
+  }
+  .recipe-row__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--cp-ink);
+    font-size: var(--cp-fs-body);
+    font-weight: var(--cp-fw-medium);
+    line-height: 1.3;
+    text-align: left;
+  }
+  /* The whole row is the title's; its own buttons sit over it. */
+  .recipe-row__title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--cp-radius-md);
+  }
+  .recipe-row__title:focus-visible {
+    outline: none;
+  }
+  .recipe-row__title:focus-visible::after {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .recipe-row__title:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+  .recipe-row__detail {
+    overflow: hidden;
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recipe-row__actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cp-space-1);
+  }
+
+  /* A project to add recipes to (AddToProjectDialog): a new one of each kind, then theirs. */
+  .project-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-3);
+    width: 100%;
+    min-height: 56px;
+    padding: var(--cp-space-1) var(--cp-space-2);
+    border: 1px solid transparent;
+    border-radius: var(--cp-radius-md);
+    background: none;
+    color: var(--cp-ink);
+    font-size: var(--cp-fs-body);
+    text-align: left;
+  }
+  .project-choice--new {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--cp-space-2);
+    min-height: 80px;
+    border-color: var(--cp-line-strong);
+    font-size: var(--cp-fs-small);
+    font-weight: var(--cp-fw-medium);
+    text-align: center;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .project-choice:hover {
+      background: var(--cp-overlay-hover);
+    }
+  }
+  .project-choice__art {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
   }
 
   /* The cookbook designer (CookbookDemo), on its own blue panel, resting on

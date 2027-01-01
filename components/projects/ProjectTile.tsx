@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { Badge } from "@/components/Controls";
 import { BookIcon } from "@/components/icons";
+import { PROJECT_TYPE_NAMES, projectType } from "@/lib/myRecipes";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { projectListTitle } from "@/lib/projectLibrary";
 import type { PrintProjectSummary } from "@/types/recipe";
@@ -26,14 +27,13 @@ export function ProjectTile({
   href: string;
   onOpen?: (event: MouseEvent) => void;
   opening?: boolean;
-  /** Says whether it's a cookbook or recipe cards, in a list that holds both. */
+  /** Says what it makes, in a list that holds cookbooks, cards and pages. */
   kindBadge?: boolean;
   /** A button over the corner of the picture. */
   actions?: ReactNode;
   /** The lines under its name. */
   children?: ReactNode;
 }) {
-  const cookbook = project.kind !== "printProject";
   return (
     <Tile
       title={projectListTitle(project)}
@@ -43,7 +43,7 @@ export function ProjectTile({
       art={<TileArt urls={project.coverThumbs} />}
       corner={
         <>
-          {kindBadge && <Badge className="project-tile__badge">{cookbook ? "Cookbook" : "Recipe cards"}</Badge>}
+          {kindBadge && <Badge className="project-tile__badge">{PROJECT_TYPE_NAMES[projectType(project)]}</Badge>}
           {actions && <div className="project-tile__actions">{actions}</div>}
         </>
       }

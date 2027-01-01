@@ -86,7 +86,7 @@ counted per file and only go down (`heightLiteralLimits`).
   settings change the page (Theme, two to a row, and Customize this theme;
   Layout) stops halfway up, and the page shows whole above it on a darker
   ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
-  sheet open, its lists open inside it, and the deck moves to a page with the
+  sheet open (the pages shrink up into place as it opens and grow back as it closes, `movePagesFrom`), its lists open inside it, and the deck moves to a page with the
   changed font or photo when none is in sight (`showPartInPreview`). Its X or a
   press on the page closes it. Headings & fields, which are typed, and screens
   under 481px tall keep the full sheet, where picking a theme closes it. Code:
@@ -325,7 +325,7 @@ recipes and a dozen chapters.
   whichever finishes first (`noteAims`, lib/book/landing.ts). Never place one by the latest
   add target.
 - **One search box.** Every list with a search uses `SearchField`, at its one size (Amelia,
-  2027-01-01): Projects, Recipes, Organize and the import lists. Don't draw another.
+  2027-01-01): My recipes, Organize and the import lists. Don't draw another.
 - **A phone finds recipes the way a computer does.** Organize has the same search, sort and
   filters on both, from the same parts (`SearchField`, `OrganizeSortMenu`, `OrganizeFilterMenu`,
   `lib/organizeFilter.ts`). Add one to both.

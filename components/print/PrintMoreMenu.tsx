@@ -26,6 +26,8 @@ export interface FoldedSave {
   disabled?: boolean;
   /** When the account copy was last written, if known. */
   savedAt: number | null;
+  /** One recipe on its own goes by this, and isn't renamed. */
+  recipeName?: string | null;
   /** What the project is called in Projects. */
   name: string;
   onRename: (name: string) => void;
@@ -68,6 +70,12 @@ export function PrintMoreMenu({
   const [openedAt, setOpenedAt] = useState(() => Date.now());
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const close = () => setOpen(false);
+  const title = ({ recipeName, name, onRename, onClear }: FoldedSave) =>
+    recipeName != null ? (
+      <p className="cp-menu__heading rp-save-menu__recipe">{recipeName}</p>
+    ) : (
+      <ProjectTitle name={name} onRename={onRename} onClear={onClear} menuItem />
+    );
   const rule = <div className="rp-save-menu__rule" role="separator" />;
 
   return (
@@ -90,9 +98,7 @@ export function PrintMoreMenu({
         <AnchoredMenu anchorRef={anchorRef} onClose={close} label="More" align="end" className="rp-save-menu">
           {/* Its name above Save, as the desktop bar shows it (Amelia,
               2026-12-21; signed in too since 2027-01-01). */}
-          {save && save.state === "unsaved" && (
-            <ProjectTitle name={save.name} onRename={save.onRename} onClear={save.onClear} menuItem />
-          )}
+          {save && save.state === "unsaved" && title(save)}
           {save && save.state === "unsaved" && (
             <button
               type="button"
@@ -106,7 +112,7 @@ export function PrintMoreMenu({
             >
               <span className="rp-save-menu__label">
                 <CloudUploadIcon size={ICON_SIZE.md} />
-                {save.signedIn ? "Save to Projects" : "Sign in to save to Projects"}
+                {`${save.signedIn ? "Save" : "Sign in to save"} to ${save.recipeName != null ? "My recipes" : "Projects"}`}
               </span>
               {save.disabled && <span className="cp-menu__note">Add a recipe first.</span>}
             </button>
@@ -116,7 +122,7 @@ export function PrintMoreMenu({
               {/* What the project is called, first, with a pencil: one tap
                   makes it a field (the phone's way to rename, as the desktop
                   bar's name is). */}
-              <ProjectTitle name={save.name} onRename={save.onRename} onClear={save.onClear} menuItem />
+              {title(save)}
               <div
                 role="menuitem"
                 aria-disabled="true"

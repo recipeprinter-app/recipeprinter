@@ -929,6 +929,11 @@ describe("a different account", () => {
           await settle(5000);
           if (edited) { await editASetting(); await settle(10); }
           await leave();
+          // One recipe saves itself once it is changed, so the account can have
+          // it by now: with the edit, or it isn't held.
+          const inAccount = io.adoptAnonymousProject.mock.calls.some(
+            ([uid, project]) => uid === "alice" && (!edited || project.settings.showSourceUrl === false),
+          );
           io.adoptAnonymousProject.mockClear();
           io.savePrintProject.mockClear();
 
@@ -943,7 +948,7 @@ describe("a different account", () => {
           expect(await shelfOf(null), how).toEqual([]);
           // Nothing of the first account's was dropped: it holds the project
           // as it was, or this browser still has the copy, for that account.
-          if (edited || recipes === 1) expect((await shelfOf("alice")).length, how).toBe(1);
+          if (edited || recipes === 1) expect((await shelfOf("alice")).length === 1 || inAccount, how).toBe(true);
         }
       }
     }

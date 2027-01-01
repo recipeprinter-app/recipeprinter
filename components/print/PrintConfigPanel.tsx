@@ -15,6 +15,7 @@ import { ProChangeBanner } from "@/components/print/ProChangeBanner";
 import { ThemeCustomizePanel } from "@/components/print/ThemeCustomizePanel";
 import type { PhotoChoice } from "@/components/print/photoStyle";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
+import { keepAboveKeyboard } from "@/lib/keyboard";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type { ArtScale } from "@/lib/artScale";
@@ -209,6 +210,7 @@ export function PrintConfigPanel({
     if (!photoStyleTip) return;
     setTab("customize");
   }, [photoStyleTip]);
+  useEffect(() => keepAboveKeyboard(configPanelRef.current), [configPanelRef]);
   // A phone opens each sheet from a button of its own, so its sheet opens
   // on the tab that holds it.
   useEffect(() => {

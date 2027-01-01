@@ -92,12 +92,12 @@ it.each([
 it("shows this browser's recipes, and where both tiles lead", async () => {
   rememberLocally(kept(3));
   show();
-  await screen.findByText("Your recipes");
+  await screen.findByText("My recipes");
   expect(card()!.textContent).toContain("3 recipes");
   expect(card()!.textContent).toContain("Saved in this browser");
   expect(mocks.firebase).not.toHaveBeenCalled();
   expect(mocks.track.mock.calls).toEqual([["saved_work_card_shown", { card: "recipes", signedIn: false, recipes: 3, projects: 0 }]]);
-  expect(screen.getByRole("link", { name: "Your recipes" }).getAttribute("href")).toBe("/projects?view=recipes");
+  expect(screen.getByRole("link", { name: "My recipes" }).getAttribute("href")).toBe("/projects?view=recipes");
   const create = screen.getByRole("link", { name: "Create a cookbook" });
   expect(create.getAttribute("href")).toBe("/projects?view=recipes&choose=all");
   create.addEventListener("click", (event) => event.preventDefault());
@@ -111,7 +111,7 @@ it("shows cookbooks instead once there is one, and opens the one pressed", () =>
   show();
   expect(card()!.textContent).toContain("mine");
   expect(card()!.textContent).toContain("2 recipes");
-  expect(screen.queryByText("Your recipes")).toBeNull();
+  expect(screen.queryByText("My recipes")).toBeNull();
   expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
   fireEvent.click(screen.getByRole("link", { name: "mine" }));
   expect(open).toHaveBeenCalledWith("/print?project=mine");
@@ -139,7 +139,7 @@ it("reads an account's recipes only on the cookbook tab", async () => {
   expect(card()).toBeNull();
   expect(mocks.asked).not.toHaveBeenCalled();
   rerender(<SavedWorkCard kind="cookbook" onOpen={open} />);
-  await screen.findByText("Your recipes");
+  await screen.findByText("My recipes");
   // And gone with the account.
   act(() => mocks.auth.tell(null));
   expect(card()).toBeNull();
@@ -166,7 +166,7 @@ it.each([
   signIn();
   mocks.kept.mockReturnValue(kept(count));
   show();
-  await screen.findByText("Your recipes");
+  await screen.findByText("My recipes");
   expect(card()!.textContent).toContain(words);
   expect(mocks.asked).toHaveBeenCalledWith(61);
 });
@@ -177,7 +177,7 @@ it("counts recipes in projects saved before recipes were kept on their own", asy
   mocks.projects.mockResolvedValue([saved("old", { kind: "printProject", updatedAt: Date.UTC(2026, 9, 1) }), saved("new", { kind: "printProject" })]);
   mocks.project.mockResolvedValue(shelved("old", { kind: "printProject" }));
   show();
-  await screen.findByText("Your recipes");
+  await screen.findByText("My recipes");
   expect(card()!.textContent).toContain("3 recipes");
   expect(mocks.project.mock.calls.map(([, id]) => id)).toEqual(["old"]);
 });
