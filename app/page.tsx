@@ -44,7 +44,7 @@ export default function Home() {
 
       <main id="rp-main" className="flex-1 px-cp-6">
         {/* Two measures (Amelia, 2027-01-01): the hero and the importer keep
-            max-w-home, and everything under them, Continue working, the
+            max-w-home, and everything under them, their saved work, the
             cookbook offer and the photo cards, is as wide as the footer. */}
         <div className="max-w-content mx-auto flex flex-col pt-cp-6 sm:pt-cp-7">
           {/* The front door proper: one thing to read and one thing to do. It
