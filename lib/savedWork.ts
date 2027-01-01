@@ -20,7 +20,7 @@ import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
  */
 
 /** One row of tiles. */
-export const MOST_PROJECTS = 4;
+export const MOST_PROJECTS = 6;
 
 /** Fewer saved recipes than this aren't a collection yet. */
 export const ENOUGH_RECIPES = 3;

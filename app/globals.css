@@ -4009,7 +4009,7 @@
     min-width: 0;
   }
 
-  /* "Continue working", under the import box (SavedWorkCard). */
+  /* What to go back to, under the import box (SavedWorkCard). */
   .saved-work {
     margin-top: var(--cp-space-6);
   }
@@ -4033,8 +4033,8 @@
     }
   }
 
-  /* Saved projects as small tiles (ProjectTile): two across on a phone, four
-     on a computer. */
+  /* Saved projects as small tiles (ProjectTile): two across on a phone, five
+     on a computer, or six in the home page's one row. */
   .project-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4046,9 +4046,20 @@
       gap: var(--cp-space-6) var(--cp-space-4);
     }
   }
-  @media (min-width: 900px) {
+  @media (max-width: 639px) {
+    .project-tiles--row > :nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @media (min-width: 1024px) {
     .project-tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .project-tiles--row {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .saved-work--waiting {
+      min-height: 13rem;
     }
   }
   .project-tile {
