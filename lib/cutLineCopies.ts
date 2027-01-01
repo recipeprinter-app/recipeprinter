@@ -12,9 +12,9 @@
  * columns already are; the clone carries them, so a copy can't come out laid
  * out differently from the card it continues.
  *
- * A print drawn again (an option changed in the iPhone's sheet, Android's second
- * pass) sends `beforeprint` again first, so the copies are always there for it
- * (lib/printRecordings.ts).
+ * A print drawn again sends `beforeprint` again first, so the copies are there
+ * for it. Seen 2027-01-01 on this page: Safari on iOS 26.5 when Landscape was
+ * tapped in its print sheet, and Android Chrome's second pass.
  *
  * React draws the holders empty and never looks inside them.
  */

@@ -129,21 +129,6 @@ export const printRecordings: PrintRecording[] = [
     dialogOnScreen: [322, null],
   },
   {
-    // Changing an option draws the print again, with its own `beforeprint`:
-    // what's only in the page while it prints (lib/cutLineCopies.ts) is asked
-    // for again each time.
-    name: "Safari, iPhone, orientation changed in the sheet",
-    source:
-      "iPhone 17 Pro Max simulator, iOS 26.5, Safari, 2027-01-01; 34 recipes two per sheet; Landscape tapped in the sheet after ~19s (its own afterprint came after the log ended)",
-    steps: [
-      [337, "return"],
-      [547, "beforeprint"],
-      [9494, "afterprint"],
-      [19640, "beforeprint"],
-    ],
-    dialogOnScreen: [547, null],
-  },
-  {
     name: "Safari, iPhone, second print, Allow",
     source:
       "iPhone 15 simulator, iOS 17.5, Safari; second print of the tab: 'blocked from automatically printing' alert, Allow tapped after ~12s",
