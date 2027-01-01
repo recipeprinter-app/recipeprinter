@@ -46,7 +46,7 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
   settings change the page (Theme, two to a row, and Customize this theme;
   Layout) stops halfway up, and the page shows whole above it on a darker
   ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
-  sheet open, its lists open inside it, and the deck moves to a page with the
+  sheet open (the pages shrink up into place as it opens and grow back as it closes, `movePagesFrom`), its lists open inside it, and the deck moves to a page with the
   changed font or photo when none is in sight (`showPartInPreview`). Its X or a
   press on the page closes it. Headings & fields, which are typed, and screens
   under 481px tall keep the full sheet, where picking a theme closes it. Code:
