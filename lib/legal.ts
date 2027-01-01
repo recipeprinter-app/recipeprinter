@@ -62,8 +62,8 @@ export const GOVERNING_LAW = {
  * change on the same day forever.
  */
 export const PRIVACY_LAST_UPDATED = {
-  iso: "2026-12-30",
-  display: "December 30, 2026",
+  iso: "2027-01-01",
+  display: "January 1, 2027",
 } as const;
 
 export const TERMS_LAST_UPDATED = {
@@ -106,6 +106,12 @@ export const SUBPROCESSORS: Subprocessor[] = [
     data:
       "Your email address and account identifier, any project you save and its photos, recipe text, links, and images you import, copies of imports that failed, feedback, and gallery submissions.",
     policyUrl: "https://firebase.google.com/support/privacy",
+  },
+  {
+    name: "Resend",
+    purpose: "Sending emails, such as sign-in codes and notices about new recipes.",
+    data: "Your email address and what the email says.",
+    policyUrl: "https://resend.com/legal/privacy-policy",
   },
   {
     name: "ScraperAPI",
