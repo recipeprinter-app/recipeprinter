@@ -154,12 +154,15 @@ export function useCollect({
         setSaveAnswered(false);
         void saving.current.saveBook().catch(() => {}).then(() => setSaveAnswered(true));
       }
+      withoutPhoto.current = [];
       setView("list");
       setOpen(true);
     },
     [canCollect, started, failed, retry, getStudio, projectId, uid],
   );
 
+  /** Added without their photos since this was opened. */
+  const withoutPhoto = useRef<string[]>([]);
   const approve = useCallback(
     async (submission: CollectionSubmission, options: { includeNote: boolean }) => {
       if (!projectId) return "failed" as const;
@@ -170,12 +173,23 @@ export function useCollect({
         addToBook: (next) => queue.addReadyRecipes(next, { pickedAsMulti: true }),
         bookHas: (id) => latest.current.bookItemIds.has(id),
         stillWaiting: (id) => latest.current.waiting.some((sent) => sent.id === id),
+        photoMissing: () => {
+          // Several go in one after another, and each toast replaces the last.
+          const titles = (withoutPhoto.current = [...withoutPhoto.current, submission.recipe.title || "Untitled recipe"]);
+          showErrorToast(
+            titles.length === 1
+              ? `We added "${titles[0]}", but its photo couldn't be found.`
+              : `We added these recipes, but couldn't find their photos: ${titles.join(", ")}.`,
+            null,
+            true,
+          );
+        },
         now: Date.now,
       });
       if (outcome === "added") track("collection_approved", { collectionId: projectId, edited: false });
       return outcome;
     },
-    // `addReadyRecipes` is stable.
+    // `addReadyRecipes` and `showErrorToast` are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [projectId],
   );
