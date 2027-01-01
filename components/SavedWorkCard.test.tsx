@@ -56,7 +56,7 @@ const kept = (count: number, more: object = {}) =>
   Array.from({ length: count }, (_, at) => ({ id: `r${at}`, title: `R${at}`, method: "url", source: "", importedAt: at, recipe: recipe(`R${at}`), ...more })) as Array<LibraryRecipeDoc & { id: string }>;
 const card = () => document.querySelector("section");
 const open = vi.fn((_page: string) => true);
-const show = () => render(<SavedWorkCard onOpen={open} />);
+const show = (kind: "cards" | "cookbook" = "cookbook") => render(<SavedWorkCard kind={kind} onOpen={open} />);
 const signIn = () => {
   rememberCookPilotSignedIn(true);
   mocks.auth.user = ana;
@@ -78,7 +78,7 @@ afterEach(() => {
 it.each([
   ["nothing", () => {}],
   ["two recipes", () => rememberLocally(kept(2))],
-  ["only a printing project", () => writeAll({ soup: shelved("soup", { kind: "printProject" }) })],
+  ["only recipe cards, on the cookbook tab", () => writeAll({ soup: shelved("soup", { kind: "printProject" }) })],
   ["only an account's cookbook", () => writeAll({ anas: shelved("anas", { ownerUid: "ana" }) })],
 ])("shows a signed-out visitor with %s nothing, and never asks for Firebase", async (_case, prepare) => {
   prepare();
@@ -89,29 +89,60 @@ it.each([
   expect(mocks.track).not.toHaveBeenCalled();
 });
 
-it("shows this browser's recipes, and where both buttons lead", () => {
+it("shows this browser's recipes, and where both tiles lead", async () => {
   rememberLocally(kept(3));
   show();
-  expect(card()!.textContent).toContain("3 recipes saved in this browser");
+  await screen.findByText("Your recipes");
+  expect(card()!.textContent).toContain("3 recipes");
+  expect(card()!.textContent).toContain("Saved in this browser");
   expect(mocks.firebase).not.toHaveBeenCalled();
-  expect(mocks.track.mock.calls).toEqual([["saved_work_card_shown", { card: "recipes", signedIn: false, recipes: 3 }]]);
-  expect(screen.getByRole("link", { name: "See recipes" }).getAttribute("href")).toBe("/projects?view=recipes");
+  expect(mocks.track.mock.calls).toEqual([["saved_work_card_shown", { card: "recipes", signedIn: false, recipes: 3, projects: 0 }]]);
+  expect(screen.getByRole("link", { name: "Your recipes" }).getAttribute("href")).toBe("/projects?view=recipes");
   const create = screen.getByRole("link", { name: "Create a cookbook" });
   expect(create.getAttribute("href")).toBe("/projects?view=recipes&choose=all");
   create.addEventListener("click", (event) => event.preventDefault());
   fireEvent.click(create);
-  expect(mocks.track).toHaveBeenLastCalledWith("saved_work_card_pressed", { choice: "create_cookbook", signedIn: false, recipes: 3 });
+  expect(mocks.track).toHaveBeenLastCalledWith("saved_work_card_pressed", { card: "recipes", choice: "create_cookbook", signedIn: false, recipes: 3 });
 });
 
-it("shows a cookbook instead once there is one, and opens it", () => {
+it("shows cookbooks instead once there is one, and opens the one pressed", () => {
   rememberLocally(kept(3));
-  writeAll({ mine: shelved("mine") });
+  writeAll({ older: shelved("older", { updatedAt: Date.now() - 1 }), mine: shelved("mine") });
   show();
   expect(card()!.textContent).toContain("mine");
-  expect(card()!.textContent).toContain("2 recipes · Saved in this browser");
+  expect(card()!.textContent).toContain("2 recipes");
   expect(screen.queryByText("Your recipes")).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "Open cookbook" }));
+  expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "mine" }));
   expect(open).toHaveBeenCalledWith("/print?project=mine");
+});
+
+it("shows recipe cards under Print recipes and cookbooks under Make a cookbook, counting each once", () => {
+  rememberLocally(kept(5));
+  writeAll({ book: shelved("book"), soup: shelved("soup", { kind: "printProject" }) });
+  const { rerender } = show("cards");
+  const names = () => screen.getAllByRole("link").map((link) => link.textContent);
+  expect(names()).toEqual(["soup"]);
+  rerender(<SavedWorkCard kind="cookbook" onOpen={open} />);
+  expect(names()).toEqual(["book"]);
+  rerender(<SavedWorkCard kind="cards" onOpen={open} />);
+  expect(names()).toEqual(["soup"]);
+  expect(mocks.track.mock.calls.map(([, { card }]) => card)).toEqual(["cards", "cookbook"]);
+});
+
+it("reads an account's recipes only on the cookbook tab", async () => {
+  signIn();
+  mocks.kept.mockReturnValue(kept(5));
+  const { rerender } = show("cards");
+  await waitFor(() => expect(mocks.projects).toHaveBeenCalled());
+  await act(async () => {});
+  expect(card()).toBeNull();
+  expect(mocks.asked).not.toHaveBeenCalled();
+  rerender(<SavedWorkCard kind="cookbook" onOpen={open} />);
+  await screen.findByText("Your recipes");
+  // And gone with the account.
+  act(() => mocks.auth.tell(null));
+  expect(card()).toBeNull();
 });
 
 it("shows a signed-in cook their account's cookbook without reading their recipes, and takes it away at sign-out", async () => {
@@ -120,15 +151,17 @@ it("shows a signed-in cook their account's cookbook without reading their recipe
   show();
   await screen.findByText("Nana's Table");
   expect(card()!.textContent).not.toContain("browser");
+  expect(card()!.textContent).not.toContain("Chili");
+  expect(screen.getByRole("link", { name: "See all" }).getAttribute("href")).toBe("/projects?view=projects");
   expect(mocks.asked).not.toHaveBeenCalled();
   act(() => mocks.auth.tell(null));
   expect(card()).toBeNull();
 });
 
 it.each([
-  ["all of them", 12, "12 recipes saved to your account"],
+  ["all of them", 12, "12 recipes,"],
   // Only the newest are read here, so the number never claims to be all.
-  ["more than are read", 61, "+ recipes saved to your account"],
+  ["more than are read", 61, "+ recipes,"],
 ])("counts a signed-in cook's recipes: %s", async (_case, count, words) => {
   signIn();
   mocks.kept.mockReturnValue(kept(count));

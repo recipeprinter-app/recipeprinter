@@ -47,7 +47,7 @@ out), and why saving is offered.
     shelf each carry whose it is, and nobody else lists it, opens it, files over it or saves it. Work
     made signed out has no owner and goes to whoever signs in next, which is how a cook's first
     project reaches their account. Every reader of the shelf has to say who is asking. The home page
-    names one cookbook aloud (`lib/savedWork.ts`), so it also skips a copy from before 2026-12-31
+    names projects aloud (`lib/savedWork.ts`), so it also skips a copy from before 2026-12-31
     that doesn't say whose it is.
 11. **Signing out saves the open project and leaves it on screen** (`components/SignOut.tsx`,
     `lib/sessionEnd.ts`). It's the same cook, signed in or out (Amelia, 2026-12-31; for a day it

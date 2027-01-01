@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { untilHydrated } from "./hydrated";
 
 /** Recipes this browser kept from imports made signed out, put there directly:
     the shape lib/localRecipeHistory.ts writes. */
@@ -37,3 +38,10 @@ export async function keepRecipesHere(page: Page, titles = KEPT_RECIPES) {
 
 /** What this browser keeps now, as stored. */
 export const keptHere = (page: Page) => page.evaluate((key) => localStorage.getItem(key), KEY);
+
+/** The home page's tab for making a cookbook, where saved recipes are offered. */
+export async function chooseCookbookTab(page: Page) {
+  const tab = page.getByRole("tab", { name: /cookbook/i }).filter({ visible: true }).first();
+  await untilHydrated(tab);
+  await tab.click();
+}

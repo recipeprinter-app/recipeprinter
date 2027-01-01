@@ -41,7 +41,7 @@ const SavedWorkCard = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (readCookPilotWasSignedIn() ? <div aria-hidden className="saved-work saved-work--waiting mt-cp-6" /> : null),
+    loading: () => (readCookPilotWasSignedIn() ? <div aria-hidden className="saved-work saved-work--waiting" /> : null),
   },
 );
 
@@ -447,7 +447,7 @@ export function PrinterWorkspace({
       {/* The Cookbook tab is not an import box: it says what a book is and
           opens an empty one, and recipes go in from inside the book. */}
       {importKind === "cookbook" ? (
-        <div onPointerDownCapture={warmWorkspace} onFocusCapture={warmWorkspace}>
+        <div className="mx-auto w-full max-w-home" onPointerDownCapture={warmWorkspace} onFocusCapture={warmWorkspace}>
           <CookbookIntro
             busy={opening}
             onStart={() => void startCookbook()}
@@ -462,7 +462,7 @@ export function PrinterWorkspace({
       /* Warmed on the first touch anywhere in the panel, which covers typing,
           dropping a photo and opening a library alike — see `warmWorkspace`. */
       <div
-        className="rp-workspace-import"
+        className="rp-workspace-import mx-auto w-full max-w-home"
         onPointerDownCapture={warmWorkspace}
         onFocusCapture={warmWorkspace}
       >
@@ -487,7 +487,7 @@ export function PrinterWorkspace({
         )}
       </div>
       )}
-      {settled && <SavedWorkCard onOpen={openSaved} onWarm={warmWorkspace} />}
+      {settled && <SavedWorkCard kind={importKind} onOpen={openSaved} onWarm={warmWorkspace} />}
       {/* Starts an empty book from the Recipe cards tab, so it reaches
           `handoff` as a cookbook. Not under the Cookbook tab, which already is
           this pitch. */}

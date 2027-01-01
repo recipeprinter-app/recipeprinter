@@ -9,14 +9,18 @@ import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 /**
  * What the home page shows a cook who has been here before (Amelia,
- * 2027-01-01): their latest cookbook, or with no cookbook, the recipes we keep
- * for them and a way to make one. Never a single printing project, and nothing
- * at all when there is too little to show.
+ * 2027-01-01): their latest recipe cards under Print recipes, their latest
+ * cookbooks under Make a cookbook, and there, with no cookbook yet, the recipes
+ * we keep for them and a way to make one. Nothing at all when there is too
+ * little to show.
  *
  * Signed out it reads this browser; signed in, the account. Keeps nothing of
  * its own. Firebase loads only for a browser that was signed in, so a new
  * visitor's home page still never asks for it.
  */
+
+/** One row of tiles. */
+export const MOST_PROJECTS = 4;
 
 /** Fewer saved recipes than this aren't a collection yet. */
 export const ENOUGH_RECIPES = 3;
@@ -36,17 +40,26 @@ export type SavedWork =
   | { state: "none" }
   /** There may be something; not known yet. */
   | { state: "waiting" }
-  | { state: "cookbook"; project: PrintProjectSummary; signedIn: boolean }
-  /** `more`: there may be more than `count`. */
-  | { state: "recipes"; count: number; more: boolean; photos: string[]; signedIn: boolean };
+  | {
+      state: "ready";
+      cards: PrintProjectSummary[];
+      cookbooks: PrintProjectSummary[];
+      /** The recipes we keep, or null for too few. Asked for only where they
+          would show, since an account's take a read of their own. */
+      recipes: () => Promise<SavedRecipes | null>;
+      signedIn: boolean;
+    };
+
+/** `more`: there may be more than `count`. */
+export type SavedRecipes = { count: number; more: boolean; photos: string[] };
 
 type ShelfEntry = PrintProjectSummary & { heldByAccount?: boolean };
 
 const editedAt = (project: PrintProjectSummary) => Number(project.updatedAt ?? project.createdAt ?? 0);
 
-/** The cookbook `uid` (null signed out) edited last, or null. One with no
-    recipes in it yet doesn't count. */
-export function latestCookbook({
+/** The cookbooks and the recipe cards `uid` (null signed out) edited last, newest
+    first. One with no recipes in it yet doesn't count. */
+export function latestProjects({
   uid,
   shelf,
   account,
@@ -58,7 +71,7 @@ export function latestCookbook({
   /** Every project in the account. Empty signed out. */
   account: readonly PrintProjectSummary[];
   ownerOf: (entry: ShelfEntry) => string | null;
-}): PrintProjectSummary | null {
+}): { cards: PrintProjectSummary[]; cookbooks: PrintProjectSummary[] } {
   const mine = shelf.filter((entry) => {
     const owner = ownerOf(entry);
     return mayUse(owner, uid) && (owner !== null || editedAt(entry) >= OWNERS_RECORDED_AT);
@@ -75,39 +88,48 @@ export function latestCookbook({
     // A copy that came from an account that no longer lists it was deleted.
     ...mine.filter((entry) => !inAccount.has(entry.id) && !entry.heldByAccount && !(Number(entry.revision ?? 0) > 0)),
   ];
-  return candidates
-    .filter((project) => project.kind !== "printProject" && project.recipeCount > 0)
-    .reduce<PrintProjectSummary | null>(
-      (latest, project) => (!latest || editedAt(project) > editedAt(latest) ? project : latest),
-      null,
-    );
+  const latest = (cards: boolean) =>
+    candidates
+      .filter((project) => (project.kind === "printProject") === cards && project.recipeCount > 0)
+      .sort((a, b) => editedAt(b) - editedAt(a))
+      .slice(0, MOST_PROJECTS);
+  return { cards: latest(true), cookbooks: latest(false) };
 }
 
-function cookbookFor(uid: string | null, account: readonly PrintProjectSummary[]): SavedWork | null {
+function projectsFor(uid: string | null, account: readonly PrintProjectSummary[]) {
   const shelf = loadLocalProjects(uid).map((entry) => ({
     ...summarizePrintProject(entry),
     heldByAccount: entry.heldByAccount,
   }));
-  const project = latestCookbook({ uid, shelf, account, ownerOf: (entry) => shelfOwner(entry as unknown as PrintProject) });
-  return project && { state: "cookbook", project, signedIn: uid !== null };
+  return latestProjects({ uid, shelf, account, ownerOf: (entry) => shelfOwner(entry as unknown as PrintProject) });
 }
 
-function recipesToShow(rows: readonly LibraryRow[], more: boolean, signedIn: boolean): SavedWork {
-  if (rows.length < ENOUGH_RECIPES) return { state: "none" };
+function enough(rows: readonly LibraryRow[], more: boolean): SavedRecipes | null {
+  if (rows.length < ENOUGH_RECIPES) return null;
   const photos = rows.flatMap(({ image }) => (image && /^https?:|^\//.test(image) ? [image] : []));
-  return { state: "recipes", count: rows.length, more, photos, signedIn };
+  return { count: rows.length, more, photos };
 }
 
 function inThisBrowser(): SavedWork {
-  return cookbookFor(null, []) ?? recipesToShow(visibleLibraryRows(buildLibraryRows(readLocalHistory(), []), ""), false, false);
+  return {
+    state: "ready",
+    ...projectsFor(null, []),
+    recipes: async () => enough(visibleLibraryRows(buildLibraryRows(readLocalHistory(), []), ""), false),
+    signedIn: false,
+  };
 }
 
 async function inAccount(uid: string): Promise<SavedWork> {
   const projects = await loadPrintProjectSummaries(uid);
-  const cookbook = cookbookFor(uid, projects);
-  if (cookbook) return cookbook;
-  const { rows, more } = await loadNewestLibraryRows(uid, projects);
-  return recipesToShow(rows, more, true);
+  return {
+    state: "ready",
+    ...projectsFor(uid, projects),
+    recipes: async () => {
+      const { rows, more } = await loadNewestLibraryRows(uid, projects);
+      return enough(rows, more);
+    },
+    signedIn: true,
+  };
 }
 
 /**

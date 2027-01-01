@@ -5,6 +5,8 @@ import { deleteCollectionForProject } from "@/lib/collections";
 import { loadWaitingCounts } from "@/lib/waitingSubmissions";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnchoredMenu } from "@/components/AnchoredMenu";
+import { ProjectTile } from "@/components/projects/ProjectTile";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -31,7 +33,7 @@ import { useQueue } from "@/lib/queue";
 import { forgetLocally, useLocalHistory, type LocalHistoryEntry } from "@/lib/localRecipeHistory";
 import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import {
   deletePrintProject,
   loadPrintProjectSummaries,
@@ -53,7 +55,6 @@ import {
 } from "@/lib/localProjects";
 import { cookbookPurchaseBadge, libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
-import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 const RecipeLibrary = loadOnDemand(() => import("@/components/projects/RecipeLibrary").then((m) => m.RecipeLibrary));
@@ -89,40 +90,6 @@ function projectDate(project: PrintProjectSummary): string {
     : "Date unavailable";
 }
 
-// `recipeCount` and `coverThumbs` are denormalized onto the document at save
-// time, so drawing this grid no longer reads a single recipe. Both used to be
-// computed here by walking every section of every project — which is why the
-// list downloaded whole cookbooks to render a card.
-function ProjectCover({ project }: { project: PrintProjectSummary }) {
-  const images = project.coverThumbs.slice(0, 4);
-  if (images.length === 0) {
-    return (
-      <div className="project-cover project-cover--empty" aria-hidden>
-        <BookIcon size={28} />
-      </div>
-    );
-  }
-  const { columns, firstSpans } = photoGridLayout(images.length);
-  return (
-    <div
-      className="project-cover"
-      style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
-      aria-hidden
-    >
-      {images.map((url, index) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          referrerPolicy="no-referrer"
-          key={`${url}-${index}`}
-          src={url}
-          alt=""
-          className={firstSpans && index === 0 ? "project-cover__img--wide" : undefined}
-        />
-      ))}
-    </div>
-  );
-}
-
 /**
  * The pair of "start something" buttons the empty states share.
  *
@@ -152,6 +119,45 @@ function StartNewProject({
         New recipe cards
       </button>
     </div>
+  );
+}
+
+/** Rename and delete, in a menu on the tile's corner. */
+function ProjectActions({ title, onRename, onDelete }: { title: string; onRename: () => void; onDelete?: () => void }) {
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const choose = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  return (
+    <>
+      <IconButton
+        ref={anchorRef}
+        className="project-tile__menu icon-button--compact"
+        aria-label={`More actions for ${title}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        selected={open}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+      >
+        <MoreHorizontalIcon size={ICON_SIZE.md} />
+      </IconButton>
+      {open && (
+        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label={title} align="end">
+          <button type="button" role="menuitem" className="cp-menu__item" onClick={choose(onRename)}>
+            <PencilIcon size={ICON_SIZE.md} />
+            Rename
+          </button>
+          {onDelete && (
+            <button type="button" role="menuitem" className="cp-menu__item cp-menu__item--danger" onClick={choose(onDelete)}>
+              <TrashIcon size={ICON_SIZE.md} />
+              Delete
+            </button>
+          )}
+        </AnchoredMenu>
+      )}
+    </>
   );
 }
 
@@ -339,8 +345,6 @@ export default function ProjectsPage() {
     if (countUid && !loading && !error) storeProjectCount(countUid, projects.length);
   }, [countUid, loading, error, projects.length]);
 
-  const cookbooks = projects.filter((project) => project.kind !== "printProject");
-  const recipeCardProjects = projects.filter((project) => project.kind === "printProject");
   const showingRecipes = view === "recipes";
 
   useEffect(() => {
@@ -633,6 +637,23 @@ export default function ProjectsPage() {
     }
   }
 
+  const listed = arrangeProjects(projects);
+
+  /** Whether a cookbook was bought. Recipe cards are free and always were, so
+      nothing is said about them. */
+  function purchaseLine(project: PrintProjectSummary) {
+    if (project.kind === "printProject" || partnerIds.has(project.id)) return null;
+    const badge = cookbookPurchaseBadge({
+      // A book only on this device has no account document, so its unlock is
+      // the one recorded here until the purchase reaches the account.
+      purchased: localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id),
+      // Unknown yet reads as Studio: nothing unbought is said until the plan is known.
+      ownsStudio: ownsStudio !== false,
+    });
+    if (!badge) return null;
+    return <p>{badge === "purchased" ? <><CheckIcon size={ICON_SIZE.sm} className="mr-cp-1 inline" />Purchased</> : "Not purchased"}</p>;
+  }
+
   return (
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
@@ -743,9 +764,9 @@ export default function ProjectsPage() {
         ) : (
           <>
             {error && <p className="mb-cp-4 rounded-lg border border-[var(--cp-error-border)] bg-[var(--cp-error-soft)] p-cp-3 text-cp-small text-error">{error}</p>}
-            <div className="mb-cp-6 flex items-center gap-cp-2">
+            <div className="mb-cp-5 flex flex-wrap items-center gap-cp-2">
               <SearchField
-                className="flex-1"
+                className="min-w-0 flex-1"
                 placeholder="Search projects or the recipes in them"
                 label="Search projects"
                 value={projectQuery}
@@ -764,190 +785,57 @@ export default function ProjectsPage() {
                   ],
                 }]}
               />
+              <StartNewProject className="max-sm:w-full max-sm:[&>button]:flex-1" onStart={startNew} />
             </div>
-            {/* Both sections always render, even when empty — the "New …"
-                button is the point of the empty one, and a section that
-                disappears when you have none of that kind hides the only way to
-                start one. */}
-            {/* Signed out, the shelf only ever holds a bought cookbook or two
-                (lib/projectLibrary.ts), so it's one plain list: no "Cookbooks"
-                and "Recipe cards" headings over a section that can only be
-                empty. Starting something new goes under the list instead. */}
-            {(user
-              ? ([
-                  ["Cookbooks", arrangeProjects(cookbooks), true],
-                  ["Recipe cards", arrangeProjects(recipeCardProjects), false],
-                ] as const)
-              : ([[null, arrangeProjects([...cookbooks, ...recipeCardProjects]), true]] as const)
-            ).map(([heading, groupedProjects, isCookbook]) => (
-              <section key={heading ?? "shelf"} className="mb-cp-7">
-                {heading && (
-                <div className="mb-cp-4 flex flex-wrap items-center justify-between gap-cp-3">
-                  <h2 className="text-cp-h2 font-extrabold tracking-[-0.02em]">{heading}</h2>
-                  {/* Beside the things it makes, so it says which KIND it
-                      starts. A single "New cookbook" over both groups was the
-                      only way to start anything, and there was no way at all to
-                      deliberately start recipe cards. */}
-                  {/* On a phone just "New": the heading beside it already
-                      names the kind, and the full label crowds the row. */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    aria-label={isCookbook ? "New cookbook" : "New recipe cards"}
-                    onClick={() => startNew(isCookbook)}
-                  >
-                    <PlusIcon size={ICON_SIZE.md} />
-                    <span className="sm:hidden">New</span>
-                    <span className="hidden sm:inline">{isCookbook ? "New cookbook" : "New recipe cards"}</span>
-                  </button>
-                </div>
-                )}
-                {groupedProjects.length === 0 ? (
-                  <p className="rounded-md border border-dashed border-line-strong px-cp-5 py-cp-5 text-cp-small text-ink-soft">
-                    {projectQuery.trim()
-                      ? `No ${heading === null ? "projects" : isCookbook ? "cookbooks" : "recipe cards"} match.`
-                      : isCookbook
-                        ? "No cookbooks yet. Any set of recipes can be made into a cookbook."
-                        : "No recipe cards yet."}
-                  </p>
-                ) : (
-                <ul className="grid gap-cp-3 sm:grid-cols-2 sm:gap-cp-4 lg:grid-cols-3">
-              {groupedProjects.map((project) => (
-                <li key={project.id} className="project-card group relative flex overflow-hidden rounded-md border border-line bg-card transition-colors hover:border-line-strong sm:min-h-44 sm:flex-col">
-                  <Link
-                    href={`/print?project=${encodeURIComponent(project.id)}`}
-                    className="absolute inset-0 z-10 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
-                    aria-label={`Open ${projectListTitle(project)}`}
-                  />
-                  <ProjectCover project={project} />
-                  <div className="flex min-w-0 flex-1 flex-col px-cp-3 py-cp-2 sm:p-cp-4">
-                    <div className="flex items-start justify-between gap-cp-3">
-                      <div className="min-w-0">
-                        {/* The section heading already says which kind, so a
-                            phone leaves the label off. */}
-                        <span className="hidden text-cp-label font-bold uppercase tracking-wide text-ink-soft sm:inline">
-                          {project.kind === "printProject" ? "Recipe cards" : "Cookbook"}
-                        </span>
-                        {/* A card title sits UNDER the section heading in the
-                            hierarchy, so it takes --cp-fs-body, not the section
-                            heading's size. */}
-                        <h3 className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
-                          {projectListTitle(project)}
-                        </h3>
-                      </div>
-                      <div className="hidden shrink-0 items-center gap-cp-1 sm:flex">
-                        <IconButton
-                          className="project-card__action icon-button--compact relative z-20"
-                          aria-label={`Rename ${projectListTitle(project)}`}
-                          title="Rename"
-                          onClick={() => {
+            {/* One list, newest first (Amelia, 2027-01-01): a badge says which are
+                cookbooks and which are recipe cards. Signed out it only ever
+                holds a bought cookbook or two (lib/projectLibrary.ts). */}
+            {listed.length === 0 ? (
+              <p className="rounded-md border border-dashed border-line-strong px-cp-5 py-cp-5 text-cp-small text-ink-soft">
+                No projects match.
+              </p>
+            ) : (
+              <ul className="project-tiles">
+                {listed.map((project) => (
+                  <li key={project.id}>
+                    <ProjectTile
+                      project={project}
+                      href={`/print?project=${encodeURIComponent(project.id)}`}
+                      kindBadge
+                      actions={
+                        <ProjectActions
+                          title={projectListTitle(project)}
+                          onRename={() => {
                             setRenameError(null);
                             setPendingRename(project);
                           }}
-                        >
-                          <PencilIcon size={ICON_SIZE.sm} />
-                        </IconButton>
-                        {/* No delete on a book someone paid for (projectDeletable). */}
-                        {projectDeletable(project, projectPurchased(project)) && (
-                          <IconButton className="project-card__action icon-button--compact relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                            <TrashIcon size={ICON_SIZE.sm} />
-                          </IconButton>
-                        )}
-                      </div>
-                    </div>
-                    <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
-                      <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
-                      <span aria-hidden>·</span>
-                      <span>Updated {projectDate(project)}</span>
+                          // No delete on a book someone paid for (projectDeletable).
+                          onDelete={
+                            projectDeletable(project, projectPurchased(project)) ? () => setPendingDelete(project) : undefined
+                          }
+                        />
+                      }
+                    >
+                      {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"} · {projectDate(project)}
+                      {purchaseLine(project)}
                       <CollectNewRecipesBadge count={waitingIn(project.id)} />
-                    </div>
-                    {/* Purchase state is a cookbook-only concept — recipe cards
-                        are free and always were, so a "No purchase needed" badge
-                        on them answered a question nobody had asked, and raised
-                        the idea that they might cost something. */}
-                    {project.kind !== "printProject" && !partnerIds.has(project.id) && (
-                      <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
-                        {/* A book on this device's shelf has no account
-                            document behind it, so `purchasedIds` (built from
-                            the account's unlock collections) can't speak for
-                            it. Its unlock lives in the local map — which is
-                            exactly where a signed-out purchase is recorded
-                            until the webhook's TRANSFER event lands.
-
-                            No "On this device" badge any more: the only
-                            local-only book that reaches this list is a paid
-                            one, and where the bytes happen to sit is our
-                            problem rather than something to label. */}
-                        {(() => {
-                          const badge = cookbookPurchaseBadge({
-                            purchased: localOnlyIds.has(project.id)
-                              ? isCookbookProjectUnlocked(project.id)
-                              : purchasedIds.has(project.id),
-                            // Unknown yet reads as Studio: nothing unbought is
-                            // said until the plan is known.
-                            ownsStudio: ownsStudio !== false,
-                          });
-                          if (badge === "purchased")
-                            return <Badge tone="success"><CheckIcon size={ICON_SIZE.sm} /> Purchased</Badge>;
-                          return badge === "not_purchased" ? <Badge>Not purchased</Badge> : null;
-                        })()}
-                      </div>
-                    )}
-                    {/* A paid book that the account does not hold yet is the
-                        one case worth a line, and the line is about the
-                        PURCHASE, not about storage: signing in is how it
-                        follows you to another device. "Open it and it'll save
-                        to your account" is gone — a click that silently
-                        changes where your work lives is not an explanation. */}
-                    {localOnlyIds.has(project.id) && !user && (
-                      <p className="mt-cp-2 text-cp-caption text-ink-soft leading-snug">
-                        <button
-                          type="button"
-                          className="relative z-20 underline underline-offset-2"
-                          onClick={() => setShowLogin(true)}
-                        >
-                          Sign in
-                        </button>{" "}
-                        to keep this on your other devices.
-                      </p>
-                    )}
-                    {/* On a phone they sit under the text (Amelia, 2026-12-03); a
-                        computer keeps them beside the title. The negative margin
-                        lines the first glyph up with the text. Both copies take
-                        the compact 30px size, no bigger than the "New" button
-                        over them (e2e/projects-tile-actions.spec.ts). */}
-                    <div className="-ml-cp-2 mt-auto flex items-center gap-cp-1 pt-cp-1 sm:hidden">
-                      <IconButton
-                        className="project-card__action icon-button--compact relative z-20"
-                        aria-label={`Rename ${projectListTitle(project)}`}
-                        title="Rename"
-                        onClick={() => {
-                          setRenameError(null);
-                          setPendingRename(project);
-                        }}
-                      >
-                        <PencilIcon size={ICON_SIZE.sm} />
-                      </IconButton>
-                      {/* No delete on a book someone paid for (projectDeletable). */}
-                      {projectDeletable(project, projectPurchased(project)) && (
-                        <IconButton className="project-card__action icon-button--compact relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                          <TrashIcon size={ICON_SIZE.sm} />
-                        </IconButton>
+                      {/* A paid book that the account does not hold yet is the
+                          one case worth a line, and the line is about the
+                          PURCHASE, not about storage: signing in is how it
+                          follows you to another device. */}
+                      {localOnlyIds.has(project.id) && !user && (
+                        <p className="mt-cp-1">
+                          <button type="button" className="relative z-[2] underline underline-offset-2" onClick={() => setShowLogin(true)}>
+                            Sign in
+                          </button>{" "}
+                          to keep this on your other devices.
+                        </p>
                       )}
-                    </div>
-                  </div>
-                  {/* On a phone the row is a list item, so a chevron at its
-                      far right says it opens. The whole card is the link. */}
-                  <span className="flex flex-shrink-0 items-center pr-cp-3 text-ink-soft sm:hidden" aria-hidden>
-                    <ChevronRightIcon size={ICON_SIZE.md} />
-                  </span>
-                </li>
-              ))}
-                </ul>
-                )}
-                {heading === null && <StartNewProject className="mt-cp-5" onStart={startNew} />}
-              </section>
-            ))}
+                    </ProjectTile>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
       </main>
