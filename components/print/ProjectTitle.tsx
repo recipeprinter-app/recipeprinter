@@ -5,30 +5,34 @@ import { ICON_SIZE, PencilIcon } from "@/components/icons";
 import { PROJECT_NAME_MAX } from "@/components/RenameProjectDialog";
 
 /**
- * A project's name, saved or not, renamed in place: centred in the desktop /print top
+ * A project's name, renamed in place: centred in the desktop /print top
  * bar beside its save cloud (Amelia, 2026-12-19), and the first row of the
  * phone bar's "⋯" with a pencil after it (`menuItem`, 2026-12-20).
  *
  * One click or one tap turns it into a field (2026-12-20; it was a double
  * click). Enter or leaving the field keeps the new name, and so does the "⋯"
  * closing around it (a tap outside, Tab). Escape leaves it as it was. An
- * empty or unchanged name changes nothing.
+ * empty name goes back to the one it started with (`onClear`).
  */
 export function ProjectTitle({
   name,
   onRename,
+  onClear,
   menuItem = false,
 }: {
   name: string;
   onRename: (name: string) => void;
+  /** The name was emptied: go back to the one it starts with. Without it, an
+      empty name changes nothing. */
+  onClear?: () => void;
   /** Drawn as a row of a menu (PrintMoreMenu), with a pencil to its right. */
   menuItem?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   // What finishing needs, readable from the unmount below.
-  const latest = useRef({ value, name, onRename, editing });
-  latest.current = { value, name, onRename, editing };
+  const latest = useRef({ value, name, onRename, onClear, editing });
+  latest.current = { value, name, onRename, onClear, editing };
   // Escape ends editing without the blur or close that follows keeping the text.
   const cancelled = useRef(false);
 
@@ -43,7 +47,8 @@ export function ProjectTitle({
     latest.current.editing = false;
     if (cancelled.current) return;
     const next = typed.trim();
-    if (next && next !== was.trim()) rename(next);
+    if (!next) latest.current.onClear?.();
+    else if (next !== was.trim()) rename(next);
   }
 
   function finish() {

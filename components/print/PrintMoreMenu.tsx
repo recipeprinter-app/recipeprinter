@@ -29,6 +29,7 @@ export interface FoldedSave {
   /** What the project is called in Projects. */
   name: string;
   onRename: (name: string) => void;
+  onClear?: () => void;
 }
 
 /**
@@ -87,10 +88,11 @@ export function PrintMoreMenu({
       </button>
       {open && (
         <AnchoredMenu anchorRef={anchorRef} onClose={close} label="More" align="end" className="rp-save-menu">
-          {/* What the project is called, first, saved or not (Amelia,
-              2026-12-31), with a pencil: one tap makes it a field (the
-              phone's way to rename, as the desktop bar's name is). */}
-          {save && <ProjectTitle name={save.name} onRename={save.onRename} menuItem />}
+          {/* Its name above Save, as the desktop bar shows it (Amelia,
+              2026-12-21; signed in too since 2027-01-01). */}
+          {save && save.state === "unsaved" && (
+            <ProjectTitle name={save.name} onRename={save.onRename} onClear={save.onClear} menuItem />
+          )}
           {save && save.state === "unsaved" && (
             <button
               type="button"
@@ -110,20 +112,26 @@ export function PrintMoreMenu({
             </button>
           )}
           {save && save.state !== "unsaved" && (
-            <div
-              role="menuitem"
-              aria-disabled="true"
-              tabIndex={-1}
-              className="cp-menu__item cp-menu__item--stacked rp-save-menu__row"
-            >
-              <span className="rp-save-menu__label">
-                {save.state === "saving" ? <SpinnerIcon size={ICON_SIZE.md} /> : <CloudCheckIcon size={ICON_SIZE.md} />}
-                {save.state === "saving" ? "Saving…" : "Changes saved"}
-              </span>
-              <span className="cp-menu__note">
-                {save.savedAt ? `Last saved ${savedAgo(save.savedAt, openedAt)}` : "Changes save automatically."}
-              </span>
-            </div>
+            <>
+              {/* What the project is called, first, with a pencil: one tap
+                  makes it a field (the phone's way to rename, as the desktop
+                  bar's name is). */}
+              <ProjectTitle name={save.name} onRename={save.onRename} onClear={save.onClear} menuItem />
+              <div
+                role="menuitem"
+                aria-disabled="true"
+                tabIndex={-1}
+                className="cp-menu__item cp-menu__item--stacked rp-save-menu__row"
+              >
+                <span className="rp-save-menu__label">
+                  {save.state === "saving" ? <SpinnerIcon size={ICON_SIZE.md} /> : <CloudCheckIcon size={ICON_SIZE.md} />}
+                  {save.state === "saving" ? "Saving…" : "Changes saved"}
+                </span>
+                <span className="cp-menu__note">
+                  {save.savedAt ? `Last saved ${savedAgo(save.savedAt, openedAt)}` : "Changes save automatically."}
+                </span>
+              </div>
+            </>
           )}
           {history && (
             <>
