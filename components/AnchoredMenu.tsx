@@ -1,8 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+
+/**
+ * The element menus under it must stay inside, top to bottom: a phone's
+ * settings sheet while the page shows above it, so a list of fonts never
+ * covers the page it is changing. None by default: the whole window.
+ */
+export const MenuRoomContext = createContext<RefObject<HTMLElement | null> | null>(null);
 
 /**
  * A `cp-menu` list that opens against a trigger and is never clipped by it.
@@ -42,6 +49,7 @@ export function AnchoredMenu({
   children: ReactNode;
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const roomRef = useContext(MenuRoomContext);
 
   const focusAnchor = useCallback(() => {
     const anchor = anchorRef.current;
@@ -73,22 +81,27 @@ export function AnchoredMenu({
     const menu = menuRef.current;
     if (!anchor || !menu) return false;
     const at = anchor.getBoundingClientRect();
-    const size = menu.getBoundingClientRect();
     const gap = 4;
     const margin = 8;
     const viewWidth = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
     const viewHeight = Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight);
+    const roomTop = roomRef?.current?.getBoundingClientRect().top;
+    // Less the menu's own padding and border, as `.anchored-menu`'s cap is.
+    if (roomTop !== undefined) menu.style.maxHeight = `${Math.max(120, viewHeight - roomTop - margin * 2 - 14)}px`;
+    const size = menu.getBoundingClientRect();
     const wanted = align === "end" ? at.right - size.width : at.left;
     const left = Math.max(margin, Math.min(wanted, viewWidth - size.width - margin));
     const below = at.bottom + gap;
     const top =
       below + size.height > viewHeight - margin
-        ? Math.max(margin, at.top - gap - size.height)
+        ? roomTop === undefined
+          ? Math.max(margin, at.top - gap - size.height)
+          : viewHeight - margin - size.height
         : below;
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
     return true;
-  }, [anchorRef, align]);
+  }, [anchorRef, align, roomRef]);
   // The trigger and the menu are apart in the DOM, and pressing either is inside.
   useMenuDismiss(menuRef, close, { trigger: anchorRef, onTriggerMove: reposition });
   const place = useCallback(() => {

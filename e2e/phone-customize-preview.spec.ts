@@ -1,0 +1,92 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./guarded";
+import { closeCookbookWalkthrough, openBooksAreBought } from "./workspace";
+
+/**
+ * Customizing on a phone, the page stays in view above the sheet: every sheet
+ * that changes the page stops short of it, its lists open below it, and
+ * closing it leaves the cook on the page they were on.
+ *
+ * Real layout, so a real browser. Recipes come from session storage.
+ */
+
+async function open(page: Page, cookbook: boolean, size = "card-6x4") {
+  await page.addInitScript((cookbook) => {
+    const item = (id: string, title: string) => ({
+      id, method: "manual", source: "test", status: "ready", title, addedAt: 0,
+      recipe: { title, ingredients: [{ raw: "1 cup peas" }, { raw: "2 cups stock" }], instructions: [{ step: 1, text: "Simmer until soft." }] },
+    });
+    const items = ["Pea Soup", "Lemon Chicken", "Plum Cake", "Corn Bread", "Bean Stew", "Apple Pie"].map((title, at) => item(`r${at}`, title));
+    sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify(items));
+    sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: items.map(({ id }) => id) }));
+    if (cookbook) sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ cookbookIntent: true, sections: [{ id: "s1", title: "Dinners", itemIds: items.map(({ id }) => id) }] }));
+  }, cookbook);
+  await page.goto(`/print?size=${size}`);
+  if (cookbook) await closeCookbookWalkthrough(page);
+  await expect(page.locator("#recipe-page-deck .recipe-card").filter({ visible: true }).first()).toBeVisible();
+}
+
+const sheet = (page: Page) => page.locator(".recipe-design-panel.is-mobile-open");
+const tool = (page: Page, name: string) => page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: name, visible: true }).click();
+
+/** The page at the top of the deck, and how much of it shows over the sheet. */
+const inView = (page: Page) =>
+  page.evaluate(() => {
+    const deck = document.querySelector("#recipe-page-deck")!.getBoundingClientRect();
+    const panel = document.querySelector(".recipe-design-panel.is-mobile-open")?.getBoundingClientRect();
+    const floor = Math.min(deck.bottom, panel?.top ?? Infinity);
+    const pages = [...document.querySelectorAll<HTMLElement>("#recipe-page-deck .recipe-page-scaler")];
+    const at = pages.findIndex((each) => each.getBoundingClientRect().bottom > deck.top + 60);
+    const box = pages[at]?.getBoundingClientRect();
+    return { at, top: box ? Math.round(box.top - deck.top) : null, shown: box ? Math.round(Math.min(box.bottom, floor) - Math.max(box.top, deck.top)) : 0, wide: box ? box.width / innerWidth : 0 };
+  });
+
+for (const cookbook of [false, true]) {
+  for (const viewport of [{ width: 375, height: 553 }, { width: 390, height: 844 }]) {
+    test(`${cookbook ? "cookbook" : "cards"} at ${viewport.width}x${viewport.height}: the page shows over its settings`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      if (cookbook) await openBooksAreBought(page);
+      await open(page, cookbook);
+      // Partway through the deck, so a page lost on the way would show.
+      await page.locator("#recipe-page-deck").evaluate((deck) => {
+        const pages = [...deck.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")];
+        deck.scrollTop += pages[pages.length > 3 ? 3 : 1]!.getBoundingClientRect().top - deck.getBoundingClientRect().top;
+      });
+      await page.waitForTimeout(400);
+      const before = await inView(page);
+      expect(before.at).toBeGreaterThan(0);
+
+      for (const name of [cookbook ? "Basics" : "Theme", "Layout"]) {
+        await tool(page, name);
+        if (name !== "Layout") await sheet(page).locator(".recipe-template-customize").first().click();
+        await expect.poll(async () => (await inView(page)).shown, { message: name }).toBeGreaterThan(150);
+        await expect.poll(async () => (await inView(page)).at, { message: `${name}: the same page` }).toBe(before.at);
+        expect((await inView(page)).wide, `${name}: at full width`).toBeGreaterThan(0.85);
+
+        if (name !== "Layout") {
+          // Its list stays below the page, and open through a pick.
+          const title = page.locator("#recipe-page-deck .recipe-card__title").first();
+          const font = () => title.evaluate((el) => getComputedStyle(el).fontFamily);
+          const was = await font();
+          await sheet(page).getByRole("button", { name: /^Title font/ }).click();
+          const menu = page.locator(".anchored-menu");
+          await expect(menu).toBeVisible();
+          const top = (await sheet(page).boundingBox())!.y;
+          expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(top);
+          await menu.getByRole("menuitemradio", { name: "Anton" }).click();
+          await expect(menu.getByRole("menuitemradio", { name: "Anton" })).toHaveAttribute("aria-checked", "true");
+          await expect.poll(font).not.toBe(was);
+          await expect.poll(async () => (await inView(page)).at, { message: "the same page after a pick" }).toBe(before.at);
+          // A press on the page closes the list, then the sheet.
+          await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
+          await expect(menu).toHaveCount(0);
+          await expect(sheet(page)).toBeVisible();
+        }
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-${name}.png` });
+        await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
+        await expect(sheet(page)).toHaveCount(0);
+        await expect.poll(() => inView(page), { message: `${name} closed` }).toEqual(before);
+      }
+    });
+  }
+}

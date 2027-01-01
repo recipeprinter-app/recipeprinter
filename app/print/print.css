@@ -5864,6 +5864,49 @@ textarea.recipe-page-fields__input {
     height: auto;
   }
 
+  /* ── The page over the settings ──
+     While a sheet's settings change the page (a theme's colors and fonts,
+     Layout), it stops halfway up and the deck takes the room above it, so the
+     cook sees each change as they make it (Amelia, 2027-01-01). The page keeps
+     its full width and scrolls (`--deck-sheet-preview`, read by
+     useDeckScroller). Nothing on it can be edited meanwhile: a press closes the
+     sheet (usePagePreviewPress). Not on a screen too short for both. */
+  @media (min-height: 481px) {
+    .recipe-config-panel[data-mobile-drawer="template"][data-page-preview] {
+      height: var(--rp-preview-sheet-h);
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) {
+      padding-bottom: var(--rp-preview-sheet-h) !important;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) > .recipe-mobile-settings-backdrop {
+      display: none;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck {
+      --deck-sheet-preview: 1;
+      padding: 0;
+      cursor: pointer;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-deck > *,
+    .recipe-print-page:has(.recipe-config-panel[data-page-preview]) .recipe-mobile-topbar > * {
+      pointer-events: none;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-page-canvas__controls {
+      visibility: hidden;
+    }
+    /* The sheet no longer covers it, so it would sit on the page. */
+    body:has(.recipe-config-panel[data-page-preview]) .rp-signin-hint {
+      display: none;
+    }
+    /* Half a sheet: less of it for the title, more for the settings. */
+    .recipe-config-panel[data-page-preview] {
+      padding-top: 6px;
+      box-shadow: 0 -4px 16px rgba(34, 48, 58, 0.12);
+    }
+    body:has(.recipe-config-panel[data-page-preview]) .recipe-sizes-popover {
+      max-height: calc(var(--rp-preview-sheet-h) - 16px);
+    }
+  }
+
   /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
      narrower than the Customize button, which then ran off its tile. The cell
      measures itself, and a narrow one gives the button the tile's whole foot,

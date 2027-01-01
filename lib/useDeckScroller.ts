@@ -79,6 +79,18 @@ const MOBILE_PAGE_TOP = 56;
     so this never touches it. */
 const MOBILE_PAGE_BOTTOM = 16;
 
+/**
+ * Whether the deck is the preview over a phone's settings sheet (print.css,
+ * "The page over the settings", which sets this on the deck). The page then
+ * takes the full width and scrolls, rather than shrinking to fit whole in half
+ * a screen, where nobody could see a font change.
+ */
+function isSheetPreview(deck: HTMLElement): boolean {
+  return getComputedStyle(deck).getPropertyValue("--deck-sheet-preview").trim() === "1";
+}
+/** No toolbar floats over a page there, so it needs no band. */
+const PREVIEW_PAGE_TOP = 12;
+
 /** `isDeckMobile`, kept current as the window crosses the breakpoint. For
     what decides layout in JS rather than a class CSS can switch. */
 export function useDeckMobile(): boolean {
@@ -278,6 +290,11 @@ export function useDeckScroller({
    * page and threw away where they were looking.
    */
   const [fitScale, setFitScale] = useState(0.5);
+  const [sheetPreview, setSheetPreview] = useState(false);
+  const sheetPreviewRef = useRef(false);
+  /** The page on screen as the preview opens or closes, to come back to: every
+      page is a different height then, and a book's spread holds two. */
+  const previewPageRef = useRef<HTMLElement | null>(null);
   const deckScale = fitScale * zoom;
   /** Read by the gesture-end callback, which is bound once and must not close
       over a stale scale. */
@@ -433,7 +450,7 @@ export function useDeckScroller({
         // on the canvas so the swipe hint beside the deck can place itself by
         // it too.
         el.parentElement?.style.setProperty("--deck-h", `${availH}px`);
-        el.parentElement?.style.setProperty("--deck-page-top", `${MOBILE_PAGE_TOP}px`);
+        el.parentElement?.style.setProperty("--deck-page-top", `${isSheetPreview(el) ? PREVIEW_PAGE_TOP : MOBILE_PAGE_TOP}px`);
       }
       const topPad = mobile
         ? 0
@@ -510,6 +527,17 @@ export function useDeckScroller({
       const availH = el.clientHeight;
       if (availW > 0 && availH > 0) {
         const widthScale = availW / pageWidth;
+        const preview = mobile && isSheetPreview(el);
+        if (preview !== sheetPreviewRef.current) {
+          sheetPreviewRef.current = preview;
+          // Before the geometry below moves anything.
+          const top = el.getBoundingClientRect().top + MOBILE_PAGE_TOP;
+          previewPageRef.current =
+            [...el.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")].find(
+              (page) => page.getBoundingClientRect().bottom > top,
+            ) ?? null;
+          setSheetPreview(preview);
+        }
         // On a desktop a page fills the SNAPPORT: as tall as it can be while
         // the next page still shows a sliver below it (the inset less the
         // deck's gap, ~50px). That sliver is the only hint there is more to
@@ -533,7 +561,9 @@ export function useDeckScroller({
         // band its toolbar floats in.
         const cardShare = cardSize === "letter" ? 1 : CARD_FIT_SHARE;
         const fit = mobile
-          ? Math.max(0.12, Math.min(1.05, widthScale, (availH - MOBILE_PAGE_TOP - MOBILE_PAGE_BOTTOM) / pageHeight))
+          ? preview
+            ? Math.max(0.12, Math.min(1.05, widthScale))
+            : Math.max(0.12, Math.min(1.05, widthScale, (availH - MOBILE_PAGE_TOP - MOBILE_PAGE_BOTTOM) / pageHeight))
           : Math.max(0.12, Math.min(widthScale, snapportScale) * cardShare);
         setFitScale(fit);
         applyDeckGeometry(el, fit * zoom);
@@ -1255,13 +1285,21 @@ export function useDeckScroller({
       }, 250);
       return;
     }
+    const deck = deckRef.current;
+    const previewed = previewPageRef.current;
+    previewPageRef.current = null;
+    if (deck && previewed?.isConnected) {
+      suppressScrollSync("auto");
+      centerElement(deck, previewed);
+      return;
+    }
     centerSlide(activeNavIndex);
     // Only re-centre on structural / size changes, not on every selection —
     // and `fitScale`, not `deckScale`, so a zoom is not one of them. Zoom holds
     // its own position instead (see the anchor effect above): re-centring on it
     // undid every pinch and pulled the page back the moment you leaned in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navItemsLength, fitScale, cardSize]);
+  }, [navItemsLength, fitScale, cardSize, sheetPreview]);
 
   const goToSlide = useCallback(
     /** `sheet`: the page of a book spread to land on, where a phone shows a

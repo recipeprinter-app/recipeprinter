@@ -21,6 +21,8 @@ import type { ArtScale } from "@/lib/artScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
+import { MenuRoomContext } from "@/components/AnchoredMenu";
+import { usePagePreviewPress } from "@/components/print/usePagePreviewPress";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 interface PrintConfigPanelProps {
@@ -231,6 +233,11 @@ export function PrintConfigPanel({
   // of Basics.
   const sizeShown = mobileDrawer !== "theme";
   const themesShown = mobileDrawer !== "size";
+  // A phone's sheet stops halfway up while its settings change the page, so
+  // the cook sees what each one does (Amelia, 2027-01-01). The theme list
+  // keeps its full height, and headings & fields, which are typed.
+  const pagePreview = mobileDrawer !== null && (tab === "basics" ? themeCustomizing && themesShown : !(fieldsOpen && layoutExtras));
+  usePagePreviewPress(pagePreview, () => setMobileDrawer(null));
 
   const setupControls = (part: "print" | "photos") => (
     <PrintSetupControls
@@ -309,6 +316,7 @@ export function PrintConfigPanel({
   );
 
   return (
+    <MenuRoomContext.Provider value={pagePreview ? configPanelRef : null}>
     <aside
       ref={configPanelRef}
       className={`recipe-config-panel recipe-design-panel no-print ${mobileDrawer ? "is-mobile-open" : ""}`}
@@ -319,6 +327,7 @@ export function PrintConfigPanel({
       // One value for either sheet: print.css styles the phone's sheet by it.
       data-mobile-drawer={mobileDrawer ? "template" : undefined}
       data-design-sheet={mobileDrawer ?? undefined}
+      data-page-preview={pagePreview ? "true" : undefined}
     >
       <div className="recipe-config-panel__header recipe-design-panel__header">
         {mobileDrawer ? (
@@ -473,5 +482,6 @@ export function PrintConfigPanel({
         </div>
       )}
     </aside>
+    </MenuRoomContext.Provider>
   );
 }

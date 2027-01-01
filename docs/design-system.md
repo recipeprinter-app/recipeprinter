@@ -45,6 +45,12 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
 - `compact`: settings are bottom sheets from the phone toolbar. Themes is a
   full-height sheet, two themes to a row; picking one closes it, so the page
   shows the new theme.
+  A sheet whose settings change the page (Customize this theme, Layout) stops
+  halfway up and the page shows above it at full width, scrollable (Amelia,
+  2027-01-01). Its lists open inside the sheet and stay open through a pick;
+  a press on the page closes the list, then the sheet. Headings & fields, which
+  are typed, and screens under 481px tall keep the full sheet. Code: print.css
+  "The page over the settings", `components/print/usePagePreviewPress.ts`.
 
 ## Dialogs
 
