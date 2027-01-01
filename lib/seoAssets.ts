@@ -255,6 +255,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     height: 1436,
     alt: "A YouTube video description with the recipe in it, beside the Lemon Pepper Chicken recipe RecipePrinter made from it.",
   },
+  // What people sent, ready to add: the picture in Collect recipes' own offer.
+  "collected-recipes": {
+    src: "/images/collect-family-recipes.jpg",
+    kind: "screenshot",
+    width: 1600,
+    height: 986,
+    alt: "Recipes from your family: Grandma's bruschetta, Mom's Sunday pot roast and Aunt Sarah's apple crisp, each picked for the cookbook.",
+  },
   "handwritten-card": {
     src: "/images/jackie-card.jpeg",
     kind: "photo",

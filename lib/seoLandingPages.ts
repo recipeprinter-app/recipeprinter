@@ -5,6 +5,7 @@ import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import type { FeatureCard } from "@/lib/seoAssets";
 import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
+import { COLLECT_START_QUERY } from "@/lib/collectArrival";
 import { collectRecipesLive, whenCollecting } from "@/lib/collectRecipesLive";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import {
@@ -491,6 +492,7 @@ export const COOKBOOK_LINK_TEXT = {
   "recipe-book-gift": "Recipe book gift ideas",
   "christmas-recipe-book": "Make a Christmas recipe book",
   "bridal-shower-recipe-book": "Bridal shower recipe book",
+  "collect-recipes": "Collect recipes for a cookbook",
   "createmycookbook-alternative": "CreateMyCookbook alternative",
   "canva-cookbook-alternative": "Canva cookbook alternative",
 } as const;
@@ -505,7 +507,96 @@ function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string 
   return slugs.map((slug) => ({ href: `/${slug}`, label: COOKBOOK_LINK_TEXT[slug] }));
 }
 
+/** Said beside a page's way in to collecting. */
+const COLLECT_PLAN_SENTENCE = `Collecting recipes is part of RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month.`;
+
+/**
+ * Collecting recipes from any group (Amelia, 2027-01-01): the address that
+ * emails, posts, partners and "Start your own collection" send people to. The
+ * family page keeps searches about family, and the shower page those about
+ * guests. Only in the list below while collecting is live.
+ */
+const COLLECT_RECIPES_PAGE: SeoLandingPage = {
+  slug: "collect-recipes",
+  opensAs: ["cookbook"],
+  copyReviewed: "2027-01-01",
+  imagesReviewed: "2027-01-01",
+  primaryKeyword: "collect recipes for a cookbook",
+  secondaryKeywords: ["collect recipes online", "recipe collection link", "ask people for recipes for a cookbook"],
+  shortLabel: "Collecting recipes",
+  intent: "Organization SEO",
+  layout: "capture-first",
+  heroImage: "collected-recipes",
+  noProof: true,
+  importSubmitLabel: "Start collecting recipes",
+  importHint: `Set up your page for free. Publish and share it with Studio, ${STUDIO_MONTHLY_PRICE}/month.`,
+  cookbookStartQuery: COLLECT_START_QUERY,
+  title: "Collect Recipes for a Cookbook With One Link",
+  description:
+    "Share one link and family, friends or your whole group can send you a recipe, no account needed. Choose your favorites and turn them into a cookbook to print.",
+  h1: "Collect everyone's recipes with one link",
+  breadcrumbLabel: "Collect recipes",
+  lede: "Send it to family and friends. They can add a recipe from a photo or a website, or type it out, with no account needed. You choose what goes in your cookbook.",
+  howToHeading: "How it works",
+  howTo: [
+    { name: "Make your page", text: "Add a title, a photo and a note about what you're making." },
+    { name: "Share the link", text: "Text it, email it, post it in the group chat or print a QR code on the invitation." },
+    { name: "Add the ones you love", text: "Read each recipe, add it to your cookbook with the sender's name, and change anything you like." },
+  ],
+  featureSections: [
+    {
+      heading: "Everyone's favorite recipes in one cookbook",
+      image: "cookbook-cover-wide",
+      body: "Grandma's bruschetta, Mom's pot roast and the apple crisp everyone asks for, together in a book you can cook from. RecipePrinter lays out every recipe with the name of the person who sent it.",
+      afterBody: "Add your own cover, chapters and photos, then download it and print a copy for everyone.",
+    },
+  ],
+  answerList: {
+    heading: "However they keep their recipes",
+    intro: "Everyone uses the same link, and sends their recipe whichever way is easiest.",
+    items: [
+      { lead: "A handwritten card.", text: "They take a photo." },
+      { lead: "A recipe from a website.", text: "They paste the link." },
+      { lead: "One they know by heart.", text: "They type it out." },
+      { lead: "Recipes saved in Paprika.", text: "They choose the file." },
+    ],
+  },
+  plainSections: [
+    {
+      heading: "What will you make?",
+      paragraphs: [
+        "A family cookbook with a recipe from every branch of the family. A bridal shower cookbook the couple can open before the wedding. A book from your reunion, church, school or team, or a gift for someone's first home.",
+      ],
+      links: [
+        { phrase: "family cookbook", href: "/family-recipe-book" },
+        { phrase: "bridal shower cookbook", href: "/bridal-shower-recipe-book" },
+      ],
+    },
+  ],
+  faqHeading: "Questions about collecting recipes",
+  faqs: [
+    {
+      question: "Do people need an account to send a recipe?",
+      answer: "No. They open your link, add a recipe and their name, and send it. It's free for them.",
+    },
+    {
+      question: "What does it cost me?",
+      answer: `Setting up and previewing your page is free. You need Studio, ${STUDIO_MONTHLY_PRICE}/month, to publish it. Studio also includes unlimited cookbooks and PDF downloads.`,
+    },
+    {
+      question: "Can I change a recipe before it goes in?",
+      answer: "Nothing is added until you choose it. Once it's in your cookbook, you can edit it like any other recipe.",
+    },
+    {
+      question: "What happens if I cancel Studio?",
+      answer: "Your link stops taking new recipes. You can still add the ones people already sent.",
+    },
+  ],
+  links: cookbookLinks("family-recipe-book", "bridal-shower-recipe-book", "cookbook-maker"),
+};
+
 export const SEO_LANDING_PAGES: SeoLandingPage[] = [
+  ...(collectRecipesLive() ? [COLLECT_RECIPES_PAGE] : []),
   {
     slug: "print-recipe-from-website",
     opensAs: ["page"],
@@ -2825,7 +2916,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         name: "Gather your family recipes",
         text: whenCollecting(
-            "Share one link and everyone can send in their favorites, no account needed. RecipePrinter automatically formats them from photos, links or whatever they type.",
+            "Start with the recipes you have, then send your family a link so they can add theirs.",
             "Ask everyone for the dishes they're known for. A photo of a handwritten card, a screenshot or a link is all you need.",
           ),
       },
@@ -2847,11 +2938,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
     ],
     featureSections: [
+      ...(collectRecipesLive()
+        ? [
+            {
+              heading: "Collect recipes from the whole family",
+              image: "collected-recipes",
+              body: "Share one link with the family, and everyone can send you a recipe from their phone. They can take a photo of an old recipe card, paste a link or type it out, and they don't need an account. Each recipe comes with their name, and you choose what goes in the book.",
+              afterBody: `Start collecting recipes. ${COLLECT_PLAN_SENTENCE}`,
+              links: [{ phrase: "Start collecting recipes", href: "/collect-recipes" }],
+            },
+          ]
+        : []),
       {
         heading: "Everyone's favorites in one cookbook",
         image: "organize-cookbook",
         body:
-          `From Dad's Sunday pancakes to Grandma's Christmas cookies, collect recipes from across the family${whenCollecting(" with one link")}. Organize them into chapters and include the name of the person each recipe came from.`,
+          `From Dad's Sunday pancakes to Grandma's Christmas cookies, collect recipes from across the family. Organize them into chapters and include the name of the person each recipe came from.`,
       },
       {
         heading: "Keep the stories behind the recipes",
@@ -2884,6 +2986,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
             "Ask them to send their recipes by text or email. You can import their photos, screenshots, links and written recipes directly into your family cookbook.",
           ),
       },
+      ...(collectRecipesLive()
+        ? [
+            {
+              question: "How do I get my family to send their recipes?",
+              answer:
+                "Ask each person for one recipe, and name the dish if you already have one in mind. Send your link in the family group chat with a date you'd like them by. If a relative isn't comfortable on a phone, take a photo of their recipe card for them the next time you visit.",
+            },
+          ]
+        : []),
       {
         question: "Can I include old handwritten family recipes?",
         answer:
@@ -3150,9 +3261,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ? [
             {
               heading: "Everyone's recipes, from one link",
-              image: "handwritten-card",
-              body: `No more chasing people for recipes. ${STUDIO_COLLECT_SENTENCE} They can send a photo of a handwritten card or a link, or type it out, and RecipePrinter turns each one into a finished cookbook page with their name on it. You choose what goes in.`,
-              links: [{ phrase: "family and friends", href: "/family-recipe-book" }],
+              image: "collected-recipes",
+              body: "Share a link and your friends and family can send you their recipes. They can take a photo of a handwritten card, paste a link or type it out, no account needed. You choose what goes in your cookbook.",
+              afterBody: "Start collecting recipes.",
+              links: [
+                { phrase: "Start collecting recipes", href: "/collect-recipes" },
+                { phrase: "friends and family", href: "/family-recipe-book" },
+              ],
             },
           ]
         : []),
@@ -3180,7 +3295,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to ${whenCollecting("collect everyone's recipes, then ")}design and download your cookbooks. You only need to stay subscribed while you're working on your books.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to design and download your cookbooks. You only need to stay subscribed while you're working on your books.`,
       },
       {
         question: "What types of recipes can I import?",
@@ -3886,7 +4001,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make a personalized recipe book?",
         answer:
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, ${whenCollecting("a link to collect recipes from everyone, ")}full cookbook customization and PDF downloads. You can cancel once you've finished your cookbook and print as many copies as you'd like.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. You can cancel once you've finished your cookbook and print as many copies as you'd like.`,
       },
       {
         question: "How long does it take to make a recipe book?",
@@ -4046,15 +4161,26 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImageAlt:
       "A handwritten recipe card in cursive beside an open recipe box, the kind of card guests fill in at a bridal shower.",
     importSubmitLabel: "Start a cookbook",
-    importHint: "Preview your cookbook for free.",
+    importHint: whenCollecting(COLLECT_PLAN_SENTENCE, "Preview your cookbook for free."),
+    cookbookStartQuery: whenCollecting(COLLECT_START_QUERY) || undefined,
     proofQuoteOnly: true,
-    title: "Bridal Shower Recipe Book | Turn Recipe Cards Into a Cookbook",
-    description:
+    title: whenCollecting(
+      "Bridal Shower Recipe Book | Collect Recipes From Guests",
+      "Bridal Shower Recipe Book | Turn Recipe Cards Into a Cookbook",
+    ),
+    description: whenCollecting(
+      "Put one link in the invitation and guests can send a favorite recipe from their phone. Turn them into a bridal shower recipe book the couple can keep.",
       "Collect recipe cards from bridal shower guests, turn handwritten recipes into editable text, and create a finished recipe book for the couple.",
-    h1: "Turn bridal shower recipe cards into a recipe book",
+    ),
+    h1: whenCollecting(
+      "Make a bridal shower recipe book with your guests' favorite recipes",
+      "Turn bridal shower recipe cards into a recipe book",
+    ),
     anchor: "Bridal shower recipe book",
-    lede:
+    lede: whenCollecting(
+      "Add a link to the invitation and guests can send their recipe before the shower. Prefer recipe cards? Take a photo of each one afterward. Either way, the couple has a recipe book to keep.",
       "Ask each guest to bring a favorite recipe to the bridal shower. Afterward, photograph the cards and turn them into a finished recipe book for the couple to keep.",
+    ),
     howToHeading: "How to make a bridal shower recipe book",
     howTo: [
       {
@@ -4127,6 +4253,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
             "Ask guests to bring a favorite recipe on a recipe card, printed sheet, or handwritten note. You can also include a blank recipe card with the invitation or set cards out at the shower. Guests who can't come can send a photo, a link, or the recipe typed in a message.",
           ),
       },
+      ...(collectRecipesLive()
+        ? [
+            {
+              question: "What should I write on the invitation?",
+              answer:
+                "Keep it short: \"We're making a recipe book for Maya! Please send us one of your favorite recipes by April 10.\" Add your link underneath, and ask for recipes a week or two before the shower so you have time to print the book.",
+            },
+          ]
+        : []),
       {
         question: "Can I make the book after the shower is over?",
         answer:
@@ -4161,7 +4296,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
-    links: cookbookLinks("recipe-book-gift", "handwritten-recipes-to-cookbook", "digitize-recipe-cards", "cookbook-maker"),
+    links: cookbookLinks(
+      ...(collectRecipesLive() ? (["family-recipe-book", "collect-recipes"] as const) : []),
+      "recipe-book-gift",
+      "handwritten-recipes-to-cookbook",
+      "digitize-recipe-cards",
+      "cookbook-maker",
+    ),
   },
   {
     // Giving RecipePrinter itself (a gift card), not making a cookbook as a

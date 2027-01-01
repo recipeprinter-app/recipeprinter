@@ -570,7 +570,7 @@ function ExploreRecipePrinter({ collectionId }: { collectionId: string }) {
         <ArrowRightIcon size={ICON_SIZE.md} />
       </Link>
       <Link
-        href="/?make=cookbook"
+        href="/collect-recipes"
         className="mt-cp-2 inline-flex min-h-[44px] items-center text-cp-body font-semibold text-ink underline underline-offset-2 hover:text-ink"
         onClick={() => track("collection_start_own_clicked", { collectionId, target: "collection" })}
       >

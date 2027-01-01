@@ -1019,7 +1019,7 @@ export function ImportPanel({
                       <span className="text-cp-body">{copy?.uploadTitle ?? imageLabel(imageFiles)}</span>
                       <span className="text-cp-caption font-medium text-ink-soft">
                         {copy?.placeholder ??
-                          "Snap a cookbook page or screenshot, or choose a PDF. If your recipe runs over a few pages, choose all the photos together."}
+                          "Take a photo of a recipe card or cookbook page, or choose a screenshot or PDF. If your recipe runs over a few pages, choose all the photos together."}
                       </span>
                     </>
                   )}

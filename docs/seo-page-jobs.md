@@ -28,6 +28,7 @@ Each search topic belongs to one page. Other pages may mention that topic in 1-2
 | /recipe-book-gift | Making a cookbook as a gift (absorbed /homemade-cookbook-gift, 2026-12-19) | recipe book gift, recipe book gift ideas, personalized recipe book gift, homemade cookbook gift, DIY cookbook gift | Recipe book gift ideas |
 | /gift-for-someone-who-loves-to-cook | Giving RecipePrinter itself (a gift card) to a cook | gift for someone who loves to cook, gift for mom who loves to cook, gift for grandma who loves to cook, cookbook gift card | Gift for someone who loves to cook |
 | /christmas-recipe-book | Christmas specifically | Christmas recipe book, Christmas cookbook, holiday cookbook | Make a Christmas recipe book |
+| /collect-recipes | Collecting recipes from any group with one link (shows once collecting is live) | collect recipes for a cookbook, collect recipes online, recipe collection link | Collect recipes for a cookbook |
 | /bridal-shower-recipe-book | Bridal showers | bridal shower recipe book | Bridal shower recipe book |
 | /createmycookbook-alternative | Only the CreateMyCookbook comparison | createmycookbook alternative | CreateMyCookbook alternative |
 | /canva-cookbook-alternative | Only the Canva comparison | Canva cookbook alternative | Canva cookbook alternative |

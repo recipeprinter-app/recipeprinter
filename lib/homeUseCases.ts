@@ -1,3 +1,4 @@
+import { collectRecipesLive, whenCollecting } from "@/lib/collectRecipesLive";
 /**
  * Three photo cards under the homepage's front door, one set per tab (Amelia,
  * 2026-12-14), in place of the "How people use RecipePrinter" icon cards and
@@ -40,11 +41,27 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
   ],
   cookbook: [
     {
-      title: "Skip the retyping",
+      title: whenCollecting("Skip the retyping.", "Skip the retyping"),
       body: "Import handwritten recipes, online favorites, screenshots and recipes from other apps.",
       src: "/images/handwritten/oatmeal-card-and-page-hero.jpg",
       alt: "A handwritten oatmeal cookie recipe card lying on the printed cookbook page it became.",
     },
+    ...(collectRecipesLive()
+      ? [
+          {
+            title: "Bring everyone's recipes together.",
+            body: "Share a link with family and friends and collect their favorite recipes for your cookbook. No account needed for them.",
+            src: "/images/collect-family-recipes.jpg",
+            alt: "Recipes from your family: Grandma's bruschetta, Mom's Sunday pot roast and Aunt Sarah's apple crisp, each picked for the cookbook.",
+          },
+          {
+            title: "Make it yours. Print it your way.",
+            body: "Personalize your cover, chapters and page layouts, then download your cookbook to print wherever you like.",
+            src: "/images/binder/spiral-and-binder.jpg",
+            alt: "The same family cookbook printed two ways: spiral-bound, and in a ring binder.",
+          },
+        ]
+      : [
     {
       title: "Make every page your own",
       body: "Personalize your cookbook with your own cover, chapters, designs and layouts.",
@@ -57,5 +74,6 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
       src: "/images/binder/spiral-and-binder.jpg",
       alt: "The same family cookbook printed two ways: spiral-bound, and in a ring binder.",
     },
+        ]),
   ],
 };
