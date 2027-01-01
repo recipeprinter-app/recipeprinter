@@ -24,6 +24,7 @@ import type { PaprikaExportFile } from "@/lib/paprikaHtmlImport";
 import { isHtmlPath } from "@/lib/paprikaImport";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import { cachedPaprikaLibrary } from "@/lib/paprikaLibrary";
+import { isIOSPrinter } from "@/lib/printGesture";
 import { useSingleRecipeOnly } from "@/lib/useSingleRecipeOnly";
 import { useStandaloneProUpgrade } from "@/lib/useStandaloneProUpgrade";
 import type { QueueItem } from "@/types/recipe";
@@ -82,8 +83,16 @@ const PAPRIKA_FILE_NAME = /\.(paprikarecipes?|zip)$/i;
     (Kurt, Mac Safari, 2026-12-07); the HTML export folder is that person's way
     in now. */
 const PAPRIKA_ACCEPT = ".paprikarecipes,.paprikarecipe,.zip";
+/** An iPhone or iPad without Paprika installed doesn't know the extension and
+    greys the export out (iPadOS 17.5 and 26.5). This type stands for any file
+    there, and still opens Files rather than the photo menu. A wrong pick is
+    told apart by its name once chosen. */
+const PAPRIKA_ACCEPT_IOS = `${PAPRIKA_ACCEPT},application/octet-stream`;
 const NOT_A_PAPRIKA_FILE =
   "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes, or the folder Paprika's HTML export makes.";
+/** Where a folder can't be picked, as on a phone or iPad. */
+const NOT_A_PAPRIKA_FILE_NO_FOLDERS =
+  "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes.";
 /** The second half of every Paprika open button. */
 const CHOOSE_FOLDER = "Choose folder";
 /** One page out of an HTML export: its recipes and photos are in the folder
@@ -106,6 +115,15 @@ function useCanPickFolder(): boolean {
     setCan("webkitdirectory" in input && window.matchMedia?.("(pointer: fine)").matches === true);
   }, []);
   return can;
+}
+
+/** What the file window offers. Settled after mount, like `useCanPickFolder`. */
+function usePaprikaAccept(): string {
+  const [accept, setAccept] = useState(PAPRIKA_ACCEPT);
+  useEffect(() => {
+    if (isIOSPrinter()) setAccept(PAPRIKA_ACCEPT_IOS);
+  }, []);
+  return accept;
 }
 
 /** A folder dropped from Finder or Explorer, or null for files. Read during
@@ -392,6 +410,7 @@ export function RecipeAppsPanel({
   const paprikaInputRef = useRef<HTMLInputElement>(null);
   const paprikaFolderInputRef = useRef<HTMLInputElement>(null);
   const canPickFolder = useCanPickFolder();
+  const paprikaAccept = usePaprikaAccept();
   const [paprikaReading, setPaprikaReading] = useState(false);
   const [paprikaError, setPaprikaError] = useState<string | null>(null);
   // Set with the one-page error: the folder button goes beside it.
@@ -464,7 +483,7 @@ export function RecipeAppsPanel({
     <input
           ref={paprikaInputRef}
           type="file"
-          accept={PAPRIKA_ACCEPT}
+          accept={paprikaAccept}
           className="sr-only absolute h-px w-px overflow-hidden"
           tabIndex={-1}
           aria-hidden
@@ -526,7 +545,7 @@ export function RecipeAppsPanel({
       track("recipe_import_started", { source: "paprika" });
       track("recipe_import_failed", { source: "paprika", category: "unreadable_file", reason });
       void magicOf(file).then((magic) => pickerRead({ ok: false, category: "unreadable_file", reason, magic }));
-      setPaprikaError(htmlPage ? (canPickFolder ? ONE_HTML_PAGE : ONE_HTML_PAGE_NO_FOLDERS) : NOT_A_PAPRIKA_FILE);
+      setPaprikaError(htmlPage ? (canPickFolder ? ONE_HTML_PAGE : ONE_HTML_PAGE_NO_FOLDERS) : canPickFolder ? NOT_A_PAPRIKA_FILE : NOT_A_PAPRIKA_FILE_NO_FOLDERS);
       setPaprikaOfferFolder(htmlPage && canPickFolder);
       return;
     }
