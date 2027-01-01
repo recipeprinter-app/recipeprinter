@@ -323,7 +323,7 @@ export default function AccountAvatarButton({
                in (Amelia, 2027-01-01): the sign-in page it opens has Google,
                Apple and email. */
             <div className="mb-cp-1 flex flex-col gap-cp-2 border-b border-line px-cp-1 pb-cp-3 pt-cp-1">
-              <p className="px-cp-2 text-cp-small font-bold text-ink">Access your recipes on any device</p>
+              <p className="px-cp-2 text-cp-small font-bold text-ink">Save your recipes on any device</p>
               <button
                 type="button"
                 className="btn btn-secondary btn-compact w-full"
