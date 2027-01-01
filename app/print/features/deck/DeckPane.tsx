@@ -171,7 +171,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
         saveControl={({ historyFolded }) => renderPhoneSaveControl(historyFolded)}
         historyControls={historyControls("compact")}
         proUpgradeButton={renderProUpgradeButton()}
-        textSizeProMarked={!access.can({ kind: "customize" })}
+        textSizeProMarked={!cookbookMode && !access.can({ kind: "customize" })}
         singleRecipePrintView={singleRecipePrintView}
         cookbookView={cookbookView}
         previewMeasuring={previewMeasuring || deckFilling}

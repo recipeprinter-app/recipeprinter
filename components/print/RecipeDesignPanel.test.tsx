@@ -320,22 +320,30 @@ describe("Recipe design panel", () => {
     expect(banner()).toBeNull();
   });
 
-  it("never shows a Pro banner in a cookbook, whatever was changed, on a computer or a phone", () => {
+  it("never shows a Pro banner or crown in a cookbook, whatever was changed, on a computer or a phone", () => {
     // A book is Studio's to print, so "Upgrade to print" with Pro isn't true there.
     const changes: ProChange[] = ["accent", "bandColor", "utensil", "titleFont", "bodyFont", "textSize", "artSize", "partSize", "stacked", "sideBySide", "photoSize"];
     for (const cookbookMode of [false, true]) {
       for (const mobileDrawer of [null, "theme", "customize"] as const) {
         const place = `${cookbookMode ? "cookbook" : "cards"} ${mobileDrawer ?? "computer"}`;
-        renderPanel({ cookbookMode, mobileDrawer, customizePro: { changes, onUpgrade: vi.fn() } });
+        // A book not bought yet: Pro's themes and settings are still Pro's there.
+        const access = accessFor(OWNS_NOTHING, cookbookMode ? { kind: "book", bought: false } : { kind: "cards" });
+        const crownsShown = (where: string) => expect(crowns().length > 0, `${place}, ${where} crowns`).toBe(!cookbookMode);
+        renderPanel({ cookbookMode, mobileDrawer, access, customizePro: { changes, onUpgrade: vi.fn() } });
         if (mobileDrawer !== "customize") {
+          crownsShown("themes");
+          // Nor does a screen reader hear a theme called Pro.
+          expect(screen.queryAllByRole("button", { name: / Pro$/ }).length > 0, place).toBe(!cookbookMode);
           fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
           expect(group("Customize this theme"), place).toBeTruthy();
           expect(Boolean(banner()), `${place}, theme`).toBe(!cookbookMode);
+          if (mobileDrawer === null) crownsShown("theme settings");
         }
         if (mobileDrawer === null) fireEvent.click(tab("Layout"));
         if (mobileDrawer !== "theme") {
           expect(group("Photos"), place).toBeTruthy();
           expect(Boolean(banner()), `${place}, layout`).toBe(!cookbookMode);
+          crownsShown("layout");
         }
         cleanup();
       }
