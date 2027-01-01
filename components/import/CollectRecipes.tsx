@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ChevronRightIcon, ICON_SIZE, UsersIcon } from "@/components/icons";
+import { ChevronRightIcon, ICON_SIZE, SpinnerIcon, UsersIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 
@@ -22,8 +22,12 @@ export function CollectRecipesCard() {
     if (!away && left.current) button.current?.focus();
     left.current = away;
   }, [away]);
+  // Add recipes closed while it was still opening: it doesn't open later.
+  const cancel = useRef<(() => void) | null>(null);
+  cancel.current = collect?.opening ? collect.close : null;
+  useEffect(() => () => cancel.current?.(), []);
   if (!collect) return null;
-  const { open, started, locked, waitingCount } = collect;
+  const { open, opening, started, locked, waitingCount } = collect;
   // Without Studio, recipes already sent are still theirs to add, so that is
   // what it offers, uncrowned (Amelia, 2027-01-01).
   const onlyReview = locked && waitingCount > 0;
@@ -33,6 +37,7 @@ export function CollectRecipesCard() {
         ref={button}
         type="button"
         onClick={open}
+        aria-busy={opening || undefined}
         className="-mx-cp-2 flex w-[calc(100%+2*var(--cp-space-2))] items-center gap-cp-3 rounded p-cp-2 text-left transition-colors hover:bg-[var(--cp-surface-muted)]"
       >
         <UsersIcon size={ICON_SIZE.lg} className="flex-shrink-0 text-brand" />
@@ -44,7 +49,9 @@ export function CollectRecipesCard() {
             {started && <CollectReadyBadge count={waitingCount} />}
           </span>
           <span className="block text-cp-caption text-ink-soft">
-            {onlyReview
+            {opening
+              ? "Opening…"
+              : onlyReview
               ? "Add the recipes people sent you."
               : !started
                 ? "Share a link so anyone can send you recipes."
@@ -53,7 +60,11 @@ export function CollectRecipesCard() {
                   : "Review recipes and manage your sharing link."}
           </span>
         </span>
-        <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
+        {opening ? (
+          <SpinnerIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
+        ) : (
+          <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-brand" />
+        )}
       </button>
     </div>
   );
