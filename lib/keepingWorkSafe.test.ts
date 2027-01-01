@@ -39,7 +39,7 @@ const ONE_WAY_IN: Array<{ what: string; pattern: RegExp; only: string[] }> = [
 const KEPT_IN_BROWSER = {
   WORK: [
     "app/print/features/cookbook/useCardsAndCookbook.ts", "app/print/state/untouchedBook.ts", "lib/agreedVersion.ts",
-    "lib/anonymousProjectAdoption.ts", "lib/guestDraft.ts",
+    "lib/anonymousProjectAdoption.ts", "lib/collectionDraft.ts", "lib/guestDraft.ts",
     "lib/heldImports.ts", "lib/localPhotos.ts", "lib/localProjects.ts", "lib/localRecipeHistory.ts", "lib/owedSaves.ts",
     "lib/pendingImport.ts", "lib/project.ts", "lib/projectIdentity.ts", "lib/queue.ts", "lib/recipeChoice.ts", "lib/workOwner.ts",
     "lib/workingBase.ts", "lib/workingDraft.ts",

@@ -119,8 +119,8 @@ const addReadyRecipes = async (next: QueueItem[]) => {
   return fresh.length;
 };
 vi.mock("@/app/print/state/stores", () => ({
-  useBookIdentityStore: () => ({ savedProjectId: usePage().projectId, projectAttachChecked: true }),
-  useProjectMetaStore: () => ({ meta: { sections: [] } }),
+  useBookIdentityStore: () => ({ savedProjectId: usePage().projectId, projectAttachChecked: true, workingId: (id: string) => id }),
+  useProjectMetaStore: () => ({ meta: { sections: [], projectId: "book" } }),
   usePrintJobStore: () => ({ items: usePage().items }),
   useQueueStore: () => ({ addReadyRecipes }),
   useSaveStateStore: () => ({ saveStatus: usePage().saveStatus, projectLoading: false, lastSavedFingerprintRef: page.baseline }),
@@ -408,64 +408,6 @@ it("opens on what was sent every time, even after leaving it on the form", async
     fireEvent.click(screen.getByText("Back"));
     await waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
   }
-});
-
-it("saves a cookbook that was never saved before opening, saying it is on its way, and says so when it can't", async () => {
-  cloud.docs.clear();
-  const unsaved = { projectId: null, saveStatus: null };
-  const lands = () => act(async () => setPage({ projectId: "book", saveStatus: "saved" }));
-
-  // A new cookbook nobody has touched (app/print/state/untouchedBook.ts).
-  setPage(unsaved);
-  let written = () => {};
-  calls.saveBook.mockImplementationOnce(() => {
-    setPage({ saveStatus: "saving" });
-    return new Promise<void>((resolve) => (written = resolve));
-  });
-  await openBook();
-  await openInbox();
-  await openInbox();
-  expect(calls.saveBook).toHaveBeenCalledTimes(1);
-  expect(entry.opening).toBe(true);
-  await lands();
-  written();
-  expect(await screen.findByText("Set one up")).toBeTruthy();
-  expect(entry.opening).toBe(false);
-  expect(calls.errorToast).not.toHaveBeenCalled();
-  cleanup();
-
-  // The save waits for the account to be read, and answers before it has run.
-  setPage(unsaved);
-  calls.saveBook.mockImplementationOnce(async () => setPage({ saveStatus: "saving" }));
-  await openBook();
-  await openInbox();
-  expect(entry.opening).toBe(true);
-  await lands();
-  expect(await screen.findByText("Set one up")).toBeTruthy();
-  cleanup();
-
-  // It fails, or writes nothing: said, and the next press tries again.
-  for (const saveStatus of ["error", null]) {
-    calls.errorToast.mockReset();
-    setPage(unsaved);
-    calls.saveBook.mockImplementationOnce(async () => setPage({ saveStatus }));
-    await openBook();
-    await openInbox();
-    await waitFor(() => expect(calls.errorToast, String(saveStatus)).toHaveBeenCalledTimes(1));
-    expect(entry.opening).toBe(false);
-    calls.saveBook.mockImplementationOnce(async () => setPage({ projectId: "book", saveStatus: "saved" }));
-    await openInbox();
-    expect(await screen.findByText("Set one up")).toBeTruthy();
-    cleanup();
-  }
-
-  // Signed out, the save asks for sign-in: nothing opens by itself after.
-  setPage({ ...unsaved, uid: null });
-  await openBook();
-  await openInbox();
-  expect(calls.saveBook).toHaveBeenCalled();
-  expect(entry.opening).toBe(false);
-  expect(calls.errorToast).toHaveBeenCalledTimes(1);
 });
 
 it("adds a recipe whose photo is gone, and says which ones went in without it", async () => {

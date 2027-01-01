@@ -2,6 +2,7 @@
 
 import type { User } from "firebase/auth";
 import { track } from "@/lib/analytics";
+import { forgetPublishPresses } from "@/lib/collectionDraft";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { forgetPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
@@ -108,7 +109,10 @@ export function useProCheckout({
       forgetPendingPrintAfterCheckout();
       setShowProUpgradeDialog(false);
       setCookbookInsteadOpen(null);
-      if (outcome !== "purchased" && outcome !== "already-active") return;
+      if (outcome !== "purchased" && outcome !== "already-active") {
+        forgetPublishPresses();
+        return;
+      }
       // Bought from inside Change recipe, which is still open: it adds now. The
       // recipe they have stays, and the next one lands beside it.
       if (trigger === CHANGE_RECIPE_TRIGGER) {

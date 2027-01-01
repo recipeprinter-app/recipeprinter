@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
@@ -16,6 +16,7 @@ import {
   type CollectionDetails,
   type OrganizerAnswer,
 } from "@/lib/collections";
+import type { CollectionDraft } from "@/lib/collectionDraft";
 import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
 
 /**
@@ -47,6 +48,11 @@ export type CollectionView = "list" | "form" | "published" | { read: string };
 
 export function CollectionDialog({
   projectId,
+  draft = null,
+  studioPrice,
+  onDraft,
+  onBeforePublish,
+  publishSignal = 0,
   bookTitle,
   bookCoverUrl,
   bookPhotos,
@@ -68,7 +74,16 @@ export function CollectionDialog({
   onBack,
   onClose,
 }: {
-  projectId: string;
+  /** The saved cookbook's; null while it isn't saved, when one can be set up. */
+  projectId: string | null;
+  /** One being set up, as it was left. */
+  draft?: { draft: CollectionDraft; photoLost: boolean } | null;
+  /** What publishing takes, for someone without it. */
+  studioPrice?: string;
+  onDraft?: (draft: CollectionDraft) => void;
+  /** Gets the cookbook ready to publish from: its plan, then its save. */
+  onBeforePublish?: (draft: CollectionDraft) => Promise<string | null>;
+  publishSignal?: number;
   bookTitle: string;
   bookCoverUrl: string | null;
   /** The book's recipe photos, offered for the cover. */
@@ -100,6 +115,9 @@ export function CollectionDialog({
   /** Closes everything, Add recipes too. */
   onClose: () => void;
 }) {
+  // Publishing saves the cookbook first, and by then this has its id.
+  const latestProject = useRef(projectId);
+  latestProject.current = projectId;
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   /** Sent recipes whose note the organizer wants with them. */
   const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
@@ -112,7 +130,8 @@ export function CollectionDialog({
 
   async function create(details: CollectionDetails): Promise<string | null> {
     const referredBy = referringCollectionId();
-    const answer: OrganizerAnswer | null = await createCollection(projectId, details, referredBy).catch(() => null);
+    const savedId = latestProject.current;
+    const answer: OrganizerAnswer | null = !savedId ? null : await createCollection(savedId, details, referredBy).catch(() => null);
     if (answer?.status === "needs_plan") {
       getStudio("create");
       return null;
@@ -136,6 +155,7 @@ export function CollectionDialog({
       reopening is checked against their plan. Closing keeps the link and
       everything sent, so opening it again is the same link. */
   async function saveChanges(details: CollectionDetails, accepting: boolean): Promise<string | null> {
+    if (!projectId) return "That didn't save. Try again.";
     const answer = await updateCollection(projectId, details).catch(() => null);
     if (answer?.status !== "ok") return "That didn't save. Try again.";
     onSaved(answer.collection);
@@ -164,7 +184,7 @@ export function CollectionDialog({
   }
 
   async function newLink(): Promise<string | null> {
-    if (!current) return null;
+    if (!current || !projectId) return null;
     const answer = await replaceCollectionLink(projectId).catch(() => null);
     if (answer?.status === "needs_plan") {
       getStudio("reopen");
@@ -193,11 +213,17 @@ export function CollectionDialog({
         <CollectionEditor
           heading="Collect recipes"
           initial={{
-            title: bookTitle,
-            message: DEFAULT_MESSAGE,
-            ownerName: ownerFirstName,
+            title: draft?.draft.title ?? bookTitle,
+            message: draft?.draft.message ?? DEFAULT_MESSAGE,
+            ownerName: draft?.draft.ownerName ?? ownerFirstName,
             coverUrl: isStoredPhoto(bookCoverUrl) ? bookCoverUrl : null,
           }}
+          initialCover={draft?.draft.cover}
+          notice={draft?.photoLost ? "Your cover photo wasn't kept. Add it again." : null}
+          studioPrice={studioPrice}
+          onChange={onDraft}
+          onBeforeSubmit={onBeforePublish}
+          submitSignal={publishSignal}
           bookPhotos={photos}
           submitLabel="Save & publish"
           onSubmit={create}

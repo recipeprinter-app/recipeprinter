@@ -4,6 +4,7 @@
  * The Pro upgrade dialog (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3).
  * Owns the import pack it offers at the import limit (lib/useImportPackPurchase.ts), so the page holds none of it.
  */
+import { forgetPublishPresses } from "@/lib/collectionDraft";
 import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import dynamic from "next/dynamic";
 import { OpeningStatus } from "@/components/OpeningStatus";
@@ -81,6 +82,7 @@ export function ProUpgradePane({ showProUpgradeDialog, cookbookMode, proBusy, co
             // checkout for a plan the cook never actually committed to.
             forgetProUpgradeIntent();
             forgetImportPackIntent();
+            forgetPublishPresses();
             setShowProUpgradeDialog(false);
           }}
           onSignInRequired={handleProSignInRequired}

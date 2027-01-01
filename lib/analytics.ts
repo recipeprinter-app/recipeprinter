@@ -1171,6 +1171,9 @@ export type EventProps = {
   };
   /** The organizer replaced the link: the old one reached someone it shouldn't have. */
   collection_link_replaced: { collectionId: string };
+  /** The organizer opened Collect recipes: setting one up, or (`started`) the
+      one they have. `locked`: they need Studio to publish it. */
+  collection_opened: { collectionId: string; started: boolean; locked: boolean };
   /** Someone opened a collection's link. */
   collection_viewed: { collectionId: string; status: "open" | "closed" };
   /** Collecting asked for a plan the organizer doesn't have (create, reopen). */

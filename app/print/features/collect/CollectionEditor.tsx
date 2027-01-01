@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ContributorFlow } from "@/app/c/ContributorFlow";
 import { CoverPhotoField } from "@/app/print/features/collect/CoverPhotoField";
 import { ShareCollectionDialog } from "@/app/print/features/collect/ShareCollectionDialog";
@@ -34,8 +34,14 @@ export function CollectionEditor({
   declined = 0,
   onNewLink,
   initial,
+  initialCover,
+  notice = null,
   bookPhotos,
   submitLabel,
+  studioPrice,
+  onChange,
+  onBeforeSubmit,
+  submitSignal = 0,
   onSubmit,
   onClose,
   recipes,
@@ -51,8 +57,21 @@ export function CollectionEditor({
   /** Replaces the link; answers with what to tell them when it didn't, or null. */
   onNewLink?: () => Promise<string | null>;
   initial: CollectionDetails;
+  /** The cover as it was left, crop and all, for one still being made. */
+  initialCover?: CroppedPhoto;
+  /** Something to know as it opens. */
+  notice?: string | null;
   bookPhotos: string[];
   submitLabel: string;
+  /** What publishing takes, for someone without it: "Studio ($9.99/month)". */
+  studioPrice?: string;
+  /** Everything in the form, each time something in it changes. */
+  onChange?: (now: Omit<CollectionDetails, "coverUrl"> & { cover: CroppedPhoto }) => void;
+  /** Asked before anything is saved or uploaded: null to go on, else what to
+      tell them, or nothing to tell ("") when something else has opened. */
+  onBeforeSubmit?: (now: Omit<CollectionDetails, "coverUrl"> & { cover: CroppedPhoto }) => Promise<string | null>;
+  /** Goes up when a press that had to wait can carry on. */
+  submitSignal?: number;
   /** Saves it; answers with what to tell them when it didn't, or null. */
   onSubmit: (details: CollectionDetails, accepting: boolean) => Promise<string | null>;
   onClose: () => void;
@@ -68,9 +87,9 @@ export function CollectionEditor({
   const [title, setTitle] = useState(initial.title);
   const [ownerName, setOwnerName] = useState(initial.ownerName);
   const [message, setMessage] = useState(initial.message);
-  const [cover, setCover] = useState<CroppedPhoto>({ url: initial.coverUrl, crop: FULL_PHOTO });
+  const [cover, setCover] = useState<CroppedPhoto>(initialCover ?? { url: initial.coverUrl, crop: FULL_PHOTO });
   // Paused (no plan) takes nothing, so it reads as off.
-  const [accepting, setAccepting] = useState(canCollect && collection?.status !== "closed");
+  const [accepting, setAccepting] = useState(!collection || (canCollect && collection.status !== "closed"));
   const [saved, setSaved] = useState({ title, ownerName, message, cover, accepting });
   const unsaved =
     title !== saved.title ||
@@ -92,7 +111,17 @@ export function CollectionEditor({
     if (justPublished) setSharing(true);
   }, [justPublished]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(notice);
+
+  const changed = useRef(onChange);
+  changed.current = onChange;
+  const asOpened = useRef({ title, ownerName, message, cover });
+  useEffect(() => {
+    const before = asOpened.current;
+    if (title === before.title && ownerName === before.ownerName && message === before.message && cover === before.cover) return;
+    asOpened.current = { title, ownerName, message, cover };
+    changed.current?.({ title, ownerName, message, cover });
+  }, [title, ownerName, message, cover]);
 
   // Only to look at: nothing in it takes focus or a press. React 18 doesn't
   // pass `inert` through as a prop.
@@ -113,6 +142,12 @@ export function CollectionEditor({
     setError(null);
     let failure: string | null;
     try {
+      const stop = (await onBeforeSubmit?.({ title, ownerName, message, cover })) ?? null;
+      if (stop !== null) {
+        setBusy(false);
+        if (stop) showError(stop);
+        return;
+      }
       const coverUrl = await storedCover();
       failure = await onSubmit({ title, ownerName, message, coverUrl }, accepting);
       if (!failure) {
@@ -127,12 +162,23 @@ export function CollectionEditor({
       failure = "Your cover photo didn't save. Try again, or choose another one.";
     }
     setBusy(false);
-    if (failure) {
-      setError(failure);
-      setSide("edit");
-      recipes.onShow(false);
-    }
+    if (failure) showError(failure);
   }
+
+  function showError(message: string) {
+    setError(message);
+    setSide("edit");
+    recipes.onShow(false);
+  }
+
+  const answered = useRef(0);
+  const submitLatest = useRef(submit);
+  submitLatest.current = submit;
+  useEffect(() => {
+    if (submitSignal <= answered.current) return;
+    answered.current = submitSignal;
+    void submitLatest.current();
+  }, [submitSignal]);
 
   return (
     <>
@@ -218,6 +264,12 @@ export function CollectionEditor({
                 <span className="text-cp-body font-bold">Accepting recipes</span>
                 <Switch label="Accepting recipes" checked={accepting} disabled={busy} onChange={setAccepting} />
               </label>
+            ) : null}
+            {!collection && studioPrice ? (
+              <p className="rounded bg-[var(--cp-surface-muted)] px-cp-4 py-cp-3 text-cp-body text-ink-soft">
+                <span className="font-bold text-ink">Set up your page for free.</span> You&apos;ll need {studioPrice} to publish and
+                share it.
+              </p>
             ) : null}
             <CoverPhotoField value={cover} images={bookPhotos} onChange={setCover} />
             <div>
