@@ -18,14 +18,15 @@ prompt.
    `components/print/FailedImportCard.test.tsx`.
 5. **Readable text never needs Pro.** Scale is free at every step. *Test:* `cardJobParity`, which
    holds the browser and the server to one answer.
-6. **Customers can find and pick up any work we keep.** /projects lists an account's projects, and its
-   Recipes tab every recipe we keep, in the account or signed out in that browser, saying which. The
-   home page shows one card under the import box (Amelia, 2027-01-01): their latest cookbook, or with
-   no cookbook and three or more saved recipes, those recipes and a way to make a cookbook from them
-   without importing again. Never a single printing project, a date or a push to sign in; nothing when
-   there is too little saved; nobody sees another account's. *Tests:* `lib/savedWork.test.ts`,
+6. **Customers can find and pick up any work we keep.** /projects lists an account's projects in one
+   list, each with a badge for cookbook or recipe cards, and its Recipes tab every recipe we keep, in
+   the account or signed out in that browser, saying which. Under the home page's import box, "Continue
+   working" shows up to four (Amelia, 2027-01-01): recipe cards under Print recipes, cookbooks under
+   Make a cookbook, or there, with no cookbook and three or more saved recipes, those recipes and a way
+   to make a cookbook from them without importing again. Never a push to sign in; nothing when there is
+   too little saved; nobody sees another account's. *Tests:* `lib/savedWork.test.ts`,
    `components/SavedWorkCard.test.tsx`, `components/projects/RecipeLibrary.test.tsx`,
-   `e2e/saved-work.spec.ts`.
+   `e2e/saved-work.spec.ts`, `e2e/projects-tile-actions.spec.ts`.
 7. **A new upgrade prompt is measured from its first day:** shown, what the customer did, and what
    came of it, joined by one id (`docs/analytics.md`, "The upgrade journey"). *Test:*
    `lib/upgradeJourney.test.ts`.

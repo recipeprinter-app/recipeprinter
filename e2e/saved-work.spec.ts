@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, returningUser, signIn, signedIn } from "./account";
-import { KEPT_RECIPES, keepRecipesHere, keptHere } from "./savedRecipes";
+import { chooseCookbookTab, KEPT_RECIPES, keepRecipesHere, keptHere } from "./savedRecipes";
 
 /**
  * A returning cook's recipes, from the home page to a cookbook made of them
@@ -13,7 +13,11 @@ import { KEPT_RECIPES, keepRecipesHere, keptHere } from "./savedRecipes";
 
 const SHOTS = process.env.SAVED_WORK_SHOTS;
 const COUNT = KEPT_RECIPES.length;
-const recipes = (page: Page) => page.getByRole("region", { name: "Your recipes" });
+const saved = (page: Page) => page.getByRole("region", { name: "Continue working" });
+async function homeForCookbooks(page: Page) {
+  await page.goto("/");
+  await chooseCookbookTab(page);
+}
 const rows = (page: Page) => page.getByRole("list").getByRole("checkbox");
 
 for (const who of ["out", "in"] as const) {
@@ -27,26 +31,27 @@ for (const who of ["out", "in"] as const) {
     };
     await page.goto("/");
     await expect(page.getByPlaceholder("Paste a recipe link").first()).toBeVisible();
-    await expect(recipes(page)).toHaveCount(0);
+    await expect(saved(page)).toHaveCount(0);
     await keepRecipesHere(page);
     if (who === "in") {
       await signIn(page, (await returningUser(request)).email);
       // They move into the account a moment after signing in.
       await expect.poll(() => keptHere(page), { timeout: 20_000 }).toBeNull();
     }
-    await page.goto("/");
-    await expect(recipes(page)).toContainText(`${COUNT} recipes saved ${who === "in" ? "to your account" : "in this browser"}`);
-    await recipes(page).scrollIntoViewIfNeeded();
+    await homeForCookbooks(page);
+    await expect(saved(page)).toContainText(`${COUNT} recipes`);
+    await expect(saved(page).getByText("Saved in this browser")).toHaveCount(who === "in" ? 0 : 1);
+    await saved(page).scrollIntoViewIfNeeded();
     await shot("1-home");
 
     // See recipes: the same list, nothing chosen.
-    await recipes(page).getByRole("link", { name: "See recipes" }).click();
+    await saved(page).getByRole("link", { name: "Your recipes" }).click();
     await expect(rows(page)).toHaveCount(COUNT);
     await expect(page.getByRole("button", { name: /^Create cookbook/ })).toHaveCount(0);
     await shot("2-recipes");
 
-    await page.goto("/");
-    await recipes(page).getByRole("link", { name: "Create a cookbook" }).click();
+    await homeForCookbooks(page);
+    await saved(page).getByRole("link", { name: "Create a cookbook" }).click();
     await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(COUNT);
     await shot("3-choose");
     const before = await keptHere(page);
@@ -71,10 +76,13 @@ for (const who of ["out", "in"] as const) {
     expect(imports).toEqual([]);
     expect(await keptHere(page)).toBe(before);
 
-    // And there is now a cookbook to go back to.
+    // And there is now a cookbook to go back to, on its own tab only.
     await page.goto("/");
-    await expect(page.getByRole("region", { name: "Continue your cookbook" })).toContainText(`${COUNT} recipes`);
-    await page.getByRole("region", { name: "Continue your cookbook" }).scrollIntoViewIfNeeded();
+    await expect(page.getByPlaceholder("Paste a recipe link").first()).toBeVisible();
+    await expect(saved(page)).toHaveCount(0);
+    await homeForCookbooks(page);
+    await expect(saved(page)).toContainText(`${COUNT} recipes`);
+    await saved(page).scrollIntoViewIfNeeded();
     await shot("5-home-cookbook");
     if (who === "out") return;
     // The originals are all still there, once each.
@@ -86,8 +94,8 @@ for (const who of ["out", "in"] as const) {
     await signedIn(page).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(rows(page)).toHaveCount(0);
-    await page.goto("/");
+    await homeForCookbooks(page);
     await expect(page.getByRole("button", { name: "Open account or sign in" })).toBeVisible();
-    await expect(page.getByRole("region", { name: /^(Your recipes|Continue your cookbook)$/ })).toHaveCount(0);
+    await expect(saved(page)).toHaveCount(0);
   });
 }
