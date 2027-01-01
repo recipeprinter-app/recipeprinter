@@ -551,17 +551,17 @@ const COLLECT_RECIPES_PAGE: SeoLandingPage = {
       afterBody: "Add your own cover, chapters and photos, then download it and print a copy for everyone.",
     },
   ],
-  answerList: {
-    heading: "However they keep their recipes",
-    intro: "Everyone uses the same link, and sends their recipe whichever way is easiest.",
-    items: [
-      { lead: "A handwritten card.", text: "They take a photo." },
-      { lead: "A recipe from a website.", text: "They paste the link." },
-      { lead: "One they know by heart.", text: "They type it out." },
-      { lead: "Recipes saved in Paprika.", text: "They choose the file." },
-    ],
-  },
   plainSections: [
+    {
+      heading: "However they keep their recipes",
+      paragraphs: ["Everyone uses the same link, and sends their recipe whichever way is easiest."],
+      items: [
+        { title: "A handwritten card", body: "They take a photo." },
+        { title: "A recipe from a website", body: "They paste the link." },
+        { title: "One they know by heart", body: "They type it out." },
+        { title: "Recipes saved in Paprika", body: "They choose the file." },
+      ],
+    },
     {
       heading: "What will you make?",
       paragraphs: [

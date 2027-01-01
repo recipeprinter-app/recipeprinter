@@ -257,10 +257,10 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   // What people sent, ready to add: the picture in Collect recipes' own offer.
   "collected-recipes": {
-    src: "/images/collect-family-recipes.jpg",
+    src: "/images/collected-recipes.jpg",
     kind: "screenshot",
     width: 1600,
-    height: 986,
+    height: 1200,
     alt: "Recipes from your family: Grandma's bruschetta, Mom's Sunday pot roast and Aunt Sarah's apple crisp, each picked for the cookbook.",
   },
   "handwritten-card": {

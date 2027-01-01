@@ -25,7 +25,17 @@ export function CollectRecipesCard() {
   // Add recipes closed while it was still opening: it doesn't open later.
   const cancel = useRef<(() => void) | null>(null);
   cancel.current = collect?.opening ? collect.close : null;
-  useEffect(() => () => cancel.current?.(), []);
+  const drawn = useRef(false);
+  useEffect(() => {
+    drawn.current = true;
+    return () => {
+      drawn.current = false;
+      // Asked a moment later: drawn again at once, it was never closed.
+      queueMicrotask(() => {
+        if (!drawn.current) cancel.current?.();
+      });
+    };
+  }, []);
   if (!collect) return null;
   const { open, opening, started, locked, waitingCount } = collect;
   // Without Studio, recipes already sent are still theirs to add, so that is
