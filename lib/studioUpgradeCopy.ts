@@ -38,6 +38,9 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
   return isStudioTrigger(trigger) ? "studio" : "pro";
 }
 
+/** "Create unlimited cookbooks" as the Collect recipes dialog says it. */
+export const COLLECT_BOOKS_BENEFIT = "Create unlimited personalized cookbooks";
+
 /** Each Studio paywall's title, and the line of Studio's list
     (lib/planBenefits) that goes first there. `list` is a whole list of its
     own instead. */
@@ -58,7 +61,7 @@ const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; body?: string; lea
     list: [
       "Collect recipes without contributors needing an account",
       "Choose which recipes to include in your cookbook",
-      "Create unlimited personalized cookbooks",
+      COLLECT_BOOKS_BENEFIT,
       STUDIO_DOWNLOAD_BENEFIT,
       STUDIO_INCLUDES_PRO_BENEFIT,
     ],
@@ -153,7 +156,7 @@ export function studioAddonTitle(title: string): string {
 
 /** Studio's list in a binder's words. "Create unlimited cookbooks" is what the
     plan includes, whatever this book is called, so it stays. */
-export const benefitIn = (words: BookWords) => (benefit: string) => (benefit === STUDIO_BOOKS_BENEFIT ? benefit : words.say(benefit));
+export const benefitIn = (words: BookWords) => (benefit: string) => ([STUDIO_BOOKS_BENEFIT, COLLECT_BOOKS_BENEFIT].includes(benefit) ? benefit : words.say(benefit));
 
 export function studioUpgradeCopy(trigger: StudioTrigger, words: BookWords = wordsFor("cookbook")): ProUpgradeCopy {
   const { title, body, lead, list, cta } = LEAD_BY_TRIGGER[trigger];
