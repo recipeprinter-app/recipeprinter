@@ -7,13 +7,16 @@ import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import type { CollectionSubmission, RecipeCollection } from "@/lib/book/collection";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
-const calls = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), setStatus: vi.fn(), replaceLink: vi.fn() }));
+const calls = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), setStatus: vi.fn(), replaceLink: vi.fn(), emailsOn: vi.fn(async () => true as boolean | null), setEmails: vi.fn() }));
 vi.mock("@/lib/collections", () => ({
   collectionUrl: (token: string) => `https://x/c/${token}`,
   createCollection: calls.create,
   updateCollection: calls.update,
   setCollectionStatus: calls.setStatus,
   replaceCollectionLink: calls.replaceLink,
+  collectionEmailsOn: calls.emailsOn,
+  setCollectionEmails: calls.setEmails,
+  collectionLookedAt: async () => {},
 }));
 // Its Save, with the switch on or off, and its two sides.
 vi.mock("@/app/print/features/collect/CollectionEditor", () => ({

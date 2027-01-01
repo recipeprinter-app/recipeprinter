@@ -11,7 +11,11 @@ import { recordingPrivacy } from "@/lib/collectionPrivacy";
  * else, so a recording still shows what the organizer saw and pressed.
  */
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
-vi.mock("@/lib/collections", () => ({ collectionUrl: (token: string) => `https://x/c/${token}` }));
+vi.mock("@/lib/collections", () => ({
+  collectionUrl: (token: string) => `https://x/c/${token}`,
+  collectionEmailsOn: async () => true,
+  collectionLookedAt: async () => {},
+}));
 
 type Record = (options: object) => () => void;
 let record: Record;

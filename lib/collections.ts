@@ -96,6 +96,27 @@ export async function adoptSubmissionPhotos(projectId: string, submissionId: str
   return answer.status === "ok" ? { photoUrls: answer.photoUrls ?? [], missing: answer.missingPhotos ?? 0 } : null;
 }
 
+/** Whether we email them when recipes are waiting: on until they turn it off. */
+export async function collectionEmailsOn(projectId: string): Promise<boolean | null> {
+  const answer = await call<{ status: string; on?: boolean }>({ op: "emails", projectId });
+  return answer.status === "ok" ? (answer.on ?? null) : null;
+}
+
+export async function setCollectionEmails(projectId: string, on: boolean): Promise<boolean> {
+  return (await call<{ status: string }>({ op: "setEmails", projectId, on })).status === "ok";
+}
+
+/** They are looking at what people sent, so there is nothing to email them about.
+    Best effort: at worst one email names recipes they have seen. */
+export function collectionLookedAt(projectId: string): Promise<void> {
+  return call({ op: "looked", projectId }).then(() => undefined, () => undefined);
+}
+
+/** From the email's own link, signed in or not. False when its collection is gone. */
+export async function turnOffCollectionEmails(offToken: string): Promise<boolean> {
+  return (await call<{ status: string }>({ op: "emailsOff", offToken })).status === "ok";
+}
+
 // ---- The contributor's -------------------------------------------------------------------------
 
 export type ContributorRefusal = "not_found" | "closed" | "paused" | "full" | "rate_limited" | "invalid" | "unavailable";

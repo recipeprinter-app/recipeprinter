@@ -43,6 +43,7 @@ export function CollectionEditor({
   onBeforeSubmit,
   submitSignal = 0,
   onSubmit,
+  emails = null,
   onClose,
   recipes,
 }: {
@@ -73,7 +74,9 @@ export function CollectionEditor({
   /** Goes up when a press that had to wait can carry on. */
   submitSignal?: number;
   /** Saves it; answers with what to tell them when it didn't, or null. */
-  onSubmit: (details: CollectionDetails, accepting: boolean) => Promise<string | null>;
+  onSubmit: (details: CollectionDetails, accepting: boolean, emails?: boolean) => Promise<string | null>;
+  /** Whether we email them when recipes are waiting; null until that is known. */
+  emails?: boolean | null;
   onClose: () => void;
   /** What people sent, or where it will be while the collection is being made. */
   recipes: {
@@ -90,13 +93,18 @@ export function CollectionEditor({
   const [cover, setCover] = useState<CroppedPhoto>(initialCover ?? { url: initial.coverUrl, crop: FULL_PHOTO });
   // Paused (no plan) takes nothing, so it reads as off.
   const [accepting, setAccepting] = useState(!collection || (canCollect && collection.status !== "closed"));
+  /** As they set it here, until it is saved. */
+  const [emailsPicked, setEmailsPicked] = useState<boolean | null>(null);
+  const emailMe = emailsPicked ?? emails;
+  const emailsChanged = emailMe !== emails;
   const [saved, setSaved] = useState({ title, ownerName, message, cover, accepting });
   const unsaved =
     title !== saved.title ||
     ownerName !== saved.ownerName ||
     message !== saved.message ||
     !samePhoto(cover, saved.cover) ||
-    accepting !== saved.accepting;
+    accepting !== saved.accepting ||
+    emailsChanged;
   /** Publishing one for the first time needs no changes: it starts filled in. */
   const nothingToSave = Boolean(collection) && !unsaved;
   const manages = !collection || canCollect;
@@ -149,7 +157,8 @@ export function CollectionEditor({
         return;
       }
       const coverUrl = await storedCover();
-      failure = await onSubmit({ title, ownerName, message, coverUrl }, accepting);
+      const details = { title, ownerName, message, coverUrl };
+      failure = await (emailsPicked !== null && emailsChanged ? onSubmit(details, accepting, emailsPicked) : onSubmit(details, accepting));
       if (!failure) {
         // Stored already cropped, so saving again doesn't store it again. One
         // picked since is still theirs to save.
@@ -263,6 +272,15 @@ export function CollectionEditor({
               <label className="flex cursor-pointer items-center justify-between gap-cp-3 rounded bg-[var(--cp-surface-muted)] px-cp-4 py-cp-3">
                 <span className="text-cp-body font-bold">Accepting recipes</span>
                 <Switch label="Accepting recipes" checked={accepting} disabled={busy} onChange={setAccepting} />
+              </label>
+            ) : null}
+            {collection && emailMe !== null ? (
+              <label className="flex cursor-pointer items-center justify-between gap-cp-3 rounded bg-[var(--cp-surface-muted)] px-cp-4 py-cp-3">
+                <span>
+                  <span className="block text-cp-body font-bold">Email me about new recipes</span>
+                  <span className="block text-cp-caption text-ink-soft">At most once a day while recipes are waiting</span>
+                </span>
+                <Switch label="Email me about new recipes" checked={emailMe} disabled={busy} onChange={setEmailsPicked} />
               </label>
             ) : null}
             {!collection && studioPrice ? (

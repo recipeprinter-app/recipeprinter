@@ -17,7 +17,7 @@ import type { CollectRecipesEntry } from "@/components/import/CollectRecipesCont
 import { useCollectionSetup } from "@/app/print/features/collect/useCollectionSetup";
 import { useCollectionInbox } from "@/app/print/state/collectionInbox";
 import { useAddDialogStore, useBookIdentityStore, useProjectMetaStore, usePrintJobStore, useQueueStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
-import { OPEN_COLLECT_EVENT } from "@/lib/collectArrival";
+import { OPEN_COLLECT_EVENT, REVIEW_PARAM } from "@/lib/collectArrival";
 import { track } from "@/lib/analytics";
 import type { Access } from "@/lib/access/plans";
 import { approveSubmission, type CollectionSubmission, type RecipeCollection } from "@/lib/book/collection";
@@ -180,6 +180,19 @@ export function useCollect({
     window.addEventListener(OPEN_COLLECT_EVENT, arrive);
     return () => window.removeEventListener(OPEN_COLLECT_EVENT, arrive);
   }, [offered, showOver, bookId, canCollect]);
+
+  // From the email that recipes are waiting. Once: a reload stays where they were.
+  const arrived = loaded || failed;
+  useEffect(() => {
+    if (!offered || !uid || !projectId || !arrived) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get(REVIEW_PARAM) !== "1" || url.searchParams.get("project") !== projectId) return;
+    url.searchParams.delete(REVIEW_PARAM);
+    window.history.replaceState(window.history.state, "", url);
+    if (!started && !failed) return;
+    track("collection_opened", { collectionId: projectId, started, locked: !canCollect, from: "email" });
+    showOver();
+  }, [offered, uid, projectId, arrived, started, failed, canCollect, showOver]);
 
   /** Added without their photos since this was opened. */
   const withoutPhoto = useRef<string[]>([]);

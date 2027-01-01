@@ -73,6 +73,8 @@ vi.mock("@/lib/collections", () => ({
   updateCollection: vi.fn(),
   setCollectionStatus: vi.fn(),
   replaceCollectionLink: vi.fn(),
+  collectionEmailsOn: async () => true,
+  collectionLookedAt: async () => {},
   newCollectionKey: () => "key",
 }));
 vi.mock("@/lib/photoStorage", () => ({ materializeDataUrl: calls.store, storeCroppedPhoto: calls.store }));

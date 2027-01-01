@@ -4,6 +4,10 @@
 export const OPEN_COLLECT_EVENT = "recipeprinter:open-collect";
 export const COLLECT_START_QUERY = "?add=collect";
 
+/** In the organizer's email (CookPilot's recipePrinterCollectionEmailRules.ts):
+    `/print?project={id}&review=1` opens that cookbook on what people sent. */
+export const REVIEW_PARAM = "review";
+
 export function openCollectOnArrival(): void {
   window.dispatchEvent(new Event(OPEN_COLLECT_EVENT));
 }

@@ -1173,7 +1173,10 @@ export type EventProps = {
   collection_link_replaced: { collectionId: string };
   /** The organizer opened Collect recipes: setting one up, or (`started`) the
       one they have. `locked`: they need Studio to publish it. */
-  collection_opened: { collectionId: string; started: boolean; locked: boolean; from: "add_recipes" | "landing_page" };
+  collection_opened: { collectionId: string; started: boolean; locked: boolean; from: "add_recipes" | "landing_page" | "email" };
+  /** The organizer's "recipes are waiting" emails, turned off or back on: in the
+      form, or from the email itself, which names no collection. */
+  collection_emails_changed: { collectionId?: string; on: boolean; from: "form" | "email" };
   /** The organizer opened one recipe people sent, to read it. */
   collection_reviewed: { collectionId: string };
   /** The organizer declined a sent recipe. Bringing it back isn't taken off. */

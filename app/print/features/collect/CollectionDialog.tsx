@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
@@ -9,8 +9,11 @@ import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor"
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
 import {
+  collectionEmailsOn,
+  collectionLookedAt,
   createCollection,
   replaceCollectionLink,
+  setCollectionEmails,
   setCollectionStatus,
   updateCollection,
   type CollectionDetails,
@@ -128,6 +131,28 @@ export function CollectionDialog({
   const [replaced, setReplaced] = useState<{ from: string; to: string } | null>(null);
   const current = live && replaced?.from === live.token ? { ...live, token: replaced.to } : live;
 
+  /** Whether we email them about new recipes. Left out of the form when it
+      can't be read: never shown as on or off without knowing. */
+  const [emails, setEmails] = useState<{ projectId: string; on: boolean } | null>(null);
+  const hasForm = Boolean(live) && canCollect;
+  useEffect(() => {
+    if (!projectId || !hasForm) return;
+    let stale = false;
+    collectionEmailsOn(projectId).then(
+      (on) => !stale && on !== null && setEmails({ projectId, on }),
+      (error) => console.warn("RecipePrinter: could not read a collection's email setting", error),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [projectId, hasForm]);
+
+  // They can see these, so there is no email to send about them.
+  const seeing = live && loaded && view !== "form" && view !== "published" ? inbox.waiting.length : 0;
+  useEffect(() => {
+    if (seeing > 0 && projectId) void collectionLookedAt(projectId);
+  }, [seeing, projectId]);
+
   async function create(details: CollectionDetails): Promise<string | null> {
     const referredBy = referringCollectionId();
     const savedId = latestProject.current;
@@ -154,11 +179,18 @@ export function CollectionDialog({
   /** The page's words, then whether it takes recipes, which is its own call:
       reopening is checked against their plan. Closing keeps the link and
       everything sent, so opening it again is the same link. */
-  async function saveChanges(details: CollectionDetails, accepting: boolean): Promise<string | null> {
+  async function saveChanges(details: CollectionDetails, accepting: boolean, emailMe?: boolean): Promise<string | null> {
     if (!projectId) return "That didn't save. Try again.";
     const answer = await updateCollection(projectId, details).catch(() => null);
     if (answer?.status !== "ok") return "That didn't save. Try again.";
     onSaved(answer.collection);
+    if (emailMe !== undefined) {
+      if (!(await setCollectionEmails(projectId, emailMe).catch(() => false))) {
+        return "Your changes saved, but your email setting didn't. Try again.";
+      }
+      setEmails({ projectId, on: emailMe });
+      track("collection_emails_changed", { collectionId: answer.collection.id, on: emailMe, from: "form" });
+    }
     // Paused reads as off. Left off, it stays as it is and collects again with Studio.
     const open = answer.collection.status === "open";
     if (accepting && !canCollect) {
@@ -349,6 +381,7 @@ export function CollectionDialog({
         bookPhotos={photos}
         submitLabel="Save"
         onSubmit={saveChanges}
+        emails={emails?.projectId === projectId ? emails.on : null}
         onClose={leave}
         recipes={{
           showing: view !== "form" && view !== "published",

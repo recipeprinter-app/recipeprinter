@@ -206,6 +206,11 @@ Name these at any read that covers the page.
 
 ## Queued
 
+- /bridal-shower-recipe-book, changes the day Collect recipes goes live (row 79; approved by Amelia 2027-01-01).
+  The H1, intro and invitation answer change in the same release, and /collect-recipes appears. Log it as a
+  change that day, and read it 28 and 56 days later.
+  - Now: "Bridal Shower Recipe Book | Turn Recipe Cards Into a Cookbook" / "Collect recipe cards from bridal shower guests, turn handwritten recipes into editable text, and create a finished recipe book for the couple."
+  - Then: "Bridal Shower Recipe Book | Collect Recipes From Guests" / "Put one link in the invitation and guests can send a favorite recipe from their phone. Turn them into a bridal shower recipe book the couple can keep."
 - /cookbook-maker title: no design experience, then fair one-time price, once it reaches page one.
 - Homepage description: free printing against scattered recipes into a cookbook, after round 1.
 - Round 2 candidate: /print-social-media-recipes.

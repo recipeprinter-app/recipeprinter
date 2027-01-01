@@ -113,7 +113,7 @@ function bootAdTags(config: AdTagConfig): void {
   var production = config.productionHosts.indexOf(loc.hostname) !== -1;
   if (!production && flag("adtags") !== true && flag("gtm") !== true) return;
   if (loc.pathname.indexOf("/export") === 0 || loc.pathname.indexOf("/print-check") === 0) return;
-  if (loc.pathname.indexOf("/c/") === 0) return;
+  if (loc.pathname.indexOf("/c/") === 0 || loc.pathname.indexOf("/collection-emails") === 0) return;
   if (loc.hash.indexOf("#rp=") === 0) return;
 
   var optOut = flag("optout");

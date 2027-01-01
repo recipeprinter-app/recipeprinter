@@ -14,6 +14,9 @@ import type { CaptureResult, SessionRecordingOptions } from "posthog-js";
  *   recipe, the buttons and what the organizer does with them stay in the
  *   recording (Amelia, 2026-12-31).
  *
+ * The organizer's emails carry a second secret, in the link that turns them
+ * off (`/collection-emails#{token}`), and the same goes for it.
+ *
  * The ad tags never load there at all (lib/adTags.ts), and the page tells no
  * other page its address (its Referrer-Policy, next.config.mjs).
  */
@@ -22,6 +25,7 @@ import type { CaptureResult, SessionRecordingOptions } from "posthog-js";
     always 22 characters, so a site's own `/c/` addresses (an old YouTube
     channel) stay as they are. */
 const TOKEN_IN_TEXT = /(\/|%2F)c(\/|%2F)[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/gi;
+const EMAILS_OFF_TOKEN = /(\/collection-emails[^#\s]*#)[A-Za-z0-9_-]+/gi;
 
 /** A waiting photo's address, whose download token is all it takes to open it. */
 const SUBMITTED_PHOTO = /(recipeprinter(?:%2F|\/)collections(?:%2F|\/)).*$/i;
@@ -29,7 +33,7 @@ const SUBMITTED_PHOTO = /(recipeprinter(?:%2F|\/)collections(?:%2F|\/)).*$/i;
 export function withoutCollectionToken(text: string): string {
   // A picture written out as text holds no addresses.
   if (text.startsWith("data:")) return text;
-  return text.replace(TOKEN_IN_TEXT, "$1c$2link");
+  return text.replace(TOKEN_IN_TEXT, "$1c$2link").replace(EMAILS_OFF_TOKEN, "$1link");
 }
 
 export function isCollectionPage(pathname: string): boolean {

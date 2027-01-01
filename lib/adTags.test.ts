@@ -100,6 +100,7 @@ describe("the inline loader", () => {
     ["the PDF renderer", { path: "/export/abc" }],
     ["our print diagnostics", { path: "/print-check" }],
     ["a collection's link, which is private", { path: "/c/DwKtL_xcO83tgzM-xy72KQ" }],
+    ["the link that turns a collection's emails off", { path: "/collection-emails", hash: "#DwKtL_xcO83tgzM-xy72KQ" }],
     ["a print hand-off link (the fragment holds the recipes)", { path: "/print", search: "?handoff=1", hash: "#rp=eJzLSM3JyQcABiwCFQ" }],
     ["?optout", { search: "?optout" }],
     ["PostHog's saved opt-out", { storage: { __ph_opt_in_out_phc_test: "0" } }],

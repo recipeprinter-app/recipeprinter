@@ -85,7 +85,7 @@ interface Page {
   items: QueueItem[];
   saveStatus: string | null;
 }
-const calls = vi.hoisted(() => ({ adopt: vi.fn(), create: vi.fn(), errorToast: vi.fn(), saveBook: vi.fn(async () => {}) }));
+const calls = vi.hoisted(() => ({ looked: vi.fn(async () => {}), adopt: vi.fn(), create: vi.fn(), errorToast: vi.fn(), saveBook: vi.fn(async () => {}) }));
 const page = vi.hoisted(() => ({
   state: null as unknown,
   subscribers: new Set<() => void>(),
@@ -142,6 +142,9 @@ vi.mock("@/lib/collections", () => ({
   createCollection: calls.create,
   updateCollection: vi.fn(),
   setCollectionStatus: vi.fn(),
+  collectionEmailsOn: async () => true,
+  setCollectionEmails: vi.fn(),
+  collectionLookedAt: calls.looked,
 }));
 // Setting one up: all these tests ask is whether it is offered. Once made, what
 // was sent is one of its two sides, and that is real.
@@ -409,6 +412,36 @@ it("opens on what was sent every time, even after leaving it on the form", async
     fireEvent.click(screen.getByText("Back"));
     await waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
   }
+});
+
+it("opens on what was sent from the email, once, for that account's cookbook only", async () => {
+  send("amelia", "Soup");
+  const arrive = async (address: string, as: Partial<Page> = {}) => {
+    cleanup();
+    // A window still open closes by going back, which lands a moment later.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    calls.looked.mockClear();
+    window.history.replaceState(null, "", address);
+    page.state = { uid: "amelia", projectId: "book", items: [], saveStatus: "saved", ...as } satisfies Page;
+    await openBook();
+    return waiting();
+  };
+  // Signed out first: it waits for them to sign in.
+  expect(await arrive("/print?project=book&review=1", { uid: null, projectId: null })).toEqual([]);
+  await act(async () => setPage({ uid: "amelia", projectId: "book" }));
+  await waitFor(() => expect(waiting()).toEqual(["Soup"]));
+  expect(calls.looked, "no email about recipes they can see").toHaveBeenCalledWith("book");
+  expect(window.location.search, "a reload doesn't open it again").toBe("?project=book");
+
+  for (const [address, as] of [
+    ["/print?project=book", {}],
+    ["/print?project=other&review=1", {}],
+    ["/print?project=book&review=1", { uid: "ben" }],
+  ] as const) {
+    expect(await arrive(address, as), address).toEqual([]);
+    expect(calls.looked, address).not.toHaveBeenCalled();
+  }
+  window.history.replaceState(null, "", "/");
 });
 
 it("adds a recipe whose photo is gone, and says which ones went in without it", async () => {

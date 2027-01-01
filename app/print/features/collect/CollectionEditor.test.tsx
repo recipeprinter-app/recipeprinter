@@ -322,3 +322,34 @@ it("gives the link itself as a QR code, and a way on when it can't be drawn", as
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(await screen.findByRole("button", { name: "QR code" })).toBeTruthy();
 });
+
+it("turns emails off or on with Save, and has no switch until it knows which it is", async () => {
+  const onSubmit = vi.fn(async () => null);
+  const editor = (emails: boolean | null) => (
+    <CollectionEditor
+      heading="Recipe collection"
+      collection={{
+        id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+        status: "open", token: "t", maxSubmissions: 300, submissionCount: 0,
+      }}
+      emails={emails}
+      initial={{ title: "Book", message: "", ownerName: "Amelia", coverUrl: null }}
+      bookPhotos={[]}
+      submitLabel="Save"
+      onSubmit={onSubmit}
+      onClose={() => {}}
+      recipes={onForm}
+    />
+  );
+  const { rerender } = render(editor(null));
+  expect(screen.queryByRole("switch", { name: /email/i })).toBeNull();
+  rerender(editor(true));
+  const save = screen.getByRole("button", { name: "Save" });
+  expect(save).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByRole("switch", { name: /email/i }));
+  fireEvent.click(save);
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.anything(), true, false));
+  // Saved: the page gives back what it is now, and there is nothing left to save.
+  rerender(editor(false));
+  await waitFor(() => expect(save).toHaveProperty("disabled", true));
+});

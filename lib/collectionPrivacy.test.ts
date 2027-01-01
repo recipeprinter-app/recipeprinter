@@ -49,6 +49,14 @@ beforeEach(() => vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test"));
 afterEach(() => vi.unstubAllEnvs());
 
 describe("a collection's page in PostHog", () => {
+  test("no event carries the token that turns its emails off", async () => {
+    const config = await configAt("/collection-emails");
+    const url = `https://recipeprinter.com/collection-emails#${TOKEN}`;
+    const sent = config.before_send({ event: "$pageview", properties: { $current_url: url, $referrer: url.replace("#", "?utm_source=x#") } });
+    expect(JSON.stringify(sent)).not.toContain(TOKEN);
+    expect(config.session_recording.maskAttributeFn("href", url)).not.toContain(TOKEN);
+  });
+
   test("no event carries the link's token, whatever page it comes from", async () => {
     for (const path of [`/c/${TOKEN}`, "/print?project=1"]) {
       const config = await configAt(path);
