@@ -111,6 +111,10 @@ describe("keepsItself", () => {
     }
   });
 
+  it("keeps one recipe once it has been changed", () => {
+    expect(keepsItself({ cookbookMode: false, recipeCount: 1, editedRecipe: true })).toBe(true);
+  });
+
   it("still leaves a single card nobody asked to keep as a quick print", () => {
     expect(keepsItself({ cookbookMode: false, recipeCount: 1, askedToKeep: false })).toBe(false);
     expect(keepsItself({ cookbookMode: false, recipeCount: 2, askedToKeep: false })).toBe(true);

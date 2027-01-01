@@ -26,7 +26,6 @@ import { useImportUsage } from "@/lib/useImportUsage";
 import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
 import { loadLocalProjects } from "@/lib/localProjects";
 import { summarizePrintProject } from "@/lib/printProjects";
-import { useProjectCount } from "@/lib/projectCount";
 import { warmSignInArt } from "@/lib/signInArt";
 import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { hasLocalCookbookUnlocks } from "@/lib/cookbookUnlocks";
@@ -59,7 +58,7 @@ const GROUP_CLASS = "mt-cp-1 border-t border-line pt-cp-1";
  */
 const DESTINATIONS = {
   "/projects": {
-    title: "Sign in to see your projects",
+    title: "Sign in to see your recipes",
     body: "Save your recipes and cookbooks and access them from any device.",
   },
 } as const;
@@ -156,13 +155,6 @@ export default function AccountAvatarButton({
     [localProjects],
   );
 
-  /**
-   * The number on the "Projects" row: the same merged (account + on-device)
-   * count `/projects` shows, kept on this device so it is there the moment the
-   * menu opens rather than read from the account each time. See
-   * lib/projectCount for when it is re-read.
-   */
-  const projectCount = useProjectCount(user?.uid, open);
   const partnerRow = usePartnerMenuRow(user?.uid, open);
 
   /** Pressing the avatar opens the dropdown, signed in or not. */
@@ -358,12 +350,7 @@ export default function AccountAvatarButton({
             }}
           >
             <BookIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
-            <span className="flex-1">Projects</span>
-            {user && projectCount !== null && (
-              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-line bg-page px-1 text-cp-caption font-bold leading-none text-ink-soft">
-                {projectCount}
-              </span>
-            )}
+            <span className="flex-1">My recipes</span>
           </ProjectsRow>
           )}
           {/* Partners, and anyone given free access who could join (lib/partnerMenu.ts). */}
@@ -445,7 +432,7 @@ function MenuIdentity({ user }: { user: User }) {
   );
 }
 
-/** The Projects row: a link when there is a shelf to open, else the way to one. */
+/** The My recipes row: a link when there is a shelf to open, else the way to one. */
 function ProjectsRow({
   open,
   onNavigate,

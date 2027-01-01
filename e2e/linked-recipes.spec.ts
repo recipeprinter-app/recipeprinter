@@ -21,6 +21,14 @@ test.beforeEach(async ({ request }, testInfo) => {
 
 const FIRESTORE = "http://127.0.0.1:8180/v1/projects/demo-recipeprinter/databases/(default)/documents";
 
+async function cardsTitle(request: APIRequestContext, uid: string, bookId: string): Promise<string> {
+  const id = (await savedProjectIds(request, uid)).find((each) => each !== bookId);
+  const response = await request.get(`${FIRESTORE}/products/recipePrinter/users/${uid}/printProjects/${id}`, {
+    headers: { Authorization: "Bearer owner" },
+  });
+  return (await response.json()).fields.title.stringValue;
+}
+
 async function linkedRecordsText(request: APIRequestContext, uid: string): Promise<string> {
   const response = await request.get(`${FIRESTORE}/products/recipePrinter/users/${uid}/linkedRecipes`, {
     headers: { Authorization: "Bearer owner" },
@@ -30,7 +38,7 @@ async function linkedRecordsText(request: APIRequestContext, uid: string): Promi
 
 const servings = (page: Page) => selectedPage(page).getByRole("textbox", { name: "Servings", exact: true });
 
-test("cards printed from a book are named after it, and an edit on one is offered to the book, never made there", async ({
+test("cards printed from a book are saved under its name, and an edit on one is offered to the book, never made there", async ({
   page,
   request,
 }) => {
@@ -38,9 +46,10 @@ test("cards printed from a book are named after it, and an edit on one is offere
   const { email, uid } = await returningUser(request);
   await signIn(page, email);
   await page.goto("/projects");
-  const newProject = page.getByRole("button", { name: "New cookbook" });
+  const newProject = page.getByRole("button", { name: "Create project" });
   await untilHydrated(newProject);
   await newProject.click();
+  await page.getByRole("menuitem", { name: "Cookbook" }).click();
   await expect(page).toHaveURL(/\/print$/);
   await addFirstRecipe(page);
   await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();
@@ -75,9 +84,12 @@ test("cards printed from a book are named after it, and an edit on one is offere
   // The cards are saved as their own project, beside the book, with one recipe.
   await expect.poll(async () => (await savedProjectIds(request, uid)).length).toBe(2);
 
-  // Named after the book (its cover's title).
+  // Saved under the book's name (its cover's title), but one recipe on its own
+  // goes by the recipe's.
   await saved(page);
-  await expect(page.getByRole("button", { name: /^Recipe cards from .+, rename$/ })).toBeVisible();
+  await expect(page.getByRole("banner").getByText(RECIPE_TITLE)).toBeVisible();
+  await expect(page.getByRole("button", { name: /, rename$/ })).toHaveCount(0);
+  expect(await cardsTitle(request, uid, projectId)).toMatch(/^Recipe cards from /);
   await page.goto(`/print?project=${projectId}`);
   await deckSettled(page);
 

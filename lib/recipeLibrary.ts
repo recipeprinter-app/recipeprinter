@@ -30,7 +30,8 @@ import { uid as newId } from "@/lib/ids";
  * always makes a separate copy (lib/savedRecipeCopies), never a link.
  */
 
-const LIBRARY_LIMIT = 2000;
+/** One read of the kept recipes. A collection can hold thousands. */
+const LIBRARY_PAGE = 500;
 
 export interface LibraryRecipeDoc {
   recipe: Recipe;
@@ -392,15 +393,33 @@ export async function keepRecipesOfDeletedProject(
   await keepProjectRecipes([await project.catch(() => null)], { uid });
 }
 
-export async function loadLibraryRecipes(uid: string, most = LIBRARY_LIMIT): Promise<Array<LibraryRecipeDoc & { id: string }>> {
-  const [{ collection, getDocsFromServer, limit, orderBy, query }, { getDb }] = await Promise.all([
+/**
+ * The kept recipes, newest first: all of them, or the newest `most`. Read a page
+ * at a time (`onPage` hears the newest as soon as they are here). It stopped at
+ * 2,000 until 2027-01-01: past that, a recipe wasn't listed, and the marker that
+ * keeps a deleted one deleted could go unread, which brought the recipe back.
+ */
+export async function loadLibraryRecipes(
+  uid: string,
+  most = Infinity,
+  onPage?: (soFar: KeptDoc[]) => void,
+): Promise<KeptDoc[]> {
+  const [{ collection, getDocsFromServer, limit, orderBy, query, startAfter }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
-  const snapshot = await getDocsFromServer(
-    query(collection(getDb(), ...libraryPath(uid)), orderBy("importedAt", "desc"), limit(most)),
-  );
-  return snapshot.docs.map((entry) => ({ id: entry.id, ...(entry.data() as LibraryRecipeDoc) }));
+  const newestFirst = query(collection(getDb(), ...libraryPath(uid)), orderBy("importedAt", "desc"));
+  const found: KeptDoc[] = [];
+  for (let after: unknown = null; ; ) {
+    const size = Math.min(LIBRARY_PAGE, most - found.length);
+    const { docs } = await getDocsFromServer(
+      after ? query(newestFirst, startAfter(after), limit(size)) : query(newestFirst, limit(size)),
+    );
+    docs.forEach((entry) => found.push({ id: entry.id, ...(entry.data() as LibraryRecipeDoc) }));
+    if (docs.length < size || found.length >= most) return found;
+    onPage?.([...found]);
+    after = docs[docs.length - 1];
+  }
 }
 
 /**
@@ -728,9 +747,9 @@ function keptCopiesFor(uid: string, projects: PrintProject[], existing: KeptDoc[
 
 /**
  * Every saved project in full, a few at a time, plus the kept copies.
- * `onProgress` hears what has arrived so far: first once the kept imports and
- * the first few projects are in, then after each later few, so the Recipes
- * list can show its first rows without waiting for every project.
+ * `onProgress` hears what has arrived so far: first the newest kept recipes,
+ * which for nearly everyone is the whole list, then more after each few
+ * projects, so nobody waits for two big cookbooks to see their recipes.
  */
 export async function loadLibrary(
   uid: string,
@@ -742,10 +761,15 @@ export async function loadLibrary(
   // Kept imports are the newer half: until firestore.rules carries the
   // recipes/{id} match, reading them is refused, and the projects' recipes
   // should still show. Any other failure is still a failure to load.
-  const docsPromise = loadLibraryRecipes(uid).catch((error: { code?: string }) => {
-    if (error?.code === "permission-denied") return [];
-    throw error;
-  });
+  const docsPromise = loadLibraryRecipes(uid, Infinity, (docs) => onProgress?.({ docs, projects: [] })).catch(
+    (error: { code?: string }) => {
+      if (error?.code === "permission-denied") return [];
+      throw error;
+    },
+  );
+  const firstDocs = docsPromise.then((docs) => onProgress?.({ docs, projects: [] }));
+  // Its failure is the awaited read's to tell.
+  firstDocs.catch(() => undefined);
   let index = 0;
   do {
     const batch = await Promise.all(

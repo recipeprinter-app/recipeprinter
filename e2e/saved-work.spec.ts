@@ -18,7 +18,7 @@ async function homeForCookbooks(page: Page) {
   await page.goto("/");
   await chooseCookbookTab(page);
 }
-const rows = (page: Page) => page.getByRole("list").getByRole("checkbox");
+const rows = (page: Page) => page.getByRole("button", { name: /^Print ./ });
 
 for (const who of ["out", "in"] as const) {
   test(`saved recipes become a cookbook without another import, signed ${who}`, async ({ page, request }) => {
@@ -45,7 +45,7 @@ for (const who of ["out", "in"] as const) {
     await shot("1-home");
 
     // See recipes: the same list, nothing chosen.
-    await saved(page).getByRole("link", { name: "Your recipes" }).click();
+    await saved(page).getByRole("link", { name: "My recipes" }).click();
     await expect(rows(page)).toHaveCount(COUNT);
     await expect(page.getByRole("button", { name: /^Create cookbook/ })).toHaveCount(0);
     await shot("2-recipes");

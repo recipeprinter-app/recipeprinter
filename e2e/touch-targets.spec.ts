@@ -112,7 +112,8 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
     ["pages", handoff(true), () => press(button("Pages"))],
     ["organize", handoff(true), () => press(button("Pages"), button(/^Organize/))],
     ["home with recipes", "/"],
-    ["recipes", "/projects?view=recipes&choose=all"],
+    ["my recipes", "/projects"],
+    ["choosing recipes", "/projects?view=recipes&choose=all"],
   ];
   for (const [name, path, open] of pages) {
     await page.goto("/");

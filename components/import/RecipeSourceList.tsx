@@ -343,7 +343,6 @@ export function RecipeSourceList({
   searchable = true,
   thumbnails = true,
   groups,
-  page = false,
 }: {
   heading: string;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
@@ -427,11 +426,6 @@ export function RecipeSourceList({
   /** `summaries` split into runs, each under its own small heading. Together
       they hold every summary; counts and Select all still go by `summaries`. */
   groups?: Array<{ heading: string; summaries: ImportSummary[] }>;
-  /** The list is the page (Recipes, on /projects), not a picker inside one:
-      search and Select all share one line, rows are smaller and four across
-      (Amelia, 2027-01-01), the title above says how many there are, and a row
-      is named for its recipe, since ticking it adds it to nothing yet. */
-  page?: boolean;
 }) {
   const isSearching = queryText.trim().length > 0;
   const selectedCount = selectedIds.size;
@@ -461,12 +455,9 @@ export function RecipeSourceList({
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
 
   const canCommit = !hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0);
-
-  const Heading = page ? "h2" : "h3";
   const searchBox = searchable && (
     <SearchField
       id={searchId}
-      className={page ? "flex-1" : ""}
       placeholder="Search recipes"
       label={searchLabel}
       value={queryText}
@@ -494,7 +485,6 @@ export function RecipeSourceList({
           locked={locked}
           singleSelect={singleSelect}
           fallbackIcon={fallbackIcon}
-          label={page ? summary.title : undefined}
           onToggle={() => onToggle(summary)}
         />
       )}
@@ -514,13 +504,12 @@ export function RecipeSourceList({
   );
 
   return (
-    <div className={`flex flex-col ${page ? "recipe-page-list gap-cp-3" : "gap-cp-4"}`}>
+    <div className={"flex flex-col gap-cp-4"}>
       <div className="flex items-center justify-between gap-cp-3">
-        <Heading className={page ? "sr-only" : "field-label mb-0"}>
+        <h3 className="field-label mb-0">
           {heading}
           {countLabel ? ` ${countLabel}` : ""}
-        </Heading>
-        {page && searchBox}
+        </h3>
         <div className="flex flex-shrink-0 items-center gap-cp-2">
           {/* The count used to be inside the commit button ("Add 5 recipes").
               It reads here instead so that button can say exactly what every
@@ -535,7 +524,7 @@ export function RecipeSourceList({
               `singleSelect` it's always zero or one, which the row's own
               highlight (and the checkmark next to it) already says. */}
           {!singleSelect && !onOpen && selectedCount > 0 && (
-            <span className={`text-cp-caption font-bold text-ink${page ? " max-sm:sr-only" : ""}`} role="status">
+            <span className="text-cp-caption font-bold text-ink" role="status">
               {selectionCount(selectedCount, hiddenCount)}
               {alreadyAdded > 0 && (
                 <span className="font-medium text-ink-soft">
@@ -570,7 +559,7 @@ export function RecipeSourceList({
         </p>
       )}
 
-      {!page && searchBox}
+      {searchBox}
 
       {loading && (
         <div className="h-40 grid place-items-center text-ink-soft rounded-2xl border border-dashed border-line-strong">

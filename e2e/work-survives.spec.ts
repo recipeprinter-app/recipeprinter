@@ -329,7 +329,7 @@ test("a library that fails to load says so, instead of showing no projects", asy
   await page.goto("/projects");
 
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText("No saved projects yet")).toHaveCount(0);
+  await expect(page.getByText("No recipes yet")).toHaveCount(0);
 });
 
 /** A 64×48 photo-coloured PNG, big enough to decode and downscale like a real one. */

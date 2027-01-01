@@ -88,7 +88,13 @@ test("the home page", async ({ page }) => {
   await clean(page, "with saved recipes");
   await page.goto("/projects?view=recipes&choose=all");
   await expect(page.getByRole("button", { name: /^Create cookbook/ })).toBeVisible();
-  await clean(page, "the Recipes tab");
+  await clean(page, "My recipes, choosing recipes");
+  await page.goto("/projects");
+  await page.getByRole("button", { name: /^More actions for/ }).first().click();
+  await clean(page, "My recipes, a recipe's menu");
+  await page.getByRole("menuitem", { name: "Add to project" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await clean(page, "My recipes, adding to a project");
 });
 
 test("a book: its pages, organizing it, and adding to it", async ({ page, isMobile }) => {

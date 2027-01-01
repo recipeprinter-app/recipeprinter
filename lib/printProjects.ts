@@ -21,7 +21,6 @@ import type { ThemeLooks } from "@/lib/themeLooks";
 import { metaSectionsFromFull, type ProjectMeta } from "@/lib/project";
 import { stripUndefined } from "@/lib/firebase/stripUndefined";
 import { slimRecipe } from "@/lib/slimIngredients";
-import { projectLibraryChanged } from "@/lib/projectCount";
 import {
   recipePrinterProjectPath,
   recipePrinterProjectsPath,
@@ -105,6 +104,7 @@ export function summarizePrintProject(project: PrintProject): PrintProjectSummar
     recipeCount: recipeCountOf(sections),
     coverThumbs: coverThumbsOf(sections),
     sections: metaSectionsFromFull(sections),
+    settings: project.settings && { cardSize: project.settings.cardSize },
     contentVersion: project.contentVersion,
   };
 }
@@ -573,7 +573,6 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
     // This very save, retried after its reply was lost: already there, and
     // described exactly as that attempt wrote it.
     const alreadyLanded = storedOrder === saveOrder;
-    const created = !stored;
     let next = stripUndefined(slimIngredients({
       ...project,
       saveId,
@@ -592,7 +591,7 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
     const signature = contentSignature(strippedContent);
     if (alreadyLanded) {
       const landed = stored as StoredContentForm;
-      return { project: { ...next, contentVersion: landed.contentVersion === 3 ? 3 : 2 } as PrintProject, signature, created };
+      return { project: { ...next, contentVersion: landed.contentVersion === 3 ? 3 : 2 } as PrintProject, signature };
     }
 
     // One document, or parts (lib/projectContentParts): by size, and by the
@@ -639,7 +638,7 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
     transaction.set(ref, stripUndefined({ ...parent, ...written }));
     contentWrites.forEach((write) => write());
     next = { ...next, contentVersion: written.contentVersion } as PrintProject;
-    return { project: next, signature, created };
+    return { project: next, signature };
   });
 
   // Recorded out here rather than inside the callback: Firestore re-runs a
@@ -649,10 +648,6 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
     revision: Number(committed.project.revision ?? 0),
     signature: committed.signature,
   });
-  // A new project: the account menu's count (lib/projectCount) is kept on
-  // this device and re-reads itself on this. A save of one that already
-  // existed changes nothing it counts.
-  if (committed.created) projectLibraryChanged(project.ownerUid);
   // Its recipes are kept in Your recipes too, so they stay there after they
   // leave this project. Not awaited: it never holds a save (or a print).
   void inBackground(import("@/lib/recipeLibrary").then(({ keepProjectRecipes }) => keepProjectRecipes([committed.project])));
@@ -696,6 +691,35 @@ export async function renamePrintProject(
     const updatedAt = Date.now();
     transaction.update(ref, { title, projectTitle: title, revision, updatedAt, saveId: uid() });
     return { fromRevision, revision, updatedAt };
+  });
+}
+
+/**
+ * Saves a separate copy of a project, from the account's own version of it.
+ *
+ * Everything in it is the copy's own: its recipes carry no link back, so an
+ * edit in one is never offered to the other. It is a new project to the
+ * account too, so what was bought with the original stays with the original.
+ * Photos are shared by address, and deleting a project never deletes photos.
+ */
+export async function duplicatePrintProject(ownerUid: string, projectId: string): Promise<PrintProject> {
+  const original = await loadPrintProject(ownerUid, projectId);
+  if (!original) throw new Error("That project isn't in this account.");
+  const { revision: _revision, saveId: _saveId, contentVersion: _version, heldByAccount: _held, ...rest } = original;
+  const title = `${original.title || (original.kind === "printProject" ? "Untitled recipe cards" : "Untitled cookbook")} (copy)`;
+  const now = Date.now();
+  return savePrintProject({
+    ...rest,
+    id: createPrintProjectId(),
+    ownerUid,
+    title,
+    projectTitle: title,
+    sections: original.sections.map((section) => ({
+      ...section,
+      items: section.items.map(({ link: _link, ...item }) => item),
+    })),
+    createdAt: now,
+    updatedAt: now,
   });
 }
 
@@ -1078,8 +1102,6 @@ export async function deletePrintProject(
     }),
     restartFirestoreNetwork,
   );
-  // Gone from the account: the menu's count re-reads (see savePrintProject).
-  projectLibraryChanged(ownerUid);
   void leaveSharedRecipes(ownerUid, projectId);
 }
 

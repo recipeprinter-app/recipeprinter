@@ -140,7 +140,7 @@ export function SavedWorkCard({
           <>
             <li>
               <Tile
-                title="Your recipes"
+                title="My recipes"
                 href={RECIPES_PAGE}
                 onClick={() => pressed("see_recipes")}
                 art={<TileArt urls={recipes.photos} />}

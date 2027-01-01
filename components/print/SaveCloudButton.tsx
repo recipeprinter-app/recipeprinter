@@ -32,6 +32,7 @@ export function SaveCloudButton({
   onSave,
   disabled = false,
   signedIn,
+  recipe = false,
   size,
   bare = false,
 }: {
@@ -43,6 +44,8 @@ export function SaveCloudButton({
   /** Nothing to save yet: an empty deck, signed in. */
   disabled?: boolean;
   signedIn: boolean;
+  /** One recipe on its own, kept with its recipe and not as a project. */
+  recipe?: boolean;
   /** The bar it sits in: `SiteHeader`'s 32px controls or the phone's 30px. */
   size: "header" | "compact";
   /** No box: beside the project's name in the desktop header. */
@@ -50,6 +53,7 @@ export function SaveCloudButton({
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const place = recipe ? "My recipes" : "Projects";
   const [now, setNow] = useState(() => Date.now());
   const className = `icon-button${bare ? " icon-button--bare" : ""} rp-history-button rp-history-button--${size} rp-save-cloud`;
 
@@ -75,7 +79,7 @@ export function SaveCloudButton({
   }
 
   if (state === "unsaved") {
-    const label = signedIn ? "Save to Projects" : "Sign in to save to Projects";
+    const label = signedIn ? `Save to ${place}` : `Sign in to save to ${place}`;
     return (
       <button
         type="button"
@@ -96,8 +100,8 @@ export function SaveCloudButton({
         ref={anchorRef}
         type="button"
         className={className}
-        aria-label="Saved to Projects"
-        title="Saved to Projects"
+        aria-label={`Saved to ${place}`}
+        title={`Saved to ${place}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}

@@ -1134,6 +1134,9 @@ export type EventProps = {
       menu inside the open project. */
   project_renamed: { from: "projects" | "project"; kind: "cookbook" | "printProject" };
 
+  /** A cook saved a separate copy of a project, from My recipes. From 2027-01-01. */
+  project_duplicated: { kind: "cookbook" | "printProject"; recipes: number };
+
   /** Opening a saved book found this device holding edits the account never
       received (the tab closed before autosave landed), so the device copy
       opened instead and saved itself (lib/unsavedLocalCopy). Silent for the
@@ -1157,10 +1160,11 @@ export type EventProps = {
     signedIn: boolean;
     recipes: number;
   };
-  /** A new cookbook or set of cards begun from the Recipes tab, which copies
-      recipes already saved and uses no imports. `of` is how many there were to
-      choose from. From 2027-01-01. */
-  saved_recipes_used: { as: "cookbook" | "cards"; recipes: number; of: number; signedIn: boolean };
+  /** Recipes used again from My recipes, which copies them and uses no imports:
+      printed, or put in a new cookbook, cards or pages, or in a project they
+      have. `saved_print`: reopened as they last set it up to print. `of` is
+      how many there were to choose from. From 2027-01-01. */
+  saved_recipes_used: { as: "cookbook" | "cards" | "pages" | "print" | "saved_print" | "project"; recipes: number; of: number; signedIn: boolean };
   /** The first change to a recipe that came back with `saved_work_reopened`.
       A recipe added since doesn't count, nor does a layout change. */
   saved_work_edited: { from: "account" | "browser"; daysSinceSaved: number };
