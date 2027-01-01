@@ -107,6 +107,11 @@ for (const cookbook of [false, true]) {
               }),
             )
             .toBe(true);
+          // Reset is by the heading, and only while there's something to reset.
+          const reset = sheet(page).getByRole("button", { name: "Reset to theme defaults" });
+          await reset.click();
+          await expect.poll(font).toBe(was);
+          await expect(reset).toHaveCount(0);
           // The pick lays the pages out again first.
           await deckSettled(page);
           await scrollToPage(page, start);
