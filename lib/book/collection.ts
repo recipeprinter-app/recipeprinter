@@ -166,14 +166,22 @@ export function approvedItem(submission: CollectionSubmission, recipe: Recipe, n
     collection is gone. Nothing was added here, and nothing is left to do. */
 export type ApproveOutcome = "added" | "already" | "decided" | "failed";
 
+export interface AdoptedPhotos {
+  photoUrls: string[];
+  /** How many were gone from storage, and never will be copied. */
+  missing: number;
+}
+
 export interface ApproveDeps {
   /** The organizer's own copies of its photos (`adoptPhotos`); null when refused. */
-  adoptPhotos: (submissionId: string) => Promise<string[] | null>;
+  adoptPhotos: (submissionId: string) => Promise<AdoptedPhotos | null>;
   /** Puts items in the book as the Add dialog's "Your recipes" does; answers how many landed. */
   addToBook: (items: QueueItem[]) => Promise<number>;
   bookHas: (itemId: string) => boolean;
   /** Still in the inbox to be decided on, as of now. */
   stillWaiting: (submissionId: string) => boolean;
+  /** It went in without a photo that is gone. */
+  photoMissing: () => void;
   now: () => number;
 }
 
@@ -182,6 +190,7 @@ export interface ApproveDeps {
  * never points at a waiting photo, which goes with the collection), then the
  * recipe into the book under its fixed id. Each step is safe to repeat, so a
  * second press, a second tab or a retry after a failure adds the recipe once.
+ * A photo that can't be copied yet stops it; one that is gone doesn't, and is said.
  * The inbox records the approval when the book is saved.
  */
 export async function approveSubmission(
@@ -192,17 +201,18 @@ export async function approveSubmission(
   if (deps.bookHas(submission.itemId)) return "already";
   // Several are added one after another, each waiting on its photos.
   if (!deps.stillWaiting(submission.id)) return "decided";
-  let photoUrls: string[] = [];
+  let photos: AdoptedPhotos = { photoUrls: [], missing: 0 };
   if (submission.photoUrls.length > 0) {
     const adopted = await deps.adoptPhotos(submission.id).catch(() => null);
     if (deps.bookHas(submission.itemId)) return "already";
     if (!deps.stillWaiting(submission.id)) return "decided";
     if (!adopted) return "failed";
-    photoUrls = adopted;
+    photos = adopted;
   }
-  const recipe = recipeFromSubmission(submission, { includeNote: options.includeNote, photoUrls });
+  const recipe = recipeFromSubmission(submission, { includeNote: options.includeNote, photoUrls: photos.photoUrls });
   const added = await deps.addToBook([approvedItem(submission, recipe, deps.now())]).catch(() => 0);
   if (added === 0) return deps.bookHas(submission.itemId) ? "already" : "failed";
+  if (photos.missing > 0) deps.photoMissing();
   return "added";
 }
 

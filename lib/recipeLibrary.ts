@@ -76,10 +76,6 @@ export interface LibraryRow {
   linkIds: string[];
 }
 
-export type LibrarySort = "newest" | "oldest" | "edited" | "az";
-/** "all", "loose" (in no project) or a project id. */
-export type LibraryFilter = string;
-
 export function libraryPath(uid: string) {
   return ["products", "recipePrinter", "users", uid, "recipes"] as const;
 }
@@ -396,13 +392,13 @@ export async function keepRecipesOfDeletedProject(
   await keepProjectRecipes([await project.catch(() => null)], { uid });
 }
 
-export async function loadLibraryRecipes(uid: string): Promise<Array<LibraryRecipeDoc & { id: string }>> {
+export async function loadLibraryRecipes(uid: string, most = LIBRARY_LIMIT): Promise<Array<LibraryRecipeDoc & { id: string }>> {
   const [{ collection, getDocsFromServer, limit, orderBy, query }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
   const snapshot = await getDocsFromServer(
-    query(collection(getDb(), ...libraryPath(uid)), orderBy("importedAt", "desc"), limit(LIBRARY_LIMIT)),
+    query(collection(getDb(), ...libraryPath(uid)), orderBy("importedAt", "desc"), limit(most)),
   );
   return snapshot.docs.map((entry) => ({ id: entry.id, ...(entry.data() as LibraryRecipeDoc) }));
 }
@@ -658,24 +654,12 @@ export function buildLibraryRows(
   return rows;
 }
 
-export function visibleLibraryRows(
-  rows: LibraryRow[],
-  { query, filter, sort }: { query: string; filter: LibraryFilter; sort: LibrarySort },
-): LibraryRow[] {
+/** The rows that match a search, newest first. */
+export function visibleLibraryRows(rows: LibraryRow[], query: string): LibraryRow[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const filtered = rows.filter((row) => {
-    if (filter === "loose" && row.projects.length > 0) return false;
-    if (filter !== "all" && filter !== "loose" && !row.projects.some((ref) => ref.id === filter)) return false;
-    return terms.every((term) => row.searchText.includes(term));
-  });
-  const byTitle = (a: LibraryRow, b: LibraryRow) =>
-    a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true });
-  return filtered.sort((a, b) => {
-    if (sort === "az") return byTitle(a, b);
-    if (sort === "oldest") return a.addedAt - b.addedAt || byTitle(a, b);
-    if (sort === "edited") return b.editedAt - a.editedAt || byTitle(a, b);
-    return b.addedAt - a.addedAt || byTitle(a, b);
-  });
+  return rows
+    .filter((row) => terms.every((term) => row.searchText.includes(term)))
+    .sort((a, b) => b.addedAt - a.addedAt || a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true }));
 }
 
 /** Separate copies of the chosen rows, ready to open in a new project. */
@@ -693,6 +677,36 @@ export function copiesOfLibraryRows(rows: LibraryRow[]): QueueItem[] {
       addedAt: Date.now(),
     };
   });
+}
+
+/** Releases from here on keep every project's recipes as it saves. A project
+    last saved before may hold some that were never kept on their own. */
+const PROJECTS_KEPT_SINCE = Date.UTC(2026, 11, 7);
+/** The most the home page reads: kept recipes, and older projects. */
+const NEWEST_KEPT = 60;
+const OLDER_PROJECTS = 12;
+
+/**
+ * The newest saved recipes, for a page that only says how many there are and
+ * shows a few (the home page), at a fraction of `loadLibrary`'s reads. `more`:
+ * there are, or may be, others. Writes nothing.
+ */
+export async function loadNewestLibraryRows(
+  uid: string,
+  projects: ReadonlyArray<{ id: string; updatedAt: number }>,
+): Promise<{ rows: LibraryRow[]; more: boolean }> {
+  const docs = await loadLibraryRecipes(uid, NEWEST_KEPT + 1);
+  const older = projects.filter((project) => !(project.updatedAt >= PROJECTS_KEPT_SINCE));
+  let loaded: PrintProject[] = [];
+  if (older.length > 0 && docs.length <= NEWEST_KEPT) {
+    const { loadPrintProject } = await import("@/lib/printProjects");
+    const read = await Promise.all(older.slice(0, OLDER_PROJECTS).map(({ id }) => loadPrintProject(uid, id)));
+    loaded = read.filter((project): project is PrintProject => Boolean(project));
+  }
+  return {
+    rows: visibleLibraryRows(buildLibraryRows(docs, loaded), ""),
+    more: docs.length > NEWEST_KEPT || older.length > OLDER_PROJECTS,
+  };
 }
 
 /** The copies `keepProjectRecipes` holds for these projects, without writing. */

@@ -72,7 +72,7 @@ import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
 import { OrganizeSelectionBar } from "@/components/print/OrganizeSelectionBar";
-import { TableCheckbox } from "@/components/DataTable";
+import { TableCheckbox } from "@/components/TableCheckbox";
 import { bookCategories } from "@/lib/recipeCategories";
 import {
   isOrganizeViewActive,

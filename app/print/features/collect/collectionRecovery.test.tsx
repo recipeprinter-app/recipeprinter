@@ -187,7 +187,7 @@ beforeEach(() => {
   Object.assign(cloud, { outage: null, update: null });
   page.baseline.current = JSON.stringify({ items: [], meta: { sections: [] } });
   page.state = { uid: "amelia", projectId: "book", items: [], saveStatus: "saved" } satisfies Page;
-  calls.adopt.mockReset().mockResolvedValue(["https://own/1.jpg"]);
+  calls.adopt.mockReset().mockResolvedValue({ photoUrls: ["https://own/1.jpg"], missing: 0 });
   calls.create.mockReset();
   calls.errorToast.mockReset();
   calls.saveBook.mockReset().mockResolvedValue(undefined);
@@ -324,7 +324,7 @@ it("shows and adds nothing of one account's or book's in another", async () => {
   // The next account's copy of the same book has the same id.
   for (const next of [{ uid: null, projectId: "book" }, { uid: "bob", projectId: "book" }, { uid: "amelia", projectId: "other" }]) {
     const name = JSON.stringify(next);
-    let copied = (_urls: string[]) => {};
+    let copied = (_photos: object) => {};
     calls.adopt.mockImplementationOnce(() => new Promise((resolve) => (copied = resolve)));
     setPage({ uid: "amelia", projectId: "book", items: [] });
     await openBook();
@@ -335,7 +335,7 @@ it("shows and adds nothing of one account's or book's in another", async () => {
 
     shown = [];
     await act(async () => setPage(next));
-    await act(async () => copied(["https://own/1.jpg"]));
+    await act(async () => copied({ photoUrls: ["https://own/1.jpg"], missing: 0 }));
     expect(shown.length, name).toBeGreaterThan(0);
     expect(shown.filter((render) => render.started || render.waiting > 0), name).toEqual([]);
     expect(screen.queryByText("Soup"), name).toBeNull();
@@ -361,7 +361,7 @@ it("leaves alone what was decided elsewhere, or arrived, while adding several", 
   await openBook();
   await openInbox();
   await tick("Pie", "Soup", "Stew", "Rolls");
-  let copied = (_urls: string[]) => {};
+  let copied = (_photos: object) => {};
   calls.adopt.mockImplementationOnce(() => new Promise((resolve) => (copied = resolve)));
   addTicked();
   await waitFor(() => expect(calls.adopt).toHaveBeenCalledTimes(1));
@@ -373,7 +373,7 @@ it("leaves alone what was decided elsewhere, or arrived, while adding several", 
     send("amelia", declined, { status: "declined" });
     send("amelia", "Bars");
   });
-  await act(async () => copied(["https://own/1.jpg"]));
+  await act(async () => copied({ photoUrls: ["https://own/1.jpg"], missing: 0 }));
   await waitFor(() => expect(inBook()).toEqual([first, last]));
   await bookSaves();
   await waitFor(() => expect(statusOf(last)).toBe("approved"));
@@ -466,4 +466,20 @@ it("saves a cookbook that was never saved before opening, saying it is on its wa
   expect(calls.saveBook).toHaveBeenCalled();
   expect(entry.opening).toBe(false);
   expect(calls.errorToast).toHaveBeenCalledTimes(1);
+});
+
+it("adds a recipe whose photo is gone, and says which ones went in without it", async () => {
+  for (const title of ["Soup", "Pie", "Bread"]) send("amelia", title, { photoUrls: ["https://waiting/1.jpg"] });
+  calls.adopt.mockImplementation(async (_project: string, id: string) =>
+    id === "Bread" ? { photoUrls: ["https://own/1.jpg"], missing: 0 } : { photoUrls: [], missing: 1 });
+  await openBook();
+  await openInbox();
+  await tick("Soup", "Pie", "Bread");
+  addTicked();
+  await waitFor(() => expect([...inBook()].sort()).toEqual(["Bread", "Pie", "Soup"]));
+  await waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
+  // One toast replaces another, so the last has to name them all.
+  const said = calls.errorToast.mock.lastCall![0] as string;
+  for (const title of ["Soup", "Pie"]) expect(said).toContain(title);
+  expect(said).not.toContain("Bread");
 });

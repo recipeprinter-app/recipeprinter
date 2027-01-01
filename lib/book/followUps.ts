@@ -36,17 +36,6 @@ export function saveCanResume(page: PageRebuilt & { cookbook: boolean }): boolea
 }
 
 /**
- * "Sign in to keep it", pressed on the home page, can open sign-in: nobody is
- * signed in, that is known rather than still being looked up, and the project
- * is on screen behind it.
- */
-export function signInToSaveCanOpen(
-  page: Omit<PageRebuilt, "attachChecked"> & { authReady: boolean; cookbook: boolean },
-): boolean {
-  return page.authReady && !page.signedIn && saveCanResume({ ...page, signedIn: true, attachChecked: true });
-}
-
-/**
  * A cookbook purchase asked for before signing in can carry on: the same,
  * for a cookbook, once whether the account already owns it is known (a book
  * bought elsewhere goes straight to its download).

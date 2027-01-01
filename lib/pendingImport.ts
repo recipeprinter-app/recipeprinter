@@ -46,6 +46,9 @@ export type PendingImport = PendingPayload & {
   /** What the landing page's button promised (lib/arrival.ts). Absent from
       anywhere else, and from a tab opened before 2026-12-31. */
   opensAs?: OpensAs;
+  /** `ready` recipes chosen from the cook's own saved ones, so the page
+      doesn't say it imported them. */
+  alreadyKept?: boolean;
 };
 
 type PendingPayload =
@@ -81,7 +84,7 @@ type PendingPayload =
 
 // The sessionStorage descriptor never carries image bytes — for `images` it holds
 // only the label and defers the data-URLs to IndexedDB.
-type StoredDescriptor = { intoProject?: string; opensAs?: OpensAs } & (
+type StoredDescriptor = { intoProject?: string; opensAs?: OpensAs; alreadyKept?: boolean } & (
   | { kind: "empty" }
   | { kind: "url"; url: string }
   | { kind: "text"; text: string }

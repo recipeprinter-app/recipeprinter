@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
-import { PickUpWhereYouLeftOff } from "@/components/PickUpWhereYouLeftOff";
+import { SavedWorkCard } from "@/components/SavedWorkCard";
 import { HolidayCookbookBanner } from "@/components/HolidayCookbookBanner";
 import { CookbookIntro } from "@/components/CookbookIntro";
 import { useHomeKind, type ImportKind } from "@/components/HomeKind";
@@ -97,7 +97,7 @@ export function PrinterWorkspace({
   /** A handoff is on its way to /print, so the submit wears a spinner instead
       of its arrow. Stays true for the rest of this page's life — see `handoff`. */
   const [opening, setOpening] = useState(false);
-  /** The project they left is filed, so "Pick up where you left off" can name it. */
+  /** The project they left is filed, so the card below can name it. */
   const [settled, setSettled] = useState(false);
   /** Set from the first moment of a handoff, before `opening` can render. A
       paste starts one on its own, and the button is often pressed right after
@@ -306,8 +306,8 @@ export function PrinterWorkspace({
     else void open(`/print?project=${encodeURIComponent(choice.projectId)}`);
   }
 
-  /** The project on the card below, opened. False while something else is already opening. */
-  function pickUp(page: string): boolean {
+  /** The cookbook on the card below, opened. False while something else is already opening. */
+  function openSaved(page: string): boolean {
     if (handingOffRef.current) return false;
     handingOffRef.current = true;
     void open(page);
@@ -474,7 +474,7 @@ export function PrinterWorkspace({
         )}
       </div>
       )}
-      {settled && <PickUpWhereYouLeftOff onOpen={pickUp} onWarm={warmWorkspace} />}
+      {settled && <SavedWorkCard onOpen={openSaved} onWarm={warmWorkspace} />}
       {/* Starts an empty book from the Recipe cards tab, so it reaches
           `handoff` as a cookbook. Not under the Cookbook tab, which already is
           this pitch. */}
