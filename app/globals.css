@@ -2235,15 +2235,6 @@
          more's button) in the band. */
       transform-origin: 50% 18%;
     }
-    /* Only on a tall phone, where the offer fits with room to spare above it. */
-    .pro-dialog-art--if-it-fits {
-      height: 96px;
-    }
-    @media (max-height: 719.98px) {
-      .pro-dialog-art--if-it-fits {
-        display: none;
-      }
-    }
     /* A picture with a wide phone version fills the band as drawn. */
     .pro-dialog-art__image.has-phone {
       padding: 0;

@@ -84,7 +84,6 @@ const STUDIO_IMAGE = {
     2027-01-01), on the same blue as the other dialogs (2027-01-01). */
 const COLLECT_IMAGE: ProDialogImage = {
   src: "/images/dialog-collect-recipes.jpg",
-  phoneSrc: "/images/dialog-collect-tall-phone.jpg",
   backdrop: DIALOG_BACKDROP,
   alt: "Grandma sending her bruschetta to Our Family Cookbook through a shared link, above recipes from Grandma, Mom and Aunt Sarah, all picked",
   width: 1600,

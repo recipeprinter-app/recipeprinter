@@ -4176,6 +4176,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Make a bridal shower recipe book with your guests' favorite recipes",
       "Turn bridal shower recipe cards into a recipe book",
     ),
+    breadcrumbLabel: whenCollecting("Bridal shower recipe book") || undefined,
     anchor: "Bridal shower recipe book",
     lede: whenCollecting(
       "Add a link to the invitation and guests can send their recipe before the shower. Prefer recipe cards? Take a photo of each one afterward. Either way, the couple has a recipe book to keep.",
