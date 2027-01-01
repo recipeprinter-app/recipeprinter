@@ -230,9 +230,9 @@ test("the bar's Print button spans a phone but stays a button's width on a table
 /**
  * A card's Size sheet is as tall as what's in it. It took Theme's full height
  * for two tiles, most of the screen empty under them (Amelia, 2026-12-24).
- * Theme keeps the full height, for its themes.
+ * Theme takes half, with the page over it (2027-01-01).
  */
-test("the phone's Size sheet ends where its settings do, and Theme's stays tall", async ({ page }) => {
+test("the phone's Size sheet ends where its settings do, and Theme's leaves the page in view", async ({ page }) => {
   await page.addInitScript(() => {
     const recipe = { title: "Pea Soup", ingredients: [{ raw: "1 cup peas" }], instructions: [{ step: 1, text: "Simmer." }] };
     sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify([{ id: "r1", method: "manual", source: "test", status: "ready", title: "Pea Soup", addedAt: 0, recipe }]));
@@ -262,6 +262,6 @@ test("the phone's Size sheet ends where its settings do, and Theme's stays tall"
     }
     await open("Theme");
     await expect(sheet).toBeVisible();
-    expect(await height(), `${viewport.width}px, Theme`).toBeGreaterThan(viewport.height * 0.7);
+    expect(await height(), `${viewport.width}px, Theme`).toBeCloseTo(Math.min(viewport.height * 0.54, 440), 0);
   }
 });

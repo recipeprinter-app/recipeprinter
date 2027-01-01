@@ -230,6 +230,9 @@
      status bar and a sliver above it so it still reads as a sheet. A sheet
      whose content fits stays as short as its content; one that scrolls takes
      the screen rather than stopping halfway (Amelia, 2026-12-14). */
+  /* /print on a phone: the settings sheet with the page showing above it. */
+  --rp-preview-sheet-h: min(54vh, 440px); /* dvh below, too */
+  --rp-preview-ground: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-page));
   --cp-sheet-max-h: calc(100vh - max(16px, env(safe-area-inset-top) + 8px)); /* dvh below, where it's known */
   /* The room under a phone sheet's last item, over the phone's home bar where
      it has one (Amelia, 2026-12-24). */
@@ -367,6 +370,7 @@
 @supports (height: 100dvh) {
   :root {
     --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
+    --rp-preview-sheet-h: min(54dvh, 440px);
   }
 }
 

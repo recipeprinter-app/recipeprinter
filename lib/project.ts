@@ -791,9 +791,8 @@ export function deleteSectionFromMeta(meta: ProjectMeta, sectionId: string): Pro
  *
  * One name, resolved in order of how deliberate it was: an explicit rename
  * first, then the cookbook's cover, then the book set aside behind a card job,
- * then what its recipes call it, and only then a generic label. One recipe
- * names its project; several recipe cards go by their date
- * (`datedCardsTitle`), which callers pass in the recipe's place.
+ * then what its recipes call it, and only then a generic label. Recipe cards
+ * go by their date (`datedCardsTitle`), which callers pass in the recipe's place.
  */
 export function projectDisplayTitle(
   meta: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
@@ -817,19 +816,22 @@ export function recipeCardsTitle(at: number): string {
 /** Cards started before this keep going by their first recipe: a project
     someone already knows by a name doesn't change it on its next save. */
 export const DATED_CARDS_FROM = Date.UTC(2026, 11, 24);
+/** The same for a project of one card, which was named after its recipe until
+    then (Amelia, 2027-01-01). */
+export const DATED_SINGLE_CARD_FROM = Date.UTC(2027, 0, 1, 18);
 
 /**
- * What several recipe cards nobody named are called (Amelia, 2026-12-24): the
- * day the first of them was added, not the first recipe's name, which says
- * nothing about the rest. The day comes from the recipes, so saving again
- * later doesn't move it. Undefined for one recipe, a cookbook, or cards from
- * before `DATED_CARDS_FROM`, which all go by their first recipe.
+ * What recipe cards nobody named are called (Amelia, 2026-12-24; one card too
+ * since 2027-01-01): the day the first of them was added, not the first
+ * recipe's name. The day comes from the recipes, so saving again later doesn't
+ * move it. Undefined for a cookbook, no recipes, or cards from before the
+ * dates above, which go by their first recipe.
  */
 export function datedCardsTitle(items: readonly Pick<QueueItem, "recipe" | "addedAt">[], cookbookMode: boolean | undefined): string | undefined {
   const added = items.filter((item) => item.recipe).map((item) => item.addedAt);
-  if (cookbookMode || added.length < 2) return undefined;
+  if (cookbookMode || added.length === 0) return undefined;
   const started = Math.min(...added);
-  return started >= DATED_CARDS_FROM ? recipeCardsTitle(started) : undefined;
+  return started >= (added.length === 1 ? DATED_SINGLE_CARD_FROM : DATED_CARDS_FROM) ? recipeCardsTitle(started) : undefined;
 }
 
 /**
@@ -849,15 +851,17 @@ export function madeFromTitle(
 
 /**
  * What /print calls a project while nobody is signed in (Amelia, 2026-12-21):
- * a name they gave it, or a cookbook's cover title, else "Untitled". Never the
- * first recipe's title: there is no project in Projects yet to be named after
- * it. Signed in, `projectDisplayTitle` names it.
+ * a name they gave it, or a cookbook's cover title, else "Recipe cards" and the
+ * day for cards (2027-01-01) and "Untitled" for a cookbook. Never the first
+ * recipe's title: there is no project in Projects yet to be named after it.
  */
 export function signedOutProjectTitle(
   meta: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
+  items: readonly Pick<QueueItem, "recipe" | "addedAt">[] = [],
 ): string {
+  if (!meta.cookbookMode) return projectDisplayTitle(meta, datedCardsTitle(items, false) ?? recipeCardsTitle(Date.now()));
   const named = projectDisplayTitle(meta);
-  return named === "Untitled cookbook" || named === "Recipe cards" ? "Untitled" : named;
+  return named === "Untitled cookbook" ? "Untitled" : named;
 }
 
 /**
