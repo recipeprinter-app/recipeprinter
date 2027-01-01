@@ -20,7 +20,7 @@ export const FREE_COOKBOOK_RECIPES = 10;
 export const IMPORT_ALLOWANCE_LIVE = true;
 // No "no account required" here: beside a link to Pro it reads as if Pro
 // needs no account either (Amelia, 2026-10-10).
-export const FREE_IMPORTS_LINE = `${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days`;
+export const FREE_IMPORTS_LINE = `${FREE_IMPORTS_PER_WINDOW} free imports every ${FREE_IMPORT_WINDOW_DAYS} days`;
 
 /**
  * Whether the count is drawn red: more than 8 of 10 used, like Claude's own

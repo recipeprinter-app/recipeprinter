@@ -50,7 +50,7 @@ test("a tile's rename and delete are no bigger than the page's own buttons", asy
   const account = page.getByRole("button", { name: "Open account or sign in" });
   await untilHydrated(account);
   await account.click();
-  await page.getByRole("button", { name: /^Sign in or create an account/ }).click();
+  await page.getByRole("button", { name: "Sign in or sign up" }).click();
   const field = page.locator('input[type="email"]').first();
   await field.fill(email);
   await field.press("Enter");

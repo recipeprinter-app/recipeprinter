@@ -325,17 +325,14 @@ export default function AccountAvatarButton({
             <div className="mb-cp-1 border-b border-line pb-cp-1">
               <button
                 type="button"
-                className="flex w-full items-start gap-2 rounded-lg px-cp-2 py-1.5 text-left text-cp-small hover:bg-page"
+                className={ROW_CLASS}
                 onClick={() => {
                   closeMenu();
                   setLogin({});
                 }}
               >
-                <LoginIcon size={ICON_SIZE.md} className="mt-0.5 shrink-0 text-ink-soft" />
-                <span>
-                  <span className="block font-semibold text-ink">Sign in or create an account</span>
-                  <span className="block text-cp-caption text-ink-soft">Keep your recipes across devices.</span>
-                </span>
+                <LoginIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
+                Sign in or sign up
               </button>
             </div>
           )}
