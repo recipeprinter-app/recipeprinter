@@ -11,6 +11,7 @@ import {
   submissionFormFrom,
   submissionFromStored,
   submittedFieldsOf,
+  type AdoptedPhotos,
   type CollectionSubmission,
 } from "@/lib/book/collection";
 import { combineConflictingBooks } from "@/lib/book/conflictMerge";
@@ -190,10 +191,10 @@ describe("the contributor's form", () => {
 });
 
 describe("approving", () => {
-  function book(opts: { adopt?: () => Promise<string[] | null>; add?: (items: QueueItem[]) => Promise<number> } = {}) {
+  function book(opts: { adopt?: () => Promise<AdoptedPhotos | null>; add?: (items: QueueItem[]) => Promise<number> } = {}) {
     const items: QueueItem[] = [];
     const deps = {
-      adoptPhotos: vi.fn(opts.adopt ?? (async () => ["https://storage.example/users/u1/collections/s1-0.jpg"])),
+      adoptPhotos: vi.fn(opts.adopt ?? (async () => ({ photoUrls: ["https://storage.example/users/u1/collections/s1-0.jpg"], missing: 0 }))),
       addToBook: vi.fn(
         opts.add ??
           (async (next: QueueItem[]) => {
@@ -204,6 +205,7 @@ describe("approving", () => {
       ),
       bookHas: (id: string) => items.some((item) => item.id === id),
       stillWaiting: () => true,
+      photoMissing: vi.fn(),
       now: () => 7,
     };
     return { items, deps };
@@ -223,7 +225,7 @@ describe("approving", () => {
 
   it("puts nothing in the book when the photos can't be copied, and tries again cleanly", async () => {
     let refuse = true;
-    const { items, deps } = book({ adopt: async () => (refuse ? null : ["https://storage.example/own.jpg"]) });
+    const { items, deps } = book({ adopt: async () => (refuse ? null : { photoUrls: ["https://storage.example/own.jpg"], missing: 0 }) });
     expect(await approveSubmission(submission(), { includeNote: false }, deps)).toBe("failed");
     expect(items).toHaveLength(0);
     refuse = false;

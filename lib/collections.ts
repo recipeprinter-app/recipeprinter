@@ -1,7 +1,7 @@
 "use client";
 
 import { withAnonId } from "@/lib/parser";
-import type { CollectionState, RecipeCollection, SubmissionMethod, SubmittedRecipe } from "@/lib/book/collection";
+import type { AdoptedPhotos, CollectionState, RecipeCollection, SubmissionMethod, SubmittedRecipe } from "@/lib/book/collection";
 
 /**
  * Collect recipes' adapter: CookPilot's `recipePrinterCollection` callable,
@@ -83,11 +83,12 @@ export function deleteCollectionForProject(projectId: string): Promise<void> {
 
 /**
  * The organizer's own copies of a submission's photos, made before its recipe
- * goes in the book. Repeatable: the same URLs every time.
+ * goes in the book. Repeatable: the same URLs every time. A photo that isn't in
+ * storage any more is counted in `missing`; storage not answering throws.
  */
-export async function adoptSubmissionPhotos(projectId: string, submissionId: string): Promise<string[] | null> {
-  const answer = await call<{ status: string; photoUrls?: string[] }>({ op: "adoptPhotos", projectId, submissionId });
-  return answer.status === "ok" ? (answer.photoUrls ?? []) : null;
+export async function adoptSubmissionPhotos(projectId: string, submissionId: string): Promise<AdoptedPhotos | null> {
+  const answer = await call<{ status: string; photoUrls?: string[]; missingPhotos?: number }>({ op: "adoptPhotos", projectId, submissionId });
+  return answer.status === "ok" ? { photoUrls: answer.photoUrls ?? [], missing: answer.missingPhotos ?? 0 } : null;
 }
 
 // ---- The contributor's -------------------------------------------------------------------------
