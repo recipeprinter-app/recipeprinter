@@ -5887,7 +5887,8 @@ textarea.recipe-page-fields__input {
       height: var(--rp-preview-sheet-h);
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) {
-      padding-bottom: var(--rp-preview-sheet-h) !important;
+      /* Less the sheet's corners, so the page runs on behind them. */
+      padding-bottom: calc(var(--rp-preview-sheet-h) - 20px) !important;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) > .recipe-mobile-settings-backdrop {
       display: none;
