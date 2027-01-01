@@ -151,6 +151,7 @@ export type SubmitAnswer = { status: "ok"; submissionId: string } | { status: Co
 /**
  * Sends the recipe. `submissionKey` is made once per recipe on the page and
  * sent again on a retry, so a recipe whose answer was lost is stored once.
+ * Changed in between, the newest (`sentAtMs`) is the one the organizer gets.
  */
 export function submitToCollection(input: {
   token: string;
@@ -161,5 +162,5 @@ export function submitToCollection(input: {
   photos: string[];
   method: SubmissionMethod;
 }): Promise<SubmitAnswer> {
-  return call({ op: "submit", ...input });
+  return call({ op: "submit", ...input, sentAtMs: Date.now() });
 }
