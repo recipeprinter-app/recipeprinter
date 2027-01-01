@@ -265,6 +265,8 @@ recipes and a dozen chapters.
 - **Recipes keep the order they were asked for**, in the chapter they were asked for,
   whichever finishes first (`noteAims`, lib/book/landing.ts). Never place one by the latest
   add target.
+- **One search box.** Every list with a search uses `SearchField`, at its one size (Amelia,
+  2027-01-01): Projects, Recipes, Organize and the import lists. Don't draw another.
 - **A phone finds recipes the way a computer does.** Organize has the same search, sort and
   filters on both, from the same parts (`SearchField`, `OrganizeSortMenu`, `OrganizeFilterMenu`,
   `lib/organizeFilter.ts`). Add one to both.

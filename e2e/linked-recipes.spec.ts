@@ -38,9 +38,9 @@ test("cards printed from a book are named after it, and an edit on one is offere
   const { email, uid } = await returningUser(request);
   await signIn(page, email);
   await page.goto("/projects");
-  const newCookbook = page.getByRole("button", { name: "New cookbook" }).first();
-  await untilHydrated(newCookbook);
-  await newCookbook.click();
+  const newProject = page.getByRole("button", { name: "New cookbook" });
+  await untilHydrated(newProject);
+  await newProject.click();
   await expect(page).toHaveURL(/\/print$/);
   await addFirstRecipe(page);
   await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();

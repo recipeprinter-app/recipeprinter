@@ -3399,21 +3399,6 @@
     border-color: var(--cp-accent);
     background: var(--cp-card);
   }
-  /* The organizer's toolbar on /print keeps its own look: the line-strong box
-     of the 32px buttons beside it, and the shared focus ring. */
-  .search-field--compact {
-    gap: 6px;
-    height: 32px;
-    padding: 0 2px 0 12px;
-    border-color: var(--cp-line-strong);
-    border-radius: 9px;
-    background: var(--cp-card);
-  }
-  .search-field--compact:focus-within {
-    border-color: var(--cp-line-strong);
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
   .search-field__input {
     flex: 1;
     min-width: 0;
@@ -3423,9 +3408,6 @@
     color: var(--cp-ink);
     font: inherit;
     font-size: var(--cp-fs-body);
-  }
-  .search-field--compact .search-field__input {
-    font-size: var(--cp-fs-small);
   }
   .search-field__input:focus {
     outline: none;
@@ -3448,11 +3430,6 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-  }
-  .search-field--compact .icon-button {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
   }
 
   /* What to do with the recipes ticked on the Recipes tab: under the list and
@@ -4133,7 +4110,10 @@
     position: absolute;
     top: var(--cp-space-2);
     left: var(--cp-space-2);
+    min-height: 20px;
+    padding: 0 7px;
     background: var(--cp-card);
+    font-size: var(--cp-fs-label);
   }
   .project-tile__actions {
     position: absolute;
@@ -4143,14 +4123,17 @@
   }
   .project-tile__menu {
     position: relative;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
     background: var(--cp-card);
   }
-  /* A finger's target reaches past the drawn 30px. */
+  /* A finger's target reaches past the drawn 24px. */
   @media (pointer: coarse) {
     .project-tile__menu::after {
       content: "";
       position: absolute;
-      inset: -7px;
+      inset: -10px;
     }
   }
   .project-tile__title {

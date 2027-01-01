@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchField } from "@/components/SearchField";
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
 import { selectionCount } from "@/lib/importSelection";
 import type { ImportSummary } from "@/lib/importSummary";
@@ -12,7 +13,6 @@ import {
   ClockIcon,
   ICON_SIZE,
   PlusIcon,
-  SearchIcon,
   SpinnerIcon,
   UsersIcon,
 } from "@/components/icons";
@@ -393,20 +393,14 @@ export function RecipeSourceList({
 
   const Heading = page ? "h2" : "h3";
   const searchBox = searchable && (
-    <div className={page ? "relative min-w-0 flex-1" : "relative"}>
-      <SearchIcon
-        size={page ? ICON_SIZE.md : ICON_SIZE.lg}
-        className={`absolute top-1/2 -translate-y-1/2 text-ink-soft ${page ? "left-3" : "left-4"}`}
-      />
-      <input
-        id={searchId}
-        className={`field ${page ? "!pl-9" : "!pl-11"}`}
-        placeholder={page ? "Search" : "Search your recipes..."}
-        aria-label={searchLabel}
-        value={queryText}
-        onChange={(event) => onQueryChange(event.target.value)}
-      />
-    </div>
+    <SearchField
+      id={searchId}
+      className={page ? "flex-1" : ""}
+      placeholder="Search recipes"
+      label={searchLabel}
+      value={queryText}
+      onChange={onQueryChange}
+    />
   );
 
   const row = (summary: ImportSummary) => (
