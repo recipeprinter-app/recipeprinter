@@ -43,11 +43,10 @@ export default function Home() {
       <SiteHeader sticky chrome="page" actions={<HomeSnowToggle />} center={<HomeKindHeaderTabs />} phoneCenter={<HomeKindPhoneTabs />} />
 
       <main id="rp-main" className="flex-1 px-cp-6">
-        {/* One measure for every section (Amelia, 2026-12-14): the front door,
-            the cookbook offer and the photo cards below all share max-w-home,
-            the importer's width, so their edges line up down the page. 1000px
-            was tried and read as too wide. */}
-        <div className="max-w-home mx-auto flex flex-col pt-cp-6 sm:pt-cp-7">
+        {/* Two measures (Amelia, 2027-01-01): the hero and the importer keep
+            max-w-home, and everything under them, their saved work, the
+            cookbook offer and the photo cards, is as wide as the footer. */}
+        <div className="max-w-content mx-auto flex flex-col pt-cp-6 sm:pt-cp-7">
           {/* The front door proper: one thing to read and one thing to do. It
               starts at a fixed offset below the top bar and is otherwise as
               tall as its contents. See `.rp-home-frontdoor` for why it is
@@ -58,7 +57,7 @@ export default function Home() {
               lines are shorter than the column, so left-ranging left a lot of
               empty space to the right of each one and the block read as
               unfinished beside the full-width card underneath. */}
-          <div className="rp-landing-hero w-full text-center">
+          <div className="rp-landing-hero mx-auto w-full max-w-home text-center">
             {/* What kind of project this starts, first on the page (Amelia,
                 2026-12-04): it changes the headline's subhead, the panel and
                 the photos below, so it is chosen before any of them is read.
@@ -98,7 +97,7 @@ export default function Home() {
             space the cookbook offer has above it at every width (Amelia,
             2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-6,
             so 24 + 24px. Change one and change the other. */}
-        <div className="max-w-home mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
+        <div className="max-w-content mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
           <HomeHighlights />
         </div>
       </main>

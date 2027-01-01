@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { OWNERS_RECORDED_AT, latestCookbook } from "@/lib/savedWork";
+import { MOST_PROJECTS, OWNERS_RECORDED_AT, latestProjects } from "@/lib/savedWork";
 import type { PrintProjectSummary } from "@/types/recipe";
 
-/* The home page names one cookbook out loud, on a computer other people may use.
-   These hold whose it may be and which one it is
+/* The home page names projects out loud, on a computer other people may use.
+   These hold whose they may be and which come first
    (docs/product-principles.md, 6; docs/keeping-work-safe.md, 10). */
 
 const DAY = 86_400_000;
@@ -13,7 +13,7 @@ const entry = (id: string, days: number, more: Partial<Entry> = {}): Entry =>
   ({ id, kind: "cookbook", title: id, recipeCount: 3, coverThumbs: [], sections: [], ownerUid: "", updatedAt: at(days), ...more }) as Entry;
 const owned = (uid: string) => (project: PrintProjectSummary) => project.ownerUid || (project.id.startsWith("owed") ? uid : null);
 const pick = (input: { uid: string | null; shelf?: Entry[]; account?: PrintProjectSummary[] }) =>
-  latestCookbook({ shelf: [], account: [], ownerOf: owned("ana"), ...input })?.id ?? null;
+  latestProjects({ shelf: [], account: [], ownerOf: owned("ana"), ...input }).cookbooks[0]?.id ?? null;
 
 describe("signed out", () => {
   it.each<[string, Entry[], string | null]>([
@@ -52,13 +52,31 @@ describe("signed in", () => {
     expect(pick({ uid: "ana", shelf, account })).toBe(expected);
   });
 
+  it("lists the latest few, newest first, from both places, each once and only the cook's own", () => {
+    const shelf = [entry("fresh", 9), entry("b", 8, { ownerUid: "ana" }), entry("bens", 9, { ownerUid: "ben" })];
+    const account = [entry("a", 1), entry("b", 4), entry("c", 2), entry("soup", 7, { kind: "printProject" }), entry("d", 3), entry("e", 5), entry("f", 6), entry("g", 7)];
+    const ids = latestProjects({ uid: "ana", shelf, account, ownerOf: owned("ana") }).cookbooks.map(({ id }) => id);
+    expect(ids).toEqual(["fresh", "g", "f", "e", "b", "d"]);
+    expect(ids).toHaveLength(MOST_PROJECTS);
+    expect(latestProjects({ uid: "ana", shelf, account, ownerOf: owned("ana") }).cards.map(({ id }) => id)).toEqual(["soup"]);
+  });
+
   it("describes a project held in both places as the account does, unless this browser has newer edits", () => {
     const account = [entry("b", 4, { ownerUid: "ana", revision: 7, title: "Account" })];
     const local = (revision?: number) => [entry("b", 5, { ownerUid: "ana", revision, title: "Here" })];
     const title = (revision?: number) =>
-      latestCookbook({ uid: "ana", shelf: local(revision), account, ownerOf: owned("ana") })?.title;
+      latestProjects({ uid: "ana", shelf: local(revision), account, ownerOf: owned("ana") }).cookbooks[0]?.title;
     expect(title()).toBe("Account");
     expect(title(6)).toBe("Account");
     expect(title(7)).toBe("Here");
   });
+});
+
+it("holds recipe cards to the same rule about whose they are", () => {
+  const cards = (id: string, more: Partial<Entry> = {}) => entry(id, 2, { kind: "printProject", ...more });
+  const shelf = [cards("mine"), cards("anas", { ownerUid: "ana" }), cards("held", { heldByAccount: true }), entry("before", -1, { kind: "printProject" })];
+  const ids = (uid: string | null) =>
+    latestProjects({ uid, shelf, account: [], ownerOf: owned("ana") }).cards.map(({ id }) => id);
+  expect(ids(null)).toEqual(["mine"]);
+  expect(ids("ben")).toEqual(["mine"]);
 });

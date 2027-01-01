@@ -4,11 +4,12 @@ import { PASSWORD, firestoreRunning, returningUser, signedIn } from "./account";
 import { untilHydrated } from "./hydrated";
 
 /**
- * The rename and delete buttons on a /projects tile are the page's smallest
- * controls, never bigger than its own "New cookbook" button. They stood 40px
- * square under 15px tile text (2026-12-03), a third taller than every button
- * around them. Real rendered size, so a browser test: both tile kinds, at a
- * computer's width and a phone's.
+ * /projects is one list, newest first, with a badge saying which are cookbooks
+ * and which are recipe cards (Amelia, 2027-01-01). A tile's menu button is the
+ * page's smallest control, never bigger than its own "New cookbook" button: the
+ * old rename and delete stood 40px square, a third taller than every button
+ * around them (2026-12-03). Real rendered size, so a browser test: both kinds,
+ * at a computer's width and a phone's.
  */
 
 test.beforeEach(async ({ request }) => {
@@ -18,8 +19,7 @@ test.beforeEach(async ({ request }) => {
 const FIRESTORE = "http://127.0.0.1:8180/v1/projects/demo-recipeprinter/databases/(default)/documents";
 
 /** A saved project's listed document, as the workspace's save writes it (contentVersion 2). */
-async function seedProject(request: APIRequestContext, uid: string, id: string, kind: "cookbook" | "printProject", title: string) {
-  const now = Date.now();
+async function seedProject(request: APIRequestContext, uid: string, id: string, kind: "cookbook" | "printProject", title: string, now: number) {
   const response = await request.patch(`${FIRESTORE}/products/recipePrinter/users/${uid}/printProjects/${id}`, {
     headers: { Authorization: "Bearer owner" },
     data: {
@@ -40,10 +40,10 @@ async function seedProject(request: APIRequestContext, uid: string, id: string, 
   expect(response.ok()).toBe(true);
 }
 
-test("a tile's rename and delete are no bigger than the page's own buttons", async ({ page, request }) => {
+test("cookbooks and recipe cards share one list, and a tile's menu stays small", async ({ page, request }) => {
   const { email, uid } = await returningUser(request);
-  await seedProject(request, uid, "tile-book", "cookbook", "Grandma's Sunday dinners");
-  await seedProject(request, uid, "tile-cards", "printProject", "Weeknight soups");
+  await seedProject(request, uid, "tile-book", "cookbook", "Grandma's Sunday dinners", 1_798_000_000_000);
+  await seedProject(request, uid, "tile-cards", "printProject", "Weeknight soups", 1_798_100_000_000);
   // Signed in on /projects itself: signing in on the homepage and then
   // leaving it raced the homepage's own refresh in WebKit.
   await page.goto("/projects");
@@ -61,21 +61,24 @@ test("a tile's rename and delete are no bigger than the page's own buttons", asy
   await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(signedIn(page)).toBeVisible();
 
+  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["Weeknight soups", "Grandma's Sunday dinners"]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [title, newButton] of [
-      ["Grandma's Sunday dinners", "New cookbook"],
-      ["Weeknight soups", "New recipe cards"],
+    for (const [title, kind, newButton] of [
+      ["Grandma's Sunday dinners", "Cookbook", "New cookbook"],
+      ["Weeknight soups", "Recipe cards", "New recipe cards"],
     ] as const) {
-      const rename = page.getByRole("button", { name: `Rename ${title}` });
-      const remove = page.getByRole("button", { name: `Delete ${title}` });
-      await expect(rename).toBeVisible();
+      const tile = page.getByRole("listitem").filter({ hasText: title });
+      await expect(tile.getByText(kind, { exact: true })).toBeVisible();
+      const more = tile.getByRole("button", { name: `More actions for ${title}` });
       const reference = (await page.getByRole("button", { name: newButton }).boundingBox())!.height;
-      for (const [name, button] of [["rename", rename], ["delete", remove]] as const) {
-        const box = (await button.boundingBox())!;
-        expect(box.height, `${title} ${name} at ${width}px, against ${newButton} (${reference}px)`).toBeLessThanOrEqual(reference);
-        expect(box.width, `${title} ${name} at ${width}px is square`).toBeLessThanOrEqual(reference);
-      }
+      const box = (await more.boundingBox())!;
+      expect(box.height, `${title} at ${width}px, against ${newButton} (${reference}px)`).toBeLessThanOrEqual(reference);
+      expect(box.width, `${title} at ${width}px is square`).toBeLessThanOrEqual(reference);
+      await more.click();
+      await expect(page.getByRole("menuitem")).toHaveText(["Rename", "Delete"]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menuitem")).toHaveCount(0);
     }
   }
 });
