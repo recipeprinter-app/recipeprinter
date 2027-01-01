@@ -7,7 +7,7 @@ import { ShareCollectionDialog } from "@/app/print/features/collect/ShareCollect
 import { SegmentedControl, Switch } from "@/components/Controls";
 import { cropStyle, PHOTO_ASPECT, type CroppedPhoto } from "@/components/PhotoField";
 import { ArrowLeftIcon, ICON_SIZE, ShareIcon, SpinnerIcon } from "@/components/icons";
-import type { RecipeCollection } from "@/lib/book/collection";
+import { collectionFull, type RecipeCollection } from "@/lib/book/collection";
 import type { CollectionDetails } from "@/lib/collections";
 import { FULL_PHOTO, isCropped } from "@/lib/coverPhoto";
 
@@ -31,6 +31,8 @@ export function CollectionEditor({
   collection,
   justPublished = false,
   canCollect = true,
+  declined = 0,
+  onNewLink,
   initial,
   bookPhotos,
   submitLabel,
@@ -44,6 +46,10 @@ export function CollectionEditor({
   /** Made a moment ago: opens on sharing it, the next thing to do. */
   justPublished?: boolean;
   canCollect?: boolean;
+  /** How many sent recipes were declined: each gave its place back. */
+  declined?: number;
+  /** Replaces the link; answers with what to tell them when it didn't, or null. */
+  onNewLink?: () => Promise<string | null>;
   initial: CollectionDetails;
   bookPhotos: string[];
   submitLabel: string;
@@ -55,7 +61,7 @@ export function CollectionEditor({
     showing: boolean;
     onShow: (show: boolean) => void;
     /** The sent recipe open to read, which the header names. */
-    reading: { title: string; facts: string } | null;
+    reading: { title: string; facts: ReactNode } | null;
     content: ReactNode;
   };
 }) {
@@ -77,7 +83,7 @@ export function CollectionEditor({
   const manages = !collection || canCollect;
   const showingRecipes = recipes.showing || !manages;
   const reading = showingRecipes ? recipes.reading : null;
-  const full = Boolean(collection && collection.submissionCount >= collection.maxSubmissions);
+  const full = Boolean(collection && collectionFull(collection, declined));
   const [side, setSide] = useState<"edit" | "preview">("edit");
   const [sharing, setSharing] = useState(false);
   // Once the editor is up, not with it: opened together, this one goes under
@@ -278,6 +284,8 @@ export function CollectionEditor({
           collection={collection}
           published={justPublished}
           paused={collection.status === "closed"}
+          // Nobody has the first link yet.
+          onNewLink={justPublished ? undefined : onNewLink}
           onClose={() => setSharing(false)}
         />
       ) : null}

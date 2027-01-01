@@ -1164,14 +1164,18 @@ export type EventProps = {
     hasCover: boolean;
     referredByCollectionId?: string;
   };
+  /** The organizer used a way to share the link (`method`), or copied it. */
   collection_shared: {
     collectionId: string;
     method: "copy" | "native_share" | "text" | "email" | "facebook" | "whatsapp";
   };
+  /** The organizer replaced the link: the old one reached someone it shouldn't have. */
+  collection_link_replaced: { collectionId: string };
   /** Someone opened a collection's link. */
   collection_viewed: { collectionId: string; status: "open" | "closed" };
   /** Collecting asked for a plan the organizer doesn't have (create, reopen). */
   collection_needs_plan: { collectionId: string; action: "create" | "reopen" };
+  /** A contributor's recipe arrived. `edited`: they changed what was read from what they gave. */
   collection_submitted: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; photoCount: number; edited: boolean };
   /** What a contributor gave couldn't be read, so they were asked to type it in. */
   collection_read_failed: {
@@ -1181,6 +1185,7 @@ export type EventProps = {
   };
   /** Send was pressed and a recipe didn't go. `reason` is the callable's answer. */
   collection_send_failed: { collectionId: string; method: "photo" | "url" | "text" | "paprika"; reason: string };
+  /** The organizer added a sent recipe to their cookbook. */
   collection_approved: { collectionId: string; edited: boolean };
   /** A contributor's way out: start their own collection, or print recipe cards. */
   collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
@@ -1476,9 +1481,6 @@ function bootPostHog(
     // Typed text is always masked, a contributor's page shows no words or
     // pictures, and no collection's private link gets out (lib/collectionPrivacy).
     session_recording: recordingPrivacy(window.location.pathname),
-    // We use no feature flags, and asking for them sends the page's address
-    // straight from the browser, past `before_send`.
-
     // A print hand-off link holds the cook's recipes after `#rp=`, and
     // posthog-js adds the page's address to events, people, sessions and
     // recordings by itself. Only that part goes. `disable_capture_url_hashes`

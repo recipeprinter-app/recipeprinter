@@ -73,7 +73,7 @@ describe("a binder's welcome", () => {
     const cookbook = welcome("cookbook");
     const binder = welcome("binder");
     expect(binder.words).toContain("Create your own recipe binder");
-    expect(binder.words).toContain("Customize covers, sections and page layouts and download print-ready binder PDFs.");
+    expect(binder.words).toContain("Collect recipes from everyone with one link, customize covers, sections and page layouts, and download print-ready binder PDFs.");
     expect(binder.words).not.toMatch(/cookbook|chapter/i);
     expect(binder.picture).toMatch(/binder/);
     expect(binder.price).toBe(cookbook.price);

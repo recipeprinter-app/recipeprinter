@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
-import { CollectionRecipeView, submissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
+import { CollectionRecipeView, SubmissionFacts } from "@/app/print/features/collect/CollectionRecipeView";
 import { CollectionEditor } from "@/app/print/features/collect/CollectionEditor";
 import { track } from "@/lib/analytics";
 import { referringCollectionId } from "@/lib/collectionReferral";
 import {
   createCollection,
+  replaceCollectionLink,
   setCollectionStatus,
   updateCollection,
   type CollectionDetails,
@@ -50,7 +51,7 @@ export function CollectionDialog({
   bookCoverUrl,
   bookPhotos,
   ownerFirstName,
-  collection: current,
+  collection: live,
   onSaved,
   onChangesSaved,
   loaded,
@@ -104,6 +105,10 @@ export function CollectionDialog({
   const [withNote, setWithNote] = useState<ReadonlySet<string>>(() => new Set());
   /** Still being made, and looking at where the recipes will be. */
   const [lookingAhead, setLookingAhead] = useState(false);
+  /** The link just replaced, until the live listener has the new one: the old
+      one is dead by then, so it can't be the one they copy. */
+  const [replaced, setReplaced] = useState<{ from: string; to: string } | null>(null);
+  const current = live && replaced?.from === live.token ? { ...live, token: replaced.to } : live;
 
   async function create(details: CollectionDetails): Promise<string | null> {
     const referredBy = referringCollectionId();
@@ -155,6 +160,24 @@ export function CollectionDialog({
     }
     // Nothing opens or closes: they stay where they pressed it (Amelia, 2027-01-01).
     onChangesSaved();
+    return null;
+  }
+
+  async function newLink(): Promise<string | null> {
+    if (!current) return null;
+    const answer = await replaceCollectionLink(projectId).catch(() => null);
+    if (answer?.status === "needs_plan") {
+      getStudio("reopen");
+      return null;
+    }
+    if (answer?.status !== "ok") {
+      return answer?.status === "rate_limited"
+        ? "You've changed your link a lot today. Try again tomorrow."
+        : "We couldn't get you a new link. Check your connection and try again.";
+    }
+    track("collection_link_replaced", { collectionId: answer.collection.id });
+    setReplaced({ from: live!.token, to: answer.collection.token });
+    onSaved(answer.collection);
     return null;
   }
 
@@ -289,6 +312,8 @@ export function CollectionDialog({
         collection={current}
         justPublished={view === "published"}
         canCollect={canCollect}
+        declined={inbox.declined.length}
+        onNewLink={newLink}
         initial={{
           title: current.title,
           message: current.message,
@@ -302,7 +327,7 @@ export function CollectionDialog({
         recipes={{
           showing: view !== "form" && view !== "published",
           onShow: (show) => setView(show ? "list" : "form"),
-          reading: reading ? { title: reading.recipe.title, facts: submissionFacts(reading) } : null,
+          reading: reading ? { title: reading.recipe.title, facts: <SubmissionFacts submission={reading} /> } : null,
           content: recipes,
         }}
       />

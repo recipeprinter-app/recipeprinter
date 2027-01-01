@@ -7,6 +7,7 @@ import {
   STUDIO_ADDS,
   STUDIO_BENEFITS,
   STUDIO_BOOKS_BENEFIT,
+  STUDIO_COLLECT_BENEFIT,
   STUDIO_DESIGN_BENEFIT,
   STUDIO_DOWNLOAD_BENEFIT,
   STUDIO_INCLUDES_PRO_BENEFIT,
@@ -32,6 +33,7 @@ const SELLS: Record<string, Capability> = {
   [NO_BRANDING_BENEFIT]: "no_branding",
   [STUDIO_DESIGN_BENEFIT]: "book_design",
   [STUDIO_DOWNLOAD_BENEFIT]: "book_download",
+  [STUDIO_COLLECT_BENEFIT]: "collect_recipes",
   // Starting books is free. What Studio adds is finishing any number of them.
   [STUDIO_BOOKS_BENEFIT]: "book_download",
 };

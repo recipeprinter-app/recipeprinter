@@ -39,7 +39,7 @@ const ONE_WAY_IN: Array<{ what: string; pattern: RegExp; only: string[] }> = [
 const KEPT_IN_BROWSER = {
   WORK: [
     "app/print/features/cookbook/useCardsAndCookbook.ts", "app/print/state/untouchedBook.ts", "lib/agreedVersion.ts",
-    "lib/anonymousProjectAdoption.ts",
+    "lib/anonymousProjectAdoption.ts", "lib/guestDraft.ts",
     "lib/heldImports.ts", "lib/localPhotos.ts", "lib/localProjects.ts", "lib/localRecipeHistory.ts", "lib/owedSaves.ts",
     "lib/pendingImport.ts", "lib/project.ts", "lib/projectIdentity.ts", "lib/queue.ts", "lib/recipeChoice.ts", "lib/workOwner.ts",
     "lib/workingBase.ts", "lib/workingDraft.ts",
@@ -53,9 +53,10 @@ const KEPT_IN_BROWSER = {
     "lib/useImportPackPurchase.ts",
   ],
   DEVICE: [
-    "app/projects/page.tsx", "components/GiftBanner.tsx", "components/InviteLanding.tsx", "components/SaleBanner.tsx",
+    "app/c/ContributorFlow.tsx", "app/projects/page.tsx", "components/GiftBanner.tsx", "components/InviteLanding.tsx", "components/SaleBanner.tsx",
     "components/print/ChapterAddSplit.tsx", "components/print/DeckPageCount.tsx", "components/print/SignInToSaveHintCard.tsx",
-    "components/seo/PromoBanner.tsx", "lib/adTags.ts", "lib/affiliate.ts", "lib/arrival.ts", "lib/cardPlansTest.ts", "lib/contextualTip.ts",
+    "components/seo/PromoBanner.tsx", "lib/adTags.ts", "lib/affiliate.ts", "lib/arrival.ts", "lib/cardPlansTest.ts", "lib/collectionReferral.ts",
+    "lib/contextualTip.ts",
     "lib/discountCode.ts", "lib/giftBanner.ts", "lib/homeSnow.ts", "lib/importCorrections.ts", "lib/paprikaLead.ts", "lib/persistedFaces.ts",
     "lib/printErrorRecovery.ts", "lib/printHandoff.ts", "lib/printPrimaryAction.ts", "lib/printSettings.ts", "lib/railWidth.ts",
     "lib/replaceIntent.ts", "lib/savedWorkReturn.ts", "lib/soloPrintCount.ts", "lib/websitePhotoCopy.ts",
@@ -73,6 +74,7 @@ const KEEPS_IN_BROWSER =
  * collection a rule and a rules test.
  */
 const WRITES_TO_SERVER = [
+  "app/print/state/collectionInbox.ts",
   "lib/anonymousProjectAdoption.ts", "lib/failedImportCapture.ts", "lib/feedback.ts", "lib/firebase/recipePrinterAccount.ts",
   "lib/gallerySubmissions.ts", "lib/linkedRecipeStore.ts", "lib/localRecipeHistory.ts", "lib/photoStorage.ts", "lib/printProjects.ts",
   "lib/proCancelAsked.ts", "lib/recipeLibrary.ts",

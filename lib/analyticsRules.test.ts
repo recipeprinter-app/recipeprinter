@@ -59,6 +59,9 @@ const TEXT_FIELDS: Record<string, string> = {
   importId: "id of an import",
   recoveredFrom: "importId of the failed import this one follows",
   transactionId: "id of a payment",
+  // Our own ids, never the link's token (lib/collectionPrivacy).
+  collectionId: "id of a recipe collection",
+  referredByCollectionId: "id of the collection whose link they arrived by",
   // Which recipe and which site, to find and fix a bad import.
   url: "address of the recipe page being imported",
   hostname: "the recipe's website",
@@ -136,7 +139,9 @@ it("only lib/analytics.ts talks to PostHog", () => {
   const others = ["app", "components", "lib"]
     .flatMap(sources)
     .filter((path) => path !== ANALYTICS && /from ["']posthog|import\(["']posthog|\bposthog\.\w+\(/.test(readFileSync(path, "utf8")));
-  expect(others).toEqual([]);
+  // The privacy rules name PostHog's own types; analytics.ts is what uses them.
+  expect(others).toEqual(["lib/collectionPrivacy.ts"]);
+  expect(readFileSync(others[0]!, "utf8").match(/.*["']posthog.*/g)).toEqual([expect.stringMatching(/^import type /)]);
 });
 
 it("a change in what an event means has the same dates in the reports and the docs", () => {
@@ -175,6 +180,16 @@ describe("what PostHog is set to record", () => {
     });
     expect(disable_session_recording).toBe(false);
     // Anything more (hidden text, blocked parts) would hide what a customer saw.
-    expect(session_recording).toEqual({ maskAllInputs: true });
+    // Only what a contributor said about themselves is (Amelia, 2026-12-31;
+    // collectionRecording.test.tsx), and a collection's private link.
+    expect(session_recording).toEqual({
+      maskAllInputs: true,
+      maskTextSelector: "[data-contributed]",
+      blockSelector: "[data-contributed-photo]",
+      maskAttributeFn: expect.any(Function),
+      maskCapturedNetworkRequestFn: expect.any(Function),
+    });
+    const attribute = session_recording!.maskAttributeFn!;
+    expect(attribute("title", "Beef stew", document.createElement("p"))).toBe("Beef stew");
   });
 });

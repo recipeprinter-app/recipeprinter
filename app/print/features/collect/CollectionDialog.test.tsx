@@ -7,16 +7,19 @@ import { CollectionInbox } from "@/app/print/features/collect/CollectionInbox";
 import type { CollectionSubmission, RecipeCollection } from "@/lib/book/collection";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
-const calls = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), setStatus: vi.fn() }));
+const calls = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), setStatus: vi.fn(), replaceLink: vi.fn() }));
 vi.mock("@/lib/collections", () => ({
   collectionUrl: (token: string) => `https://x/c/${token}`,
   createCollection: calls.create,
   updateCollection: calls.update,
   setCollectionStatus: calls.setStatus,
+  replaceCollectionLink: calls.replaceLink,
 }));
 // Its Save, with the switch on or off, and its two sides.
 vi.mock("@/app/print/features/collect/CollectionEditor", () => ({
-  CollectionEditor: ({ onSubmit, justPublished, recipes, onClose }: {
+  CollectionEditor: ({ collection, onNewLink, onSubmit, justPublished, recipes, onClose }: {
+    collection?: RecipeCollection;
+    onNewLink?: () => Promise<string | null>;
     onSubmit: (details: object, accepting: boolean) => void;
     justPublished?: boolean;
     recipes?: { showing: boolean; onShow: (show: boolean) => void; content: React.ReactNode };
@@ -24,6 +27,7 @@ vi.mock("@/app/print/features/collect/CollectionEditor", () => ({
   }) => (
     <>
       <button onClick={onClose}>Back</button>
+      <button onClick={async (event) => { event.currentTarget.title = String(await onNewLink?.()); }}>New link for {collection?.token}</button>
       {justPublished ? <p>Sharing</p> : null}
       <p>Showing {recipes?.showing ? "recipes" : "form"}</p>
       {recipes?.showing ? recipes.content : null}
@@ -262,4 +266,39 @@ it("opens on the form while it is made, offers to share it once published, and s
   fireEvent.click(screen.getByText("Save open"));
   await waitFor(() => expect(onChangesSaved).toHaveBeenCalledTimes(1));
   expect(screen.getByText("Showing form")).toBeTruthy();
+});
+
+it("shows a replaced link at once, though the live copy still has the dead one", async () => {
+  const live: RecipeCollection = {
+    id: "p", projectId: "p", ownerUid: "u", title: "Book", message: "", ownerName: "Amelia", coverUrl: null,
+    status: "open", token: "old", maxSubmissions: 300, submissionCount: 0,
+  };
+  const getStudio = vi.fn();
+  const dialog = (collection: RecipeCollection) => (
+    <CollectionDialog
+      projectId="p" bookTitle="Book" bookCoverUrl={null} bookPhotos={[]} ownerFirstName="Amelia"
+      collection={collection} onSaved={() => {}} onChangesSaved={() => {}} loaded view="list" setView={() => {}}
+      inbox={{ waiting: [sent("Pie")], added: [], declined: [], toMarkApproved: [] }}
+      canCollect getStudio={getStudio} onApprove={async () => "added"} onDecline={async () => {}}
+      onRestore={async () => {}} onBack={() => {}} onClose={() => {}}
+    />
+  );
+  const { rerender } = render(dialog(live));
+  const press = (token: string) => fireEvent.click(screen.getByText(`New link for ${token}`));
+
+  // Refused or unanswered: the link is the one they had, and they're told.
+  for (const failure of [async () => ({ status: "rate_limited" }), async () => Promise.reject(new Error("offline"))]) {
+    calls.replaceLink.mockReset().mockImplementation(failure);
+    press("old");
+    await waitFor(() => expect(screen.getByText("New link for old").title).toMatch(/again/));
+    screen.getByText("New link for old").title = "";
+  }
+  calls.replaceLink.mockReset().mockResolvedValue({ status: "ok", collection: { ...live, token: "new" } });
+  press("old");
+  await screen.findByText("New link for new");
+  // Then the live copy has it, and later ones after that.
+  rerender(dialog({ ...live, token: "new" }));
+  expect(screen.getByText("New link for new")).toBeTruthy();
+  rerender(dialog({ ...live, token: "newer" }));
+  expect(screen.getByText("New link for newer")).toBeTruthy();
 });

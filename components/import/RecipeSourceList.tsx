@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
 import { selectionCount } from "@/lib/importSelection";
 import type { ImportSummary } from "@/lib/importSummary";
+import { CONTRIBUTED_PHOTO } from "@/lib/collectionPrivacy";
 import { formatRecipeTime } from "@/lib/time";
 import { EmptyState } from "@/components/EmptyState";
 import { ProBadge } from "@/components/ProBadge";
@@ -180,7 +181,8 @@ function RowImage({ summary, fallback }: { summary: ImportSummary; fallback: Rea
       alt=""
       loading="lazy"
       decoding="async"
-      className="h-full w-full object-cover"
+      {...(summary.contributed ? CONTRIBUTED_PHOTO : {})}
+      className={`h-full w-full object-cover${summary.contributed ? " pointer-events-none" : ""}`}
     />
   );
 }

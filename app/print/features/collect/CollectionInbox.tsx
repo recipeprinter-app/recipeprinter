@@ -5,6 +5,7 @@ import { CollectionLinkBox } from "@/app/print/features/collect/CollectionLinkBo
 import { BookIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import type { ApproveOutcome, CollectionSubmission, Inbox, RecipeCollection } from "@/lib/book/collection";
+import { CONTRIBUTED } from "@/lib/collectionPrivacy";
 import { allSelectableSelected, toggleSelection } from "@/lib/importSelection";
 import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
 
@@ -148,7 +149,7 @@ export function CollectionInbox({
                   <li key={submission.id} className="flex min-h-[44px] items-center justify-between gap-cp-3 py-cp-2">
                     <span className="min-w-0 truncate text-cp-body">
                       {submission.recipe.title}
-                      <span className="text-ink-soft"> from {submission.contributorName}</span>
+                      <span className="text-ink-soft"> from <span {...CONTRIBUTED}>{submission.contributorName}</span></span>
                     </span>
                     <button
                       type="button"
@@ -176,7 +177,13 @@ function submissionSummary(submission: CollectionSubmission): ImportSummary {
     queueId: submission.id,
     title,
     imageURL: submission.photoUrls[0],
-    caption: `From ${submission.contributorName}${submission.note ? " · left a note" : ""}`,
+    contributed: true,
+    caption: (
+      <>
+        From <span {...CONTRIBUTED}>{submission.contributorName}</span>
+        {submission.note ? " · left a note" : null}
+      </>
+    ),
     searchText: importSearchText(title, submission.contributorName),
   };
 }
