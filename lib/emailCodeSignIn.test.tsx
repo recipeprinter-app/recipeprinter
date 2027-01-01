@@ -183,18 +183,31 @@ describe("which step follows the email", () => {
 
 describe("the offer of a password after a code", () => {
   const ok = { status: "ok", token: "t", created: false };
+  const create = "Create a password";
+  const code = "Use the code";
   it.each([
-    ["no password", { hasPassword: false, offer: true, removed: false }, true],
-    ["a password already", { hasPassword: true, offer: true, removed: false }, false],
-    ["no password, on the way to checkout", { hasPassword: false, offer: false, removed: false }, false],
-    ["a password just removed, even at checkout", { hasPassword: true, offer: false, removed: true }, true],
-  ])("%s", async (_name, { hasPassword, offer, removed }, asked) => {
+    ["no password, chose to create one", { hasPassword: false, offer: true, removed: false, choose: create }, true],
+    ["no password, chose the code", { hasPassword: false, offer: true, removed: false, choose: code }, false],
+    ["no password, back from their email app", { hasPassword: false, offer: true, removed: false, choose: null }, true],
+    ["a password already", { hasPassword: true, offer: true, removed: false, choose: null }, false],
+    ["no password, chose to create one on the way to checkout", { hasPassword: false, offer: false, removed: false, choose: create }, true],
+    ["no password, chose the code on the way to checkout", { hasPassword: false, offer: false, removed: false, choose: code }, false],
+    ["a password just removed, even at checkout", { hasPassword: true, offer: false, removed: true, choose: null }, true],
+  ])("%s", async (_name, { hasPassword, offer, removed, choose }, asked) => {
     vi.mocked(signInWithCustomToken).mockReset().mockResolvedValue({} as never);
     startEmailSignIn.mockResolvedValue({ status: "sent", hasPassword });
     verifyEmailCode.mockResolvedValue({ ...ok, passwordRemoved: removed });
     const onAuthenticated = vi.fn();
+    if (!hasPassword && !choose) rememberPendingCode({ email: "cook@example.com", hasPassword, sentAtMs: now });
     const { container, unmount } = render(<CookPilotLoginForm title="Sign in" body="" onAuthenticated={onAuthenticated} offerPassword={offer} />);
-    submitEmail("cook@example.com");
+    if (hasPassword || choose) submitEmail("cook@example.com");
+    if (choose) {
+      // Nothing to type until they choose, and no password before the code.
+      const button = await screen.findByRole("button", { name: choose });
+      expect(container.querySelector("input")).toBeNull();
+      fireEvent.click(button);
+      expect(container.querySelector('[autocomplete="new-password"]')).toBeNull();
+    }
     await waitFor(() => codeField());
     await enterRightCode();
     if (!asked) {
