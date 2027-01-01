@@ -105,6 +105,59 @@ export function useDeckMobile(): boolean {
   return mobile;
 }
 
+/** The parts of a recipe a setting changes, and what draws each. */
+const PREVIEW_PARTS = {
+  title: ".recipe-card__title",
+  text: ".recipe-card__ingredients",
+  photo: ".recipe-card__photo",
+} as const;
+export type PreviewPart = keyof typeof PREVIEW_PARTS;
+
+/** Where the deck must go for `part` to show over the sheet, or null when it
+    shows already or no page has one. The page on screen first, then the ones
+    after it (a cover has no ingredients), then back. */
+function previewScrollTop(deck: HTMLElement, part: PreviewPart): number | null {
+  const view = deck.getBoundingClientRect();
+  const pages = [...deck.querySelectorAll<HTMLElement>(PREVIEW_SELECTOR)];
+  const at = Math.max(0, pages.findIndex((page) => page.getBoundingClientRect().bottom > view.top + MOBILE_PAGE_TOP));
+  for (const page of [...pages.slice(at), ...pages.slice(0, at).reverse()]) {
+    const box = [...page.querySelectorAll<HTMLElement>(PREVIEW_PARTS[part])]
+      .map((el) => el.getBoundingClientRect())
+      .find((each) => each.width > 0 && each.height > 0);
+    if (!box) continue;
+    if (box.top >= view.top && box.top + Math.min(box.height, 64) <= view.bottom) return null;
+    return deck.scrollTop + box.top - view.top - 2 * PREVIEW_PAGE_TOP;
+  }
+  return null;
+}
+
+let previewReveal = 0;
+/**
+ * Brings what a setting just changed into the preview over a phone's sheet, so
+ * a new body font is never below the fold. Waits out the re-measure a change
+ * starts, which takes the pages away for a moment; the latest change wins.
+ */
+export function showPartInPreview(part: PreviewPart) {
+  window.clearTimeout(previewReveal);
+  const started = performance.now();
+  const look = () => {
+    const deck = document.querySelector<HTMLDivElement>("#recipe-page-deck");
+    if (!deck || !isSheetPreview(deck)) return;
+    if (document.querySelector(".recipe-print-shell--measuring")) {
+      if (performance.now() - started < 4000) previewReveal = window.setTimeout(look, 80);
+      return;
+    }
+    const top = previewScrollTop(deck, part);
+    if (top === null) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollDeckTo(deck, {
+      top: Math.round(Math.max(0, Math.min(top, deck.scrollHeight - deck.clientHeight))),
+      behavior: still ? "auto" : "smooth",
+    });
+  };
+  previewReveal = window.setTimeout(look, 120);
+}
+
 /**
  * The element CSS actually snaps for this slide — which differs by mode.
  *
@@ -536,6 +589,9 @@ export function useDeckScroller({
             [...el.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")].find(
               (page) => page.getBoundingClientRect().bottom > top,
             ) ?? null;
+          // Off until the page is back in place (the centring effect), or the
+          // browser snaps to another page first.
+          el.dataset.sheetPreview = "true";
           setSheetPreview(preview);
         }
         // On a desktop a page fills the SNAPPORT: as tall as it can be while
@@ -1291,8 +1347,10 @@ export function useDeckScroller({
     if (deck && previewed?.isConnected) {
       suppressScrollSync("auto");
       centerElement(deck, previewed);
+      if (!sheetPreview) delete deck.dataset.sheetPreview;
       return;
     }
+    if (deck && !sheetPreview) delete deck.dataset.sheetPreview;
     centerSlide(activeNavIndex);
     // Only re-centre on structural / size changes, not on every selection —
     // and `fitScale`, not `deckScale`, so a zoom is not one of them. Zoom holds

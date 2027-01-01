@@ -5,6 +5,7 @@ import {
   normalizeProjectMeta,
   DATED_CARDS_FROM,
   datedCardsTitle,
+  DATED_SINGLE_CARD_FROM,
   projectDisplayTitle,
   recipeCardsTitle,
   recipePagePlacementHasValues,
@@ -459,8 +460,10 @@ describe("a chapter's description line", () => {
 });
 
 describe("a project's name while signed out", () => {
-  it("is Untitled for cards and cookbooks alike, never the first recipe's title", () => {
-    expect(signedOutProjectTitle({})).toBe("Untitled");
+  it("is the day for cards and Untitled for a cookbook, never the first recipe's title", () => {
+    const pie = { addedAt: Date.UTC(2027, 4, 20, 12), recipe: { title: "Pie" } as QueueItem["recipe"] };
+    expect(signedOutProjectTitle({}, [pie])).toBe(recipeCardsTitle(pie.addedAt));
+    expect(signedOutProjectTitle({})).toBe(recipeCardsTitle(Date.now()));
     expect(signedOutProjectTitle({ cookbookMode: true })).toBe("Untitled");
   });
 
@@ -470,7 +473,7 @@ describe("a project's name while signed out", () => {
   });
 });
 
-describe("several recipe cards nobody named", () => {
+describe("recipe cards nobody named", () => {
   const card = (addedAt: number) => ({ addedAt, recipe: { title: "Pie" } as QueueItem["recipe"] });
   const day = 24 * 60 * 60 * 1000;
   const start = DATED_CARDS_FROM + 10 * day;
@@ -482,11 +485,15 @@ describe("several recipe cards nobody named", () => {
     expect(title).toContain("2027");
   });
 
-  it("leave one recipe, a cookbook, and cards from before the change to the first recipe's name", () => {
+  it("go by the day with one recipe too, unless it was named after it before the change", () => {
+    expect(datedCardsTitle([card(start)], false)).toBe(recipeCardsTitle(start));
+    expect(datedCardsTitle([card(DATED_SINGLE_CARD_FROM - 1)], false)).toBeUndefined();
+    // A blank page isn't a second recipe.
+    expect(datedCardsTitle([card(DATED_SINGLE_CARD_FROM - 1), { addedAt: start }], false)).toBeUndefined();
+  });
+
+  it("leave no recipes, a cookbook, and cards from before the change to the first recipe's name", () => {
     expect(datedCardsTitle([], false)).toBeUndefined();
-    expect(datedCardsTitle([card(start)], false)).toBeUndefined();
-    // A blank page isn't a recipe.
-    expect(datedCardsTitle([card(start), { addedAt: start }], false)).toBeUndefined();
     expect(datedCardsTitle([card(start), card(start)], true)).toBeUndefined();
     expect(datedCardsTitle([card(DATED_CARDS_FROM - 1), card(start)], false)).toBeUndefined();
   });

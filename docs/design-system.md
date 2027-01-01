@@ -47,7 +47,9 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
   shows the new theme.
   A sheet whose settings change the page (Customize this theme, Layout) stops
   halfway up and the page shows above it at full width, scrollable (Amelia,
-  2027-01-01). Its lists open inside the sheet and stay open through a pick;
+  2027-01-01). It reads as a preview: a "Preview" bar with Done in the top bar's
+  place, the page on a darker ground, and the page scrolls to a changed font's
+  or photo's part when that's out of sight (`showPartInPreview`). Its lists open inside the sheet and stay open through a pick;
   a press on the page closes the list, then the sheet. Headings & fields, which
   are typed, and screens under 481px tall keep the full sheet. Code: print.css
   "The page over the settings", `components/print/usePagePreviewPress.ts`.

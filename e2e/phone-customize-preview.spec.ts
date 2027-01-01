@@ -29,6 +29,12 @@ async function open(page: Page, cookbook: boolean, size = "card-6x4") {
 const sheet = (page: Page) => page.locator(".recipe-design-panel.is-mobile-open");
 const tool = (page: Page, name: string) => page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: name, visible: true }).click();
 
+const scrollToPage = (page: Page, at: number) =>
+  page.locator("#recipe-page-deck").evaluate((deck, at) => {
+    const pages = [...deck.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")];
+    deck.scrollTop += pages[at]!.getBoundingClientRect().top - deck.getBoundingClientRect().top;
+  }, at);
+
 /** The page at the top of the deck, and how much of it shows over the sheet. */
 const inView = (page: Page) =>
   page.evaluate(() => {
@@ -48,10 +54,8 @@ for (const cookbook of [false, true]) {
       if (cookbook) await openBooksAreBought(page);
       await open(page, cookbook);
       // Partway through the deck, so a page lost on the way would show.
-      await page.locator("#recipe-page-deck").evaluate((deck) => {
-        const pages = [...deck.querySelectorAll<HTMLElement>(".recipe-spread__cell, .recipe-page-slide:not(.recipe-page-slide--spread)")];
-        deck.scrollTop += pages[pages.length > 3 ? 3 : 1]!.getBoundingClientRect().top - deck.getBoundingClientRect().top;
-      });
+      const start = 3;
+      await scrollToPage(page, start);
       await page.waitForTimeout(400);
       const before = await inView(page);
       expect(before.at).toBeGreaterThan(0);
@@ -77,13 +81,32 @@ for (const cookbook of [false, true]) {
           await expect(menu.getByRole("menuitemradio", { name: "Anton" })).toHaveAttribute("aria-checked", "true");
           await expect.poll(font).not.toBe(was);
           await expect.poll(async () => (await inView(page)).at, { message: "the same page after a pick" }).toBe(before.at);
+          // The body font's part comes into view, wherever the page was.
+          await page.keyboard.press("Escape");
+          await page.locator("#recipe-page-deck").evaluate((deck) => (deck.scrollTop = 0));
+          await sheet(page).getByRole("button", { name: /^Body font/ }).click();
+          await menu.getByRole("menuitemradio").nth(4).click();
+          await expect
+            .poll(() =>
+              page.evaluate(() => {
+                const deck = document.querySelector("#recipe-page-deck")!.getBoundingClientRect();
+                return [...document.querySelectorAll("#recipe-page-deck .recipe-card__ingredients")].some((el) => {
+                  const box = el.getBoundingClientRect();
+                  return box.height > 0 && box.top >= deck.top && box.top + 20 < deck.bottom;
+                });
+              }),
+            )
+            .toBe(true);
+          await scrollToPage(page, start);
           // A press on the page closes the list, then the sheet.
           await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
           await expect(menu).toHaveCount(0);
           await expect(sheet(page)).toBeVisible();
         }
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-${name}.png` });
-        await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
+        // The preview closes by its Done, or a press on the page.
+        if (name === "Layout") await page.getByRole("button", { name: "Done", exact: true }).click();
+        else await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
         await expect(sheet(page)).toHaveCount(0);
         await expect.poll(() => inView(page), { message: `${name} closed` }).toEqual(before);
       }

@@ -103,7 +103,13 @@ export function AnchoredMenu({
     return true;
   }, [anchorRef, align, roomRef]);
   // The trigger and the menu are apart in the DOM, and pressing either is inside.
-  useMenuDismiss(menuRef, close, { trigger: anchorRef, onTriggerMove: reposition });
+  useMenuDismiss(menuRef, close, {
+    trigger: anchorRef,
+    onTriggerMove: reposition,
+    // Kept in a room, it stays put through the picks: a pick can push its own
+    // button out of sight (a Pro banner, Reset), which closed the list.
+    attached: roomRef !== null,
+  });
   const place = useCallback(() => {
     if (!reposition()) return false;
     const menu = menuRef.current!;
