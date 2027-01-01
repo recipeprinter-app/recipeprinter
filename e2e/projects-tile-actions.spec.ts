@@ -50,7 +50,7 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   const account = page.getByRole("button", { name: "Open account or sign in" });
   await untilHydrated(account);
   await account.click();
-  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Sign in or sign up" }).click();
   const field = page.locator('input[type="email"]').first();
   await field.fill(email);
   await field.press("Enter");
