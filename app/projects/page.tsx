@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Badge, IconButton, SegmentedControl } from "@/components/Controls";
 import { SearchField } from "@/components/SearchField";
 import { MenuChoiceButton } from "@/components/MenuChoiceButton";
-import { RecipeLibrary } from "@/components/projects/RecipeLibrary";
+import { loadOnDemand } from "@/lib/loadOnDemand";
 import {
   buildLibraryRows,
   copiesOfLibraryRows,
@@ -51,6 +51,8 @@ import { cookbookPurchaseBadge, libraryProjects, projectDeletable, projectListTi
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
+
+const RecipeLibrary = loadOnDemand(() => import("@/components/projects/RecipeLibrary").then((m) => m.RecipeLibrary));
 
 type LibraryView = "recipes" | "projects";
 type ProjectSort = "updated" | "oldest" | "az";
