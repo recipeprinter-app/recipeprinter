@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PartnerLinkForm } from "@/components/PartnerLinkForm";
+import { PartnerPayouts } from "@/components/PartnerPayouts";
 import type { PartnerMe } from "@/lib/partner";
 
 type Partner = Extract<PartnerMe, { partner: true }>;
@@ -61,64 +62,131 @@ function dollars(cents: number): string {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
-function Referrals({ referrals }: { referrals: NonNullable<Partner["referrals"]> }) {
-  const stats = [
-    { label: "Cooks you've sent", value: referrals.accounts.toLocaleString("en-US") },
-    { label: "On hold", value: dollars(referrals.pendingCents) },
-    { label: "Ready to pay", value: dollars(referrals.readyCents) },
-    { label: "Paid so far", value: dollars(referrals.paidCents) },
-  ];
+const MIN_PAYOUT_CENTS = 2500;
+
+/**
+ * What they've earned, where that money is, and getting it to their bank. Only the amounts that
+ * exist are listed: a new partner gets one sentence, not a table of zeros.
+ */
+function Earnings({ referrals, payout }: Pick<Partner, "payout"> & { referrals: NonNullable<Partner["referrals"]> }) {
+  const { accounts, readyCents, pendingCents, paidCents } = referrals;
+  const rows = [
+    {
+      label: "Ready to pay",
+      note:
+        readyCents < 0
+          ? "A sale was refunded after we paid you for it. It comes off your next payout."
+          : readyCents < MIN_PAYOUT_CENTS
+            ? "We'll send it once you have $25 or more."
+            : payout?.status === "ready"
+              ? "We'll send it on the 3rd."
+              : payout?.status === "none"
+                ? "Add your bank account and we'll send it."
+                : null,
+      cents: readyCents,
+    },
+    { label: "On hold", note: "Each sale waits 30 days in case it's refunded.", cents: pendingCents },
+    { label: "Paid to you", note: null, cents: paidCents },
+  ].filter(({ cents }) => cents !== 0);
+  const people = `${accounts.toLocaleString("en-US")} ${accounts === 1 ? "person has" : "people have"} signed up through you`;
   return (
-    <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-      <h2 className="text-cp-body font-extrabold text-ink">Your referrals</h2>
-      <dl className="mt-cp-3 grid grid-cols-2 gap-cp-3 sm:grid-cols-4">
-        {stats.map(({ label, value }) => (
-          <div key={label} className="rounded-lg border border-line bg-page px-cp-3 py-cp-2">
-            <dt className="text-cp-small text-ink-soft">{label}</dt>
-            <dd className="mt-0.5 text-cp-body font-extrabold text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-cp-3 text-cp-small text-ink-soft leading-relaxed">
-        You earn on what the cooks you send pay for Pro, Studio, cookbooks and gifts. Each sale is held for 30 days in
-        case of a refund, then paid monthly to your bank account once you have $25 or more ready.
-      </p>
+    <section className="rounded-xl border border-line bg-card">
+      <div className="p-cp-4 sm:p-cp-6">
+        {rows.length > 0 ? (
+          <>
+            <h2 className="text-cp-body text-ink-soft">You&apos;ve earned</h2>
+            <p className="text-cp-panel-title font-extrabold leading-tight tracking-[-0.02em] tabular-nums text-ink">
+              {dollars(readyCents + pendingCents + paidCents)}
+            </p>
+            <p className="mt-1 text-cp-body text-ink-soft">{people}.</p>
+            <dl className="mt-cp-5 divide-y divide-line border-t border-line">
+              {rows.map(({ label, note, cents }) => (
+                <div key={label} className="flex items-baseline justify-between gap-cp-4 py-cp-3 last:pb-0">
+                  <dt className="text-cp-body text-ink">
+                    {label}
+                    {note && <span className="block text-cp-small text-ink-soft">{note}</span>}
+                  </dt>
+                  <dd className="text-cp-body font-semibold tabular-nums text-ink">{dollars(cents)}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : (
+          <>
+            <h2 className="text-cp-h2 font-extrabold text-ink">
+              {accounts > 0 ? `${people}` : "No sign-ups yet"}
+            </h2>
+            <p className="mt-1 text-cp-body text-ink-soft leading-relaxed">
+              {accounts > 0
+                ? "When one of them buys something, what you earn shows up here."
+                : "Once people sign up through you, you'll see them and what you've earned here."}
+            </p>
+          </>
+        )}
+      </div>
+      {payout && <PartnerPayouts payout={payout} owed={isOwed(referrals)} />}
     </section>
   );
 }
 
-function CopyRow({ label, value, display }: { label: string; value: string; display: string }) {
+/** Money is waiting for them, ready or still on hold. */
+function isOwed({ readyCents, pendingCents }: NonNullable<Partner["referrals"]>): boolean {
+  return readyCents + pendingCents > 0;
+}
+
+function CopyButton({
+  value,
+  label,
+  ariaLabel,
+  className,
+}: {
+  value: string;
+  label: string;
+  ariaLabel?: string;
+  className: string;
+}) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-cp-2 rounded-lg border border-line bg-page px-cp-3 py-cp-2">
-      <span className="min-w-0 flex-1 text-cp-body font-semibold text-ink [overflow-wrap:anywhere]">
-        {display}
-      </span>
-      <button
-        type="button"
-        className="btn btn-secondary btn-compact shrink-0"
-        aria-label={`Copy ${label}`}
-        onClick={() => {
-          void navigator.clipboard
-            .writeText(value)
-            .then(() => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 2000);
-            })
-            .catch(() => undefined);
-        }}
-      >
-        {copied ? <CheckIcon size={ICON_SIZE.sm} /> : null}
-        {copied ? "Copied" : "Copy"}
-      </button>
+    <button
+      type="button"
+      className={className}
+      aria-label={copied ? undefined : ariaLabel}
+      onClick={() => {
+        void navigator.clipboard
+          .writeText(value)
+          .then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+          })
+          .catch(() => undefined);
+      }}
+    >
+      {copied ? <CheckIcon size={ICON_SIZE.sm} /> : null}
+      {copied ? "Copied" : label}
+    </button>
+  );
+}
+
+/** Their link, big enough to read out, with the button they came for. */
+function LinkRow({ link, primary }: { link: string; primary: boolean }) {
+  return (
+    <div className="flex flex-col gap-cp-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="min-w-0 text-cp-h2-lg font-extrabold leading-snug tracking-[-0.02em] text-ink [overflow-wrap:anywhere]">
+        {link.replace("https://www.", "")}
+      </p>
+      <CopyButton
+        value={link}
+        label="Copy link"
+        className={`btn ${primary ? "btn-primary" : "btn-secondary"} w-full shrink-0 sm:w-auto`}
+      />
     </div>
   );
 }
 
 /**
- * A signed-in partner's own page (/partner, from the Partner row in the avatar menu): their
- * referrals and earnings (when they have referral codes), referral link, any discount codes, and
- * what their deal includes. Earnings come from CookPilot's commissions
+ * A signed-in partner's own page (/partner, from the Partner row in the avatar menu). In the order
+ * they come for: copy the link, see what it's earned, get paid. Bank, tax and payout details live
+ * on Stripe (PartnerPayouts). Earnings come from CookPilot's commissions
  * (docs/affiliate-program-plan.md).
  */
 export function PartnerDashboard({
@@ -131,66 +199,68 @@ export function PartnerDashboard({
   onLinkSaved: () => Promise<void>;
 }) {
   const [changing, setChanging] = useState(false);
+  const { referrals, payout, linkOffer, discountCodes, ratePct } = partner;
   const link = partner.referralLink ? `https://www.recipeprinter.com/p/${partner.referralLink.toLowerCase()}` : null;
-  const rows = dealRows(partner);
+  // One filled button on the page: giving us somewhere to send their money comes before copying.
+  const bankFirst =
+    Boolean(referrals && isOwed(referrals)) && (payout?.status === "none" || payout?.status === "incomplete");
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
-      <div>
-        <p className="text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">RecipePrinter partner</p>
-        <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">
-          {welcome ? "Thank you for partnering with us" : "Your partnership"}
+      <header>
+        <h1 className="text-cp-page-title font-extrabold leading-[1.08] tracking-[-0.04em]">
+          {welcome && link ? "Your link's ready" : "Share and earn"}
         </h1>
-      </div>
-
-      {!link && partner.linkOffer && (
-        <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-          <h2 className="text-cp-body font-extrabold text-ink">Create your referral link</h2>
-          <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
-            Cooks who sign up through it are credited to you.
+        {(link || linkOffer || discountCodes.length > 0) && (
+          <p className="mt-cp-3 text-cp-body-lg text-ink-soft leading-relaxed">
+            When someone signs up through you, you get{" "}
+            {ratePct
+              ? `${ratePct}% of what they spend on Pro, Studio and gifts in their first year, after tax.`
+              : "a share of what they spend on Pro, Studio and gifts."}
           </p>
-          <div className="mt-cp-4">
-            <PartnerLinkForm
-              suggested={partner.linkOffer.suggested}
-              hint="Pick a name you'll keep. It can't be changed later."
-              action="Create link"
-              onSaved={onLinkSaved}
-            />
-          </div>
+        )}
+      </header>
+
+      {!link && linkOffer && (
+        <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-6">
+          <PartnerLinkForm
+            label="Choose your link"
+            suggested={linkOffer.suggested}
+            hint="Pick a name you'll keep. It can't be changed later."
+            action="Create link"
+            onSaved={onLinkSaved}
+          />
         </section>
       )}
 
-      {(link || partner.discountCodes.length > 0) && (
-        <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-          {link && (
-            <>
-              <h2 className="flex items-center gap-cp-2 text-cp-body font-extrabold text-ink">
-                <LinkIcon size={ICON_SIZE.md} className="text-brand-ink" />
-                Your referral link
-              </h2>
-              <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
-                Cooks who sign up through it are credited to you.
+      {(link || discountCodes.length > 0) && (
+        <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-6">
+          <h2 className="sr-only">Your link and codes</h2>
+          {link && <LinkRow link={link} primary={!bankFirst} />}
+          {discountCodes.map((code, index) => (
+            <div
+              key={code}
+              className={`flex items-center justify-between gap-cp-4 ${link || index > 0 ? "mt-cp-4 border-t border-line pt-cp-4" : ""}`}
+            >
+              <p className="min-w-0 text-cp-body text-ink-soft">
+                Discount code <span className="font-semibold text-ink [overflow-wrap:anywhere]">{code}</span>
               </p>
-              <div className="mt-cp-3">
-                <CopyRow label="referral link" value={link} display={link.replace("https://www.", "")} />
-              </div>
-              {partner.canChangeLink &&
-                (changing ? (
-                  <div className="mt-cp-4">
-                    <PartnerLinkForm
-                      label="New link"
-                      suggested={null}
-                      hint="You can change it once. Your first link keeps working too."
-                      action="Save"
-                      onSaved={async () => {
-                        await onLinkSaved();
-                        setChanging(false);
-                      }}
-                      onCancel={() => setChanging(false)}
-                    />
-                  </div>
-                ) : (
-                  <p className="mt-cp-3 text-cp-small text-ink-soft">
-                    Want a different name?{" "}
+              <CopyButton
+                value={code}
+                label="Copy"
+                ariaLabel={`Copy code ${code}`}
+                className="btn btn-secondary btn-compact shrink-0"
+              />
+            </div>
+          ))}
+          {partner.earning === "paused" ? (
+            <p className="mt-cp-4 text-cp-small font-bold text-ink">Referrals are paused for now.</p>
+          ) : (
+            !changing && (
+              <p className="mt-cp-4 text-cp-small text-ink-soft leading-relaxed">
+                When you post it, say that you earn from it.
+                {partner.canChangeLink && (
+                  <>
+                    {" "}
                     <button
                       type="button"
                       className="font-semibold text-brand-ink hover:underline"
@@ -198,43 +268,56 @@ export function PartnerDashboard({
                     >
                       Change your link
                     </button>
-                  </p>
-                ))}
-            </>
-          )}
-          {partner.discountCodes.length > 0 && (
-            <div className={link ? "mt-cp-5" : undefined}>
-              <h2 className="text-cp-body font-extrabold text-ink">
-                {partner.discountCodes.length === 1 ? "Your discount code" : "Your discount codes"}
-              </h2>
-              <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
-                Cooks get money off a cookbook at checkout, and it credits you too.
+                  </>
+                )}
               </p>
-              <div className="mt-cp-3 flex flex-col gap-cp-2">
-                {partner.discountCodes.map((code) => (
-                  <CopyRow key={code} label={`code ${code}`} value={code} display={code} />
-                ))}
-              </div>
-            </div>
+            )
           )}
-          {partner.earning === "paused" && (
-            <p className="mt-cp-4 text-cp-small font-bold text-ink">Referrals are paused for now.</p>
+          {link && changing && partner.canChangeLink && (
+            <div className="mt-cp-5 border-t border-line pt-cp-5">
+              <PartnerLinkForm
+                label="New link"
+                suggested={null}
+                hint="You can change it once. Your first link keeps working too."
+                action="Save"
+                onSaved={async () => {
+                  await onLinkSaved();
+                  setChanging(false);
+                }}
+                onCancel={() => setChanging(false)}
+              />
+            </div>
           )}
         </section>
       )}
 
-      {partner.referrals && <Referrals referrals={partner.referrals} />}
+      {referrals && <Earnings referrals={referrals} payout={payout} />}
 
-      <Included rows={rows} />
-      <NextSteps />
+      <Perks rows={dealRows(partner)} />
       <p className="text-cp-small text-ink-soft">
-        Your partnership follows the{" "}
         <Link href="/partner-terms" className="font-semibold text-brand-ink hover:underline">
-          partner terms
+          Partner terms
         </Link>
-        .
       </p>
     </div>
+  );
+}
+
+/** What their account has for free. They know already, so it's reference: plain lines, no card. */
+function Perks({ rows }: { rows: ReturnType<typeof dealRows> }) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="mt-cp-3">
+      <h2 className="text-cp-body font-extrabold text-ink">Free on your account</h2>
+      <dl className="mt-cp-2 divide-y divide-line border-y border-line">
+        {rows.map(({ title, body }) => (
+          <div key={title} className="py-cp-3 sm:flex sm:gap-cp-5">
+            <dt className="text-cp-body font-semibold text-ink sm:w-40 sm:shrink-0">{title}</dt>
+            <dd className="text-cp-body text-ink-soft leading-relaxed">{body}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
