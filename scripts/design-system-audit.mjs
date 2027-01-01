@@ -619,7 +619,7 @@ for (const [file, limit] of spacingLiteralLimits) {
   //    controls), so the count may only go down.
   const control = /btn|button|field|option|trigger|toggle|menu__item|segmented|tab|search/;
   const heightLiteralLimits = new Map([
-    ["app/globals.css", 32],
+    ["app/globals.css", 27],
     ["app/print/print.css", 33],
   ]);
   for (const [name, limit] of heightLiteralLimits) {
