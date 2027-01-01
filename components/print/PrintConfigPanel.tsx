@@ -21,6 +21,9 @@ import type { ArtScale } from "@/lib/artScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
+import { MenuRoomContext } from "@/components/AnchoredMenu";
+import { showPartInPreview, type PreviewPart } from "@/lib/useDeckScroller";
+import { usePagePreviewPress } from "@/components/print/usePagePreviewPress";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 interface PrintConfigPanelProps {
@@ -231,6 +234,14 @@ export function PrintConfigPanel({
   // of Basics.
   const sizeShown = mobileDrawer !== "theme";
   const themesShown = mobileDrawer !== "size";
+  // A phone's sheet stops halfway up while its settings change the page, so
+  // the cook sees what each one does (Amelia, 2027-01-01). The theme list
+  // keeps its full height, and headings & fields, which are typed.
+  const pagePreview = mobileDrawer !== null && (tab === "basics" ? themeCustomizing && themesShown : !(fieldsOpen && layoutExtras));
+  /** The setter, and on a phone the page shows the part it changed. */
+  const showing = <T,>(part: PreviewPart, set: (value: T) => void) =>
+    pagePreview ? (value: T) => { set(value); showPartInPreview(part); } : set;
+  usePagePreviewPress(pagePreview, () => setMobileDrawer(null));
 
   const setupControls = (part: "print" | "photos") => (
     <PrintSetupControls
@@ -267,6 +278,8 @@ export function PrintConfigPanel({
       fontScale={fontScale}
       setFontScale={setFontScale}
       {...pictureSizes}
+      // Photo size's own menu, in Photos: Scale sets it too, and isn't about the photo.
+      setPhotoScale={section === "photos" ? showing("photo", pictureSizes.setPhotoScale) : pictureSizes.setPhotoScale}
       accent={accent}
       setAccent={setAccent}
       posterColor={posterColor}
@@ -279,9 +292,9 @@ export function PrintConfigPanel({
       background={background}
       setBackground={setBackground}
       titleFont={titleFont}
-      setTitleFont={setTitleFont}
+      setTitleFont={showing("title", setTitleFont)}
       textFont={textFont}
-      setTextFont={setTextFont}
+      setTextFont={showing("text", setTextFont)}
       previewFont={previewFont}
       template={template}
       partSizes={partSizes}
@@ -309,6 +322,18 @@ export function PrintConfigPanel({
   );
 
   return (
+    <MenuRoomContext.Provider value={pagePreview ? configPanelRef : null}>
+    {pagePreview && (
+      // Says what the page over the sheet is for, in the top bar's place. Done
+      // is the sheet's close where the eye is; the sheet keeps its own for the
+      // keyboard, whose focus stays in it.
+      <div className="recipe-preview-bar no-print">
+        <span className="recipe-preview-bar__title">Preview</span>
+        <button type="button" className="btn btn-primary btn-header" onClick={() => setMobileDrawer(null)}>
+          Done
+        </button>
+      </div>
+    )}
     <aside
       ref={configPanelRef}
       className={`recipe-config-panel recipe-design-panel no-print ${mobileDrawer ? "is-mobile-open" : ""}`}
@@ -319,6 +344,7 @@ export function PrintConfigPanel({
       // One value for either sheet: print.css styles the phone's sheet by it.
       data-mobile-drawer={mobileDrawer ? "template" : undefined}
       data-design-sheet={mobileDrawer ?? undefined}
+      data-page-preview={pagePreview ? "true" : undefined}
     >
       <div className="recipe-config-panel__header recipe-design-panel__header">
         {mobileDrawer ? (
@@ -473,5 +499,6 @@ export function PrintConfigPanel({
         </div>
       )}
     </aside>
+    </MenuRoomContext.Provider>
   );
 }

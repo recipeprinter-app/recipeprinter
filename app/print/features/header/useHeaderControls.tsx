@@ -11,7 +11,7 @@ import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
  * button. Moved out of the page unchanged; no effects.
  */
 import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
-import { datedCardsTitle, projectDisplayTitle, signedOutProjectTitle } from "@/lib/project";
+import { datedCardsTitle, projectDisplayTitle, recipeCardsTitle, signedOutProjectTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -137,19 +137,16 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   }
   /**
    * The middle of the desktop top bar (Amelia, 2026-12-19), for recipe cards
-   * and cookbooks: its name, which one click or tap renames in place
-   * (ProjectTitle, 2026-12-20), and the save cloud to its right. The name is
-   * always there, saved or not (Amelia, 2026-12-31): a project nobody named
-   * goes by its recipe, "Recipe cards" or "Untitled cookbook", the same name
-   * Projects gives it once saved. A failed save's retry words sit there too.
-   * Signed out, "Untitled" (or what they renamed it) beside the cloud
-   * (Amelia, 2026-12-21); the cloud asks them to sign in to save it, and so
-   * does renaming it.
+   * and cookbooks: the project's name, always (never blank: Amelia,
+   * 2027-01-01), which one click or tap renames in place (ProjectTitle,
+   * 2026-12-20), and the save cloud to its right. A failed save's retry words
+   * sit there too. Signed out, the cloud asks them to sign in to save it, and
+   * so does renaming it (Amelia, 2026-12-21).
    */
   function renderProjectCenter() {
     return (
       <div className="rp-project-center">
-        <ProjectTitle name={projectName()} onRename={renameProject} />
+        <ProjectTitle name={projectName()} onRename={renameProject} onClear={clearProjectName} />
         {/* How many recipes, beside the name, cards and cookbooks alike
             (Amelia, 2026-12-22): a quiet badge, not a heading. */}
         {recipeCount > 0 && (
@@ -160,19 +157,26 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     );
   }
   function projectName() {
-    if (!cookPilotUser) return signedOutProjectTitle(projectMeta.meta);
+    if (!cookPilotUser) return signedOutProjectTitle(projectMeta.meta, items ?? []);
     return projectDisplayTitle(
       projectMeta.meta,
-      datedCardsTitle(items ?? [], projectMeta.meta.cookbookMode) ?? items?.find((item) => item.recipe)?.recipe?.title,
+      datedCardsTitle(items ?? [], projectMeta.meta.cookbookMode) ??
+        items?.find((item) => item.recipe)?.recipe?.title ??
+        (projectMeta.meta.cookbookMode ? undefined : recipeCardsTitle(Date.now())),
     );
   }
+  /** Recipe cards' name taken out: back to the one they start with. A
+      cookbook's stays as it was. */
+  const clearProjectName =
+    !cookbookMode && projectMeta.meta.projectTitle?.trim() ? () => projectMeta.setProjectTitle(undefined) : undefined;
   function renameProject(name: string) {
     projectMeta.setProjectTitle(name);
     track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
     // Signed out, a name is only worth giving to something kept: the name
     // stays, and the save cloud's own ask follows, to sign in and save it
     // (Amelia, 2026-12-21).
-    if (!cookPilotUser) void handleSaveProject();
+    // The same signed in, for a card not saved yet.
+    if (!cookPilotUser || (!savedToProfile && items?.length)) void handleSaveProject();
   }
   /** Whole-job actions the "⋯" holds besides folded undo and redo. */
   const printAsCardsOffered = cookbookMode && recipeCount > 0;
@@ -225,6 +229,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
           savedAt: lastSavedAt,
           name: projectName(),
           onRename: renameProject,
+          onClear: clearProjectName,
         })}
       </>
     );
