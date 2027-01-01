@@ -84,10 +84,10 @@ counted per file and only go down (`heightLiteralLimits`).
   the page".
 - `compact`: settings are bottom sheets from the phone toolbar. A sheet whose
   settings change the page (Theme, two to a row, and Customize this theme;
-  Layout) stops halfway up, and the page shows above it at full width on a
-  darker ground, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
-  sheet open, its lists open inside it, and the page scrolls to a changed font's
-  or photo's part when that's out of sight (`showPartInPreview`). Its X or a
+  Layout) stops halfway up, and the page shows whole above it on a darker
+  ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
+  sheet open, its lists open inside it, and the deck moves to a page with the
+  changed font or photo when none is in sight (`showPartInPreview`). Its X or a
   press on the page closes it. Headings & fields, which are typed, and screens
   under 481px tall keep the full sheet, where picking a theme closes it. Code:
   print.css "The page over the settings", `components/print/usePagePreviewPress.ts`.

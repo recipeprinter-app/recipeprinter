@@ -5683,10 +5683,10 @@ textarea.recipe-page-fields__input {
   }
 
   /* ── The page over the settings ──
-     While a sheet's settings change the page (Theme, Layout), it stops halfway up and the deck takes the room above it, so the
-     cook sees each change as they make it (Amelia, 2027-01-01). The page keeps
-     its full width and scrolls (`--deck-sheet-preview`, read by
-     useDeckScroller). Nothing on it can be edited meanwhile: a press closes the
+     While a sheet's settings change the page (Theme, Layout), it stops halfway
+     up and the deck takes the room above it, so the cook sees each change as
+     they make it (Amelia, 2027-01-01). Each page shows whole, a full page
+     zoomed out to fit (`--deck-sheet-preview`, read by useDeckScroller). Nothing on it can be edited meanwhile: a press closes the
      sheet (usePagePreviewPress). Not on a screen too short for both. */
   @media (min-height: 481px) {
     .recipe-config-panel[data-mobile-drawer="template"][data-page-preview] {
@@ -5713,14 +5713,14 @@ textarea.recipe-page-fields__input {
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) .recipe-deck-swipe-hint {
       display: none;
     }
-    /* It rests wherever the part being changed shows, not only on a page's
-       top. Set by useDeckScroller, which lifts it once the page is back. */
+    /* Nothing snaps while the pages change size. Set by useDeckScroller, which
+       lifts it once the page is back. */
     .recipe-page-deck[data-sheet-preview] {
       scroll-snap-type: none;
     }
     /* All page: the top bar steps out of the way, leaving the room a notch
        needs, and the page is a sheet of paper on a darker ground (Amelia,
-       2027-01-01). Its width stays, so what it has room for doesn't change. */
+       2027-01-01). */
     .recipe-print-page:has(.recipe-config-panel[data-page-preview]) .recipe-mobile-topbar {
       visibility: hidden;
       height: env(safe-area-inset-top);
