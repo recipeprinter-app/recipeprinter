@@ -62,7 +62,17 @@ for (const cookbook of [false, true]) {
 
       for (const name of [cookbook ? "Basics" : "Theme", "Layout"]) {
         await tool(page, name);
-        if (name !== "Layout") await sheet(page).locator(".recipe-template-customize").first().click();
+        if (name !== "Layout") {
+          // The theme list shows the page too, and stays through a pick.
+          await expect.poll(async () => (await inView(page)).shown, { message: "the theme list" }).toBeGreaterThan(150);
+          const theme = sheet(page).locator(".recipe-template-option").nth(2);
+          await theme.click();
+          await expect(theme).toHaveAttribute("aria-pressed", "true");
+          await deckSettled(page);
+          await expect.poll(async () => (await inView(page)).at, { message: "the same page in the new theme" }).toBe(before.at);
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-list.png` });
+          await sheet(page).locator(".recipe-template-customize").first().click();
+        }
         await expect.poll(async () => (await inView(page)).shown, { message: name }).toBeGreaterThan(150);
         await expect.poll(async () => (await inView(page)).at, { message: `${name}: the same page` }).toBe(before.at);
         expect((await inView(page)).wide, `${name}: at full width`).toBeGreaterThan(0.85);
@@ -107,8 +117,8 @@ for (const cookbook of [false, true]) {
           await expect(sheet(page)).toBeVisible();
         }
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${cookbook ? "book" : "card"}-${viewport.width}-${name}.png` });
-        // The preview closes by its Done, or a press on the page.
-        if (name === "Layout") await page.getByRole("button", { name: "Done", exact: true }).click();
+        // The sheet closes by its X, or a press on the page.
+        if (name === "Layout") await sheet(page).getByRole("button", { name: "Close recipe design" }).click();
         else await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
         await expect(sheet(page)).toHaveCount(0);
         await expect.poll(() => inView(page), { message: `${name} closed` }).toEqual(before);
