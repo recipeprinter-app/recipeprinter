@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CollectNewRecipesBadge } from "@/components/import/CollectRecipes";
-import { Badge, IconButton, SegmentedControl } from "@/components/Controls";
+import { IconButton, SegmentedControl } from "@/components/Controls";
 import { SearchField } from "@/components/SearchField";
 import { MenuChoiceButton } from "@/components/MenuChoiceButton";
 import { loadOnDemand } from "@/lib/loadOnDemand";
@@ -25,7 +25,6 @@ import {
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { clearOwedSave, owedSaveIds } from "@/lib/owedSaves";
-import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
 import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
@@ -667,23 +666,11 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        {/* One wrapping row: the switch sits at the far right of the title's
-            row whenever both fit, on a phone too, and drops onto its own line
-            under the title only when they don't (a narrow phone, or larger
-            text). It used to stack on every phone, even with room to spare. */}
-        <header className="mb-cp-5 flex flex-wrap items-center justify-between gap-x-cp-4 gap-y-cp-3 sm:mb-cp-6">
-          <div className="flex min-w-0 items-center gap-cp-3">
-            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
-              {showingRecipes ? "Recipes" : "Projects"}
-            </h1>
-            {/* How many there are, beside the title, once they've loaded. */}
-            {showingRecipes && libraryRows.length > 0 && (
-              <Badge>
-                <span className="tabular-nums">{libraryRows.length}</span>
-              </Badge>
-            )}
-          </div>
+        {/* The switch is the title (Amelia, 2027-01-01), so a list isn't named twice. */}
+        <header className="mb-cp-5 sm:mb-cp-6">
+          <h1 className="sr-only">{showingRecipes ? "Recipes" : "Projects"}</h1>
           <SegmentedControl<LibraryView>
+            className="segmented-control--title"
             // Switching swaps the whole page, so the highlight just moves.
             animate={false}
             label="Show"

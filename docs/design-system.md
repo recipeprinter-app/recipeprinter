@@ -209,6 +209,8 @@ are about the shared pieces:
   is down in it, and finishes its glide afterwards (`useDeckScroller`). Move it
   only through that hook. A line left empty stays on the card until the press that
   leaves it is over (`lib/emptiedLinePress.ts`).
+- Something that arrives after the page never pushes down what is already there. Its room is in the first paint, drawn
+  as outlines, and it fades in over them (`components/SavedWorkWaiting.tsx`, `lib/savedWorkPlace.ts`).
 - **A dialog a press opens** loads with `loadOnDemand` (or, if few visits open it,
   `next/dynamic` with `retryChunkLoad` and `loading: OpeningStatus`), so a dropped download is asked for again and a slow
   one says "Opening…". Never `catch` a load and carry on in silence.
