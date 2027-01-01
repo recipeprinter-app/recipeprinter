@@ -120,7 +120,7 @@ const cssTargets = [
 // literal fails here, and moving one to a token fails until its limit is
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
-  ["app/globals.css", 67],
+  ["app/globals.css", 66],
   ["app/print/print.css", 59],
   ["components/photo-picker.css", 20],
 ]);

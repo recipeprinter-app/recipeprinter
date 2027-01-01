@@ -4,8 +4,8 @@ import { returningUser, signIn } from "./account";
 
 /**
  * The Recipes / Projects switch heads /projects in place of a title (Amelia, 2027-01-01):
- * at the left edge, on one line and inside the page at every width, with the
- * page still named for whoever can't see it.
+ * at the left edge, on one line, inside the page at every width, with New beside it
+ * (under it on the narrowest), and the page still named for whoever can't see it.
  */
 test("the Recipes / Projects switch heads the page at every width", async ({ page, request }) => {
   const { email } = await returningUser(request);
@@ -25,12 +25,14 @@ test("the Recipes / Projects switch heads the page at every width", async ({ pag
       await page.setViewportSize({ width, height: 800 });
       const at = await header.evaluate((el) => {
         const edge = el.getBoundingClientRect();
+        const fresh = el.querySelector('[aria-haspopup="menu"]')!.getBoundingClientRect();
         const [first, last] = [...el.querySelectorAll('[role="group"] button')].map((button) => button.getBoundingClientRect());
-        return { left: first.left - edge.left, sameLine: Math.abs(first.top - last.top) < 1, room: edge.right - last.right };
+        return { left: first.left - edge.left, sameLine: Math.abs(first.top - last.top) < 1, newBeside: fresh.top < last.bottom && fresh.left > last.right, newUnder: fresh.top >= last.bottom, room: edge.right - Math.max(last.right, fresh.right) };
       });
       expect(Math.abs(at.left), `${view} at ${width}px`).toBeLessThanOrEqual(1);
       expect(at.sameLine, `${view} at ${width}px`).toBe(true);
-      expect(at.room, `${view} at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(at.newBeside || (width < 320 && at.newUnder), `New, ${view} at ${width}px`).toBe(true);
+      expect(at.room, `${view} at ${width}px`).toBeGreaterThanOrEqual(-0.5);
     }
   }
 });

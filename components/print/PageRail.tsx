@@ -965,7 +965,6 @@ export function PageRail(props: PageRailProps) {
               <div className="recipe-organize-bar__find">
                 <div className="recipe-organize-bar__search" ref={searchInputRef}>
                   <SearchField
-                    size="compact"
                     placeholder={replaceOpen ? "Find" : "Search recipes"}
                     label={replaceOpen ? "Find" : "Search recipes"}
                     value={searchQuery}
@@ -1153,8 +1152,8 @@ export function PageRail(props: PageRailProps) {
                   below are its preview. */}
               {replaceOpen && replaceInRecipes && (
                 <div className="recipe-organize-bar__replace">
-                  <div className="search-field search-field--compact recipe-organize-bar__replace-field">
-                    <ReplaceIcon size={ICON_SIZE.sm} />
+                  <div className="search-field recipe-organize-bar__replace-field">
+                    <ReplaceIcon size={ICON_SIZE.md} />
                     <input
                       type="text"
                       className="search-field__input recipe-organize-bar__replace-input"

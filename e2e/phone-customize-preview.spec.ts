@@ -35,16 +35,18 @@ const scrollToPage = (page: Page, at: number) =>
     deck.scrollTop += pages[at]!.getBoundingClientRect().top - deck.getBoundingClientRect().top;
   }, at);
 
-/** The page at the top of the deck, and how much of it shows over the sheet. */
+/** The page showing the most, and whether it shows whole over the sheet. */
 const inView = (page: Page) =>
   page.evaluate(() => {
     const deck = document.querySelector("#recipe-page-deck")!.getBoundingClientRect();
     const panel = document.querySelector(".recipe-design-panel.is-mobile-open")?.getBoundingClientRect();
     const floor = Math.min(deck.bottom, panel?.top ?? Infinity);
-    const pages = [...document.querySelectorAll<HTMLElement>("#recipe-page-deck .recipe-page-scaler")];
-    const at = pages.findIndex((each) => each.getBoundingClientRect().bottom > deck.top + 60);
-    const box = pages[at]?.getBoundingClientRect();
-    return { at, top: box ? Math.round(box.top - deck.top) : null, shown: box ? Math.round(Math.min(box.bottom, floor) - Math.max(box.top, deck.top)) : 0, whole: box ? box.top >= deck.top && box.bottom <= floor : false };
+    const boxes = [...document.querySelectorAll("#recipe-page-deck .recipe-page-scaler")].map((each) => each.getBoundingClientRect());
+    const showing = boxes.map((box) => Math.round(Math.min(box.bottom, floor) - Math.max(box.top, deck.top)));
+    const shown = Math.max(0, ...showing);
+    const at = showing.findIndex((each) => each >= shown - 2);
+    const box = boxes[at];
+    return { at, top: box ? Math.round(box.top - deck.top) : null, shown, whole: box ? box.top >= deck.top && box.bottom <= floor : false };
   });
 
 for (const { cookbook, size, kind } of [
@@ -57,8 +59,8 @@ for (const { cookbook, size, kind } of [
       await page.setViewportSize(viewport);
       if (cookbook) await openBooksAreBought(page);
       await open(page, cookbook, size);
-      // Partway through the deck, so a page lost on the way would show.
-      const start = 3;
+      // Partway through the deck, or at its end, so a page lost on the way shows.
+      const start = size === "letter" ? 5 : 3;
       await scrollToPage(page, start);
       await page.waitForTimeout(400);
       const before = await inView(page);
@@ -68,7 +70,10 @@ for (const { cookbook, size, kind } of [
         await tool(page, name);
         if (name !== "Layout") {
           // The theme list shows the page too, and stays through a pick.
-          await expect.poll(async () => (await inView(page)).shown, { message: "the theme list" }).toBeGreaterThan(150);
+          await expect(sheet(page)).toBeVisible();
+          // Once the pages have moved into place: Safari scrolled along with them.
+          await page.waitForTimeout(500);
+          expect(await inView(page), "the theme list").toMatchObject({ at: before.at, whole: true });
           const theme = sheet(page).locator(".recipe-template-option").nth(2);
           await theme.click();
           await expect(theme).toHaveAttribute("aria-pressed", "true");
@@ -126,6 +131,12 @@ for (const { cookbook, size, kind } of [
           await expect.poll(async () => (await inView(page)).at, { message: "back on the page" }).toBe(before.at);
         }
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${kind.replace(" ", "-")}-${viewport.width}-${name}.png` });
+        if (name === "Layout") {
+          // No row is squeezed for being in half a sheet.
+          const fields = sheet(page).getByRole("button", { name: "Recipe headings & fields" });
+          const room = await fields.evaluate((row) => row.querySelector(".recipe-design-drill__title")!.getBoundingClientRect().top - row.getBoundingClientRect().top);
+          expect(room, "room above Recipe headings & fields").toBeGreaterThanOrEqual(12);
+        }
         // The sheet closes by its X, or a press on the page.
         if (name === "Layout") await sheet(page).getByRole("button", { name: "Close recipe design" }).click();
         else await page.locator("#recipe-page-deck").click({ position: { x: 100, y: 80 } });
