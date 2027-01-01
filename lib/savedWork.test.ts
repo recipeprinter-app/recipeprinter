@@ -56,7 +56,7 @@ describe("signed in", () => {
     const shelf = [entry("fresh", 9), entry("b", 8, { ownerUid: "ana" }), entry("bens", 9, { ownerUid: "ben" })];
     const account = [entry("a", 1), entry("b", 4), entry("c", 2), entry("soup", 7, { kind: "printProject" }), entry("d", 3), entry("e", 5), entry("f", 6), entry("g", 7)];
     const ids = latestProjects({ uid: "ana", shelf, account, ownerOf: owned("ana") }).cookbooks.map(({ id }) => id);
-    expect(ids).toEqual(["fresh", "g", "f", "e", "b", "d"]);
+    expect(ids).toEqual(["fresh", "g", "f", "e"]);
     expect(ids).toHaveLength(MOST_PROJECTS);
     expect(latestProjects({ uid: "ana", shelf, account, ownerOf: owned("ana") }).cards.map(({ id }) => id)).toEqual(["soup"]);
   });

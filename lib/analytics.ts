@@ -1147,7 +1147,7 @@ export type EventProps = {
   saved_work_reopened: { from: "account" | "browser"; daysSinceSaved: number; cookbook: boolean; recipes: number };
   /** "Continue working" on the home page: their latest recipe cards under Print
       recipes, cookbooks under Make a cookbook, or there, with none, the recipes
-      we keep. `projects` is how many tiles (up to six), `recipes` how many are
+      we keep. `projects` is how many tiles (up to four), `recipes` how many are
       in the first. Once a visit for each thing it shows. From 2027-01-01. */
   saved_work_card_shown: { card: "cards" | "cookbook" | "recipes"; signedIn: boolean; recipes: number; projects: number };
   /** They pressed something in it. `recipes` is how many the pressed one holds. */

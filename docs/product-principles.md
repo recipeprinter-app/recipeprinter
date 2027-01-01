@@ -21,7 +21,7 @@ prompt.
 6. **Customers can find and pick up any work we keep.** /projects lists an account's projects in one
    list, each with a badge for cookbook or recipe cards, and its Recipes tab every recipe we keep, in
    the account or signed out in that browser, saying which. Under the home page's import box, "Continue working"
-   shows up to six (Amelia, 2027-01-01): recipe cards under Print recipes,
+   shows up to four (Amelia, 2027-01-01): recipe cards under Print recipes,
    cookbooks under Make a cookbook, or there, with no cookbook and three or more saved recipes, those recipes and a way
    to make a cookbook from them without importing again. Never a push to sign in; nothing when there is
    too little saved; nobody sees another account's. *Tests:* `lib/savedWork.test.ts`,

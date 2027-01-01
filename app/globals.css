@@ -4164,12 +4164,12 @@
   }
   @media (min-width: 640px) {
     .saved-work--waiting {
-      min-height: 15.5rem;
+      min-height: 13rem;
     }
   }
 
   /* Saved projects as small tiles (ProjectTile): two across on a phone, five
-     on a computer, or six in the home page's one row. */
+     on a computer, or four in the home page's one row. */
   .project-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4180,21 +4180,13 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: var(--cp-space-6) var(--cp-space-4);
     }
-  }
-  @media (max-width: 639px) {
-    .project-tiles--row > :nth-child(n + 5) {
-      display: none;
+    .project-tiles--row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
   @media (min-width: 1024px) {
-    .project-tiles {
+    .project-tiles:not(.project-tiles--row) {
       grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-    .project-tiles--row {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-    .saved-work--waiting {
-      min-height: 13rem;
     }
   }
   .project-tile {
