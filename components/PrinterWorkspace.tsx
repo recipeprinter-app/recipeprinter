@@ -447,7 +447,7 @@ export function PrinterWorkspace({
       {/* The Cookbook tab is not an import box: it says what a book is and
           opens an empty one, and recipes go in from inside the book. */}
       {importKind === "cookbook" ? (
-        <div className="mx-auto w-full max-w-home" onPointerDownCapture={warmWorkspace} onFocusCapture={warmWorkspace}>
+        <div onPointerDownCapture={warmWorkspace} onFocusCapture={warmWorkspace}>
           <CookbookIntro
             busy={opening}
             onStart={() => void startCookbook()}
@@ -462,7 +462,7 @@ export function PrinterWorkspace({
       /* Warmed on the first touch anywhere in the panel, which covers typing,
           dropping a photo and opening a library alike — see `warmWorkspace`. */
       <div
-        className="rp-workspace-import mx-auto w-full max-w-home"
+        className="rp-workspace-import"
         onPointerDownCapture={warmWorkspace}
         onFocusCapture={warmWorkspace}
       >

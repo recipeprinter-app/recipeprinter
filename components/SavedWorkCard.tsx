@@ -10,7 +10,7 @@ import { watchSavedWork, type SavedRecipes, type SavedWork } from "@/lib/savedWo
 
 /**
  * "Continue working", under the home page's import box, for a cook who has
- * saved something (Amelia, 2027-01-01): up to six of their latest recipe cards
+ * saved something (Amelia, 2027-01-01): up to four of their latest recipe cards
  * under Print recipes, or cookbooks under Make a cookbook. With no cookbook yet,
  * that tab shows the recipes we keep for them and a cookbook to make from them.
  * Below the box, because most people come to start something new. Which, and
