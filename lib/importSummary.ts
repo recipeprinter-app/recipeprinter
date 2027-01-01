@@ -14,6 +14,9 @@ export interface ImportSummary {
   queueId: string;
   title: string;
   imageURL?: string;
+  /** Instead of `imageURL`: a picture that has to be read before it shows. The
+      list asks for it once the row is on screen. */
+  loadImage?: () => Promise<string | undefined>;
   servings?: string | number;
   totalTimeMinutes?: number;
   /** The line under the title in a row that opens (RecipeSourceList's

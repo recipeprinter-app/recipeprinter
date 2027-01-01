@@ -1,4 +1,5 @@
 import { track } from "@/lib/analytics";
+import { FIELD, WORDS } from "@/lib/editableWords";
 
 /**
  * Presses that got no answer, counted (docs/design-system.md, "A press always
@@ -19,6 +20,10 @@ import { track } from "@/lib/analytics";
  * answered with a window of its own (choosing a file, printing). iPhone Safari
  * tells the page nothing at all about a tap that stops a scroll, so those are
  * never seen here either (docs/design-system.md).
+ *
+ * Words on a page that open when pressed count as a control: the page itself
+ * was one until 2026-12-31. A field already open doesn't, because a press in
+ * it only moves the caret, and the browser does that without telling the page.
  *
  * One report per control and kind on a page, so one person tapping a dead
  * button ten times is one event. It only watches. Controls are named by their class, never by their label,
@@ -54,7 +59,9 @@ export function watchPresses(): () => void {
   };
 
   const controlAt = (event: Event): HTMLElement | null => {
-    const el = event.target instanceof Element ? event.target.closest<HTMLElement>(CONTROL) : null;
+    if (!(event.target instanceof Element)) return null;
+    const el =
+      event.target.closest<HTMLElement>(event.target.closest(FIELD) ? CONTROL : `${CONTROL}, ${WORDS}`);
     return el && !el.matches(":disabled, [aria-disabled=true]") ? el : null;
   };
 
@@ -90,8 +97,12 @@ export function watchPresses(): () => void {
     scrolledAt = performance.now();
   };
   // After the control's own handler: one that acts here has already answered.
+  // On a touch screen this comes after the finger has left, so the wait for a
+  // click has already begun.
   const onMouseDown = (event: MouseEvent) => {
-    if (event.defaultPrevented) down = null;
+    if (!event.defaultPrevented) return;
+    down = null;
+    window.clearTimeout(slipTimer);
   };
   const onClick = (event: MouseEvent) => {
     // The app opening the browser's file window, for the press before it.

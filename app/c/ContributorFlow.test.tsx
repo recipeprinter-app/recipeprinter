@@ -70,7 +70,7 @@ const clickOut = (field: HTMLElement) =>
     fireEvent.pointerUp(window);
     await new Promise((resolve) => setTimeout(resolve));
   });
-/** Types a recipe and waits for it on the list, open to be looked over. */
+/** Types a recipe and waits for its card on the list. */
 async function add(text: string) {
   press("Type it out");
   fireEvent.change(document.querySelector("#rp-text")!, { target: { value: text } });
@@ -92,8 +92,12 @@ it("puts what was read straight on the list, and sends it with a photo and memor
   expect(screen.getByRole("link", { name: /RecipePrinter/ }).getAttribute("target")).toBe("_blank");
 
   const soup = await add("Gran's soup\nsalt and plenty of water");
-  // The only one shows all of itself, with nothing to press to see it.
-  expect(soup.getByText("salt")).toBeTruthy();
+  // Its card says how much was read; the recipe itself is a press away.
+  expect(soup.getByText(/1 ingredient/)).toBeTruthy();
+  expect(screen.queryByText("salt")).toBeNull();
+  fireEvent.click(soup.getByRole("button", { name: /1 ingredient/ }));
+  expect(within(screen.getByRole("dialog")).getByText("salt")).toBeTruthy();
+  press("Close");
   // Left empty, the note goes back to being a button; written in, it stays.
   fireEvent.click(soup.getByRole("button", { name: /memory/i }));
   await clickOut(soup.getByLabelText(/memory/i));
@@ -155,28 +159,29 @@ it("sends up to 10 Paprika recipes with no account, and resends only what didn't
   await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(10));
 });
 
-it("shows one of several at a time, and corrects one in a dialog", async () => {
+it("opens a card to what was read, and corrects it there", async () => {
   page();
   calls.submit.mockResolvedValue({ status: "ok" });
   fireEvent.change(document.querySelector("#collection-name")!, { target: { value: "Jo" } });
   await add("Soup\nsalt and plenty of water");
   press("Add another recipe");
   await add("Stew\nsalt and plenty of water");
-  const shown = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-expanded");
-  expect([shown("Soup"), shown("Stew")]).toEqual(["false", "true"]);
-  press("Soup");
-  expect([shown("Soup"), shown("Stew")]).toEqual(["true", "false"]);
+  const edit = (name: string) => {
+    press(new RegExp(`^${name}.*ingredient`));
+    expect(within(screen.getByRole("dialog")).queryByRole("textbox")).toBeNull();
+    press("Edit recipe");
+  };
 
   // Opened and closed again: nothing to lose, so nothing asked.
-  press("Edit Stew");
+  edit("Stew");
   press("Close");
   expect(screen.queryByRole("dialog")).toBeNull();
   // Changes let go of don't reach the list; saved ones do, once it has a name.
-  press("Edit Stew");
+  edit("Stew");
   fireEvent.change(screen.getByDisplayValue("Stew"), { target: { value: "Gone" } });
   press("Close");
   press("Discard changes");
-  press("Edit Stew");
+  edit("Stew");
   const name = screen.getByDisplayValue("Stew");
   fireEvent.change(name, { target: { value: "" } });
   press("Save changes");

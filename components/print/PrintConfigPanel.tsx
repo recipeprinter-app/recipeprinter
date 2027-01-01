@@ -162,7 +162,7 @@ export function PrintConfigPanel({
   layoutExtras,
   partSizes,
   setPartSize,
-  customizePro,
+  customizePro: cardsCustomizePro,
   themeBackgroundShown,
   cardsDrawn,
   photosShown,
@@ -192,6 +192,9 @@ export function PrintConfigPanel({
   // colors and fonts in the library's place, with a way back (Amelia,
   // 2026-12-21: they belong with the theme, not with what every theme shares).
   const [themeCustomizing, setThemeCustomizing] = useState(false);
+  // No Pro crown or banner in a cookbook (Amelia, 2026-12-31): printing a book
+  // is Studio's, which BookDesignerIntro offers, so "Get Pro to print" is wrong.
+  const customizePro = cookbookMode ? null : cardsCustomizePro;
   // Recipe headings & fields open on a page of their own, a step in from
   // Layout, so Layout stays short (Amelia, 2026-12-22).
   const [fieldsOpen, setFieldsOpen] = useState(false);
@@ -289,12 +292,10 @@ export function PrintConfigPanel({
   );
 
   // The crown by Customize, and each view's banner over its own changes.
-  // Never a banner in a cookbook (Amelia, 2026-12-31): printing a book is
-  // Studio's, which BookDesignerIntro offers, so "Get Pro to print" is wrong.
   const themeChanges = themeProChanges(customizePro?.changes ?? []);
   const themeCrown = themeChanges.length > 0 && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />;
   const proBanner = (title: string, changes: readonly ProChange[]) =>
-    !cookbookMode && customizePro && <ProChangeBanner title={title} changes={changes} onUpgrade={customizePro.onUpgrade} />;
+    customizePro && <ProChangeBanner title={title} changes={changes} onUpgrade={customizePro.onUpgrade} />;
 
   // One of Layout's sections: its name, then what it holds. No box around
   // it, a hairline between; all of them open (Amelia, 2026-12-21).
@@ -408,6 +409,7 @@ export function PrintConfigPanel({
                 onCustomize={() => setThemeCustomizing(true)}
                 // A phone has no Customize over the list, so its tile's says it.
                 customizeCrown={mobileDrawer ? themeCrown : null}
+                crownsShown={!cookbookMode}
                 backgroundShown={themeBackgroundShown}
                 cardsDrawn={cardsDrawn}
               />

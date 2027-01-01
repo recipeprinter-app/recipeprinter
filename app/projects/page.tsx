@@ -2,11 +2,13 @@
 
 import { collectRecipesLive } from "@/lib/collectRecipesLive";
 import { deleteCollectionForProject } from "@/lib/collections";
+import { loadWaitingCounts } from "@/lib/waitingSubmissions";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { CollectNewRecipesBadge } from "@/components/import/CollectRecipes";
 import { Badge, IconButton, SegmentedControl } from "@/components/Controls";
 import { SearchField } from "@/components/SearchField";
 import { MenuChoiceButton } from "@/components/MenuChoiceButton";
@@ -245,6 +247,25 @@ export default function ProjectsPage() {
       cancelled = true;
     };
   }, [user]);
+  /** Recipes people sent, waiting in each cookbook (Collect recipes). Read on
+      its own: the list never waits for it, or fails with it. */
+  const [waiting, setWaiting] = useState<{ uid: string; counts: Map<string, number> } | null>(null);
+  const waitingUid = collectRecipesLive() ? user?.uid : undefined;
+  useEffect(() => {
+    if (!waitingUid) return;
+    let cancelled = false;
+    loadWaitingCounts(waitingUid).then(
+      (counts) => {
+        if (!cancelled) setWaiting({ uid: waitingUid, counts });
+      },
+      (error) => console.warn("RecipePrinter: could not count collected recipes", error),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [waitingUid]);
+  const waitingIn = (projectId: string) =>
+    waiting && waiting.uid === waitingUid ? (waiting.counts.get(projectId) ?? 0) : 0;
   const [view, setView] = useState<LibraryView>("projects");
   const [projectQuery, setProjectQuery] = useState("");
   const [projectSort, setProjectSort] = useState<ProjectSort>("updated");
@@ -815,6 +836,7 @@ export default function ProjectsPage() {
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
                       <span aria-hidden>·</span>
                       <span>Updated {projectDate(project)}</span>
+                      <CollectNewRecipesBadge count={waitingIn(project.id)} />
                     </div>
                     {/* Purchase state is a cookbook-only concept — recipe cards
                         are free and always were, so a "No purchase needed" badge

@@ -8,7 +8,7 @@ export function toastDurationMs(message: string): number {
   return Math.max(TOAST_DURATION_MS, message.length * 70);
 }
 
-/** `done`: something finished, with the next step on it. Shown with a
+/** `done`: something finished, usually with the next step on it. Shown with a
     check. */
 export type ToastTone = "info" | "error" | "done";
 
@@ -22,6 +22,8 @@ export type ToastTone = "info" | "error" | "done";
  *   4. The change landed somewhere the cook can't see from where they acted
  *      (a move made from the page while the rail is off screen), or the app
  *      did it on its own with nobody pressing anything (the first autosave).
+ *   5. They pressed Save in a window that stays open and looks the same after
+ *      (the Collect recipes form; Amelia, 2027-01-01).
  * Never toast to confirm what the cook did and can already see (a sort, a
  * move or a new chapter in the rail), to confirm a cancel they chose, or to
  * report that nothing happened ("no purchases found" on an ordinary sign-in).
@@ -83,9 +85,9 @@ export function useToast() {
     setToast({ message, tone: "error", action, overDialog });
   }, []);
 
-  /** Something finished, with what to do next as its action. */
-  const showDoneToast = useCallback((message: string, action: ToastAction | null = null) => {
-    setToast({ message, tone: "done", action });
+  /** Something finished, with what to do next, if anything, as its action. */
+  const showDoneToast = useCallback((message: string, action: ToastAction | null = null, overDialog = false) => {
+    setToast({ message, tone: "done", action, overDialog });
   }, []);
 
   const clearToast = useCallback(() => {

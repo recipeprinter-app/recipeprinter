@@ -1678,20 +1678,19 @@
   }
 }
 
-/* Recipes sent through Collect recipes and not yet decided on
-   (components/import/CollectRecipes.tsx). Solid red on the button, to be
-   noticed; its tint inside Add recipes, beside the words it belongs to
-   (Amelia, 2026-12-28). */
-.collect-count {
-  display: inline-grid;
+/* "New" beside a feature's name (Collect recipes): the same pill in clay, which
+   is what marks something worth a look (docs/color-roles.md). Red is for
+   recipes waiting. A crown sits inside it, never beside it. */
+.new-badge {
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
-  min-width: 20px;
+  align-items: center;
+  gap: var(--cp-space-1);
   height: 20px;
   padding: 0 var(--cp-space-2);
   border-radius: 999px;
-  background: var(--cp-count-soft);
-  color: var(--cp-count-ink);
+  background: var(--cp-accent-warm-soft);
+  color: var(--cp-ink);
   font-size: var(--cp-fs-label);
   font-weight: 800;
   line-height: 1;

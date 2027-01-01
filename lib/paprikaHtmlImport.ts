@@ -22,7 +22,6 @@
 import {
   MAX_ENTRIES,
   MAX_ENTRY_BYTES,
-  MAX_TOTAL_BYTES,
   PaprikaImportError,
   TOO_BIG,
   isHtmlPath,
@@ -218,8 +217,7 @@ export async function readPaprikaHtmlExport(files: PaprikaExportFile[], fallback
   const byPath = new Map(files.map((file) => [normalPath(file.path), file.blob]));
   const pages = Array.from(byPath.keys()).filter(isHtmlPath);
   if (pages.length > MAX_ENTRIES) throw new PaprikaImportError(TOO_BIG, "too_large");
-  const total = files.reduce((sum, file) => sum + file.blob.size, 0);
-  if (total > MAX_TOTAL_BYTES) throw new PaprikaImportError(TOO_BIG, "too_large");
+  // Not the folder's whole size: its photos stay files on disk until one is shown.
 
   const parser = new DOMParser();
   const entries: PaprikaEntry[] = [];

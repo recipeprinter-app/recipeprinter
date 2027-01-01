@@ -27,6 +27,9 @@ interface ThemePickerProps {
   /** The crown on the Customize button, once what's behind it needs a plan
       this customer hasn't got. */
   customizeCrown?: ReactNode;
+  /** Whether a Pro theme wears its crown. Not in a cookbook, where Studio is
+      the plan that's sold (Amelia, 2026-12-31). */
+  crownsShown: boolean;
   /** Whether a theme's thumbnail shows its paper color: as each theme would
       print in this project (lib/themeLooks `showsBackground`). */
   backgroundShown: (template: RecipePrintTemplate) => boolean;
@@ -39,8 +42,7 @@ interface ThemePickerProps {
  * The theme grid in the Print-setup / Book-settings panel. Each option renders
  * the real card (via TemplateThumbnail) so previews can't drift from output.
  * A premium theme shows a crown where the cook can't use it yet
- * (`access`); inside a cookbook every theme is included, so nothing reads as
- * locked. There's no separate "owned"
+ * (`access`), but never inside a cookbook (`crownsShown`). There's no separate "owned"
  * mark for one you already have (a legacy single-theme purchase or Pro) — the
  * crown's absence already says that, and a check next to it on top said the
  * same thing twice while implying a distinction ("this one specifically is
@@ -62,6 +64,7 @@ export function ThemePicker({
   setMobileDrawer,
   onCustomize,
   customizeCrown,
+  crownsShown,
   backgroundShown,
   cardsDrawn,
 }: ThemePickerProps) {
@@ -95,9 +98,7 @@ export function ThemePicker({
 
   function renderOption(option: (typeof RECIPE_PRINT_TEMPLATE_OPTIONS)[number]) {
     const premiumTemplate = isPremiumTemplate(option.id) ? option.id : null;
-    // In a cookbook every theme comes with the book, so none read as locked
-    // (no badge, no paywall): the book's access includes them.
-    const locked = premiumTemplate !== null && !access.can({ kind: "theme", template: option.id });
+    const locked = crownsShown && premiumTemplate !== null && !access.can({ kind: "theme", template: option.id });
     // A real card renders <div>s, which aren't valid inside a
     // <button> (its content model is phrasing only) — so the option
     // is a role="button" div with matching keyboard behavior.

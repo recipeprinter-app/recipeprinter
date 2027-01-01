@@ -81,10 +81,12 @@ function canonical(value: unknown): string {
 /** A recipe as the device stores it and a save writes it. A tab read back after
     a reload has only that much of it, so anything more isn't a change. Nor are
     its imported categories: nothing edits them, and a copy a release before
-    2026-12-29 stored has none. */
+    2026-12-29 stored has none. Nor is when it was added: a recipe sent in
+    through Collect recipes has one id, so approved in two tabs it is one
+    recipe (lib/book/collection.ts). */
 function itemKey(item: QueueItem | undefined): string {
   if (!item) return ABSENT;
-  const stored = printableQueueItem(item);
+  const { addedAt: _addedAt, ...stored } = printableQueueItem(item);
   return canonical(stored.recipe ? { ...stored, recipe: { ...slimRecipe(stored.recipe), tags: undefined } } : stored);
 }
 

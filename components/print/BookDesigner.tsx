@@ -4,10 +4,11 @@ import { useBookKindWords } from "@/lib/bookKind";
 import { benefitIn } from "@/lib/studioUpgradeCopy";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, DownloadIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { useStudioAccess } from "@/components/print/StudioFieldGate";
 import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
+import { EXAMPLE_COOKBOOK } from "@/lib/exampleCookbook";
 import { useQueueStore } from "@/app/print/state/stores";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { whenCollecting } from "@/lib/collectRecipesLive";
@@ -27,7 +28,8 @@ import { STUDIO_BENEFITS } from "@/lib/planBenefits";
  *
  * "See an example" plays the designer's demo (lib/cookbookDemo.ts), the
  * homepage's own video, in a small dialog: the finished book, with nothing
- * here to click that isn't real.
+ * here to click that isn't real. Beside it is a whole book to keep, the PDF
+ * the marketing pages show (Amelia, 2027-01-01).
  */
 export function BookDesignerIntro({ className = "" }: { className?: string }) {
   const { has, getStudio } = useStudioAccess();
@@ -149,8 +151,18 @@ function BookDesignerExample({ onClose, onUnlock }: { onClose: () => void; onUnl
         autoPlay
         preload="metadata"
       />
-      <div className="mt-cp-5 flex justify-end">
-        <button type="button" className="btn btn-primary book-designer__unlock" onClick={onUnlock}>
+      <div className="mt-cp-5 flex flex-wrap items-center justify-between gap-cp-3">
+        <a
+          href={EXAMPLE_COOKBOOK.pdfHref}
+          download={`${EXAMPLE_COOKBOOK.title}.pdf`}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex items-center gap-cp-2 text-cp-body font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink touch:min-h-11"
+        >
+          <DownloadIcon size={ICON_SIZE.sm} className="flex-shrink-0" />
+          Download our example apartment cookbook (PDF)
+        </a>
+        <button type="button" className="btn btn-primary book-designer__unlock ml-auto" onClick={onUnlock}>
           Unlock designer
           <ProBadge variant="inline" plan="studio" />
         </button>

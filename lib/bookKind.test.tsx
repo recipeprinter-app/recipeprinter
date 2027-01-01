@@ -8,7 +8,7 @@ import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import { arriveAs, releaseArrival } from "@/lib/arrival";
 import { BookWordsProvider, bookKindOf, wordsFor, type BookKind } from "@/lib/bookKind";
 import { STUDIO_BOOKS_BENEFIT } from "@/lib/planBenefits";
-import { STUDIO_TRIGGERS, studioAddonTitle, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
+import { STUDIO_TRIGGERS, studioAddonTitle, studioUpgradeCopy, COLLECT_BOOKS_BENEFIT } from "@/lib/studioUpgradeCopy";
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -38,9 +38,10 @@ describe("a binder's words", () => {
   it("every Studio dialog says binder and sections, and the plan still includes unlimited cookbooks", () => {
     for (const trigger of Object.values(STUDIO_TRIGGERS)) {
       const copy = studioUpgradeCopy(trigger, binder);
-      const said = [copy.title, copy.ctaLabel, ...copy.studioLed!.filter((line) => line !== STUDIO_BOOKS_BENEFIT)].join(" ");
+      const unlimited = trigger === STUDIO_TRIGGERS.collect ? COLLECT_BOOKS_BENEFIT : STUDIO_BOOKS_BENEFIT;
+      const said = [copy.title, copy.ctaLabel, ...copy.studioLed!.filter((line) => line !== unlimited)].join(" ");
       expect(said, trigger).not.toMatch(/cookbook|chapter|your book\b/i);
-      expect(copy.studioLed, trigger).toContain(STUDIO_BOOKS_BENEFIT);
+      expect(copy.studioLed, trigger).toContain(unlimited);
       expect(copy.studioLed).toHaveLength(studioUpgradeCopy(trigger).studioLed!.length);
     }
     expect(studioUpgradeCopy(STUDIO_TRIGGERS.chapters, binder).title).toBe("Organize your binder into sections with Studio");

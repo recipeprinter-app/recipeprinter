@@ -1,11 +1,12 @@
 import { gzipSync, zipSync } from "fflate";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   PaprikaImportError,
   adaptPaprikaRecipe,
   normalizeFractions,
   paprikaQueueItem,
   readPaprikaArchive,
+  readPaprikaFile,
 } from "@/lib/paprikaImport";
 import { bookRecipeImage } from "@/lib/bookPhotos";
 
@@ -173,6 +174,100 @@ describe("readPaprikaArchive", () => {
     expect(library.entries[0].photo?.size).toBe("jpeg-bytes".length);
     expect(library.entries[1].photo).toBeUndefined();
     expect(library.entries[1].recipe.title).toBe("Kasha");
+  });
+});
+
+/**
+ * An export on disk of `size` bytes, without the bytes: the real archive with
+ * empty space before its index. Keeps the largest read asked of it, which is
+ * what a tablet has to have room for.
+ */
+function fileOnDisk(archive: Uint8Array, size: number) {
+  const end = archive.length - 22;
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+  const index = view.getUint32(end + 16, true);
+  const gap = size - archive.length;
+  const tail = archive.slice(index);
+  new DataView(tail.buffer).setUint32(end - index + 16, index + gap, true);
+  const reads = { largest: 0 };
+  const file = {
+    name: "All Recipes.paprikarecipes",
+    size,
+    slice(from = 0, to = size) {
+      const length = Math.max(0, Math.min(to, size) - from);
+      return {
+        size: length,
+        async arrayBuffer() {
+          reads.largest = Math.max(reads.largest, length);
+          const out = new Uint8Array(length);
+          for (let i = 0; i < length; i += 1) {
+            const at = from + i;
+            out[i] = at < index ? archive[at] : at >= index + gap ? tail[at - index - gap] : 0;
+          }
+          return out.buffer;
+        },
+      };
+    },
+    arrayBuffer(): Promise<ArrayBuffer> {
+      throw new Error("read the whole file at once");
+    },
+  };
+  return { file: file as unknown as File, reads };
+}
+
+// An 818 MB export from an iPad was refused, twice, and the cook left (2026-12-30).
+describe("an export too big to hold in memory", () => {
+  const records = ["Borscht", "Kasha", "Pierogi"].map((name, i) =>
+    record({ uid: `U-${i}`, name, photo_data: Buffer.from(`photo of ${name}`).toString("base64") }),
+  );
+
+  it.each([
+    ["gzipped entries", gzippedArchive],
+    ["plain entries", plainArchive],
+  ])("opens a recipe at a time, and reads each photo when it's wanted: %s", async (_, archive) => {
+    const { file, reads } = fileOnDisk(archive(...records), 900 * 1024 * 1024);
+    const library = await readPaprikaFile(file);
+    expect(library.entries.map((entry) => entry.recipe.title)).toEqual(["Borscht", "Kasha", "Pierogi"]);
+    for (const entry of library.entries) {
+      expect(entry.photo).toBeUndefined();
+      expect(await (await entry.photoLater!()).text()).toBe(`photo of ${entry.recipe.title}`);
+    }
+    expect(reads.largest).toBeLessThan(1024 * 1024);
+  });
+
+  it("finds each recipe's own photo when one document holds several", async () => {
+    const archive = zipSync({ "all.paprikarecipe": gzipSync(json([{ name: "Not a recipe" }, ...records])) });
+    const library = await readPaprikaArchive(archive, "x.paprikarecipes", { holdPhotos: false });
+    const photos = await Promise.all(library.entries.map(async (entry) => (await entry.photoLater!()).text()));
+    expect(photos).toEqual(["photo of Borscht", "photo of Kasha", "photo of Pierogi"]);
+  });
+
+  it("opens the rest when one recipe is too big, and names the one left out", async () => {
+    const huge = gzipSync(json(record({ uid: "big", name: "Wedding cake" })));
+    huge.set([0xff, 0xff, 0xff, 0xff], huge.length - 4);
+    const archive = zipSync({
+      "Borscht.paprikarecipe": gzipSync(json(record())),
+      "Wedding cake.paprikarecipe": huge,
+    });
+    const library = await readPaprikaArchive(archive, "x.paprikarecipes");
+    expect(library.entries.map((entry) => entry.recipe.title)).toEqual(["Borscht"]);
+    expect(library.tooBig).toEqual(["Wedding cake"]);
+  });
+
+  it("reads the same recipes in a browser without its own gunzip", async () => {
+    const withNative = await readPaprikaArchive(gzippedArchive(...records), "x.paprikarecipes");
+    vi.stubGlobal("DecompressionStream", undefined);
+    try {
+      const without = await readPaprikaArchive(gzippedArchive(...records), "x.paprikarecipes");
+      expect(without).toEqual(withNative);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("says a file whose index is damaged can't be read, rather than opening part of it", async () => {
+    const cut = gzippedArchive(...records).slice(0, -40);
+    await expect(readPaprikaArchive(cut, "x.paprikarecipes")).rejects.toMatchObject({ code: "unreadable_file" });
   });
 });
 

@@ -74,6 +74,22 @@ it("counts one control once a page, however often it's pressed, and five control
   expect(track).toHaveBeenCalledTimes(5);
 });
 
+it("watches a page's words that open when pressed, but not a field already open", async () => {
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<li class="recipe-card__editable-line--editable"><span>2 eggs</span></li>
+     <li class="recipe-card__editable-line--editable"><div contenteditable="true">1 onion</div></li>`,
+  );
+  const [words, open] = document.querySelectorAll("li > *");
+  for (const el of [open, words]) {
+    point(el, "pointerdown");
+    point(document.body, "pointerup");
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(kinds()).toEqual(el === open ? [] : ["slipped"]);
+  }
+  expect(JSON.stringify(track.mock.calls)).not.toContain("eggs");
+});
+
 const slip = (down: object = {}) => {
   point(go(), "pointerdown", 5, down);
   point(document.body, "pointerup");
@@ -84,6 +100,12 @@ const EXPECTED: Array<[string, () => void]> = [
     point(go(), "pointerdown");
     point(go(), "mousedown");
     point(document.body, "pointerup");
+  }],
+  ["the same on a touch screen, where the mouse events follow the finger leaving", () => {
+    go().addEventListener("mousedown", (event) => event.preventDefault());
+    point(go(), "pointerdown", 5, { pointerType: "touch" });
+    point(go(), "pointerup", 5, { pointerType: "touch" });
+    point(go(), "mousedown");
   }],
   ["a finger stopping a page it had set scrolling", () => {
     window.dispatchEvent(new Event("scroll"));

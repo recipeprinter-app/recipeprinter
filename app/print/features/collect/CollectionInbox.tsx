@@ -22,8 +22,8 @@ const NONE: ReadonlySet<string> = new Set();
  */
 export function CollectionInbox({
   collection,
+  canCollect,
   inbox,
-  onEditPage,
   selected,
   onSelect,
   onOpen,
@@ -32,9 +32,9 @@ export function CollectionInbox({
   onRestore,
 }: {
   collection: RecipeCollection;
+  /** Its link takes recipes, so there is one to share. */
+  canCollect: boolean;
   inbox: Inbox;
-  /** The page people send through: its link, its words, and whether it's open. */
-  onEditPage: () => void;
   /** Ids ticked; the dialog keeps them while a recipe is open to read. */
   selected: ReadonlySet<string>;
   onSelect: (next: Set<string>) => void;
@@ -104,11 +104,6 @@ export function CollectionInbox({
       onCommit={() => void addPicked()}
       commitLabel="Add to cookbook"
       commitNote={error}
-      secondaryAction={
-        <button type="button" className="btn btn-secondary w-full" onClick={onEditPage}>
-          Share &amp; edit page
-        </button>
-      }
       committing={busy}
       queryText={query}
       onQueryChange={setQuery}
@@ -117,7 +112,9 @@ export function CollectionInbox({
       searchLabel="Search recipes to review"
       fallbackIcon={BookIcon}
       emptyState={
-        declined.length + inbox.added.length > 0 ? (
+        !canCollect ? (
+          <p className="text-ink-soft">No recipes waiting.</p>
+        ) : declined.length + inbox.added.length > 0 ? (
           <p className="text-ink-soft">Nothing new. Recipes people send show up here.</p>
         ) : (
           // Nobody has sent one yet, as when it was only just made: the link is the next step.
@@ -130,6 +127,12 @@ export function CollectionInbox({
       footer={
         declined.length > 0 ? (
           <div>
+            {/* With nothing to review there is no Add button to say it beside. */}
+            {error && waiting.length === 0 ? (
+              <p role="alert" className="field-error">
+                {error}
+              </p>
+            ) : null}
             <button
               type="button"
               className="flex min-h-[44px] w-full items-center justify-between gap-cp-3 text-left text-cp-caption text-ink-soft"

@@ -6,14 +6,14 @@ import { ImportPanel } from "@/components/ImportPanel";
 import { PHOTO_ASPECT } from "@/components/PhotoField";
 import { ArrowRightIcon, ICON_SIZE, PlusIcon, SpinnerIcon } from "@/components/icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
-import { ContributedRecipeCard } from "@/app/c/ContributedRecipeCard";
 import { ContributorDialog } from "@/app/c/ContributorDialog";
-import { EditRecipeDialog, INCOMPLETE } from "@/app/c/EditRecipeDialog";
+import { GuestRecipeDialog, INCOMPLETE } from "@/app/c/GuestRecipeDialog";
 import { GuestRecipeRow } from "@/app/c/GuestRecipeRow";
 import { useGuestRecipes } from "@/app/c/useGuestRecipes";
 import { track } from "@/lib/analytics";
 import { rememberReferringCollection } from "@/lib/collectionReferral";
 import {
+  recipeCounts,
   recipeFromSubmissionForm,
   submissionFormFrom,
   type CollectionLink,
@@ -34,8 +34,8 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
  *
  * Recipes come in through the app's own importer (ImportPanel in its `guest`
  * form: photo or PDF, link, a Paprika export, or typed out) and wait in a short
- * list to be sent, each showing what we gathered, with a pencil to correct it
- * in a dialog. Reading uses the
+ * list to be sent, each a compact card that opens to show what we gathered and
+ * correct it. Reading uses the
  * parsers every import does, on a ticket the collection reserved, so it counts
  * against nobody's allowance. Each recipe is its own submission, sent one
  * after another with its own key, so pressing Send again after a dropped
@@ -70,6 +70,7 @@ export function ContributorFlow({
   const linkState = preview?.state ?? answered;
   const guest = useGuestRecipes({
     token,
+    draftId: previewing ? null : link.collectionId,
     onLinkState: setLinkState,
     onReadFailed: (method, reason) => track("collection_read_failed", { collectionId: link.collectionId, method, reason }),
   });
@@ -78,9 +79,10 @@ export function ContributorFlow({
   // importer in a dialog, starting on whichever way in they used last (Amelia,
   // 2026-12-28).
   const [adding, setAdding] = useState(false);
-  /** The one being corrected, and why it was opened for them, when it was. */
-  const [editing, setEditing] = useState<{ id: string; problem: string | null } | null>(null);
-  const edited = editing ? recipes.find((recipe) => recipe.id === editing.id) : undefined;
+  /** The one opened from its card, on what was read or on the form, and why it
+      was opened for them, when it was. */
+  const [opened, setOpened] = useState<{ id: string; edit: boolean; problem: string | null } | null>(null);
+  const shown = opened ? recipes.find((recipe) => recipe.id === opened.id) : undefined;
   const [source, setSource] = useState<ImportTab>("image");
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
@@ -89,6 +91,8 @@ export function ContributorFlow({
   const [held, setHeld] = useState(false);
   const wait = held && guest.reading ? "We're still reading your recipe. Give it a moment." : null;
   const [sent, setSent] = useState<SubmittedRecipe[]>([]);
+  /** Send was pressed and the collection had stopped taking them: how many it refused. */
+  const [unsent, setUnsent] = useState(0);
   const nameInput = useRef<HTMLInputElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const open = linkState === "open";
@@ -168,7 +172,7 @@ export function ContributorFlow({
       return;
     }
     if (guest.incomplete) {
-      setEditing({ id: guest.incomplete.id, problem: INCOMPLETE });
+      setOpened({ id: guest.incomplete.id, edit: true, problem: INCOMPLETE });
       return;
     }
     setPhase("sending");
@@ -178,20 +182,25 @@ export function ContributorFlow({
       // Fine: they type it next time.
     }
     const batch = recipes;
+    guest.keep();
     for (const [index, recipe] of batch.entries()) {
       const outcome = await sendOne(recipe, recipe.note);
-      if (outcome === "ok") continue;
+      if (outcome === "ok") {
+        guest.delivered(recipe.submissionKey);
+        continue;
+      }
       track("collection_send_failed", { collectionId: link.collectionId, method: recipe.method, reason: outcome });
       // What went is out of the list; the rest stays to be sent again.
       batch.slice(0, index).forEach((done) => guest.remove(done.id));
       setPhase("form");
       const state = linkStateOf(outcome);
       if (state) {
+        setUnsent(batch.length - index);
         setLinkState(state);
         return;
       }
       if (outcome === "invalid") {
-        setEditing({ id: recipe.id, problem: "This one didn't send. Check its name, ingredients and steps." });
+        setOpened({ id: recipe.id, edit: true, problem: "This one didn't send. Check its name, ingredients and steps." });
         return;
       }
       const went = index === 0 ? "" : `${index} of ${batch.length} recipes sent. `;
@@ -281,6 +290,11 @@ export function ContributorFlow({
             <p className="break-words text-cp-body text-ink-soft">{link.title}</p>
             <h1 className="mt-cp-1 text-balance text-cp-h2-lg font-bold leading-tight">{notTaking(linkState, owner).title}</h1>
             <p className="mt-cp-3 text-balance text-cp-body text-ink-soft">{notTaking(linkState, owner).body}</p>
+            {unsent > 0 ? (
+              <p role="alert" className="mt-cp-3 text-cp-body">
+                {unsent === 1 ? "Your recipe wasn't sent." : `${unsent} of your recipes weren't sent.`}
+              </p>
+            ) : null}
             {sent.length > 0 ? (
               <p className="mt-cp-3 text-cp-body">
                 {owner} did get {sent.length === 1 ? "1 recipe" : `${sent.length} recipes`} from you.
@@ -353,18 +367,13 @@ export function ContributorFlow({
                   {recipes.length > 0 ? `Your recipes (${recipes.length})` : "Your recipe"}
                 </h2>
                 {recipes.length > 0 ? (
-                  <ul className="flex flex-col gap-cp-1">
+                  <ul className="flex flex-col gap-cp-2">
                     {recipes.map((recipe) => (
                       <GuestRecipeRow
                         key={recipe.id}
                         recipe={recipe}
-                        open={recipes.length === 1 || guest.openId === recipe.id}
-                        onToggle={
-                          recipes.length > 1
-                            ? () => guest.setOpenId(guest.openId === recipe.id ? null : recipe.id)
-                            : undefined
-                        }
-                        onEdit={() => setEditing({ id: recipe.id, problem: null })}
+                        onOpen={() => setOpened({ id: recipe.id, edit: false, problem: null })}
+                        onEdit={() => setOpened({ id: recipe.id, edit: true, problem: null })}
                         onRemove={() => {
                           guest.remove(recipe.id);
                           setError(null);
@@ -429,17 +438,18 @@ export function ContributorFlow({
           {importPanel}
         </ContributorDialog>
       ) : null}
-      {open && editing && edited ? (
-        <EditRecipeDialog
-          key={edited.id}
-          recipe={edited}
-          problem={editing.problem}
+      {open && opened && shown ? (
+        <GuestRecipeDialog
+          key={shown.id}
+          recipe={shown}
+          edit={opened.edit}
+          problem={opened.problem}
           onSave={(form) => {
             // Theirs now, so there is nothing left to say about how it was read.
-            guest.patch(edited.id, { form, notice: undefined });
-            setEditing(null);
+            guest.patch(shown.id, { form, notice: undefined });
+            setOpened(null);
           }}
-          onClose={() => setEditing(null)}
+          onClose={() => setOpened(null)}
         />
       ) : null}
     </Page>
@@ -470,17 +480,15 @@ function ThankYou({
           {recipes.length > 1 ? `Your ${recipes.length} recipes were` : "Your recipe was"} sent to {owner}.
         </p>
       </div>
-      {recipes.length === 1 ? (
-        <ContributedRecipeCard recipe={recipes[0]!} contributor={name} />
-      ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {recipes.map((recipe, index) => (
-            <li key={index} className="px-cp-4 py-cp-3 font-bold">
-              {recipe.title}
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* The same short card they sent it from, one recipe or ten (Amelia, 2026-12-31). */}
+      <ul className="flex flex-col gap-cp-2">
+        {recipes.map((recipe, index) => (
+          <li key={index} className="rounded-lg bg-[color-mix(in_srgb,var(--cp-ink)_4%,var(--cp-card))] px-cp-4 py-cp-3">
+            <p className="break-words font-bold">{recipe.title}</p>
+            <p className="text-cp-small text-ink-soft">{recipeCounts(submissionFormFrom(recipe))}</p>
+          </li>
+        ))}
+      </ul>
       <button type="button" className="btn btn-secondary w-full" onClick={onAddAnother}>
         {recipes.length > 1 ? "Send more recipes" : "Send another recipe"}
       </button>
@@ -540,32 +548,34 @@ function MadeWithRecipePrinter({ collectionId }: { collectionId: string }) {
 
 /**
  * The way out for a contributor, as the mockup has it: what RecipePrinter is,
- * and a link to it. Starting a collection of their own sits beside it, for
- * the ones who came here planning a book.
+ * and a button to it. Starting a collection of their own sits under it, for
+ * the ones who came here planning a book. On a soft blue panel, so it reads as
+ * ours and not as more of their thank-you; the warm one looked like an error
+ * (Amelia, 2026-12-31).
  */
 function ExploreRecipePrinter({ collectionId }: { collectionId: string }) {
   return (
-    <div className="border-t border-line pt-cp-5 text-left">
-      <p className="font-bold">Want to print your own recipes?</p>
-      <p className="mt-cp-2 text-cp-body">
+    <section className="mt-cp-3 flex flex-col items-center rounded-xl bg-[var(--cp-accent-soft)] p-cp-5 text-center">
+      <LogoMark size={40} rounded={0} />
+      <h2 className="mt-cp-3 text-balance text-cp-h2 font-bold leading-tight">Want to print your own recipes?</h2>
+      <p className="mt-cp-2 text-balance text-cp-body">
         RecipePrinter turns your favorite recipes into printable recipe cards and custom cookbooks.
       </p>
-      <div className="mt-cp-3 flex flex-wrap gap-x-cp-5 gap-y-cp-2 text-cp-body">
-        <Link
-          href="/"
-          className="font-semibold text-ink-soft hover:text-ink"
-          onClick={() => track("collection_start_own_clicked", { collectionId, target: "print" })}
-        >
-          Explore RecipePrinter →
-        </Link>
-        <Link
-          href="/?make=cookbook"
-          className="font-semibold text-ink-soft hover:text-ink"
-          onClick={() => track("collection_start_own_clicked", { collectionId, target: "collection" })}
-        >
-          Start your own collection →
-        </Link>
-      </div>
-    </div>
+      <Link
+        href="/"
+        className="btn btn-primary mt-cp-4"
+        onClick={() => track("collection_start_own_clicked", { collectionId, target: "print" })}
+      >
+        Explore RecipePrinter
+        <ArrowRightIcon size={ICON_SIZE.md} />
+      </Link>
+      <Link
+        href="/?make=cookbook"
+        className="mt-cp-2 inline-flex min-h-[44px] items-center text-cp-body font-semibold text-ink underline underline-offset-2 hover:text-ink"
+        onClick={() => track("collection_start_own_clicked", { collectionId, target: "collection" })}
+      >
+        Start your own collection
+      </Link>
+    </section>
   );
 }
