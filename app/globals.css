@@ -4056,12 +4056,14 @@
   }
   /* The newest over the recipes on My recipes: one row, or two on a phone. */
   @media (min-width: 640px) and (max-width: 1023px) {
-    .project-tiles--top > li:nth-child(n + 4) {
+    .project-tiles--top > li:nth-child(n + 4),
+    .project-tiles--creates > li:nth-child(n + 3):not(:last-child) {
       display: none;
     }
   }
   @media (max-width: 639px) {
-    .project-tiles--top > li:nth-child(n + 5) {
+    .project-tiles--top > li:nth-child(n + 5),
+    .project-tiles--creates > li:nth-child(n + 4):not(:last-child) {
       display: none;
     }
   }
@@ -4117,15 +4119,6 @@
     border-radius: 3px;
     box-shadow: none;
   }
-  /* A cover says what it is, so its badge is only read aloud. */
-  .project-tile__art:has(> .project-tile__book) ~ .project-tile__badge {
-    width: 1px;
-    min-height: 0;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   /* Room for a cover to be read, on the home page's cookbook tab. */
   .project-tiles--covers .project-tile__art {
     aspect-ratio: 5 / 4;
@@ -4135,15 +4128,6 @@
   }
   .project-tile:hover .project-tile__photos img {
     opacity: 0.92;
-  }
-  .project-tile__badge {
-    position: absolute;
-    top: var(--cp-space-2);
-    left: var(--cp-space-2);
-    min-height: 20px;
-    padding: 0 7px;
-    background: var(--cp-card);
-    font-size: var(--cp-fs-label);
   }
   .project-tile__actions {
     position: absolute;

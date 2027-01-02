@@ -21,3 +21,8 @@ export function savedAgo(savedAt: number, now: number = Date.now()): string {
     ...(sameYear ? {} : { year: "numeric" }),
   })}`;
 }
+
+/** The same, short enough for a line under a name: "5 min ago", "Dec 27". */
+export function shortAgo(at: number, now?: number): string {
+  return savedAgo(at, now).replace(/^on /, "").replace(/ minutes? /, " min ").replace(/ hours? /, " hr ");
+}

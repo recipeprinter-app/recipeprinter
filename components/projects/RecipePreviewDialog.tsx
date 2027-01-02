@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { RichText } from "@/components/RichText";
@@ -12,6 +13,7 @@ import { recipeTime } from "@/lib/time";
 /** A saved recipe, to read: everything it says, as it was kept. */
 export function RecipePreviewDialog({
   row,
+  projects,
   printing,
   error,
   onClose,
@@ -19,6 +21,8 @@ export function RecipePreviewDialog({
   onAdd,
 }: {
   row: LibraryRow;
+  /** The listed projects it is in. */
+  projects: LibraryRow["projects"];
   printing: boolean;
   error?: string | null;
   onClose: () => void;
@@ -72,6 +76,21 @@ export function RecipePreviewDialog({
               {row.sourceHost}
               <ExternalIcon size={ICON_SIZE.sm} />
             </a>
+          )}
+          {projects.length > 0 && (
+            <div className="mt-cp-1 flex flex-wrap gap-x-cp-3 text-cp-small text-ink-soft">
+              <span className="touch:py-3">In</span>
+              {projects.map(({ id, title }) => (
+                <Link
+                  key={id}
+                  href={`/print?project=${encodeURIComponent(id)}`}
+                  prefetch={false}
+                  className="underline underline-offset-2 [overflow-wrap:anywhere] touch:py-3"
+                >
+                  {title}
+                </Link>
+              ))}
+            </div>
           )}
         </div>
       </div>

@@ -52,7 +52,7 @@ import {
   renameLocalProject,
 } from "@/lib/localProjects";
 import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
-import { isSinglePrint, projectType, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
+import { isSinglePrint, PROJECT_TYPE_NAMES, projectType, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 type ProjectFilter = "all" | ProjectType | "single";
@@ -586,7 +586,6 @@ export default function ProjectsPage() {
       <ProjectTile
         project={project}
         href={`/print?project=${encodeURIComponent(project.id)}`}
-        kindBadge
         actions={
           <MoreActions
             className="project-tile__menu"
@@ -613,7 +612,12 @@ export default function ProjectsPage() {
         {duplicating === project.id ? (
           <span role="status">Duplicating…</span>
         ) : (
-          <TileFacts count={project.recipeCount} project={project} />
+          <>
+            <p>
+              {PROJECT_TYPE_NAMES[projectType(project)]} · {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}
+            </p>
+            <p><TileFacts project={project} /></p>
+          </>
         )}
         {bought(project) && (
           <p>
@@ -657,6 +661,7 @@ export default function ProjectsPage() {
 
   // With no projects, their recipes come straight after the heading.
   const compactCreate = showingAll && !searching && !loading && shelf.length === 0;
+  const creates = showingAll && !searching;
   const projectsSection = (
     <section aria-labelledby="projects-heading">
       <div className="library-head">
@@ -669,8 +674,10 @@ export default function ProjectsPage() {
             View all
           </button>
         )}
-        {!showingAll && projects.length > 0 && (
+        {!showingAll && !loading && (
           <div className="flex items-center gap-cp-1">
+            <CreateProject onCreate={startNew} />
+            {projects.length > 0 && <>
             <MenuChoiceButton
               label="Filter projects"
               icon={<FilterIcon size={ICON_SIZE.md} />}
@@ -701,6 +708,7 @@ export default function ProjectsPage() {
                 ],
               }]}
             />
+            </>}
           </div>
         )}
       </div>
@@ -713,16 +721,17 @@ export default function ProjectsPage() {
       {notice && <p className="field-error mb-cp-3" role="alert">{notice}</p>}
       {loading ? (
         <div className="recipe-loading-state min-h-32"><SpinnerIcon size={ICON_SIZE.lg} /><span>Loading projects…</span></div>
-      ) : searching && arranged.length === 0 ? (
-        <p className="text-cp-small text-ink-soft">No projects match.</p>
-      ) : compactCreate ? null : (
-        <ul className={`project-tiles${showingAll ? " project-tiles--top" : ""}`}>
-          {!searching && projectFilter === "all" && (
+      ) : compactCreate ? null : arranged.length === 0 ? (
+        <p className="text-cp-small text-ink-soft">{searching || projectFilter !== "all" ? "No projects match." : "No projects yet."}</p>
+      ) : (
+        <ul className={`project-tiles${creates ? " project-tiles--creates" : showingAll ? " project-tiles--top" : ""}`}>
+          {(showingAll ? arranged.slice(0, TOP_PROJECTS) : arranged).map(tile)}
+          {/* After the work to go back to (Amelia, 2027-01-01). */}
+          {creates && (
             <li>
               <CreateProject tile onCreate={startNew} />
             </li>
           )}
-          {(showingAll ? arranged.slice(0, TOP_PROJECTS) : arranged).map(tile)}
         </ul>
       )}
     </section>

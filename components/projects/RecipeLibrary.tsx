@@ -6,7 +6,7 @@ import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { PriceText } from "@/components/PriceText";
-import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, RecipeIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { selectionCount, withRecipeCount } from "@/lib/importSelection";
 import { loadOnDemand } from "@/lib/loadOnDemand";
 import { recipeDetail, rowIds, type StartTarget } from "@/lib/myRecipes";
@@ -207,7 +207,7 @@ export function RecipeLibrary({
         ) : (
           !loadingMore && !error && (
             <EmptyState
-              icon={<BookIcon size={28} />}
+              icon={<RecipeIcon size={28} />}
               title="No recipes yet"
               description="Recipes you import are kept here, ready to print again."
               action={signedIn ? undefined : <p className="text-cp-body text-ink-soft">{signIn} to see the ones in your account.</p>}
@@ -235,7 +235,7 @@ export function RecipeLibrary({
                     {row.title}
                   </button>
                 )}
-                <p className="recipe-row__detail">{recipeDetail(row, projectIds)}</p>
+                <p className="recipe-row__detail">{recipeDetail(row)}</p>
               </div>
               {!selecting && (
                 <div className="recipe-row__actions">
@@ -324,6 +324,7 @@ export function RecipeLibrary({
       {read && (
         <RecipePreviewDialog
           row={read}
+          projects={read.projects.filter((ref) => projectIds.has(ref.id))}
           printing={printing(read)}
           error={error}
           onClose={() => setReading(null)}
@@ -395,7 +396,7 @@ function RowPhoto({ url, ticked }: { url?: string; ticked: boolean | null }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)} />
       ) : (
-        <BookIcon size={ICON_SIZE.lg} />
+        <RecipeIcon size={ICON_SIZE.lg} />
       )}
       {ticked !== null && (
         <span className={`recipe-row__tick${ticked ? " is-ticked" : ""}`}>{ticked && <CheckIcon size={ICON_SIZE.sm} />}</span>

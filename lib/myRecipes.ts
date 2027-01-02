@@ -1,4 +1,5 @@
 import type { LibraryRow } from "@/lib/recipeLibrary";
+import { shortAgo } from "@/lib/savedAgo";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 /**
@@ -70,11 +71,11 @@ export function rowIds(row: Pick<LibraryRow, "key" | "libraryDocIds">): string[]
   return [row.key, ...row.libraryDocIds];
 }
 
-/** Where a recipe came from and where else it is, in a few words. */
-export function recipeDetail(row: LibraryRow, listedIds: ReadonlySet<string>): string {
-  const inside = row.projects.filter((ref) => listedIds.has(ref.id));
-  const where = inside.length === 0 ? "" : inside.length === 1 ? `In ${inside[0]!.title}` : `In ${inside.length} projects`;
-  return [row.sourceHost, where].filter(Boolean).join(" · ");
+/** When a recipe joined the list, which is the list's order, and where it came
+    from. Not "edited": all that is known of that is its project's last save,
+    which any other change to the project moves. */
+export function recipeDetail(row: Pick<LibraryRow, "addedAt" | "sourceHost">): string {
+  return [row.addedAt > 0 && `Added ${shortAgo(row.addedAt)}`, row.sourceHost].filter(Boolean).join(" · ");
 }
 
 /** What a cook asked to do with recipes: print them, start a project of them,

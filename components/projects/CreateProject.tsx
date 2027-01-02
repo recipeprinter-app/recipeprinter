@@ -12,7 +12,7 @@ export const PROJECT_TYPES: Array<{ type: ProjectType; icon: typeof BookIcon }> 
   { type: "pages", icon: PagesIcon },
 ];
 
-/** "Create project": the first tile among the projects, or a button where there are none. */
+/** "Create project": the tile after the newest projects, or a button beside their heading. */
 export function CreateProject({ tile = false, onCreate }: { tile?: boolean; onCreate: (type: ProjectType) => void }) {
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -41,8 +41,10 @@ export function CreateProject({ tile = false, onCreate }: { tile?: boolean; onCr
       <>
         <button ref={anchorRef} type="button" className="btn btn-secondary" {...opens}>
           <PlusIcon size={ICON_SIZE.md} />
-          Create project
-          <ChevronDownIcon size={ICON_SIZE.sm} />
+          <span>
+            Create<span className="max-sm:sr-only"> project</span>
+          </span>
+          <ChevronDownIcon size={ICON_SIZE.sm} className="max-sm:hidden" />
         </button>
         {menu}
       </>

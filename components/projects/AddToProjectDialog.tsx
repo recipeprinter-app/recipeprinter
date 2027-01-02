@@ -6,7 +6,7 @@ import { PriceText } from "@/components/PriceText";
 import { SearchField } from "@/components/SearchField";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { PROJECT_TYPES } from "@/components/projects/CreateProject";
-import { TileArt } from "@/components/projects/ProjectTile";
+import { ProjectPhotos } from "@/components/projects/ProjectTile";
 import { PROJECT_TYPE_NAMES, projectType, type StartTarget } from "@/lib/myRecipes";
 import { withRecipeCount } from "@/lib/importSelection";
 import { projectListTitle } from "@/lib/projectLibrary";
@@ -102,7 +102,7 @@ export function AddToProjectDialog({
                   aria-busy={busyId === project.id || undefined}
                   onClick={() => onChoose({ project })}
                 >
-                  <span className="project-choice__art"><TileArt urls={project.coverThumbs?.slice(0, 1)} /></span>
+                  <span className="project-choice__art"><ProjectPhotos project={project} most={1} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{projectListTitle(project)}</span>
                     <span className="block text-cp-caption text-ink-soft">
