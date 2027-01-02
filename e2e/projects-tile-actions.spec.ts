@@ -4,8 +4,8 @@ import { PASSWORD, firestoreRunning, returningUser, signedIn } from "./account";
 import { untilHydrated } from "./hydrated";
 
 /**
- * My recipes lists projects together, newest first, with a badge saying which
- * are cookbooks and which are recipe cards (Amelia, 2027-01-01). A tile's menu
+ * My recipes lists projects together, newest first, each saying whether
+ * it is a cookbook or recipe cards (Amelia, 2027-01-01). A tile's menu
  * button is the page's smallest control, never bigger than "Import recipes": the
  * old rename and delete stood 40px square, a third taller than every button
  * around them (2026-12-03). Real rendered size, so a browser test: both kinds,
@@ -61,7 +61,7 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(signedIn(page)).toBeVisible();
 
-  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["Create project", "Weeknight soups", "Grandma's Sunday dinners"]);
+  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["Weeknight soups", "Grandma's Sunday dinners", "Create project"]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const reference = (await page.getByRole("link", { name: "Import recipes" }).boundingBox())!.height;
@@ -70,7 +70,7 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
       ["Weeknight soups", "Recipe cards"],
     ] as const) {
       const tile = page.getByRole("listitem").filter({ hasText: title });
-      await expect(tile.getByText(kind, { exact: true })).toBeVisible();
+      await expect(tile.getByText(`${kind} · 3 recipes`)).toBeVisible();
       const more = tile.getByRole("button", { name: `More actions for ${title}` });
       const box = (await more.boundingBox())!;
       expect(box.height, `${title} at ${width}px, against Import recipes (${reference}px)`).toBeLessThanOrEqual(reference);
@@ -88,7 +88,7 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   for (const [choice, left] of [
     ["Cookbooks", ["Grandma's Sunday dinners"]],
     ["Recipe cards", ["Weeknight soups"]],
-    ["All projects", ["Create project", "Weeknight soups", "Grandma's Sunday dinners"]],
+    ["All projects", ["Weeknight soups", "Grandma's Sunday dinners"]],
   ] as const) {
     await page.getByRole("button", { name: "Filter projects" }).click();
     await page.getByRole("menuitemradio", { name: choice }).click();

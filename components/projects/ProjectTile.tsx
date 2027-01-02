@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { Component, useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
-import { Badge } from "@/components/Controls";
-import { BookIcon } from "@/components/icons";
-import { PROJECT_TYPE_NAMES, projectType } from "@/lib/myRecipes";
+import { BookIcon, PagesIcon, TemplateIcon } from "@/components/icons";
+import { projectType } from "@/lib/myRecipes";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { projectListTitle } from "@/lib/projectLibrary";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
-import { savedAgo } from "@/lib/savedAgo";
+import { shortAgo } from "@/lib/savedAgo";
 import type { CoverConfig, PrintProjectSettings, PrintProjectSummary } from "@/types/recipe";
 
 /** "24 recipes · Edited 2 days ago", on one line: a phone's narrow tile leaves
@@ -16,7 +15,7 @@ import type { CoverConfig, PrintProjectSettings, PrintProjectSummary } from "@/t
     one recipe on its own. */
 export function TileFacts({ count, project }: { count?: number; project: Pick<PrintProjectSummary, "updatedAt" | "createdAt"> }) {
   const at = Number(project.updatedAt || project.createdAt);
-  const ago = at > 0 && savedAgo(at).replace(/^on /, "").replace(/ minutes? /, " min ").replace(/ hours? /, " hr ");
+  const ago = at > 0 && shortAgo(at);
   const counted = count !== undefined;
   return (
     <>
@@ -42,7 +41,6 @@ export function ProjectTile({
   href,
   onOpen,
   opening = false,
-  kindBadge = false,
   actions,
   children,
 }: {
@@ -50,8 +48,6 @@ export function ProjectTile({
   href: string;
   onOpen?: (event: MouseEvent) => void;
   opening?: boolean;
-  /** Says what it makes, in a list that holds cookbooks, cards and pages. */
-  kindBadge?: boolean;
   /** A button over the corner of the picture. */
   actions?: ReactNode;
   /** The lines under its name. */
@@ -64,16 +60,18 @@ export function ProjectTile({
       onClick={onOpen}
       busy={opening}
       art={<ProjectArt project={project} />}
-      corner={
-        <>
-          {kindBadge && <Badge className="project-tile__badge">{PROJECT_TYPE_NAMES[projectType(project)]}</Badge>}
-          {actions && <div className="project-tile__actions">{actions}</div>}
-        </>
-      }
+      corner={actions && <div className="project-tile__actions">{actions}</div>}
     >
       {opening ? <span>Opening…</span> : children}
     </Tile>
   );
+}
+
+/** What stands for a project with no photo to show. */
+const TYPE_ICONS = { cookbook: BookIcon, cards: TemplateIcon, pages: PagesIcon };
+export function ProjectPhotos({ project, most }: { project: PrintProjectSummary; most?: number }) {
+  const Icon = TYPE_ICONS[projectType(project)];
+  return <TileArt urls={project.coverThumbs?.slice(0, most)} icon={<Icon size={24} />} />;
 }
 
 type CoverProps = { cover: CoverConfig; settings: PrintProjectSettings };
@@ -113,7 +111,7 @@ function ProjectArt({ project }: { project: PrintProjectSummary }) {
       current = false;
     };
   }, [wanted]);
-  const photos = <TileArt urls={project.coverThumbs} />;
+  const photos = <ProjectPhotos project={project} />;
   if (!drawn || Cover === "failed") return photos;
   if (Cover === "waiting") return null;
   return (
@@ -169,7 +167,7 @@ export function Tile({
 }
 
 /** Up to four photos filling the tile, or `icon` where none loads. */
-export function TileArt({ urls, icon = <BookIcon size={24} /> }: { urls?: readonly string[]; icon?: ReactNode }) {
+export function TileArt({ urls, icon }: { urls?: readonly string[]; icon: ReactNode }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   const photos = [...new Set(urls ?? [])].filter((url) => lasts(url) && !failed.includes(url)).slice(0, 4);
   const { columns, firstSpans } = photoGridLayout(photos.length);

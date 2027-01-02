@@ -42,13 +42,14 @@ describe("which projects are listed (Amelia, 2027-01-01)", () => {
   });
 });
 
-it("says what a project makes, where a recipe is, and which view an address asks for", () => {
+it("says what a project makes, when a recipe was added, and which view an address asks for", () => {
   expect(projectType({ kind: undefined })).toBe("cookbook");
   expect(projectType({ kind: "printProject", settings: { cardSize: "letter" } })).toBe("pages");
   expect(projectType({ kind: "printProject", settings: { cardSize: "card-6x4" } })).toBe("cards");
-  const both = [project("a", "cookbook", ["Pie"]), project("b", "printProject", ["Pie"])];
-  const [row] = buildLibraryRows([], both);
-  expect(recipeDetail(row!, new Set(["a"]))).toBe("In a");
-  expect(recipeDetail(row!, new Set(["a", "b"]))).toBe("In 2 projects");
+  // When it was added, and nothing made up for one that doesn't say.
+  const yesterday = Date.now() - 86_400_000;
+  expect(recipeDetail({ addedAt: yesterday, sourceHost: "example.com" })).toMatch(/yesterday.*example\.com/);
+  expect(recipeDetail({ addedAt: yesterday })).toContain("yesterday");
+  expect(recipeDetail({ addedAt: 0, sourceHost: "example.com" })).toBe("example.com");
   expect(["", "?view=recipes", "?view=projects", "?view=else"].map(viewFrom)).toEqual(["all", "recipes", "projects", "all"]);
 });

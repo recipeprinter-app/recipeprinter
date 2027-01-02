@@ -302,6 +302,9 @@ traps you, and Escape goes back to where you were.
 Everywhere a cook can tick more than one recipe, the same things are true, from the same
 helpers (`lib/importSelection.ts`):
 
+- **A list on a page uses `SelectButton` and `SelectionBar`** (`components/SelectionBar.tsx`).
+  Select brings up the floating bar at once, at "0 selected", with Select all, the actions and an X
+  that ends it. Organize in /print has its own, inside its panel.
 - **It says how many**: "3 selected", from `selectionCount`. When a search or filter is hiding
   some of them, it says that too.
 - **The button says how many it acts on**: "Add 3 recipes", from `withRecipeCount`.
