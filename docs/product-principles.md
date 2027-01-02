@@ -16,7 +16,8 @@ prompt.
    `components/seo/SeoCapture.test.tsx` and `e2e/landing-import-fresh.spec.ts`.
 4. **An error that recommends a next step has a button for it.** *Test:*
    `components/print/FailedImportCard.test.tsx`.
-5. **Readable text never needs Pro.** Scale is free at every step. *Test:* `cardJobParity`, which
+5. **Readable text never needs Pro.** Scale is free at every step, and so is the layout: Auto, Side by side
+   or Stacked (Amelia, 2027-01-02). *Test:* `cardJobParity`, which
    holds the browser and the server to one answer.
 6. **Customers can find and pick up any work we keep.** /projects is "My recipes" (Amelia,
    2027-01-01): every recipe we keep, to open in the editor or add to a project, in the account or

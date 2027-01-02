@@ -673,7 +673,10 @@ export function useDeckScroller({
           previewPageRef.current = pageMostInView(el);
           // Off until the page is back in place (the centring effect), or the
           // browser snaps to another page first.
-          el.dataset.sheetPreview = "true";
+          // Closing keeps what it opened with until then: the pages mustn't
+          // change height before they are read, either way.
+          if (preview) el.dataset.sheetPreview = getComputedStyle(el).getPropertyValue("--deck-page-alone").trim() === "1" ? "alone" : "true";
+          else el.dataset.sheetPreview ??= "true";
           setSheetPreview(preview);
         }
         // On a desktop a page fills the SNAPPORT: as tall as it can be while
@@ -1199,7 +1202,7 @@ export function useDeckScroller({
       // frame of the scroll that follows — no getBoundingClientRect per frame.
       if (centersDirtyRef.current) measureSlideCenters();
       const centers = slideCentersRef.current;
-      const mid = el.scrollTop + el.clientHeight / 2;
+      const mid = el.scrollTop + deckHeight(el) / 2;
       let bestIndex: number | null = null;
       let bestDist = Number.POSITIVE_INFINITY;
       for (let index = 0; index < centers.length; index += 1) {
@@ -1221,7 +1224,7 @@ export function useDeckScroller({
       );
       if (cards.length === 0) return null;
       const deckRect = el.getBoundingClientRect();
-      const mid = el.clientHeight / 2;
+      const mid = deckHeight(el) / 2;
       let best: { id: string; dist: number } | null = null;
       cards.forEach((card) => {
         const id =
@@ -1256,7 +1259,7 @@ export function useDeckScroller({
             next === null
               ? Number.POSITIVE_INFINITY
               : Math.abs(
-                  slideCentersRef.current[next].top - el.scrollTop - el.clientHeight / 2,
+                  slideCentersRef.current[next].top - el.scrollTop - deckHeight(el) / 2,
                 );
           if (nearestImport.dist < pageDist) {
             onImportSlideChangeRef.current?.(nearestImport.id);
@@ -1436,11 +1439,20 @@ export function useDeckScroller({
     if (deck && previewed?.isConnected) {
       suppressScrollSync("auto");
       centerElement(deck, previewed);
+      // It's the page chosen too, or the next change would go to another.
+      const shows = (slide: HTMLElement | null | undefined) => Boolean(slide && (slide.contains(previewed) || previewed.contains(slide)));
+      if (!shows(slideRefs.current[activeNavIndex])) {
+        const at = slideRefs.current.findIndex(shows);
+        if (at >= 0) setActiveNavIndex(at);
+      }
       if (!sheetPreview) delete deck.dataset.sheetPreview;
       if (drawn) movePagesFrom(deck, drawn);
       return;
     }
     if (deck && !sheetPreview) delete deck.dataset.sheetPreview;
+    // The pages changing height scrolls the deck too, and that isn't the cook
+    // moving to another page.
+    suppressScrollSync("auto");
     centerSlide(activeNavIndex);
     // Only re-centre on structural / size changes, not on every selection —
     // and `fitScale`, not `deckScale`, so a zoom is not one of them. Zoom holds

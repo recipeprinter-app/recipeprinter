@@ -46,7 +46,9 @@ const inView = (page: Page) =>
     const shown = Math.max(0, ...showing);
     const at = showing.findIndex((each) => each >= shown - 2);
     const box = boxes[at];
-    return { at, top: box ? Math.round(box.top - deck.top) : null, shown, whole: box ? box.top >= deck.top && box.bottom <= floor : false };
+    return { at, top: box ? Math.round(box.top - deck.top) : null, shown, whole: box ? box.top >= deck.top && box.bottom <= floor : false,
+      // Pages with more than a sliver showing. Full pages may show the next one's head.
+      pages: showing.filter((each) => each > 4).length };
   });
 
 for (const { cookbook, size, kind } of [
@@ -64,7 +66,28 @@ for (const { cookbook, size, kind } of [
       await scrollToPage(page, start);
       await page.waitForTimeout(400);
       const before = await inView(page);
+      /** A 4x6 card's preview has that card and no other in it. */
+      const alone = (name: string) =>
+        size === "card-6x4" && !cookbook && expect.poll(async () => (await inView(page)).pages, { message: `${name}: one card in view` }).toBe(1);
       expect(before.at).toBeGreaterThan(0);
+
+      if (!cookbook) {
+        // Size shows the page too, whole and on its own, whichever is picked.
+        await tool(page, "Size");
+        await expect.poll(async () => (await inView(page)).at, { message: "Size: the same page" }).toBe(before.at);
+        const tiles = sheet(page).locator(".print-format-toggle__tile");
+        const own = size === "letter" ? 0 : 1;
+        for (const at of [own, 1 - own, own]) {
+          await tiles.nth(at).click();
+          await deckSettled(page);
+          await expect.poll(async () => inView(page), { message: `Size, tile ${at}` }).toMatchObject({ at: before.at, whole: true, pages: 1 });
+        }
+        await sheet(page).getByRole("button", { name: /^Close/ }).click();
+        await expect(sheet(page)).toHaveCount(0);
+        await deckSettled(page);
+        await scrollToPage(page, start);
+        await expect.poll(() => inView(page), { message: "Size closed" }).toEqual(before);
+      }
 
       for (const name of [cookbook ? "Basics" : "Theme", "Layout"]) {
         await tool(page, name);
@@ -74,6 +97,7 @@ for (const { cookbook, size, kind } of [
           // Once the pages have moved into place: Safari scrolled along with them.
           await page.waitForTimeout(500);
           expect(await inView(page), "the theme list").toMatchObject({ at: before.at, whole: true });
+          await alone("the theme list");
           const theme = sheet(page).locator(".recipe-template-option").nth(2);
           await theme.click();
           await expect(theme).toHaveAttribute("aria-pressed", "true");
@@ -85,6 +109,7 @@ for (const { cookbook, size, kind } of [
         await expect.poll(async () => (await inView(page)).shown, { message: name }).toBeGreaterThan(150);
         await expect.poll(async () => (await inView(page)).at, { message: `${name}: the same page` }).toBe(before.at);
         await expect.poll(async () => (await inView(page)).whole, { message: `${name}: the whole page` }).toBe(true);
+        await alone(name);
 
         if (name !== "Layout") {
           // Its list stays below the page, and open through a pick.

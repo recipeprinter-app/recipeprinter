@@ -1103,7 +1103,7 @@ function PrintPage() {
     // The same welcome the homepage's Cookbook tab gets, over the finished
     // book. It is the cookbook's onboarding as well as its price, and a cook
     // starting one from the library needs that as much as one from the home.
-    beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromRecipes });
+    beginCookbookBuild({ offerAfter: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectMeta.meta.cookbookIntent, projectMeta.meta.cookbookMode, items === null, projectLoading]);
 

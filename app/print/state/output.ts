@@ -12,6 +12,7 @@
  * and what follows a print stay the page's, handed in.
  */
 import type { OpensAs } from "@/lib/arrival";
+import type { RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { PrintedScale } from "@/lib/themeLooks";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -47,6 +48,7 @@ export interface PrintReport {
   recipeCount: number;
   opensAs?: OpensAs;
   scale: PrintedScale;
+  layout: RecipeLayoutChoice;
   browserApp: BrowserApp;
   printIsNative: boolean;
 }

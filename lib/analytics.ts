@@ -28,6 +28,7 @@ import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { OpensAs } from "@/lib/arrival";
 import type { BookKind } from "@/lib/bookKind";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
+import type { RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { PrintedScale } from "@/lib/themeLooks";
 
 /**
@@ -541,6 +542,8 @@ export type EventProps = {
     opensAs?: OpensAs;
     /** See `printedScale`. Sent from 2026-12-30, when Scale became free. */
     scale: PrintedScale;
+    /** The layout picked. Sent from 2027-01-02, when every layout became free. */
+    layout: RecipeLayoutChoice;
     browserApp: BrowserApp;
     printIsNative: boolean;
     endedBy: PrintAttemptEnd;
@@ -914,7 +917,7 @@ export type EventProps = {
       the books that never got this far (see `ImportContextProps`). */
   cookbook_export_ready: { bookKind?: BookKind; preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
-  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
+  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale; layout: RecipeLayoutChoice };
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
@@ -1163,7 +1166,7 @@ export type EventProps = {
       printed, or put in a new cookbook, cards or pages, or in a project they
       have. `saved_print`: reopened as they last set it up to print. `of` is
       how many there were to choose from. From 2027-01-01. */
-  saved_recipes_used: { as: "cookbook" | "cards" | "pages" | "print" | "saved_print" | "project"; recipes: number; of: number; signedIn: boolean };
+  saved_recipes_used: { as: "cookbook" | "recipes" | "print" | "saved_print" | "project"; recipes: number; of: number; signedIn: boolean };
   /** The first change to a recipe that came back with `saved_work_reopened`.
       A recipe added since doesn't count, nor does a layout change. */
   saved_work_edited: { from: "account" | "browser"; daysSinceSaved: number };

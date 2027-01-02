@@ -2,14 +2,13 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { BookIcon, ICON_SIZE, PagesIcon, PlusIcon, TemplateIcon } from "@/components/icons";
+import { BookIcon, ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
 import { PROJECT_TYPE_NAMES, type ProjectType } from "@/lib/myRecipes";
 
 /** What a new project can be, in the order offered everywhere. */
 export const PROJECT_TYPES: Array<{ type: ProjectType; icon: typeof BookIcon }> = [
   { type: "cookbook", icon: BookIcon },
-  { type: "cards", icon: TemplateIcon },
-  { type: "pages", icon: PagesIcon },
+  { type: "recipes", icon: PrintIcon },
 ];
 
 /** "Create project": the tile after the projects. */
@@ -48,7 +47,7 @@ export function CreateProject({ onCreate }: { onCreate: (type: ProjectType) => v
           Create project
         </button>
       </h3>
-      <p className="project-tile__meta">Cookbook, cards or pages</p>
+      <p className="project-tile__meta">Cookbook or recipes</p>
       {menu}
     </div>
   );

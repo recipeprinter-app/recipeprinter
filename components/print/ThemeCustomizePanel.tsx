@@ -316,7 +316,7 @@ export function ThemeCustomizePanel({
         )}
       </FineTuneSizes>
 
-      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} crowned={proChanged.includes("stacked") || proChanged.includes("sideBySide")} />
+      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} />
 
       {!section && photoRows}
 
@@ -353,14 +353,11 @@ export function LayoutControl({
   value,
   onChange,
   autoLayout,
-  crowned,
   action,
 }: {
   value: RecipeLayoutChoice;
   onChange: (choice: RecipeLayoutChoice) => void;
   autoLayout: AutoLayoutOutcome;
-  /** The layout picked is Pro here: a crown by the name. Auto is free. */
-  crowned: boolean;
   /** Beside the name: This recipe's way back to the book's layout. */
   action?: ReactNode;
 }) {
@@ -376,7 +373,6 @@ export function LayoutControl({
           <span className="recipe-config-label" id={`${name}-label`}>
             Layout
           </span>
-          {crowned && <ProBadge variant="inline" tooltip="This layout is Pro" />}
         </span>
         {action}
       </div>

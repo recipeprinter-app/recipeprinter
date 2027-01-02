@@ -1120,7 +1120,7 @@ export function PageRail(props: PageRailProps) {
                   </div>
                 )}
                 {organizeRecipes.length > 0 && !replacing && !selecting && (
-                  <SelectButton takeFocus={selectedOnce.current} onSelect={startSelecting} />
+                  <SelectButton className="btn-header recipe-organize-bar__select" takeFocus={selectedOnce.current} onSelect={startSelecting} />
                 )}
                 {/* Sections are made in here, so the control to make one is in
                     here too. Two jobs, one button: with recipes selected it

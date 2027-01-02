@@ -9,30 +9,41 @@ import type { PrintProjectSummary } from "@/types/recipe";
 
 export type LibraryView = "all" | "recipes" | "projects";
 
+/** Which projects the Projects view shows. One saved with no kind is an older
+    cookbook. */
+export type ProjectFilter = "all" | "cookbook" | "printProject";
+
+/** The cookbooks, and nothing else. */
+export const COOKBOOKS_PAGE = "/projects?view=projects&show=cookbooks";
+export function projectFilterFrom(search: string): ProjectFilter {
+  const asked = new URLSearchParams(search).get("show");
+  return asked === "cookbooks" ? "cookbook" : asked === "recipes" ? "printProject" : "all";
+}
+
+/** The address that opens /projects as it is now. */
+export function projectsAddress(view: LibraryView, filter: ProjectFilter): string {
+  const show = view !== "projects" || filter === "all" ? "" : `&show=${filter === "cookbook" ? "cookbooks" : "recipes"}`;
+  return view === "all" ? "/projects" : `/projects?view=${view}${show}`;
+}
+
 /** The view an address asks for. All unless it names another. */
 export function viewFrom(search: string): LibraryView {
   const asked = new URLSearchParams(search).get("view");
   return asked === "recipes" || asked === "projects" ? asked : "all";
 }
 
-export type ProjectType = "cookbook" | "cards" | "pages";
+/** What a new project can be: the home page's two tabs. Never cards apart from
+    full pages, which is only a size, changed at any time in /print (Amelia,
+    2027-01-02). */
+export type ProjectType = "cookbook" | "recipes";
 export const PROJECT_TYPE_NAMES: Record<ProjectType, string> = {
-  cookbook: "Cookbook",
-  cards: "Recipe cards",
-  pages: "Full pages",
+  cookbook: "Make a cookbook",
+  recipes: "Print recipes",
 };
 
-/** What a saved project is called in a list: the home page's two tabs, in a word
-    each. Cards or full pages is only a size, chosen when it is made and changed
-    at any time in /print (Amelia, 2027-01-01). */
+/** What a saved project is called in a list: the two tabs, in a word each. */
 export function projectLabel(project: Pick<PrintProjectSummary, "kind">): string {
   return project.kind === "printProject" ? "Recipes" : "Cookbook";
-}
-
-/** What a project makes. One saved with no kind is an older cookbook. */
-export function projectType(project: Pick<PrintProjectSummary, "kind" | "settings">): ProjectType {
-  if (project.kind !== "printProject") return "cookbook";
-  return project.settings?.cardSize === "letter" ? "pages" : "cards";
 }
 
 /** One recipe set up to print: a saved print of a recipe, not a collection. */

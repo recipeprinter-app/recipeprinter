@@ -44,8 +44,10 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
   the page".
 - `compact`: settings are bottom sheets from the phone toolbar. A sheet whose
   settings change the page (Theme, two to a row, and Customize this theme;
-  Layout) stops halfway up, and the page shows whole above it on a darker
-  ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
+  Layout; Size) stops halfway up, and the page shows whole above it on a darker
+  ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). On 4×6 the
+  sheet is taller, so one card shows and never the next (2027-01-02). Size is only as tall as its
+  settings, with its page alone in the middle of the rest. Picks keep the
   sheet open (the pages shrink up into place as it opens and grow back as it closes, `movePagesFrom`), its lists open inside it, and the deck moves to a page with the
   changed font or photo when none is in sight (`showPartInPreview`). Its X or a
   press on the page closes it. Headings & fields, which are typed, and screens

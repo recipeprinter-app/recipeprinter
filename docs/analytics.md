@@ -72,7 +72,8 @@ The filters and joins are code, in `scripts/analytics-definitions.mjs`. Reports 
 | 2026-12-31 | Add more is titled for people printing one at a time again (`title: "print_the_rest"`), and Change recipe's line starts (`several_recipes_line_shown`, trigger `change_recipe`). `pro_feature_used` after a sale from Add more says `batch_print`; before, `theme` |
 | 2026-12-31 | `press_unanswered` leaves out expected behaviour (a finger stopping a scroll, a file window, a control acting on the way down), counts a control once a page and names it by the app's own class. Don't read 12-30's events against later ones |
 | 2026-12-31 | `press_unanswered` watches a page's editable words by their own class, not the page (`recipe-page-slide`), and not a field already open. Between PR 799 and this change, presses on a page's words weren't watched at all, so a quiet spell there means nothing. On touch screens it no longer counts a control that acts on the way down (a text size, a chapter's title) as lost |
-| 2027-01-01 | `saved_work_card_shown`, `saved_work_card_pressed` and `saved_recipes_used` start. A cookbook begun from saved recipes opens without the welcome, so `cookbook_welcome_shown` no longer counts every new book |
+| 2027-01-01 | `saved_work_card_shown`, `saved_work_card_pressed` and `saved_recipes_used` start |
+| 2027-01-02 | Side by side and Stacked are free, so customization paywalls drop by the people who only changed the layout. `print_attempt` and `card_download_started` say the `layout` picked |
 
 Add a row in the PR that changes what an event means, when it fires or who sees the thing it counts,
 and add it to `DEFINITION_CHANGES` when a report compares across it.

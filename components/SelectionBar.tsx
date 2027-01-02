@@ -18,9 +18,9 @@ function useTakeFocus(take: boolean) {
 }
 
 /** "Select", over a list whose items can be ticked. Gone while the bar is up. */
-export function SelectButton({ takeFocus = false, onSelect }: { takeFocus?: boolean; onSelect: () => void }) {
+export function SelectButton({ takeFocus = false, className = "btn-compact", onSelect }: { takeFocus?: boolean; /** The size of what it sits beside. */ className?: string; onSelect: () => void }) {
   return (
-    <button ref={useTakeFocus(takeFocus)} type="button" className="btn btn-secondary btn-compact" onClick={onSelect}>
+    <button ref={useTakeFocus(takeFocus)} type="button" className={`btn btn-secondary ${className}`} onClick={onSelect}>
       Select
     </button>
   );
@@ -38,7 +38,6 @@ export function SelectionBar({
   allSelected,
   canSelectAll = true,
   takeFocus = false,
-  note,
   children,
   onToggleAll,
   onClose,
@@ -51,8 +50,6 @@ export function SelectionBar({
   /** Something is listed to tick. */
   canSelectAll?: boolean;
   takeFocus?: boolean;
-  /** A line under the rest. */
-  note?: ReactNode;
   /** The actions, each `disabled` while `count` is 0. */
   children: ReactNode;
   onToggleAll: () => void;
@@ -74,7 +71,6 @@ export function SelectionBar({
       <IconButton className="icon-button--bare selection-bar__close" aria-label="Stop selecting" onClick={onClose}>
         <XIcon size={ICON_SIZE.md} />
       </IconButton>
-      {note && <p className="selection-bar__note">{note}</p>}
     </div>
   );
 }

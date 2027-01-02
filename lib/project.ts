@@ -236,9 +236,6 @@ export interface ProjectMeta {
   /** Made from recipe cards ("Make a cookbook"). Its own dialog explained the
       cookbook before it was made, so the book opens without the welcome. */
   bookFromCards?: boolean;
-  /** Made on the Recipes tab from recipes already kept. The price was beside
-      the button, so the book opens without the welcome (Amelia, 2027-01-01). */
-  bookFromRecipes?: boolean;
   /** The card project a book made from recipe cards came from, while some of
       its recipes are still waiting there: a free book holds the first ten,
       and the rest are added from it once this book is bought. Cleared once
@@ -1505,7 +1502,6 @@ export function useProjectMetaState() {
       title?: string;
       fieldSwitches?: FieldSwitches;
       fillFrom?: { projectId: string | null; waitingIds: string[]; linked: boolean };
-      fromRecipes?: boolean;
     } = {}) => {
       resetHistory();
       commit({
@@ -1515,7 +1511,6 @@ export function useProjectMetaState() {
         projectTitle: options.title,
         fieldSwitches: options.fieldSwitches,
         bookFromCards: options.fillFrom ? true : undefined,
-        bookFromRecipes: (options.cookbook && options.fromRecipes) || undefined,
         ...(options.fillFrom?.projectId && options.fillFrom.waitingIds.length > 0
           ? {
               fillFromProjectId: options.fillFrom.projectId,
