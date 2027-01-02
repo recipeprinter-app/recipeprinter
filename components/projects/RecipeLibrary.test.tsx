@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecipeLibrary } from "@/components/projects/RecipeLibrary";
 import { buildLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
 
@@ -26,7 +26,13 @@ const press = async (button = create()) => act(async () => void fireEvent.click(
 const named = (name: string | RegExp) => screen.getByRole("button", { name });
 const started = () => start.mock.calls.map(([chosen, target]) => [chosen.map((row) => row.title), target]);
 
+// jsdom draws nothing, and a menu closes a frame after its button has no size:
+// on a slow machine, before the test could press a row in it.
+beforeEach(() => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 40, 40));
+});
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   start.mockReset().mockResolvedValue(true);
   remove.mockReset().mockResolvedValue(undefined);
