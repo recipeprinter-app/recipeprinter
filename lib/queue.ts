@@ -55,7 +55,7 @@ import {
   type ImportFileKind,
   type ImportTiming,
 } from "@/lib/importTiming";
-import { keepImportedRecipes } from "@/lib/recipeLibrary";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { completenessFields, takeCompleteness } from "@/lib/importCompleteness";
 import { importCutShort, type ImportCutShort } from "@/lib/importCutShort";
 import { takeRecovery } from "@/lib/importRecovery";
@@ -77,6 +77,21 @@ interface PrintJob {
 }
 
 /** `recipe_imported`'s `language`, when the parser knew it. */
+/** Filing an import in My recipes (lib/recipeLibrary) draws nothing, so its code
+    isn't in the page's first load. It is asked for as an import starts, and here
+    long before one has been read. */
+const recipeLibrary = () => import("@/lib/recipeLibrary");
+
+async function keepImported(items: QueueItem[]): Promise<void> {
+  try {
+    const { keepImportedRecipes } = await retryChunkLoad(recipeLibrary);
+    await keepImportedRecipes(items);
+  } catch (error) {
+    // The recipe is in the open project, and is kept when that saves.
+    console.warn("RecipePrinter: could not keep an import in Your recipes", error);
+  }
+}
+
 function languageOf(recipe: Recipe | undefined): { language?: string } {
   return recipe?.language ? { language: recipe.language } : {};
 }
@@ -1044,6 +1059,7 @@ export function useQueueState() {
       // Timing only, for the events below (lib/importTiming, audit F1): how
       // long the parse took, and the link parser's own breakdown of it.
       openImportTiming(id);
+      recipeLibrary().catch(() => undefined);
       const parseStartedAt = performance.now();
       let parseTiming: ImportTiming & { parseMs?: number; importIndex: number } = { importIndex };
       const endParseTiming = () => {
@@ -1194,7 +1210,7 @@ export function useQueueState() {
         );
         // Kept in Your recipes for a signed-in cook (lib/recipeLibrary).
         const landed = itemsRef.current.find((it) => it.id === id);
-        if (landed) void keepImportedRecipes([{ ...landed, status: "ready", recipe: first }, ...extras]);
+        if (landed) void keepImported([{ ...landed, status: "ready", recipe: first }, ...extras]);
       } catch (err) {
         // Unless the parse succeeded and something after it threw.
         if (parseTiming.parseMs === undefined) endParseTiming();
@@ -1763,7 +1779,7 @@ export function useQueueState() {
       rest.forEach((recipe) =>
         track("recipe_imported", { ...fields, extra: true, ...languageOf(recipe), ...completenessFields(recipe) }),
       );
-      void keepImportedRecipes(chosenItems);
+      void keepImported(chosenItems);
       return landing.length;
     },
     [commit],
