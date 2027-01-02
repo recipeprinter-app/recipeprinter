@@ -21,7 +21,7 @@ const show = (of: PrintProjectSummary) => render(<ProjectTile project={of} href=
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(160);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(160);
 });
 afterEach(() => {
   cleanup();

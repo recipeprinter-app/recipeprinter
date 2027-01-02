@@ -8,7 +8,29 @@ import { PROJECT_TYPE_NAMES, projectType } from "@/lib/myRecipes";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { projectListTitle } from "@/lib/projectLibrary";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
+import { savedAgo } from "@/lib/savedAgo";
 import type { CoverConfig, PrintProjectSettings, PrintProjectSummary } from "@/types/recipe";
+
+/** "24 recipes · Edited 2 days ago", on one line: a phone's narrow tile leaves
+    "Edited" to be read aloud when a count comes first. `count` is left out for
+    one recipe on its own. */
+export function TileFacts({ count, project }: { count?: number; project: Pick<PrintProjectSummary, "updatedAt" | "createdAt"> }) {
+  const at = Number(project.updatedAt || project.createdAt);
+  const ago = at > 0 && savedAgo(at).replace(/^on /, "").replace(/ minutes? /, " min ").replace(/ hours? /, " hr ");
+  const counted = count !== undefined;
+  return (
+    <>
+      {counted && `${count} recipe${count === 1 ? "" : "s"}`}
+      {counted && ago && " · "}
+      {ago && (
+        <span>
+          <span className={counted ? "max-sm:sr-only" : undefined}>Edited </span>
+          {ago}
+        </span>
+      )}
+    </>
+  );
+}
 
 /**
  * A saved project, small: its photos, or a cookbook's own cover, its name and
