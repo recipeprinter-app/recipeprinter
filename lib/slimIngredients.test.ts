@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { slimIngredients } from "./printProjects";
-import { ingredientText } from "./recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import type { PrintProject, RecipeIngredient } from "@/types/recipe";
 
 const project = (ingredients: RecipeIngredient[]): PrintProject =>

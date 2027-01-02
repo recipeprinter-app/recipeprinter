@@ -19,7 +19,7 @@
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
 import { formatRecipeTime } from "@/lib/time";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import type { QueueItem, Recipe } from "@/types/recipe";
 
 /** Whether a collection takes a new recipe now (CookPilot's `collectionState`). */
