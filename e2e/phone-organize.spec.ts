@@ -51,6 +51,7 @@ test("a category's recipes move into a new chapter from the phone's Pages view",
   await filter.click();
   await page.getByRole("menuitemcheckbox", { name: /^Soups/ }).click();
   await filter.click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Select (Minestrone|Leek Soup|Banana Bread|Plain Toast)$/ })).toHaveCount(2);
   await page.getByRole("button", { name: "Select all" }).click();
   await page.getByRole("button", { name: "Move to" }).click();

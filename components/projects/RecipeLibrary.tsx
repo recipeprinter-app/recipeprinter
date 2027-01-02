@@ -10,7 +10,7 @@ import { PriceText } from "@/components/PriceText";
 import { CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, RecipeIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { withRecipeCount } from "@/lib/importSelection";
 import { loadOnDemand } from "@/lib/loadOnDemand";
-import { recipeDetail, rowIds, type StartTarget } from "@/lib/myRecipes";
+import { isIn, recipeDetail, rowIds, type StartTarget } from "@/lib/myRecipes";
 import { visibleLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import type { PrintProjectSummary } from "@/types/recipe";
@@ -100,7 +100,9 @@ export function RecipeLibrary({
   // If they can't be read, the page says so.
   const waiting =
     starting !== null &&
-    (starting.what === "chosen" ? selected === "all" && loadingMore : starting.target === "print" && !printsKnown);
+    ((starting.what === "chosen" ? selected === "all" && loadingMore : starting.target === "print" && !printsKnown) ||
+      // What a project has already isn't added to it again.
+      (typeof starting.target === "object" && loadingMore));
   useEffect(() => {
     if (!starting || begunRef.current || waiting) return;
     const what = starting.what === "chosen" ? chosen : all.filter(among(starting.what));
@@ -320,6 +322,7 @@ export function RecipeLibrary({
         count={addingRows.length}
         title={addingRows.length === 1 ? addingRows[0]!.title : undefined}
         projects={projects}
+        alreadyIn={(project) => addingRows.filter((row) => isIn(row, project.id)).length}
         ownsStudio={ownsStudio}
         busy={adding && starting ? starting.target : null}
         error={error}
