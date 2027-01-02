@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { selectableQueueIds, toggleSelection } from "@/lib/importSelection";
 import type { QueueItem } from "@/types/recipe";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";

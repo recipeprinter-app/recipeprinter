@@ -2,7 +2,7 @@
 
 import type { PrintProject, QueueItem, Recipe } from "@/types/recipe";
 import { importSearchText } from "@/lib/importSummary";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { isBookPage } from "@/lib/bookPages";
 import { copiesOfPickedRecipes } from "@/lib/savedRecipeCopies";
 import { recipeToShare } from "@/lib/linkedRecipes";
@@ -268,12 +268,13 @@ function stableJson(value: unknown): string {
 
 /** What a project's copy says, as Firestore stores it (undefined fields gone),
     leaving out when it was added, and which project says it: the same copy
-    looked at again changes nothing. */
+    looked at again changes nothing. Hashed together: this stays in the browser
+    after signing out, where nothing may name a cook's project. */
 function keptFingerprint({ entry, projectId }: ProjectCopy): string {
   const stored = JSON.parse(JSON.stringify(entry)) as Partial<KeptDoc>;
   delete stored.importedAt;
   delete stored.id;
-  return `${fnv1a(stableJson(stored))}.${projectId}`;
+  return fnv1a(`${stableJson(stored)}.${projectId}`);
 }
 
 /** Whether two copies are the same recipe, word for word and photo for photo.

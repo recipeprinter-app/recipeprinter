@@ -1,6 +1,6 @@
 "use client";
 
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { localStore } from "@/lib/storage";
 import type { QueueItem } from "@/types/recipe";
 

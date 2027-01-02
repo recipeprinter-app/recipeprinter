@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Checkbox } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { recipeFacts, type ApproveOutcome, type CollectionSubmission } from "@/lib/book/collection";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 
 /** "From Carol · 45 min · Serves 6", under the recipe's name. */
 export function submissionFacts({ recipe, contributorName }: CollectionSubmission): string {

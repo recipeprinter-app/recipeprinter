@@ -1,6 +1,6 @@
 "use client";
 
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { importSearchText, type ImportSummary } from "@/lib/importSummary";
 import type { PaprikaEntry, PaprikaLibrary } from "@/lib/paprikaImport";
 
