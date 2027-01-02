@@ -112,7 +112,7 @@ it("shows cookbooks instead once there is one, and opens the one pressed", () =>
   expect(card()!.textContent).toContain("mine");
   expect(card()!.textContent).toContain("2 recipes");
   expect(screen.queryByText("My recipes")).toBeNull();
-  expect(screen.queryByRole("link", { name: "See all" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /^View all/ })).toBeNull();
   fireEvent.click(screen.getByRole("link", { name: "mine" }));
   expect(open).toHaveBeenCalledWith("/print?project=mine");
 });
@@ -128,6 +128,25 @@ it("shows recipe cards under Print recipes and cookbooks under Make a cookbook, 
   rerender(<SavedWorkCard kind="cards" onOpen={open} />);
   expect(names()).toEqual(["soup"]);
   expect(mocks.track.mock.calls.map(([, { card }]) => card)).toEqual(["cards", "cookbook"]);
+});
+
+it("counts a collection or a cookbook, never a recipe on its own, and each tab's link opens its own list", async () => {
+  signIn();
+  mocks.projects.mockResolvedValue([
+    saved("Pumpkin Bread", { kind: "printProject", recipeCount: 1 }),
+    saved("Cookie swap", { kind: "printProject", recipeCount: 4 }),
+    saved("First book", { recipeCount: 1 }),
+  ]);
+  const { rerender } = show("cards");
+  await screen.findByText("Pumpkin Bread");
+  const tile = (name: string) => screen.getByRole("link", { name }).closest("li")!.textContent;
+  const all = () => screen.getByRole("link", { name: /^View all/ }).getAttribute("href");
+  expect(tile("Pumpkin Bread")).toBe("Pumpkin Bread");
+  expect(tile("Cookie swap")).toContain("4 recipes");
+  expect(all()).toBe("/projects?view=recipes");
+  rerender(<SavedWorkCard kind="cookbook" onOpen={open} />);
+  expect(tile("First book")).toContain("1 recipe");
+  expect(all()).toBe("/projects?view=projects");
 });
 
 it("reads an account's recipes only on the cookbook tab", async () => {
@@ -152,7 +171,7 @@ it("shows a signed-in cook their account's cookbook without reading their recipe
   await screen.findByText("Nana's Table");
   expect(card()!.textContent).not.toContain("browser");
   expect(card()!.textContent).not.toContain("Chili");
-  expect(screen.getByRole("link", { name: "See all" }).getAttribute("href")).toBe("/projects?view=projects");
+  expect(screen.getByRole("link", { name: /^View all/ }).getAttribute("href")).toBe("/projects?view=projects");
   expect(mocks.asked).not.toHaveBeenCalled();
   act(() => mocks.auth.tell(null));
   expect(card()).toBeNull();

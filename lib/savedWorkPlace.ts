@@ -1,7 +1,7 @@
 import { COOKPILOT_SIGNED_IN_STORAGE_KEY, SAVED_TILES_KEY, localStore } from "@/lib/storage";
 
 /**
- * Room for "Continue working" on the home page's first paint, so the photo cards
+ * Room for "Pick up where you left off" on the home page's first paint, so the photo cards
  * under it don't drop when a cook's projects arrive.
  *
  * Kept: how many tiles each tab showed last time ("4,2"), never which. It is

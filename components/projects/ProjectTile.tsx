@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { Component, useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { Badge } from "@/components/Controls";
 import { BookIcon } from "@/components/icons";
 import { PROJECT_TYPE_NAMES, projectType } from "@/lib/myRecipes";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { projectListTitle } from "@/lib/projectLibrary";
-import type { PrintProjectSummary } from "@/types/recipe";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
+import type { CoverConfig, PrintProjectSettings, PrintProjectSummary } from "@/types/recipe";
 
 /**
- * A saved project, small: its photos, its name and a line
- * about it (Amelia, 2027-01-01). The one look for a project, on /projects and
+ * A saved project, small: its photos, or a cookbook's own cover, its name and
+ * a line about it (Amelia, 2027-01-01). The one look for a project, on /projects and
  * under the home page's import box. Goes in a `.project-tiles` list.
  */
 export function ProjectTile({
@@ -40,7 +41,7 @@ export function ProjectTile({
       href={href}
       onClick={onOpen}
       busy={opening}
-      art={<TileArt urls={project.coverThumbs} />}
+      art={<ProjectArt project={project} />}
       corner={
         <>
           {kindBadge && <Badge className="project-tile__badge">{PROJECT_TYPE_NAMES[projectType(project)]}</Badge>}
@@ -51,6 +52,66 @@ export function ProjectTile({
       {opening ? <span>Opening…</span> : children}
     </Tile>
   );
+}
+
+type CoverProps = { cover: CoverConfig; settings: PrintProjectSettings };
+
+/** A photo picked from this device is only an address that ended with its page. */
+const lasts = (url: string | undefined) => Boolean(url) && !url!.startsWith("blob:");
+
+/** The cover to draw, without photos that can't load. Nothing for a book
+    without one, or whose cover is an image that is gone. */
+function drawableCover({ kind, cover, settings }: PrintProjectSummary): CoverProps | null {
+  if (kind === "printProject" || !cover || !settings?.template) return null;
+  if (cover.pageType === "image" && !lasts(cover.pageImageUrl)) return null;
+  return {
+    cover: {
+      ...cover,
+      imageUrl: lasts(cover.imageUrl) ? cover.imageUrl : undefined,
+      gridImages: cover.gridImages?.filter(lasts),
+    },
+    settings: settings as PrintProjectSettings,
+  };
+}
+
+/** A cookbook's cover once what draws it is here; its photos if that can't be
+    had, or the cover can't be drawn. */
+function ProjectArt({ project }: { project: PrintProjectSummary }) {
+  const drawn = drawableCover(project);
+  const wanted = drawn !== null;
+  const [Cover, setCover] = useState<{ draw: ComponentType<CoverProps> } | "waiting" | "failed">("waiting");
+  useEffect(() => {
+    if (!wanted) return;
+    let current = true;
+    retryChunkLoad(() => import("@/components/projects/BookCover")).then(
+      ({ BookCover }) => current && setCover({ draw: BookCover }),
+      () => current && setCover("failed"),
+    );
+    return () => {
+      current = false;
+    };
+  }, [wanted]);
+  const photos = <TileArt urls={project.coverThumbs} />;
+  if (!drawn || Cover === "failed") return photos;
+  if (Cover === "waiting") return null;
+  return (
+    <OrElse instead={photos}>
+      <div aria-hidden inert className="project-tile__book">
+        <Cover.draw {...drawn} />
+      </div>
+    </OrElse>
+  );
+}
+
+/** One cover that can't be drawn shows its photos, not an error page. */
+class OrElse extends Component<{ instead: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.instead : this.props.children;
+  }
 }
 
 /** The tile itself. All of it opens `href`, and only the name is the link. */
@@ -85,11 +146,10 @@ export function Tile({
   );
 }
 
-/** Up to four photos filling the tile, or `icon` where none loads: a photo
-    picked from this device is only an address that ended with its page. */
+/** Up to four photos filling the tile, or `icon` where none loads. */
 export function TileArt({ urls, icon = <BookIcon size={24} /> }: { urls?: readonly string[]; icon?: ReactNode }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
-  const photos = [...new Set(urls ?? [])].filter((url) => !url.startsWith("blob:") && !failed.includes(url)).slice(0, 4);
+  const photos = [...new Set(urls ?? [])].filter((url) => lasts(url) && !failed.includes(url)).slice(0, 4);
   const { columns, firstSpans } = photoGridLayout(photos.length);
   return (
     <div

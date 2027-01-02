@@ -7,6 +7,7 @@ import { pairCardsOnLetter, type TwoUpCard } from "@/lib/twoUpPages";
 import { fontScaleVars, type FontScale } from "@/lib/fontScale";
 import { ElementPageProvider, pageAddressForSlot, type PageLooks } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
+import { CARD_COPY_ATTRIBUTE } from "@/lib/cutLineCopies";
 
 /**
  * What prints when 4x6 cards go two to a Letter sheet (see lib/twoUpPages.ts).
@@ -138,18 +139,22 @@ export const TwoUpPrintPages = memo(function TwoUpPrintPages({
  *
  * Only with cut lines on. Without them the colour's own edge is what gets cut
  * along, so it has to stop at the card's edge as it always did.
+ *
+ * The copies are only in the page while it prints (lib/cutLineCopies.ts): what
+ * is drawn here is an empty holder for each.
  */
 const BLEED_SIDES = ["top", "right", "bottom", "left"] as const;
+const COPY_HOLDER = { [CARD_COPY_ATTRIBUTE]: "" };
 
 function Slot({ filled, bleed, children }: { filled: boolean; bleed: boolean; children: ReactNode }) {
   return (
     <div className={`rp-twoup__slot ${filled ? "rp-twoup__slot--filled" : ""}`}>
       {filled && bleed && (
         <>
-          <div className="rp-twoup__bleed rp-twoup__bleed--corners">{children}</div>
+          <div className="rp-twoup__bleed rp-twoup__bleed--corners" {...COPY_HOLDER} />
           {BLEED_SIDES.map((side) => (
             <div key={side} className={`rp-twoup__bleed rp-twoup__bleed--${side}`}>
-              <div className="rp-twoup__mirror">{children}</div>
+              <div className="rp-twoup__mirror" {...COPY_HOLDER} />
             </div>
           ))}
           <div className="rp-twoup__mat" />

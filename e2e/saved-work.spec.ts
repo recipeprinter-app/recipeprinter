@@ -13,7 +13,7 @@ import { chooseCookbookTab, KEPT_RECIPES, keepRecipesHere, keptHere } from "./sa
 
 const SHOTS = process.env.SAVED_WORK_SHOTS;
 const COUNT = KEPT_RECIPES.length;
-const saved = (page: Page) => page.getByRole("region", { name: "Continue working" });
+const saved = (page: Page) => page.getByRole("region", { name: "Pick up where you left off" });
 async function homeForCookbooks(page: Page) {
   await page.goto("/");
   await chooseCookbookTab(page);

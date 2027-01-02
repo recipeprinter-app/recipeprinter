@@ -71,7 +71,7 @@ vi.mock("firebase/storage", () => ({
 vi.mock("@/lib/firebase/storage", () => ({ getFirebaseStorage: () => ({}) }));
 
 import { deletePrintProject, duplicatePrintProject, loadPrintProject, savePrintProject } from "@/lib/printProjects";
-import { buildLibraryRows, loadLibrary, loadLibraryRecipes } from "@/lib/recipeLibrary";
+import { buildLibraryRows, loadLibrary, loadLibraryRecipes, removeLibraryRows } from "@/lib/recipeLibrary";
 
 const UID = "user-1";
 
@@ -165,4 +165,83 @@ it("duplicates a project into a separate one: changing or deleting the copy leav
   await deletePrintProject(UID, copy.id);
   expect(await titles("book")).toEqual(["Apple Pie"]);
   expect((await loadPrintProject(UID, "book"))?.revision).toBe(first.revision);
+});
+
+/* A saved recipe is the cook's original. Until 2027-01-01 every project save
+   wrote its own version over it, so an edit made for one cookbook changed the
+   recipe everywhere, for good. */
+describe("a project never writes over a saved recipe", () => {
+  beforeEach(() => store.clear());
+  const PAGE = "https://example.com/bread";
+  const LIBRARY = `products/recipePrinter/users/${UID}/recipes/`;
+  const words = (r: unknown) => (r as Recipe).ingredients.map((line) => line.raw).join();
+  const keptWords = () =>
+    Array.from(store).filter(([path]) => path.startsWith(LIBRARY)).map(([, entry]) => words(entry.recipe)).sort();
+  const shown = async (projects: string[]) => {
+    const { docs, projects: read } = await loadLibrary(UID, projects);
+    return buildLibraryRows(docs, read).map((row) => words(row.recipe)).sort();
+  };
+  const saying = (line: string, extra: Partial<Recipe> = {}) => recipe("Bread", { ingredients: [{ raw: line }], ...extra } as Partial<Recipe>);
+
+  // By its page, by its own id (a photo or typed recipe), and by its link.
+  it.each([
+    ["from a page", { sourceUrl: PAGE }, {}],
+    ["with no page", {}, {}],
+    ["shared by a book and its cards", {}, { link: { id: "link-9", rev: 1, base: {} } as unknown as QueueItem["link"] }],
+  ])("%s: the original stays, and so does the edit once its project is gone", async (_name, extra, more) => {
+    const card = (line: string) => item("bread", saying(line, extra), "image", more);
+    const first = await savePrintProject(project("deck", "printProject", [card("1 cup flour")]));
+    await vi.waitFor(() => expect(keptWords()).toEqual(["1 cup flour"]));
+    const second = await savePrintProject(project("deck", "printProject", [card("2 cups flour")], first.revision));
+    await vi.waitFor(() => expect(keptWords()).toEqual(["1 cup flour", "2 cups flour"]));
+    const third = await savePrintProject(project("deck", "printProject", [card("3 cups flour")], second.revision));
+    await vi.waitFor(() => expect(keptWords()).toEqual(["1 cup flour", "3 cups flour"]));
+    expect(third.revision).toBeGreaterThan(0);
+
+    // One row throughout, as the cook last saw it.
+    expect(await shown(["deck"])).toEqual(["3 cups flour"]);
+    await deletePrintProject(UID, "deck");
+    expect(await shown([])).toEqual(["3 cups flour"]);
+    expect(keptWords()).toEqual(["1 cup flour", "3 cups flour"]);
+  });
+
+  it("an edit undone in its project leaves only the original, and another project's untouched copy leaves the edit", async () => {
+    const card = (id: string, line: string) => item(id, saying(line, { sourceUrl: PAGE }), "url");
+    const first = await savePrintProject(project("a", "printProject", [card("x", "1 cup flour")]));
+    await vi.waitFor(() => expect(keptWords()).toHaveLength(1));
+    const edited = await savePrintProject(project("a", "printProject", [card("x", "2 cups flour")], first.revision));
+    await vi.waitFor(() => expect(keptWords()).toHaveLength(2));
+    await savePrintProject(project("b", "printProject", [card("y", "1 cup flour")]));
+    await savePrintProject(project("b2", "printProject", [item("z", recipe("Jam"), "manual")]));
+    await vi.waitFor(() => expect(keptWords()).toContain("1 cup jam"));
+    expect(keptWords()).toContain("2 cups flour");
+    await savePrintProject(project("a", "printProject", [card("x", "1 cup flour")], edited.revision));
+    await vi.waitFor(() => expect(keptWords()).toEqual(["1 cup flour", "1 cup jam"]));
+  });
+
+  it("taking the recipe off the list takes the original and the edit", async () => {
+    const card = (line: string) => item("bread", saying(line), "image");
+    const first = await savePrintProject(project("deck", "printProject", [card("1 cup flour")]));
+    await vi.waitFor(() => expect(keptWords()).toHaveLength(1));
+    await savePrintProject(project("deck", "printProject", [card("2 cups flour")], first.revision));
+    await vi.waitFor(() => expect(keptWords()).toHaveLength(2));
+    await deletePrintProject(UID, "deck");
+    const { docs } = await loadLibrary(UID, []);
+    await removeLibraryRows(UID, buildLibraryRows(docs, []));
+    expect(keptWords()).toEqual([]);
+  });
+});
+
+it("a duplicated project's recipes are its own: each version stays listed after both projects go", async () => {
+  store.clear();
+  const pie = item("pie", recipe("Apple Pie"), "manual");
+  await savePrintProject({ ...project("book", "cookbook", [pie]), itemPlacements: { pie: { photoUrl: "" } } } as unknown as PrintProject);
+  const copy = await duplicatePrintProject(UID, "book");
+  const copied = copy.sections[0]!.items[0]!;
+  expect(copied.id).not.toBe("pie");
+  expect(Object.keys(copy.itemPlacements ?? {})).toEqual([copied.id]);
+  await savePrintProject({ ...copy, sections: [{ ...copy.sections[0]!, items: [{ ...copied, recipe: recipe("Pear Pie") }] }] });
+  await deletePrintProject(UID, copy.id);
+  await deletePrintProject(UID, "book");
+  expect(await yourRecipes([])).toEqual(["Apple Pie", "Pear Pie"]);
 });

@@ -104,7 +104,8 @@ export function summarizePrintProject(project: PrintProject): PrintProjectSummar
     recipeCount: recipeCountOf(sections),
     coverThumbs: coverThumbsOf(sections),
     sections: metaSectionsFromFull(sections),
-    settings: project.settings && { cardSize: project.settings.cardSize },
+    settings: project.kind === "printProject" ? project.settings && { cardSize: project.settings.cardSize } : project.settings,
+    ...(project.kind !== "printProject" && project.cover ? { cover: project.cover } : {}),
     contentVersion: project.contentVersion,
   };
 }
@@ -708,6 +709,12 @@ export async function duplicatePrintProject(ownerUid: string, projectId: string)
   const { revision: _revision, saveId: _saveId, contentVersion: _version, heldByAccount: _held, ...rest } = original;
   const title = `${original.title || (original.kind === "printProject" ? "Untitled recipe cards" : "Untitled cookbook")} (copy)`;
   const now = Date.now();
+  // Its recipes are its own, under ids of their own: a typed or photographed
+  // recipe is kept in My recipes by its id, and two projects changing one id
+  // would be two recipes in one place. Placements are filed by the same ids.
+  const newIds = new Map(original.sections.flatMap((section) => section.items.map((item) => [item.id, uid()] as const)));
+  const placed = (placements: PrintProject["itemPlacements"]) =>
+    placements && Object.fromEntries(Object.entries(placements).map(([id, placement]) => [newIds.get(id) ?? id, placement]));
   return savePrintProject({
     ...rest,
     id: createPrintProjectId(),
@@ -716,8 +723,17 @@ export async function duplicatePrintProject(ownerUid: string, projectId: string)
     projectTitle: title,
     sections: original.sections.map((section) => ({
       ...section,
-      items: section.items.map(({ link: _link, ...item }) => item),
+      items: section.items.map(({ link: _link, ...item }) => ({ ...item, id: newIds.get(item.id)! })),
     })),
+    itemPlacements: placed(original.itemPlacements),
+    stashedCookbook: original.stashedCookbook && {
+      ...original.stashedCookbook,
+      sections: original.stashedCookbook.sections.map((section) => ({
+        ...section,
+        itemIds: section.itemIds.map((id) => newIds.get(id) ?? id),
+      })),
+      itemPlacements: placed(original.stashedCookbook.itemPlacements),
+    },
     createdAt: now,
     updatedAt: now,
   });
