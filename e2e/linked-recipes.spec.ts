@@ -1,8 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { untilHydrated } from "./hydrated";
-import { firestoreRunning, returningUser, savedProjectIds, signIn } from "./account";
-import { LINK, RECIPE_TITLE, deckSettled, openRecipePage, saved, selectedPage, addFirstRecipe } from "./workspace";
+import { firestoreRunning, savedProjectIds } from "./account";
+import { LINK, RECIPE_TITLE, deckSettled, openRecipePage, saved, selectedPage, startCookbook } from "./workspace";
 
 /**
  * Print as recipe cards, end to end: the one part of linked recipes that needs
@@ -42,22 +41,8 @@ test("cards printed from a book are saved under its name, and an edit on one is 
   page,
   request,
 }) => {
-  // A book with one recipe in it, started from Projects.
-  const { email, uid } = await returningUser(request);
-  await signIn(page, email);
-  await page.goto("/projects");
-  const newProject = page.getByRole("button", { name: "Create project" });
-  await untilHydrated(newProject);
-  await newProject.click();
-  await page.getByRole("menuitem", { name: "Cookbook" }).click();
-  await expect(page).toHaveURL(/\/print$/);
-  await addFirstRecipe(page);
-  await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();
-  let projectId = "";
-  await expect(async () => {
-    [projectId = ""] = await savedProjectIds(request, uid);
-    expect(projectId).toBeTruthy();
-  }).toPass();
+  // A book with one recipe in it.
+  const { uid, projectId } = await startCookbook(page, request);
   await saved(page);
 
   await page.getByRole("banner").getByRole("button", { name: "More", exact: true }).click();

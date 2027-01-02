@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { BookIcon, ChevronDownIcon, ICON_SIZE, PagesIcon, PlusIcon, TemplateIcon } from "@/components/icons";
+import { BookIcon, ICON_SIZE, PagesIcon, PlusIcon, TemplateIcon } from "@/components/icons";
 import { PROJECT_TYPE_NAMES, type ProjectType } from "@/lib/myRecipes";
 
 /** What a new project can be, in the order offered everywhere. */
@@ -12,8 +12,8 @@ export const PROJECT_TYPES: Array<{ type: ProjectType; icon: typeof BookIcon }> 
   { type: "pages", icon: PagesIcon },
 ];
 
-/** "Create project": the tile after the newest projects, or a button beside their heading. */
-export function CreateProject({ tile = false, onCreate }: { tile?: boolean; onCreate: (type: ProjectType) => void }) {
+/** "Create project": the tile after the projects. */
+export function CreateProject({ onCreate }: { onCreate: (type: ProjectType) => void }) {
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const menu = open && (
@@ -36,20 +36,6 @@ export function CreateProject({ tile = false, onCreate }: { tile?: boolean; onCr
     </AnchoredMenu>
   );
   const opens = { "aria-haspopup": "menu", "aria-expanded": open, onClick: () => setOpen((isOpen) => !isOpen) } as const;
-  if (!tile) {
-    return (
-      <>
-        <button ref={anchorRef} type="button" className="btn btn-secondary" {...opens}>
-          <PlusIcon size={ICON_SIZE.md} />
-          <span>
-            Create<span className="max-sm:sr-only"> project</span>
-          </span>
-          <ChevronDownIcon size={ICON_SIZE.sm} className="max-sm:hidden" />
-        </button>
-        {menu}
-      </>
-    );
-  }
   return (
     <div className="project-tile">
       <div className="project-tile__art">

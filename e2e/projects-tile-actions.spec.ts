@@ -91,14 +91,14 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   }
 
   // The filter lists one kind, and All brings both back.
-  await page.getByRole("button", { name: "View all" }).click();
+  await page.getByRole("button", { name: "See all" }).click();
   const titles = page.getByRole("main").getByRole("heading", { level: 3 });
   for (const [choice, left] of [
-    ["Cookbooks", ["Grandma's Sunday dinners"]],
-    ["Recipes", ["Weeknight soups"]],
-    ["All projects", ["Weeknight soups", "Grandma's Sunday dinners"]],
+    ["Cookbooks", ["Grandma's Sunday dinners", "Create project"]],
+    ["Printed recipes", ["Weeknight soups", "Create project"]],
+    ["All recipes", ["Weeknight soups", "Grandma's Sunday dinners", "Create project"]],
   ] as const) {
-    await page.getByRole("button", { name: "Filter projects" }).click();
+    await page.getByRole("button", { name: /^Filter projects/ }).click();
     await page.getByRole("menuitemradio", { name: choice, exact: true }).click();
     await expect(titles).toHaveText([...left]);
   }

@@ -11,7 +11,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SegmentedControl } from "@/components/Controls";
 import { SearchField } from "@/components/SearchField";
-import { MenuChoiceButton } from "@/components/MenuChoiceButton";
+import { MenuSelect } from "@/components/MenuSelect";
 import {
   buildLibraryRows,
   visibleLibraryRows,
@@ -29,7 +29,7 @@ import { useQueue } from "@/lib/queue";
 import { forgetLocally, useLocalHistory, type LocalHistoryEntry } from "@/lib/localRecipeHistory";
 import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, CopyIcon, FilterIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, CopyIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import {
   deletePrintProject,
   duplicatePrintProject,
@@ -57,7 +57,7 @@ import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 const RenameProjectDialog = loadOnDemand(() => import("@/components/RenameProjectDialog").then((m) => m.RenameProjectDialog));
 
-type ProjectFilter = "all" | "cookbook" | "printProject" | "single";
+type ProjectFilter = "all" | "cookbook" | "printProject";
 type ProjectSort = "updated" | "oldest" | "az";
 
 /** Projects over the recipes on All. Fewer where the row is narrower (`.project-tiles--top`). */
@@ -378,7 +378,7 @@ export default function ProjectsPage() {
 
   function arrangeProjects(): PrintProjectSummary[] {
     const ofKind =
-      projectFilter === "all" ? shelf : projectFilter === "single" ? singles : shelf.filter((project) => (project.kind === "printProject") === (projectFilter === "printProject"));
+      projectFilter === "all" ? shelf : shelf.filter((project) => (project.kind === "printProject") === (projectFilter === "printProject"));
     const time = (project: PrintProjectSummary) => Number(project.updatedAt || project.createdAt) || 0;
     return ofKind.filter(found).sort((a, b) => {
       if (projectSort === "az") {
@@ -657,55 +657,44 @@ export default function ProjectsPage() {
     </button>
   );
 
-  // With no projects, their recipes come straight after the heading.
-  const compactCreate = showingAll && !searching && !loading && shelf.length === 0;
-  const creates = showingAll && !searching;
   const projectsSection = (
     <section aria-labelledby="projects-heading">
       <div className="library-head">
         <h2 id="projects-heading" className="library-head__title">
           Projects {!showingAll && shelf.length > 0 && <span className="library-head__count">{arranged.length.toLocaleString()}</span>}
         </h2>
-        {compactCreate && <CreateProject onCreate={startNew} />}
-        {showingAll && !compactCreate && arranged.length > 0 && (
+        {showingAll && arranged.length > 0 && (
           <button type="button" className="btn-ghost btn-compact" onClick={() => chooseView("projects")}>
-            View all
+            See all
           </button>
         )}
-        {!showingAll && !loading && (
-          <div className="flex items-center gap-cp-1">
-            <CreateProject onCreate={startNew} />
-            {projects.length > 0 && <>
-            <MenuChoiceButton
+        {!showingAll && projects.length > 0 && (
+          <div className="flex flex-wrap items-center gap-cp-2">
+            <MenuSelect<ProjectFilter>
               label="Filter projects"
-              icon={<FilterIcon size={ICON_SIZE.md} />}
-              sections={[{
-                value: projectFilter,
-                onChange: setProjectFilter,
-                options: [
-                  { value: "all", label: "All projects" },
-                  { value: "cookbook", label: "Cookbooks" },
-                  { value: "printProject", label: "Recipes" },
-                  // Prints of one recipe open from the recipe. Here too, so
-                  // every saved project is in this list one way or another.
-                  ...(singles.length > 0 ? [{ value: "single", label: "Single recipes" }] : []),
-                ],
-              }]}
+              labelHidden
+              placeholder="All recipes"
+              value={projectFilter}
+              options={[
+                { value: "all", label: "All recipes" },
+                { value: "printProject", label: "Printed recipes" },
+                { value: "cookbook", label: "Cookbooks" },
+              ]}
+              onChange={(value) => setProjectFilter(value ?? "all")}
             />
-            <MenuChoiceButton
+            <MenuSelect<ProjectSort>
               label="Sort projects"
-              icon={<SortIcon size={ICON_SIZE.md} />}
-              sections={[{
-                value: projectSort,
-                onChange: setProjectSort,
-                options: [
-                  { value: "updated", label: "Recently updated" },
-                  { value: "oldest", label: "Oldest first" },
-                  { value: "az", label: "A to Z" },
-                ],
-              }]}
+              labelHidden
+              icon={<SortIcon size={ICON_SIZE.sm} />}
+              placeholder="Last updated"
+              value={projectSort}
+              options={[
+                { value: "updated", label: "Last updated" },
+                { value: "oldest", label: "Oldest first" },
+                { value: "az", label: "A to Z" },
+              ]}
+              onChange={(value) => setProjectSort(value ?? "updated")}
             />
-            </>}
           </div>
         )}
       </div>
@@ -718,18 +707,23 @@ export default function ProjectsPage() {
       {notice && <p className="field-error mb-cp-3" role="alert">{notice}</p>}
       {loading ? (
         <div className="recipe-loading-state min-h-32"><SpinnerIcon size={ICON_SIZE.lg} /><span>Loading projects…</span></div>
-      ) : compactCreate ? null : arranged.length === 0 ? (
-        <p className="text-cp-small text-ink-soft">{searching || projectFilter !== "all" ? "No projects match." : "No projects yet."}</p>
       ) : (
-        <ul className={`project-tiles${creates ? " project-tiles--creates" : showingAll ? " project-tiles--top" : ""}`}>
-          {(showingAll ? arranged.slice(0, TOP_PROJECTS) : arranged).map(tile)}
-          {/* After the work to go back to (Amelia, 2027-01-01). */}
-          {creates && (
-            <li>
-              <CreateProject tile onCreate={startNew} />
-            </li>
+        <>
+          {arranged.length === 0 && (searching || projectFilter !== "all") && (
+            <p className="mb-cp-3 text-cp-small text-ink-soft">No projects match.</p>
           )}
-        </ul>
+          {(arranged.length > 0 || !searching) && (
+            <ul className={`project-tiles${!showingAll ? "" : searching ? " project-tiles--top" : " project-tiles--creates"}`}>
+              {(showingAll ? arranged.slice(0, TOP_PROJECTS) : arranged).map(tile)}
+              {/* After the work to go back to, and the page's only way to start one (Amelia, 2027-01-01). */}
+              {!searching && (
+                <li>
+                  <CreateProject onCreate={startNew} />
+                </li>
+              )}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );
@@ -754,7 +748,6 @@ export default function ProjectsPage() {
               <div className="flex flex-wrap items-center justify-center gap-cp-3">
                 {importRecipes}
                 {signIn}
-                <CreateProject onCreate={startNew} />
               </div>
             }
           />
