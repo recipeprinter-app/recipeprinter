@@ -103,8 +103,12 @@ test("a book: its pages, organizing it, and adding to it", async ({ page, isMobi
   await clean(page, "the workspace");
   if (isMobile) await page.locator(".recipe-deck-page-count__button").click();
   await page.getByRole("button", { name: "Organize", exact: true }).click();
-  await expect(page.getByRole("button", { name: isMobile ? "Select all" : "Back to pages" })).toBeVisible();
+  await expect(page.getByRole("button", { name: isMobile ? "Done organizing" : "Back to pages" })).toBeVisible();
   await clean(page, "Organize");
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Selection" })).toBeVisible();
+  await clean(page, "Organize, selecting");
+  await page.getByRole("button", { name: "Stop selecting" }).click();
   if (isMobile) return;
   await page.getByRole("button", { name: "Back to pages" }).click();
   await page.getByRole("button", { name: /^Add recipes/ }).first().click();

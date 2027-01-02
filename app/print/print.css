@@ -409,33 +409,6 @@
   display: none;
 }
 
-/* The organizer's selection line: Select all, then what is selected and where
-   to move it. One height with and without a selection, so the recipes below
-   never jump. */
-.recipe-organize-bar__selection {
-  display: flex;
-  flex: 1 0 100%;
-  align-items: center;
-  gap: var(--cp-space-2);
-  min-height: 36px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-.recipe-organize-bar__select-all {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cp-space-2);
-  cursor: pointer;
-}
-.recipe-organize-bar__select-all::after {
-  position: absolute;
-  inset: var(--cp-hit-inset);
-  z-index: -1;
-  content: "";
-}
-
 /* A recipe's checkbox ahead of the card's own content: it selects the recipe,
    or, while replacing, says whether Replace changes it. */
 .recipe-print-shell--organizing .recipe-page-rail__item--checkable {
@@ -6592,7 +6565,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .recipe-pages-view__find .search-field {
   flex: 1 1 auto;
 }
-/* Organize's one line: what to do or what is selected, and Select all. */
+/* Organize's one line: what to do, and Select. */
 .recipe-pages-view__organize {
   display: flex;
   flex: none;
@@ -6600,12 +6573,6 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   gap: var(--cp-space-2);
   min-height: 44px;
   padding: var(--cp-space-1) var(--cp-space-4);
-}
-.recipe-pages-view__select-all {
-  flex: none;
-  color: var(--cp-selected-text);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
 }
 .recipe-pages-view__hint {
   flex: 1 1 auto;
@@ -15722,9 +15689,8 @@ html[data-pages-view] .rp-signin-hint {
 }
 
 /* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
-   in one pill over the pages, at the thumb; in Organize, Add, and what's
-   ticked with its actions (Done is in the header). It
-   floats, so it takes a shadow; the pages scroll clear of it. */
+   in one pill over the pages, at the thumb; in Organize, Add alone (Done is in
+   the header), and the selection bar in its place while selecting. It floats, so it takes a shadow; the pages scroll clear of it. */
 .recipe-pages-view__fab {
   position: absolute;
   left: 50%;
@@ -15763,24 +15729,6 @@ html[data-pages-view] .rp-signin-hint {
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
 }
-/* Icon alone, or a label alone: no stack, so no tile width to hold. */
-.recipe-pages-view__fab-button--icon {
-  min-width: 0;
-  padding: 0 12px;
-}
-.recipe-pages-view__fab-button--danger {
-  min-width: 0;
-  padding: 0 12px;
-  color: var(--cp-error);
-}
-.recipe-pages-view__fab-button--outline {
-  min-height: 40px;
-  min-width: 0;
-  margin: 0 4px;
-  padding: 0 14px;
-  border: 1px solid var(--cp-line-strong);
-  font-size: 15px;
-}
 .recipe-pages-view__done:active {
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
@@ -15795,6 +15743,13 @@ html[data-pages-view] .rp-signin-hint {
   font-size: var(--cp-fs-body);
 }
 .recipe-pages-view:has(.recipe-pages-view__fab) .recipe-pages-view__scroll {
+  padding-bottom: 96px;
+}
+/* The last pages and chapters can be scrolled clear of the selection bar. */
+.recipe-pages-view:has(.selection-bar) .recipe-pages-view__scroll {
+  padding-bottom: 132px;
+}
+body:has(.selection-bar) .recipe-print-shell--organizing .recipe-page-rail {
   padding-bottom: 96px;
 }
 

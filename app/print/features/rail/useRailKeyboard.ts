@@ -14,11 +14,12 @@ export interface RailKeyboardDeps {
   activeNavItem: NavItem | null;
   requestDeleteNavItem: (navItem: NavItem) => void;
   effectiveRailSelection: ReadonlySet<string>;
+  selecting: boolean;
   clearRailSelection: () => void;
   cookbookMode: boolean;
 }
 
-export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
+export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, selecting, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showAddRecipeDialog, addMenuOpen, addMenuRef, setAddMenuOpen } = useAddDialogStore();
   const { showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
@@ -97,8 +98,7 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
    *   touching.
    */
   useEffect(() => {
-    const hasSelection = effectiveRailSelection.size > 0;
-    if (!addMenuOpen && !hasSelection) return;
+    if (!addMenuOpen && !selecting) return;
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
       // The menu itself is portalled to the body, so containment in the add row
@@ -119,7 +119,7 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [addMenuOpen, clearRailSelection, effectiveRailSelection.size, addMenuRef, setAddMenuOpen]);
+  }, [addMenuOpen, clearRailSelection, selecting, addMenuRef, setAddMenuOpen]);
   // Selection is a cookbook-only, page-scoped concern: drop it whenever we leave
   // cookbook mode. A recipe that leaves the book leaves it on its own
   // (lib/useRailSelection).

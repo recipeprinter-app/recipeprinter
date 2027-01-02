@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreateProject } from "@/components/projects/CreateProject";
+import { NewButton } from "@/components/projects/NewButton";
 import { EmptyState } from "@/components/EmptyState";
 import { MoreActions, RecipeLibrary } from "@/components/projects/RecipeLibrary";
 import { ProjectTile, TileFacts } from "@/components/projects/ProjectTile";
@@ -52,7 +53,7 @@ import {
   renameLocalProject,
 } from "@/lib/localProjects";
 import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
-import { isSinglePrint, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
+import { isIn, isSinglePrint, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 const RenameProjectDialog = loadOnDemand(() => import("@/components/RenameProjectDialog").then((m) => m.RenameProjectDialog));
@@ -393,8 +394,15 @@ export default function ProjectsPage() {
    * always as copies, so the saved recipes and every other project stay as they
    * are. A recipe already set up to print reopens as they left it.
    */
-  const startFromRecipes = async (chosen: LibraryRow[], target: StartTarget): Promise<boolean> => {
+  const startFromRecipes = async (picked: LibraryRow[], target: StartTarget): Promise<boolean> => {
     setLibraryError(null);
+    const into = typeof target === "object" ? target.project.id : undefined;
+    // A project gets only what it doesn't have: adding again made a second copy.
+    const chosen = into ? picked.filter((row) => !isIn(row, into)) : picked;
+    if (chosen.length === 0) {
+      setLibraryError("That project already has them.");
+      return false;
+    }
     const used = (as: "cookbook" | "cards" | "pages" | "print" | "saved_print" | "project") =>
       track("saved_recipes_used", { as, recipes: chosen.length, of: libraryRows.length, signedIn: Boolean(user) });
     const savedPrint = target === "print" && chosen.length === 1 ? printOf.get(chosen[0]!.key) : undefined;
@@ -403,7 +411,6 @@ export default function ProjectsPage() {
       router.push(`/print?project=${encodeURIComponent(savedPrint)}`);
       return true;
     }
-    const into = typeof target === "object" ? target.project.id : undefined;
     const type = typeof target === "object" || target === "print" ? null : target;
     // Opening the project files whatever is open, as it does from its tile.
     if (
@@ -645,12 +652,6 @@ export default function ProjectsPage() {
   // The stores a new project starts from are read before it can be.
   const recipesLoading = !ready || !queueHydrated || !metaHydrated || (Boolean(user) && !library && !libraryError && !error);
   const nothingYet = !loading && !recipesLoading && !libraryLoading && !error && !libraryError && projects.length === 0 && libraryRows.length === 0;
-  const importRecipes = (
-    <Link href="/" className="btn btn-primary">
-      <PlusIcon size={ICON_SIZE.md} />
-      Import recipes
-    </Link>
-  );
   const signIn = !user && ready && (
     <button type="button" className="btn btn-secondary" onClick={() => setShowLogin(true)}>
       Sign in
@@ -734,7 +735,7 @@ export default function ProjectsPage() {
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-cp-5 px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
         <header className="flex min-h-[34px] flex-wrap items-center justify-between gap-cp-3">
           <h1 className="text-cp-hero-sm font-extrabold leading-[1.08] tracking-[-0.04em]">My recipes</h1>
-          {!nothingYet && importRecipes}
+          {!nothingYet && <NewButton onNewCookbook={() => startNew("cookbook")} />}
         </header>
 
         {nothingYet ? (
@@ -746,7 +747,10 @@ export default function ProjectsPage() {
             }
             action={
               <div className="flex flex-wrap items-center justify-center gap-cp-3">
-                {importRecipes}
+                <Link href="/" className="btn btn-primary">
+                  <PlusIcon size={ICON_SIZE.md} />
+                  Import recipes
+                </Link>
                 {signIn}
               </div>
             }

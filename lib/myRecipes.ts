@@ -78,6 +78,11 @@ export function rowIds(row: Pick<LibraryRow, "key" | "libraryDocIds">): string[]
   return [row.key, ...row.libraryDocIds];
 }
 
+/** Whether a project has a copy of this recipe already. */
+export function isIn(row: Pick<LibraryRow, "projects">, projectId: string): boolean {
+  return row.projects.some((ref) => ref.id === projectId);
+}
+
 /** When a recipe joined the list, which is the list's order, and where it came
     from. Not "edited": all that is known of that is its project's last save,
     which any other change to the project moves. */
