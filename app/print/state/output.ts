@@ -19,6 +19,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { track } from "@/lib/analytics";
 import type { CookbookPdfProgress, PreparedCookbookPages, PreparedPdfFile } from "@/lib/cookbookPdfExport";
 import { pauseFirestoreForPrint, resumeFirestoreAfterPrint } from "@/lib/firebase/printPause";
+import { addCutLineCopies, removeCutLineCopies } from "@/lib/cutLineCopies";
 import { runPrintAttempt, type PrintAttempt, type PrintAttemptSummary } from "@/lib/printAttempt";
 import { watchPrintLoadState } from "@/lib/printLoadState";
 import type { BrowserApp } from "@/lib/browserApp";
@@ -265,11 +266,14 @@ export function usePrintOutputLifecycle({ printAttemptRef, renderAllPages, setRe
       // nobody asked us about: a cook pressing Ctrl+P gives us no click to hang
       // the preparation off, and a windowed deck would print placeholders.
       flushSync(() => setRenderAllPages(true));
+      // After the deck is drawn: each copy is a clone of a card in it.
+      addCutLineCopies();
       // Past Safari's wait-for-the-network check, so Firestore can reconnect
       // and send anything queued while the Print button had it closed.
       resumeFirestoreAfterPrint();
     }
     function handleAfterPrint() {
+      removeCutLineCopies();
       setRenderAllPages(false);
       resumeFirestoreAfterPrint();
       // Chrome on macOS sometimes doesn't hand keyboard/mouse focus back to

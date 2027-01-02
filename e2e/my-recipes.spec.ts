@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { firestoreRunning, grantPro, returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
+import { AS_OWNER, FIRESTORE, firestoreRunning, grantPro, returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
 import { KEPT_RECIPES, keepRecipesHere, keptHere } from "./savedRecipes";
 import { RECIPE_TITLE, addFirstRecipe, deckSettled, saved, selectedPage } from "./workspace";
 
@@ -65,6 +65,15 @@ test("one recipe keeps its formatting under Recipes, becomes a project with a se
   await saved(page);
   const [printId = ""] = await savedProjectIds(request, uid);
   await expect.poll(() => savedProjectText(request, uid, printId)).toContain("sifted");
+  // Beside the recipe they saved, which still says what it said.
+  await expect
+    .poll(async () => {
+      const kept = await request.get(`${FIRESTORE}/products/recipePrinter/users/${uid}/recipes?pageSize=300`, { headers: AS_OWNER });
+      const { documents = [] } = (await kept.json()) as { documents?: unknown[] };
+      const pumpkin = documents.map((entry) => JSON.stringify(entry)).filter((entry) => entry.includes(PUMPKIN));
+      return pumpkin.map((entry) => entry.includes("sifted")).sort();
+    }, { timeout: 20_000 })
+    .toEqual([false, true]);
 
   await page.goto("/projects");
   const print = page.getByRole("button", { name: `Print ${PUMPKIN}` });

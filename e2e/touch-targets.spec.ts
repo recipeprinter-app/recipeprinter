@@ -124,7 +124,7 @@ async function check(browser: Browser, device: string, context: Parameters<Brows
     await open?.();
     if (name === "home with recipes") {
       await chooseCookbookTab(page);
-      await page.getByRole("region", { name: "Continue working" }).scrollIntoViewIfNeeded();
+      await page.getByRole("region", { name: "Pick up where you left off" }).scrollIntoViewIfNeeded();
     }
     for (const miss of await misses(page)) found.push(`${device} ${name}: ${miss}`);
   }

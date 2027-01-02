@@ -43,7 +43,7 @@ const SavedWorkCard = dynamic(
     ),
   {
     ssr: false,
-    loading: SavedWorkWaiting,
+    loading: () => <SavedWorkWaiting />,
   },
 );
 
