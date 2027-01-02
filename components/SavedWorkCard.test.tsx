@@ -96,6 +96,8 @@ it("shows this browser's recipes, and where both tiles lead", async () => {
   expect(card()!.textContent).toContain("3 recipes");
   expect(card()!.textContent).toContain("Saved in this browser");
   expect(mocks.firebase).not.toHaveBeenCalled();
+  // Recorded just after it is drawn.
+  await waitFor(() => expect(mocks.track).toHaveBeenCalled());
   expect(mocks.track.mock.calls).toEqual([["saved_work_card_shown", { card: "recipes", signedIn: false, recipes: 3, projects: 0 }]]);
   expect(screen.getByRole("link", { name: "My recipes" }).getAttribute("href")).toBe("/projects?view=recipes");
   const create = screen.getByRole("link", { name: "Create a cookbook" });
