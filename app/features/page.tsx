@@ -67,7 +67,7 @@ export default function FeaturesPage() {
       <LandingHero
         align="centered"
         h1="A recipe printer for the ones worth keeping"
-        lede="Recipes live on screens and get cooked in kitchens. RecipePrinter turns them into clean pages and recipe cards you can print, save, and keep."
+        lede="RecipePrinter turns recipes into clean pages and recipe cards you can print, save, and keep."
         above={<Breadcrumb trail={TRAIL} />}
         // The import box itself, where the button used to send visitors to
         // the homepage to find it (Round 1, R1-04). This page ranks for
