@@ -18,7 +18,7 @@ async function homeForCookbooks(page: Page) {
   await page.goto("/");
   await chooseCookbookTab(page);
 }
-const rows = (page: Page) => page.getByRole("button", { name: /^Print ./ });
+const rows = (page: Page) => page.getByRole("button", { name: /^More actions for / });
 
 for (const who of ["out", "in"] as const) {
   test(`saved recipes become a cookbook without another import, signed ${who}`, async ({ page, request }) => {

@@ -3414,50 +3414,68 @@
     border-radius: 8px;
   }
 
-  /* What to do with the recipes ticked on My recipes: under the list and
-     held at the foot of the screen; across the whole foot of a phone. */
-  .recipe-library__bar {
+  /* What is ticked in a list and what to do with it (components/SelectionBar):
+     floating over the foot of the screen, or across all of a phone's. */
+  .selection-bar {
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
     z-index: var(--z-sticky);
     display: flex;
-    flex-direction: column;
-    gap: var(--cp-space-3);
-    padding: var(--cp-space-3) var(--cp-space-4) max(var(--cp-space-3), env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cp-space-2);
+    padding: var(--cp-space-2) var(--cp-space-4) max(var(--cp-space-3), env(safe-area-inset-bottom));
     border-top: 1px solid var(--cp-line);
     background: var(--cp-card);
   }
-  .recipe-library__actions {
+  .selection-bar__count {
+    font-size: var(--cp-fs-small);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--cp-fw-bold);
+  }
+  .selection-bar__note {
+    order: 2;
+    width: 100%;
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-small);
+  }
+  .selection-bar__actions {
     display: flex;
-    flex: none;
     align-items: center;
     gap: var(--cp-space-2);
   }
-  .recipe-library__create {
-    flex: 1;
+  /* The list's last rows can always be scrolled clear of it. */
+  body:has(.selection-bar) {
+    padding-bottom: 9rem;
   }
   @media (max-width: 639px) {
-    /* Room at the foot of the page so the bar never covers the last of it. */
-    body:has(.recipe-library__bar) {
-      padding-bottom: 9rem;
+    /* The actions have a line of their own, under the count and the X. */
+    .selection-bar__count {
+      flex: 1;
+    }
+    .selection-bar__actions {
+      order: 1;
+      width: 100%;
+    }
+    .selection-bar__main {
+      flex: 1;
     }
   }
   @media (min-width: 640px) {
-    .recipe-library__bar {
-      position: sticky;
+    .selection-bar {
       bottom: var(--cp-space-4);
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--cp-space-3) var(--cp-space-4);
+      width: min(48rem, 100% - 2 * var(--cp-space-6));
+      margin-inline: auto;
+      padding: var(--cp-space-3) var(--cp-space-3) var(--cp-space-3) var(--cp-space-5);
       border: 1px solid var(--cp-line);
       border-radius: var(--cp-radius-card);
       box-shadow: var(--cp-shadow-lg);
     }
-    .recipe-library__create {
+    .selection-bar__actions {
       flex: none;
+      margin-left: auto;
     }
   }
 

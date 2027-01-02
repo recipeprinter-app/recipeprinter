@@ -101,10 +101,26 @@ describe("one recipe", () => {
   });
 });
 
-it("selects several: nothing ticked at first, and Select all in a search takes only what it found, kept as the search changes", async () => {
+it("selects several: the bar is there from the press, with nothing to act on, until its X", async () => {
+  render(<RecipeLibrary {...base} />);
+  await press(named("Select"));
+  expect(screen.getByRole("status").textContent).toMatch(/^0 /);
+  for (const name of ["Print", "Add to project", "More actions"]) expect((named(name) as HTMLButtonElement).disabled).toBe(true);
+  // The pressed button is gone: a keyboard goes on from the bar.
+  expect(document.activeElement).toBe(named("Select all"));
+  await press(named("Select all"));
+  expect((named("Print") as HTMLButtonElement).disabled).toBe(false);
+  await press(named("Stop selecting"));
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(document.activeElement).toBe(named("Select"));
+  // Nothing stays ticked for the next time.
+  await press(named("Select"));
+  expect(screen.getByRole("status").textContent).toMatch(/^0 /);
+});
+
+it("selects several: Select all in a search takes only what it found, kept as the search changes", async () => {
   const view = render(<RecipeLibrary {...base} />);
   await press(named("Select"));
-  expect(screen.queryByRole("status")).toBeNull();
   view.rerender(<RecipeLibrary {...base} query="pie" />);
   await press(named("Select all"));
   view.rerender(<RecipeLibrary {...base} query="soup" />);
