@@ -15,6 +15,7 @@ import { track } from "@/lib/analytics";
 import { purchaseGate } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { isIOSPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
+import { layoutChoiceOf } from "@/lib/recipeLayoutChoice";
 import { printedScale } from "@/lib/themeLooks";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { User } from "firebase/auth";
@@ -96,6 +97,7 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
         recipeCount: items?.filter((item) => item.recipe).length ?? 0,
         ...arrivalProps(),
         scale: printedScale(themeLook),
+        layout: layoutChoiceOf(themeLook),
         browserApp: currentBrowserApp(),
         printIsNative: printIsNative(),
       },

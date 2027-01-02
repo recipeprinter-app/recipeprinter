@@ -58,17 +58,18 @@ export function revertProChoices({
       }
     }
   }
-  const { fontScale } = lookFor(themeLooks, template);
+  const { fontScale, stacked, sideBySide } = lookFor(themeLooks, template);
   const freeLook = {
     // Scale is free, so the size they read at stays; a photo or art sized on
     // its own goes back in step with it.
     fontScale,
     ...sizesAtScale(fontScale),
+    // So is the layout.
+    stacked,
+    sideBySide,
     accent: null,
     posterColor: null,
     utensil: null,
-    stacked: false,
-    sideBySide: false,
     titleFont: null,
     textFont: null,
   };

@@ -3,13 +3,17 @@
 import { useEffect, useRef } from "react";
 import { printProjectFingerprint } from "@/lib/printSave";
 import type { PrintLayoutSettings } from "@/lib/printProjects";
-import { normalizeProjectMeta, type ProjectMeta } from "@/lib/project";
-import { localStore, UNTOUCHED_BOOK_KEY } from "@/lib/storage";
+import { isSingleRecipe, normalizeProjectMeta, type ProjectMeta } from "@/lib/project";
+import { localStore, UNTOUCHED_BOOK_KEY, UNTOUCHED_RECIPE_KEY } from "@/lib/storage";
 import type { QueueItem } from "@/types/recipe";
 
 interface NewBook {
   projectId: string;
   fingerprint: string;
+}
+
+interface ArrivedRecipe extends NewBook {
+  recipeId: string;
 }
 
 /**
@@ -50,4 +54,54 @@ export function useUntouchedBook({ projectId, cookbookMode, building, items, met
 
   const record = recordRef.current;
   return Boolean(cookbookMode && empty && record && record.projectId === projectId && record.fingerprint === fingerprint());
+}
+
+/**
+ * Whether the one recipe open has been changed since it arrived: its words,
+ * its photo, its theme, size or settings. That is worth keeping for the next
+ * time it is printed, so a signed-in cook's saves itself from then
+ * (`keepsItself`; Amelia, 2027-01-01). Only opened or printed, it is a quick
+ * print and nothing is saved, as before.
+ *
+ * How it arrived is kept as a short code, never its words.
+ */
+export function useEditedRecipe({ projectId, cookbookMode, settled, items, meta, layout }: {
+  projectId: string;
+  cookbookMode: boolean;
+  /** The page knows what is open, and nothing is still loading into it. */
+  settled: boolean;
+  items: QueueItem[] | null;
+  meta: ProjectMeta;
+  layout: () => PrintLayoutSettings;
+}): boolean {
+  const recordRef = useRef<ArrivedRecipe | null | undefined>(undefined);
+  if (recordRef.current === undefined) recordRef.current = localStore.getJson<ArrivedRecipe>(UNTOUCHED_RECIPE_KEY);
+  const recipe = isSingleRecipe({ cookbookMode, recipeCount: items?.length ?? 0 }) ? items![0] : undefined;
+  const ready = settled && recipe?.status === "ready" && Boolean(recipe.recipe);
+  const now = ready
+    ? codeOf(
+        printProjectFingerprint(
+          [{ id: recipe.id, recipe: recipe.recipe } as QueueItem],
+          // The page files the recipe in a section by itself, just after it lands.
+          { ...normalizeProjectMeta(meta), sections: [], lastImportSource: undefined },
+          layout(),
+        ),
+      )
+    : null;
+  // Another recipe taking its place is one that has just arrived, not an edit:
+  // a new project can have its id a moment before its own recipe is in it.
+  const recipeId = recipe?.id ?? "";
+  const known = recordRef.current?.projectId === projectId && recordRef.current.recipeId === recipeId;
+  if (now && !known) recordRef.current = { projectId, recipeId, fingerprint: now };
+  useEffect(() => {
+    if (now && !known) localStore.setJson(UNTOUCHED_RECIPE_KEY, recordRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it arrives
+  }, [Boolean(now), projectId, recipeId]);
+  return Boolean(now && recordRef.current!.fingerprint !== now);
+}
+
+function codeOf(text: string): string {
+  let code = 0x811c9dc5;
+  for (let at = 0; at < text.length; at += 1) code = Math.imul(code ^ text.charCodeAt(at), 0x01000193);
+  return `${text.length}.${(code >>> 0).toString(36)}`;
 }

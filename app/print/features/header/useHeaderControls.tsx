@@ -11,7 +11,7 @@ import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
  * button. Moved out of the page unchanged; no effects.
  */
 import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
-import { datedCardsTitle, projectDisplayTitle, recipeCardsTitle, signedOutProjectTitle } from "@/lib/project";
+import { datedCardsTitle, isSingleRecipe, projectDisplayTitle, recipeCardsTitle, signedOutProjectTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -51,6 +51,13 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
+  /** The recipe's own name while it is the only one here, or while the first is
+      still being read. Null for a project, which has a name of its own. */
+  const arriving = !cookbookMode && recipeCount === 0 && items?.length === 1;
+  const recipeName =
+    arriving || isSingleRecipe({ cookbookMode, recipeCount })
+      ? items?.find((item) => item.recipe)?.recipe?.title?.trim() || (arriving ? "Your recipe" : "Untitled recipe")
+      : null;
   /* The Recipe cards / Cookbook segmented control lived here and is gone.
      It put a MODE control where navigation goes, and once the header started
      naming the open document the two answered "where am I?" differently — a
@@ -75,10 +82,12 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
           title: say("Sign in to save your cookbook"),
           body: "Open it again on any device.",
         }
-      : {
-          title: "Sign in to save your recipe cards",
-          body: "Open them again on any device.",
-        };
+      : recipeName !== null
+        ? { title: "Sign in to save your recipe", body: "Open it again on any device." }
+        : {
+            title: "Sign in to save your recipe cards",
+            body: "Open them again on any device.",
+          };
   }
   /**
    * How this project stands — shared by the desktop header and the mobile
@@ -96,7 +105,8 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    *
    * What is kept without pressing is unchanged: from the second recipe, and
    * from the start for a cookbook, a signed-in cook's job saves on its own
-   * (`keptAutomatically`). A single card waits for the cloud to be pressed.
+   * (`keptAutomatically`). One recipe on its own does once the cook changes
+   * something about it; only opened or printed, it waits for the cloud.
    */
   // `size` is the bar it is drawn in: `SiteHeader`'s 32px controls, the same
   // as the homepage's header (Amelia, 2026-10-11), or the phone bar's 30px.
@@ -122,6 +132,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
       <SaveCloudButton
         state={state}
         savedAt={lastSavedAt}
+        recipe={recipeName !== null}
         signedIn={Boolean(cookPilotUser)}
         // Signed out, an empty job still gets its door to sign-in; signed in,
         // an empty card job has nothing to write, so the press opens Add
@@ -142,14 +153,21 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * 2026-12-20), and the save cloud to its right. A failed save's retry words
    * sit there too. Signed out, the cloud asks them to sign in to save it, and
    * so does renaming it (Amelia, 2026-12-21).
+   *
+   * One recipe on its own isn't a project: its name, and nothing to rename or
+   * count, until a second joins it (`isSingleRecipe`).
    */
   function renderProjectCenter() {
     return (
       <div className="rp-project-center">
-        <ProjectTitle name={projectName()} onRename={renameProject} onClear={clearProjectName} />
+        {recipeName !== null ? (
+          <span className="rp-project-title rp-project-title--recipe" title={recipeName}>{recipeName}</span>
+        ) : (
+          <ProjectTitle name={projectName()} onRename={renameProject} onClear={clearProjectName} />
+        )}
         {/* How many recipes, beside the name, cards and cookbooks alike
             (Amelia, 2026-12-22): a quiet badge, not a heading. */}
-        {recipeCount > 0 && (
+        {recipeName === null && recipeCount > 0 && (
           <span className="rp-project-count">{recipeCount === 1 ? "1 recipe" : `${recipeCount} recipes`}</span>
         )}
         {renderSaveControl("header")}
@@ -227,6 +245,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
           // sign-in; signed in, an empty card job has nothing to write.
           disabled: Boolean(cookPilotUser) && !cookbookMode && !items?.length,
           savedAt: lastSavedAt,
+          recipeName,
           name: projectName(),
           onRename: renameProject,
           onClear: clearProjectName,

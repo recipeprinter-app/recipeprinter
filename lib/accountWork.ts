@@ -2,9 +2,8 @@ import { forgetFinishedAdoption } from "@/lib/anonymousProjectAdoption";
 import { forgetGiftDesigns } from "@/lib/gift";
 import { holdsTheOnlyCopy, readAll, shelfOwner, writeAll } from "@/lib/localProjects";
 import { saveOwed } from "@/lib/owedSaves";
-import { forgetProjectCount } from "@/lib/projectCount";
 import { forgetAllProjectIds } from "@/lib/projectIdentity";
-import { localStore, UNTOUCHED_BOOK_KEY } from "@/lib/storage";
+import { localStore, UNTOUCHED_BOOK_KEY, UNTOUCHED_RECIPE_KEY } from "@/lib/storage";
 import { holdsLocalPhotos, storedSnapshot, WORKING_DRAFT_KEY } from "@/lib/workingDraft";
 
 /**
@@ -65,10 +64,12 @@ export function browserHoldsUnsaved(uid: string, { draft }: { draft: boolean }):
 export function clearAccountFromBrowser(uid: string): void {
   clearShelfOf(uid);
   forgetAllProjectIds();
-  forgetProjectCount(uid);
+  // The account menu counted projects until 2027-01-01.
+  localStore.remove(`recipeprinter:project-count:v1:${uid}`);
   forgetFinishedAdoption();
   forgetGiftDesigns();
   localStore.remove(UNTOUCHED_BOOK_KEY);
+  localStore.remove(UNTOUCHED_RECIPE_KEY);
   const state = draftState();
   if (state?.uid === uid && state.atAccount) forgetWorkingDraft();
 }

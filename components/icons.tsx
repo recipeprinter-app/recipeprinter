@@ -531,6 +531,14 @@ export const GiftIcon = (p: IconProps) => (
   </Base>
 );
 
+/** A recipe without a photo: a chef's hat, so it isn't taken for a cookbook. */
+export const RecipeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M7 20v-6.3a4.2 4.2 0 01.7-8.3 5 5 0 018.6 0 4.2 4.2 0 01.7 8.3V20z" />
+    <path d="M7 16.5h10" />
+  </Base>
+);
+
 export const BookIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 5.5C4 4.67 4.67 4 5.5 4H12v16H5.5A1.5 1.5 0 014 18.5v-13z" />

@@ -33,7 +33,7 @@ import { readCurrentPrintJobIds } from "@/lib/queue";
 import type { PrintProject, PrintProjectSettings } from "@/types/recipe";
 import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
 import type { PrintLayoutSettings } from "@/lib/printProjects";
-import { useUntouchedBook } from "./untouchedBook";
+import { useEditedRecipe, useUntouchedBook } from "./untouchedBook";
 import { hasSomethingToSave, keepsItself, LOADED_BASELINE } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus, EffectiveCustomerInfo } from "@/lib/proAccessFallback";
@@ -520,8 +520,13 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       if (intoNewBook || pending.kind === "empty") arriveAs(pending.opensAs, workingProjectId());
       const importOptions = { meterExempt: intoNewBook };
       // A cookbook begun with nothing in it: the book is built above, and
-      // there is no recipe to add.
-      if (pending.kind === "empty") return;
+      // there is no recipe to add. Cards or pages begun the same way open at
+      // the size they were asked for.
+      if (pending.kind === "empty") {
+        const asked = intoNewBook ? null : heldCardSize(workingProjectId());
+        if (asked) setCardSize(asked);
+        return;
+      }
       // A landing page's capture block means "start me a fresh recipe",
       // never "add to whatever is already open" — the whole point of that
       // page is a free, single-recipe import (see SeoCapture's own file
@@ -556,7 +561,8 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // told apart by what this browser last knew (`captureImportStartsFresh`).
       // Without that, every import a Pro member sent from a landing page
       // wiped the recipes they had paid to print together.
-      const replaces = captureImportStartsFresh({
+      // Recipes added to this project by name join it, on any plan.
+      const replaces = !pending.intoProject && captureImportStartsFresh({
         customerInfo: effectiveCustomerInfo.customerInfo,
         cookbookMode,
         template,
@@ -595,8 +601,10 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       else if (pending.kind === "text") queue.addText(pending.text, importOptions);
       // A library pick of several was allowed by the page it was made on,
       // which had already read the account as Pro (see `pickedAsMulti`).
+      // One added to a project by name joins it too: the plan may not have
+      // answered yet, and what several need to print is asked at Print.
       else if (pending.kind === "ready")
-        queue.addReadyRecipes(pending.recipes, { ...importOptions, pickedAsMulti: pending.recipes.length > 1 || replaces !== startsFresh });
+        queue.addReadyRecipes(pending.recipes, { ...importOptions, pickedAsMulti: Boolean(pending.intoProject) || pending.recipes.length > 1 || replaces !== startsFresh, alreadyKept: pending.alreadyKept });
       // Files, not data URLs: the decode now happens HERE, inside `runParse`,
       // so the placeholder row goes up first and the photo is worked on in
       // front of the cook instead of behind a spinner on the page they left.
@@ -695,6 +703,14 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     meta: projectMeta.meta,
     layout: currentLayoutSettings,
   });
+  const editedRecipe = useEditedRecipe({
+    projectId: cookbookProjectId,
+    cookbookMode,
+    settled: !projectLoading && projectAttachChecked && !cookbookBuilding,
+    items,
+    meta: projectMeta.meta,
+    layout: currentLayoutSettings,
+  });
   const keptAutomatically = keepsItself({
     cookbookMode,
     recipeCount: items?.length ?? 0,
@@ -704,6 +720,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       (everKeptProjectId !== null && everKeptProjectId === cookbookProjectId) ||
       saveOwed(cookbookProjectId, cookPilotUser?.uid ?? ""),
     untouchedBook,
+    editedRecipe,
   });
   const fingerprint = () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings());
   useSaveBeforeSignOut({ user: cookPilotUser, kept: autosaveEnabledForCurrentMode || (!savedToProfile && keptAutomatically), fingerprint, save: handleSaveProject });

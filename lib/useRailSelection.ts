@@ -15,8 +15,8 @@ interface UseRailSelectionOptions {
 }
 
 /**
- * Rail multi-select (cookbook): a tile's checkbox or Cmd/Ctrl-click toggles
- * recipes into a selection, Shift selects a range in book order, and the
+ * Rail multi-select (cookbook): the organizer's Select, or Cmd/Ctrl-click,
+ * starts one (`selecting`); then a tile toggles in and out of it, Shift selects a range in book order, and the
  * organizer's "Select all" takes everything it is showing.
  *
  * What is selected is exactly what the organizer shows as selected, because a
@@ -34,6 +34,9 @@ export function useRailSelection({
   activeSelectableRecipeId,
 }: UseRailSelectionOptions) {
   const [selectedRailIds, setSelectedRailIds] = useState<ReadonlySet<string>>(() => new Set());
+  /** Ticks are on the tiles and the bar is up, from Select or the first tick
+      until the bar's X, a move, or leaving the organizer. */
+  const [selecting, setSelecting] = useState(false);
   const [railAnchorId, setRailAnchorId] = useState<string | null>(null);
 
   /** Every recipe in the book, in book order. Pages of the book's own (a blank
@@ -54,7 +57,9 @@ export function useRailSelection({
 
   // Selecting is the organizer's; the page rail never opens with one left over.
   useEffect(() => {
-    if (!organizeMode) setSelectedRailIds((current) => (current.size ? new Set() : current));
+    if (organizeMode) return;
+    setSelectedRailIds((current) => (current.size ? new Set() : current));
+    setSelecting(false);
   }, [organizeMode]);
 
   /** Started from the page rail, the recipe in view counts as the first one
@@ -66,6 +71,7 @@ export function useRailSelection({
   function toggleRailSelection(recipeId: string) {
     if (!organizeMode) enterOrganizeMode();
     setRailAnchorId(recipeId);
+    setSelecting(true);
     setSelectedRailIds((current) => {
       const next = startingFrom(current);
       if (organizeMode && next.has(recipeId)) next.delete(recipeId);
@@ -92,6 +98,7 @@ export function useRailSelection({
 
   /** Select or deselect many at once, leaving the rest of the selection alone. */
   function setRailSelected(ids: readonly string[], selected: boolean) {
+    setSelecting(true);
     setSelectedRailIds((current) => {
       const next = new Set(current);
       ids.forEach((id) => (selected ? next.add(id) : next.delete(id)));
@@ -105,7 +112,10 @@ export function useRailSelection({
   // 2026-10-09 it kept /print rendering until React threw.
   const clearRailSelection = useCallback(() => {
     setSelectedRailIds((current) => (current.size ? new Set() : current));
+    setSelecting(false);
   }, []);
+
+  const startSelecting = useCallback(() => setSelecting(true), []);
 
   // Selected recipe ids in book order, so a new/receiving section keeps sequence.
   function orderedRailSelection(selection: ReadonlySet<string> = effectiveRailSelection): string[] {
@@ -113,6 +123,8 @@ export function useRailSelection({
   }
 
   return {
+    selecting,
+    startSelecting,
     effectiveRailSelection,
     setRailAnchorId,
     toggleRailSelection,

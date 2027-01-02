@@ -8,7 +8,8 @@
  * away and opens the pressed words together, as "+ Add below" does.
  */
 import { FIELD, WORDS } from "@/lib/editableWords";
-import { ingredientText, type RecipeCardEditTarget } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
+import { type RecipeCardEditTarget } from "@/lib/recipeCardLayout";
 import { noteLines } from "@/lib/noteLines";
 import type { Recipe } from "@/types/recipe";
 

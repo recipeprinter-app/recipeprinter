@@ -808,6 +808,16 @@ export function projectDisplayTitle(
   return meta.cookbookMode ? "Untitled cookbook" : "Recipe cards";
 }
 
+/**
+ * One recipe being printed rather than a project (Amelia, 2027-01-01), on any
+ * plan: it goes by the recipe's own name, isn't renamed or counted, and is
+ * reached from its recipe on My recipes. A second recipe makes it a project, a
+ * cookbook always is one, and a name it was given stays with it for then.
+ */
+export function isSingleRecipe({ cookbookMode, recipeCount }: { cookbookMode: boolean | undefined; recipeCount: number }): boolean {
+  return !cookbookMode && recipeCount === 1;
+}
+
 /** "Recipe cards Dec 24, 2026", in the cook's own date order. */
 export function recipeCardsTitle(at: number): string {
   return `Recipe cards ${new Date(at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`;
@@ -816,22 +826,19 @@ export function recipeCardsTitle(at: number): string {
 /** Cards started before this keep going by their first recipe: a project
     someone already knows by a name doesn't change it on its next save. */
 export const DATED_CARDS_FROM = Date.UTC(2026, 11, 24);
-/** The same for a project of one card, which was named after its recipe until
-    then (Amelia, 2027-01-01). */
-export const DATED_SINGLE_CARD_FROM = Date.UTC(2027, 0, 1, 18);
 
 /**
- * What recipe cards nobody named are called (Amelia, 2026-12-24; one card too
- * since 2027-01-01): the day the first of them was added, not the first
- * recipe's name. The day comes from the recipes, so saving again later doesn't
- * move it. Undefined for a cookbook, no recipes, or cards from before the
- * dates above, which go by their first recipe.
+ * What recipe cards nobody named are called (Amelia, 2026-12-24): the day the
+ * first of them was added, not the first recipe's name. The day comes from the
+ * recipes, so saving again later doesn't move it. Undefined for a cookbook, no
+ * recipes, cards from before the date above, and a recipe on its own, which
+ * all go by their first recipe (`isSingleRecipe`).
  */
 export function datedCardsTitle(items: readonly Pick<QueueItem, "recipe" | "addedAt">[], cookbookMode: boolean | undefined): string | undefined {
   const added = items.filter((item) => item.recipe).map((item) => item.addedAt);
-  if (cookbookMode || added.length === 0) return undefined;
+  if (cookbookMode || added.length < 2) return undefined;
   const started = Math.min(...added);
-  return started >= (added.length === 1 ? DATED_SINGLE_CARD_FROM : DATED_CARDS_FROM) ? recipeCardsTitle(started) : undefined;
+  return started >= DATED_CARDS_FROM ? recipeCardsTitle(started) : undefined;
 }
 
 /**

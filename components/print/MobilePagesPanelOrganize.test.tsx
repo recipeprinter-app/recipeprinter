@@ -78,7 +78,12 @@ const filterBy = (...names: string[]) => {
   names.forEach((name) => fireEvent.click(screen.getByRole("menuitemcheckbox", { name: new RegExp(`^${name}`) })));
   fireEvent.click(filterButton()!);
 };
-const listed = () => screen.queryAllByRole("button", { name: /^Select r\d/ }).map((each) => each.getAttribute("aria-label")!.slice(7));
+const listed = () => [...document.querySelectorAll<HTMLElement>("[data-drop-recipe]")].map((each) => each.dataset.dropRecipe);
+const selectAll = () => {
+  const start = screen.queryByRole("button", { name: "Select" });
+  if (start) fireEvent.click(start);
+  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+};
 
 describe("organizing by category on a phone", () => {
   it("lists categories in the filter only when a recipe has one", () => {
@@ -99,7 +104,7 @@ describe("organizing by category on a phone", () => {
     expect(listed()).toEqual([]);
     filterBy("Soups", "Weeknight");
     expect(listed()).toEqual(["r1", "r3"]);
-    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    selectAll();
     fireEvent.click(screen.getByRole("button", { name: "Move to" }));
     fireEvent.click(within(screen.getByRole("menu", { name: /^Move/ })).getByRole("menuitem", { name: "Dinners" }));
     expect(onMoveRecipes).toHaveBeenCalledWith(["r1", "r3"], "Dinners");
@@ -109,7 +114,7 @@ describe("organizing by category on a phone", () => {
   it("keeps a selection across filters, and makes one chapter of it in book order", () => {
     const { onNewChapterFrom } = organize();
     filterBy("Baking");
-    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    selectAll();
     filterBy("Baking", "Weeknight");
     expect(listed()).toEqual(["r1"]);
     fireEvent.click(screen.getByRole("button", { name: "Select r1" }));
@@ -121,7 +126,7 @@ describe("organizing by category on a phone", () => {
   it("keeps the recipes selected when the move is refused", () => {
     organize({ onNewChapterFrom: () => false });
     filterBy("Soups");
-    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    selectAll();
     fireEvent.click(screen.getByRole("button", { name: "Move to" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Add chapter" }));
     expect(screen.getByRole("button", { name: "Move to" })).toBeTruthy();
@@ -135,12 +140,26 @@ describe("organizing by category on a phone", () => {
 describe("recipes in no chapter, beside chapters", () => {
   it("are what Select all selects, and are counted as on screen", () => {
     organize({}, [["r1", "Dinners", []], ["r2", "", []], ["r3", "", []]]);
-    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    selectAll();
     const status = screen.getAllByRole("status").map((node) => node.textContent).join(" ");
     expect(status).toContain("2");
     expect(status).not.toMatch(/not shown|hidden|other/i);
     fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
     expect(screen.queryByRole("button", { name: "Deselect all" })).toBeNull();
+  });
+
+  it("are ticked only from Select or a tap, and the X unticks them", () => {
+    organize({}, [["r1", "", []], ["r2", "", []]]);
+    const ticks = () => screen.queryAllByRole("button", { name: /^Select r/ });
+    expect(ticks()).toHaveLength(0);
+    for (const begin of [screen.getByRole("button", { name: "Select" }), document.querySelector("[data-drop-recipe]")!]) {
+      fireEvent.click(begin);
+      expect(ticks()).toHaveLength(2);
+      fireEvent.click(screen.getByRole("button", { name: "Stop selecting" }));
+      expect(ticks()).toHaveLength(0);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    expect((screen.getByRole("button", { name: "Move to" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -156,7 +175,7 @@ describe("finding recipes on a phone", () => {
     expect(listed()).toEqual(["r3", "r4"]);
     search("soups lunch");
     expect(listed()).toEqual(["r3"]);
-    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    selectAll();
     // What was picked in one search is still picked in the next.
     search("zzz");
     expect(listed()).toEqual([]);

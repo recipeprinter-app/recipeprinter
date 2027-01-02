@@ -23,7 +23,7 @@
  */
 import { track } from "@/lib/analytics";
 import { recordFailedImport } from "@/lib/failedImportCapture";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { localStore } from "@/lib/storage";
 import type { ImportFileKind } from "@/lib/importTiming";
 import type { ImportMethod, Recipe } from "@/types/recipe";

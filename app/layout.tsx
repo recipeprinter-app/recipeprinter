@@ -4,6 +4,7 @@ import { saleInlineScript } from "@/lib/blackFriday";
 import { GiftBanner } from "@/components/GiftBanner";
 import { ConnectionBlockedNotice } from "@/components/ConnectionBlockedNotice";
 import { earlyPressInlineScript } from "@/lib/earlyPress";
+import { savedTilesInlineScript } from "@/lib/savedWorkPlace";
 import { giftBannerInlineScript } from "@/lib/giftBanner";
 import { holidayGiftPanelInlineScript } from "@/lib/holidayGiftPanel";
 import localFont from "next/font/local";
@@ -378,6 +379,8 @@ export default function RootLayout({
         {saleScript && <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleScript }} />}
         {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
         <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
+        {/* Room for the home page's "Pick up where you left off" (lib/savedWorkPlace.ts), before paint. */}
+        <script id="rp-saved-tiles" dangerouslySetInnerHTML={{ __html: savedTilesInlineScript() }} />
         {/* The homepage's Christmas cookbook panel (lib/holidayGiftPanel.ts), the same way. */}
         {holidayGiftScript && <script id="rp-holiday-gift" dangerouslySetInnerHTML={{ __html: holidayGiftScript }} />}
       </head>

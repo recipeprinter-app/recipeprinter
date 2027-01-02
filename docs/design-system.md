@@ -44,8 +44,10 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
   the page".
 - `compact`: settings are bottom sheets from the phone toolbar. A sheet whose
   settings change the page (Theme, two to a row, and Customize this theme;
-  Layout) stops halfway up, and the page shows whole above it on a darker
-  ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). Picks keep the
+  Layout; Size) stops halfway up, and the page shows whole above it on a darker
+  ground, a full page zoomed out to fit, the top bar out of the way (Amelia, 2027-01-01). On 4×6 the
+  sheet is taller, so one card shows and never the next (2027-01-02). Size is only as tall as its
+  settings, with its page alone in the middle of the rest. Picks keep the
   sheet open (the pages shrink up into place as it opens and grow back as it closes, `movePagesFrom`), its lists open inside it, and the deck moves to a page with the
   changed font or photo when none is in sight (`showPartInPreview`). Its X or a
   press on the page closes it. Headings & fields, which are typed, and screens
@@ -158,6 +160,8 @@ are about the shared pieces:
   is down in it, and finishes its glide afterwards (`useDeckScroller`). Move it
   only through that hook. A line left empty stays on the card until the press that
   leaves it is over (`lib/emptiedLinePress.ts`).
+- Something that arrives after the page never pushes down what is already there. Its room is in the first paint, drawn
+  as outlines, and it fades in over them (`components/SavedWorkWaiting.tsx`, `lib/savedWorkPlace.ts`).
 - **A dialog a press opens** loads with `loadOnDemand` (or, if few visits open it,
   `next/dynamic` with `retryChunkLoad` and `loading: OpeningStatus`), so a dropped download is asked for again and a slow
   one says "Opening…". Never `catch` a load and carry on in silence.
@@ -247,6 +251,12 @@ traps you, and Escape goes back to where you were.
 Everywhere a cook can tick more than one recipe, the same things are true, from the same
 helpers (`lib/importSelection.ts`):
 
+- **My recipes and Organize, on a computer and a phone, use `SelectButton` and `SelectionBar`**
+  (`components/SelectionBar.tsx`). Select, a secondary button, brings up the floating bar at once,
+  at "0 selected", with Select all, the actions and an X that ends it. Ticks show only while it is
+  up, and a press on an item then ticks it. A new list of this kind uses them too.
+- **A picker for importing has its ticks from the start**: choosing is all it is for
+  (`RecipeSourceList`), so there is no Select to press first.
 - **It says how many**: "3 selected", from `selectionCount`. When a search or filter is hiding
   some of them, it says that too.
 - **The button says how many it acts on**: "Add 3 recipes", from `withRecipeCount`.
@@ -269,6 +279,8 @@ recipes and a dozen chapters.
 - **Recipes keep the order they were asked for**, in the chapter they were asked for,
   whichever finishes first (`noteAims`, lib/book/landing.ts). Never place one by the latest
   add target.
+- **One search box.** Every list with a search uses `SearchField`, at its one size (Amelia,
+  2027-01-01): My recipes, Organize and the import lists. Don't draw another.
 - **A phone finds recipes the way a computer does.** Organize has the same search, sort and
   filters on both, from the same parts (`SearchField`, `OrganizeSortMenu`, `OrganizeFilterMenu`,
   `lib/organizeFilter.ts`). Add one to both.

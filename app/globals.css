@@ -226,12 +226,20 @@
   /* One scrim for everything that dims the page behind it. Four recipes were
      in use — two tints, two blur radii, and one that was pure black. */
   --cp-scrim: rgba(34, 48, 58, 0.36);
+  /* A control or label lying on a photo or a cover: its words read on a white one too. */
+  --cp-on-photo-bg: rgba(0, 0, 0, 0.6);
+  --cp-on-photo-bg-hover: rgba(0, 0, 0, 0.8);
+  --cp-on-photo-ink: #ffffff;
   /* How tall a bottom sheet may grow on a phone: the whole screen, less the
      status bar and a sliver above it so it still reads as a sheet. A sheet
      whose content fits stays as short as its content; one that scrolls takes
      the screen rather than stopping halfway (Amelia, 2026-12-14). */
   /* /print on a phone: the settings sheet with the page showing above it. */
   --rp-preview-sheet-h: min(54vh, 440px); /* dvh below, too */
+  /* On 4x6: a card at full width (5.75 by 3.75in) leaves room for a second over
+     half a sheet, so the sheet takes that room: one card in view (Amelia,
+     2027-01-02). */
+  --rp-preview-sheet-h-card: max(min(54vh, 440px), calc(100vh - env(safe-area-inset-top, 0px) - 24px - min(100vw - 24px, 580px) * 0.6523));
   --rp-preview-ground: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-page));
   --cp-sheet-max-h: calc(100vh - max(16px, env(safe-area-inset-top) + 8px)); /* dvh below, where it's known */
   /* The room under a phone sheet's last item, over the phone's home bar where
@@ -366,64 +374,8 @@
   :root {
     --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
     --rp-preview-sheet-h: min(54dvh, 440px);
+    --rp-preview-sheet-h-card: max(min(54dvh, 440px), calc(100dvh - env(safe-area-inset-top, 0px) - 24px - min(100vw - 24px, 580px) * 0.6523));
   }
-}
-
-/* Saved-project cover thumbnails use persisted cover data without importing
-   the physical print-page layout into the projects dashboard. */
-.project-cover {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-auto-rows: 1fr;
-  gap: 2px;
-  width: 100%;
-  aspect-ratio: 8.5 / 5.5;
-  overflow: hidden;
-  background: var(--cp-line);
-}
-.project-cover img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-}
-.project-cover__img--wide {
-  grid-column: 1 / -1;
-}
-/* A tile's rename and delete are drawn at the compact 30px; on a touch screen
-   their target reaches past the box to 40px tall, so a finger that lands just
-   off one presses it rather than opening the tile underneath. */
-@media (pointer: coarse) {
-  .project-card__action::after {
-    content: "";
-    position: absolute;
-    inset: -5px -2px;
-  }
-}
-/* On a phone a saved project is a row, not a tall card: a small cover on
-   the left, its name and details beside it. The text sets the row's height;
-   the cover fills it and its photos crop to fit. `contain: size` stops the
-   photos' own shapes from stretching the row, and `minmax(0, 1fr)` rows keep
-   one tall photo from taking more than its share. */
-@media (max-width: 639px) {
-  .project-card .project-cover {
-    flex: 0 0 72px;
-    width: 72px;
-    aspect-ratio: auto;
-    min-height: 72px;
-    align-self: stretch;
-    grid-auto-rows: minmax(0, 1fr);
-    contain: size;
-  }
-}
-.project-cover--empty {
-  /* One column, or the glyph centres in the left half of the photo grid. */
-  grid-template-columns: 1fr;
-  gap: 0;
-  place-items: center;
-  /* Neutral: a project with no pages yet has no art, so it gets no colour. */
-  background: var(--cp-surface-muted);
-  color: var(--cp-ink-soft);
 }
 
 /* ── Cookbook premium workspace ───────────────────────────────────────── */
@@ -3434,21 +3386,6 @@
     border-color: var(--cp-accent);
     background: var(--cp-card);
   }
-  /* The organizer's toolbar on /print keeps its own look: the line-strong box
-     of the 32px buttons beside it, and the shared focus ring. */
-  .search-field--compact {
-    gap: 6px;
-    height: 32px;
-    padding: 0 2px 0 12px;
-    border-color: var(--cp-line-strong);
-    border-radius: 9px;
-    background: var(--cp-card);
-  }
-  .search-field--compact:focus-within {
-    border-color: var(--cp-line-strong);
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
   .search-field__input {
     flex: 1;
     min-width: 0;
@@ -3458,9 +3395,6 @@
     color: var(--cp-ink);
     font: inherit;
     font-size: var(--cp-fs-body);
-  }
-  .search-field--compact .search-field__input {
-    font-size: var(--cp-fs-small);
   }
   .search-field__input:focus {
     outline: none;
@@ -3484,264 +3418,63 @@
     height: 32px;
     border-radius: 8px;
   }
-  .search-field--compact .icon-button {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-  }
 
-  /* The app's table (components/DataTable): hairline rules, a quiet header
-     in the label style, rows that tint when chosen. */
-  /* Clip, not scroll, from 640px up: a scroll box would stop the sticky
-     header row sticking to the page. Columns fit by truncating
-     (table-layout: fixed). On a phone it scrolls sideways instead, so a table
-     with a `minWidth` keeps every column readable. */
-  .data-table-wrap {
-    overflow: clip;
-    border: 1px solid var(--cp-line);
-    border-radius: var(--cp-radius-xl);
+  /* What is ticked in a list and what to do with it (components/SelectionBar):
+     floating over the foot of the screen, or across all of a phone's. */
+  .selection-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cp-space-2);
+    padding: var(--cp-space-2) var(--cp-space-4) max(var(--cp-space-3), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cp-line);
     background: var(--cp-card);
   }
-  @media (max-width: 639px) {
-    .data-table-wrap {
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-    }
-    /* Edge to edge: out past the page's 16px side padding (px-cp-4). */
-    .data-table-wrap--bleed {
-      margin-right: -16px;
-      margin-left: -16px;
-      border-right: 0;
-      border-left: 0;
-      border-radius: 0;
-    }
-    /* Frozen while the rest scrolls sideways (DataTableColumn `pinned`): the
-       checkboxes at the edge, the pinned column beside them, opaque so the
-       scrolled cells pass under them, with a hairline at their edge. */
-    .data-table .data-table__check-cell,
-    .data-table .data-table__pinned {
-      position: sticky;
-      z-index: 1;
-      background: var(--cp-card);
-    }
-    .data-table .data-table__check-cell {
-      left: 0;
-    }
-    .data-table .data-table__pinned {
-      left: 36px;
-    }
-    .data-table .data-table__pinned::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: 1px;
-      background: var(--cp-line);
-    }
-    .data-table tbody tr:hover .data-table__check-cell,
-    .data-table tbody tr:hover .data-table__pinned {
-      background:
-        linear-gradient(var(--cp-overlay-hover), var(--cp-overlay-hover)),
-        var(--cp-card);
-    }
-    .data-table tbody tr.is-selected .data-table__check-cell,
-    .data-table tbody tr.is-selected .data-table__pinned {
-      background: var(--cp-selected-fill);
-    }
-    /* The count and actions stay in view while the table scrolls sideways,
-       side by side from the left edge. */
-    /* Just right of the frozen checkbox column (36px) and the cell's own
-       10px padding, where it starts, so scrolling never slides it under. */
-    .data-table .data-table__bulk-row {
-      position: sticky;
-      left: 46px;
-      justify-content: flex-start;
-      width: max-content;
-      max-width: calc(100vw - 58px);
-      gap: 6px 10px;
-    }
-    /* On a phone the header row keeps only the count; the buttons float at
-       the foot of the screen (`.data-table__float`), where a thumb is. */
-    .data-table .data-table__bulk-actions {
-      display: none;
-    }
-  }
-  .data-table {
-    width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
+  .selection-bar__count {
     font-size: var(--cp-fs-small);
-    color: var(--cp-ink);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--cp-fw-bold);
   }
-  .data-table th {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--cp-line);
-    color: var(--cp-ink-soft);
-    font-size: var(--cp-fs-label);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-align: left;
-    text-transform: uppercase;
-    white-space: nowrap;
+  .selection-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-2);
   }
-  .data-table td {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--cp-line);
-    vertical-align: middle;
+  /* The list's last rows can always be scrolled clear of it. */
+  body:has(.selection-bar):not(:has(.recipe-print-page)) {
+    padding-bottom: 9rem;
   }
-  .data-table tbody tr:last-child td {
-    border-bottom: 0;
+  @media (max-width: 639px) {
+    /* The actions have a line of their own, under the count and the X. */
+    .selection-bar__count {
+      flex: 1;
+    }
+    .selection-bar__actions {
+      order: 1;
+      width: 100%;
+    }
+    .selection-bar__main {
+      flex: 1;
+    }
   }
-  .data-table tbody tr {
-    cursor: default;
-    transition: background-color 150ms ease;
-  }
-  .data-table tbody tr:hover {
-    background: var(--cp-overlay-hover);
-  }
-  .data-table tbody tr.is-selected {
-    background: var(--cp-selected-fill);
-  }
-  .data-table col {
-    width: var(--data-table-col-width, auto);
-  }
-  .data-table col.data-table__check-col {
-    width: 44px;
-  }
-  .data-table__check-cell {
-    padding-right: 0;
-  }
-  /* Kept in view under the site header, from 640px up. On a phone the table
-     is its own sideways scroll box, and a header stuck to that box's top
-     would slide down over the rows. */
   @media (min-width: 640px) {
-    .data-table--sticky th {
-      position: sticky;
-      top: 55px;
-      z-index: 2;
-      /* Its rule drawn in the background, in place of the border (one
-         hairline, not two): with collapsed borders, a sticky cell's own
-         border scrolls away from it. */
-      border-bottom: 0;
-      background:
-        linear-gradient(var(--cp-line), var(--cp-line)) bottom / 100% 1px no-repeat,
-        var(--cp-card);
-    }
-  }
-  /* The header row while rows are ticked: the count and what to do with them,
-     in ordinary type rather than the column labels' caps. */
-  .data-table th.data-table__bulk {
-    padding-top: var(--cp-space-1);
-    padding-bottom: var(--cp-space-1);
-    color: var(--cp-ink);
-    font-size: var(--cp-fs-small);
-    letter-spacing: normal;
-    text-transform: none;
-  }
-  /* The count on the left, the actions on the right. */
-  .data-table__bulk-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--cp-space-1) var(--cp-space-3);
-    min-height: 32px;
-  }
-  .data-table__bulk-count {
-    font-weight: 700;
-  }
-  /* The selection's buttons on a phone (DataTable): a pill floating at the foot
-     of the screen, only while something is ticked (Amelia, 2026-12-03). It
-     floats, so it takes a shadow (flat everywhere else). */
-  .data-table__float {
-    display: none;
-  }
-  @media (max-width: 639px) {
-    .data-table__float {
-      position: fixed;
-      left: 50%;
-      bottom: max(16px, env(safe-area-inset-bottom));
-      z-index: var(--z-sticky);
-      display: flex;
-      align-items: center;
-      gap: var(--cp-space-2);
-      max-width: calc(100vw - 24px);
-      padding: var(--cp-space-2);
+    .selection-bar {
+      bottom: var(--cp-space-4);
+      width: min(48rem, 100% - 2 * var(--cp-space-6));
+      margin-inline: auto;
+      padding: var(--cp-space-3) var(--cp-space-3) var(--cp-space-3) var(--cp-space-5);
       border: 1px solid var(--cp-line);
-      border-radius: 999px;
-      background: var(--cp-card);
+      border-radius: var(--cp-radius-card);
       box-shadow: var(--cp-shadow-lg);
-      transform: translateX(-50%);
-      white-space: nowrap;
     }
-    .data-table__float .btn {
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
-    }
-    .data-table__float .icon-button {
+    .selection-bar__actions {
       flex: none;
-      width: 40px;
-      height: 40px;
-      border-radius: 999px;
-    }    /* Room at the foot of the page so the bar never covers the last of it. */
-    body:has(.data-table__float) {
-      padding-bottom: 80px;
-    }
-  }
-  /* The narrowest phones (320px) fit the labels, not their icons too. */
-  @media (max-width: 359px) {
-    .data-table__float .btn > svg {
-      display: none;
-    }
-  }
-  /* A selection button's label: the long one in the header row, the short one
-     in the phone's floating bar. */
-  .data-table__float .data-table__label-long,
-  .data-table__bulk-actions .data-table__label-short {
-    display: none;
-  }
-  .data-table__bulk-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  /* Smaller than .btn-compact: they sit inside a table's header row. */
-  .data-table__bulk-actions .btn {
-    min-height: 28px;
-    padding: 0 10px;
-    border-radius: 7px;
-  }
-  .data-table__bulk-actions .icon-button {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-  }
-  .data-table th.data-table__check-cell,
-  .data-table td.data-table__check-cell {
-    padding-right: 2px;
-  }
-  @media (max-width: 639px) {
-    .data-table th.data-table__col--hide-phone,
-    .data-table td.data-table__col--hide-phone {
-      display: none;
-    }
-    .data-table col.data-table__col--hide-phone {
-      width: 0;
-    }
-    /* Tighter on a phone: a narrower checkbox column, less padding, and the
-       columns' own phone widths. */
-    .data-table col {
-      width: var(--data-table-col-width-phone, var(--data-table-col-width, auto));
-    }
-    .data-table col.data-table__check-col {
-      width: 36px;
-    }
-    .data-table th,
-    .data-table td {
-      padding: 8px 10px;
+      margin-left: auto;
     }
   }
 
@@ -3786,38 +3519,6 @@
   .table-check:focus-visible {
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
-  }
-
-  /* An icon button that opens a pick-one menu (components/MenuChoiceButton):
-     Sort, Filter. */
-  .menu-choice {
-    position: relative;
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-  .menu-choice__menu {
-    width: 244px;
-    max-height: min(70vh, 480px);
-    overflow-y: auto;
-  }
-  /* A fixed gutter for the tick, so labels line up whichever is chosen. */
-  .menu-choice__check {
-    display: inline-flex;
-    justify-content: center;
-    flex: 0 0 14px;
-  }
-  .menu-choice__label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Each section after the first starts below a rule. */
-  .menu-choice__group {
-    margin-top: 4px;
-    padding-top: var(--cp-space-1);
-    border-top: 1px solid var(--cp-line);
   }
 
   /* Names what the list acts on. Not a row — nothing here is clickable. */
@@ -4257,6 +3958,455 @@
   }
   .rp-workspace-import {
     min-width: 0;
+  }
+
+  /* What to go back to, under the import box (SavedWorkCard). */
+  .saved-work {
+    margin-top: var(--cp-space-6);
+  }
+  /* Outlines of the tiles shown last time, from the first paint, so what's
+     under them doesn't move when they arrive (lib/savedWorkPlace.ts). */
+  .saved-work--waiting {
+    display: none;
+  }
+  html[data-saved-tiles] .saved-work--waiting {
+    display: block;
+  }
+  html[data-saved-tiles="1"] .saved-work--waiting .project-tile:nth-child(n + 2),
+  html[data-saved-tiles="2"] .saved-work--waiting .project-tile:nth-child(n + 3),
+  html[data-saved-tiles="3"] .saved-work--waiting .project-tile:nth-child(n + 4) {
+    display: none;
+  }
+  .saved-work__line {
+    display: inline-block;
+    height: 0.7em;
+    border-radius: 4px;
+    background: var(--cp-line);
+  }
+  /* The photos and words come in over the outlines. */
+  .saved-work .project-tile__photos,
+  .saved-work .project-tile__link,
+  .saved-work .project-tile__meta {
+    animation: saved-work-in 250ms ease-out;
+  }
+  @keyframes saved-work-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .saved-work .project-tile__photos,
+    .saved-work .project-tile__link,
+    .saved-work .project-tile__meta {
+      animation: none;
+    }
+  }
+  .saved-work__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--cp-space-3);
+    min-height: 2.25rem;
+    margin-bottom: var(--cp-space-3);
+  }
+  /* On a phone the link goes under the title, lined up with it. */
+  @media (max-width: 639px) {
+    .saved-work__all {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
+
+  /* Saved projects as small tiles (ProjectTile): two across on a phone, five
+     on a computer, or four in the home page's one row. */
+  .project-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cp-space-5) var(--cp-space-3);
+  }
+  @media (min-width: 640px) {
+    .project-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--cp-space-6) var(--cp-space-4);
+    }
+    .project-tiles--row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .project-tiles:not(.project-tiles--row) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  /* The newest over the recipes on My recipes: one row, or two on a phone. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .project-tiles--top > li:nth-child(n + 4),
+    .project-tiles--creates > li:nth-child(n + 3):not(:last-child) {
+      display: none;
+    }
+  }
+  @media (max-width: 639px) {
+    .project-tiles--top > li:nth-child(n + 5),
+    .project-tiles--creates > li:nth-child(n + 4):not(:last-child) {
+      display: none;
+    }
+  }
+  .project-tile {
+    position: relative;
+    min-width: 0;
+  }
+  .project-tile__art {
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: var(--cp-radius-card);
+    /* Until its photos arrive. */
+    background: var(--cp-line);
+  }
+  @media (min-width: 640px) {
+    .project-tile__art {
+      aspect-ratio: 16 / 9;
+    }
+  }
+  .project-tile__photos {
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 2px;
+    height: 100%;
+  }
+  .project-tile__photos--none {
+    place-items: center;
+    border: 1px solid var(--cp-line);
+    border-radius: inherit;
+    background: var(--cp-card);
+    color: var(--cp-ink-soft);
+  }
+  .project-tile__photos img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: cover;
+    transition: opacity 150ms ease;
+  }
+  /* A cookbook's own cover on a gray tile, running off its foot (Amelia,
+     2027-01-01). Photos fill theirs, with no gray. */
+  .project-tile__book {
+    padding-top: var(--cp-space-3);
+  }
+  .project-tile__cover {
+    width: 68%;
+    margin-inline: auto;
+  }
+  /* A small card lies whole in the middle, with nothing to run off the foot. */
+  .project-tile__book:has(.project-tile__cover--wide) {
+    display: grid;
+    align-items: center;
+    height: 100%;
+    padding-top: 0;
+  }
+  .project-tile__cover--wide {
+    width: 76%;
+  }
+  /* A recipe's title is at its top left, where the tile says what it makes. */
+  .project-tile:has(.project-tile__type) .project-tile__book--recipe {
+    padding-top: var(--cp-space-7);
+  }
+  .project-tile__cover .recipe-page-scaler {
+    box-sizing: border-box;
+    border-radius: 3px;
+    box-shadow: none;
+  }
+  /* Room for a cover to be read, on the home page's cookbook tab. */
+  .project-tiles--covers .project-tile__art {
+    aspect-ratio: 5 / 4;
+  }
+  .project-tiles:not(.project-tiles--row) .project-tile__art {
+    aspect-ratio: 3 / 2;
+  }
+  .project-tile:hover .project-tile__photos img {
+    opacity: 0.92;
+  }
+  /* What it makes, over the picture, as its menu is. */
+  .project-tile__type {
+    position: absolute;
+    top: var(--cp-space-2);
+    left: var(--cp-space-2);
+    display: flex;
+    align-items: center;
+    height: 18px;
+    padding-inline: var(--cp-space-2);
+    border-radius: 999px;
+    background: var(--cp-on-photo-bg);
+    color: var(--cp-on-photo-ink);
+    font-size: var(--cp-fs-micro);
+    font-weight: var(--cp-fw-bold);
+    pointer-events: none;
+  }
+  .project-tile__actions {
+    position: absolute;
+    top: var(--cp-space-2);
+    right: var(--cp-space-2);
+    z-index: 2;
+  }
+  .project-tile__menu {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--cp-on-photo-bg);
+    color: var(--cp-on-photo-ink);
+  }
+  /* Said over .icon-button's own hover and pressed looks, whose ink is dark. */
+  .icon-button.project-tile__menu:hover:not(:disabled),
+  .icon-button.project-tile__menu[aria-expanded="true"] {
+    background: var(--cp-on-photo-bg-hover);
+    color: var(--cp-on-photo-ink);
+  }
+  /* A finger's target reaches past the drawn 24px. */
+  @media (pointer: coarse) {
+    .project-tile__menu::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+    }
+  }
+  .project-tile__title {
+    margin-top: var(--cp-space-2);
+    overflow: hidden;
+    font-size: var(--cp-fs-body);
+    font-weight: var(--cp-fw-bold);
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .project-tile__link {
+    color: var(--cp-ink);
+  }
+  /* The whole tile is the link's. */
+  .project-tile__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--cp-radius-card);
+  }
+  .project-tile__link:focus-visible {
+    outline: none;
+  }
+  .project-tile__link:focus-visible::after {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: 2px;
+  }
+  .project-tile__meta {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+    line-height: 1.45;
+  }
+  /* Never a second line: what doesn't fit is cut off. */
+  .project-tile__meta,
+  .project-tile__meta > p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* My recipes (/projects): a search with its filters, then each list under its name. */
+  .library-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cp-space-3);
+  }
+  .library-tools__search {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .library-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cp-space-2) var(--cp-space-3);
+    min-height: 40px;
+    margin-bottom: var(--cp-space-2);
+  }
+  .library-head__title {
+    font-size: var(--cp-fs-h2);
+    font-weight: var(--cp-fw-bold);
+    letter-spacing: -0.02em;
+  }
+  /* A plain button's words end where the list does. */
+  .library-head > .btn-ghost:last-child {
+    margin-right: -11px;
+  }
+  .library-head__count {
+    margin-left: var(--cp-space-1);
+    color: var(--cp-ink-soft);
+    font-weight: var(--cp-fw-medium);
+  }
+
+  /* One saved recipe a row, two rows across on a computer. */
+  .recipe-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--cp-space-6);
+  }
+  @media (min-width: 768px) {
+    .recipe-rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .recipe-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-3);
+    min-height: 60px;
+    border-top: 1px solid var(--cp-line);
+  }
+  .recipe-row__photo {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-line);
+    color: var(--cp-ink-soft);
+  }
+  .recipe-row__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* At the row's end, where its menu was: never over the photo. */
+  .recipe-row__tick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 7px;
+    background: var(--cp-card);
+  }
+  .recipe-row__tick.is-ticked {
+    border-color: var(--cp-accent);
+    background: var(--cp-accent);
+    color: var(--cp-on-accent);
+  }
+  .recipe-row__text {
+    flex: 1;
+    min-width: 0;
+  }
+  .recipe-row__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--cp-ink);
+    font-size: var(--cp-fs-body);
+    font-weight: var(--cp-fw-medium);
+    line-height: 1.3;
+    text-align: left;
+  }
+  /* The whole row is the title's; its own buttons sit over it. */
+  .recipe-row__title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--cp-radius-md);
+  }
+  .recipe-row__title:focus-visible {
+    outline: none;
+  }
+  .recipe-row__title:focus-visible::after {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .recipe-row__title:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+  .recipe-row__detail {
+    overflow: hidden;
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recipe-row__actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cp-space-1);
+  }
+
+  /* A project to add recipes to (AddToProjectDialog): a new one of each kind, then theirs. */
+  .project-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-3);
+    width: 100%;
+    min-height: 64px;
+    padding: var(--cp-space-1) var(--cp-space-2);
+    border: 1px solid transparent;
+    border-radius: var(--cp-radius-md);
+    background: none;
+    color: var(--cp-ink);
+    font-size: var(--cp-fs-body);
+    text-align: left;
+  }
+  .project-choice--new {
+    min-height: 52px;
+    padding-inline: var(--cp-space-4);
+    border-color: var(--cp-line-strong);
+    font-weight: var(--cp-fw-medium);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .project-choice:hover:not(:disabled) {
+      background: var(--cp-overlay-hover);
+    }
+  }
+  /* The list scrolls, not the dialog: about five projects at a time, with half
+     a row showing that there are more. */
+  .project-choices {
+    max-height: min(22rem, 42dvh);
+    margin-inline: calc(-1 * var(--cp-space-2));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .project-choice__art {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-line);
+  }
+  .project-choice__art .project-tile__book {
+    padding-top: var(--cp-space-1);
+  }
+  .project-choice__added {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cp-space-1);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
   }
 
   /* The cookbook designer (CookbookDemo), on its own blue panel, resting on

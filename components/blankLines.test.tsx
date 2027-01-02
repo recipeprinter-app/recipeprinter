@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { RecipeCardFace } from "@/components/RecipeCardPrint";
-import { ingredientText, type RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
+import { type RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import type { QueueItem, Recipe } from "@/types/recipe";
 

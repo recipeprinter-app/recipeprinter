@@ -39,13 +39,15 @@ const pendingImages = idbStore("recipeprinter", 1, "pending-import");
 /** What the capture block asks the app to import on arrival. `ready` carries
     already-parsed recipes, whatever library they came from. */
 export type PendingImport = PendingPayload & {
-  /** The saved cookbook it was added to. /print opens that book first, and
-      drops an import meant for any other. Nothing writes it since
-      2026-12-30; still read for tabs open on the release before. */
+  /** The saved project it was added to, from My recipes. /print opens that
+      project first, and drops an import meant for any other. */
   intoProject?: string;
   /** What the landing page's button promised (lib/arrival.ts). Absent from
       anywhere else, and from a tab opened before 2026-12-31. */
   opensAs?: OpensAs;
+  /** `ready` recipes chosen from the cook's own saved ones, so the page
+      doesn't say it imported them. */
+  alreadyKept?: boolean;
 };
 
 type PendingPayload =
@@ -81,7 +83,7 @@ type PendingPayload =
 
 // The sessionStorage descriptor never carries image bytes — for `images` it holds
 // only the label and defers the data-URLs to IndexedDB.
-type StoredDescriptor = { intoProject?: string; opensAs?: OpensAs } & (
+type StoredDescriptor = { intoProject?: string; opensAs?: OpensAs; alreadyKept?: boolean } & (
   | { kind: "empty" }
   | { kind: "url"; url: string }
   | { kind: "text"; text: string }

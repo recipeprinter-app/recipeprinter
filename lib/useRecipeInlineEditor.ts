@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from "react-dom";
 import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { BLANK_LINE, isBlankLine, withoutTrailingBlankLines } from "@/lib/blankLines";
 import { splitNote } from "@/lib/recipeNote";
 import {

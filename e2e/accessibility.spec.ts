@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { closeCookbookWalkthrough, openBooksAreBought } from "./workspace";
+import { chooseCookbookTab, keepRecipesHere } from "./savedRecipes";
 
 /**
  * What a program can check of WCAG 2.2 AA, on the screens a cook works in, on
@@ -80,6 +81,20 @@ test("the home page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("tablist").first()).toBeVisible();
   await clean(page);
+  await keepRecipesHere(page);
+  await page.reload();
+  await chooseCookbookTab(page);
+  await expect(page.getByRole("region", { name: "Pick up where you left off" })).toBeVisible();
+  await clean(page, "with saved recipes");
+  await page.goto("/projects?view=recipes&choose=all");
+  await expect(page.getByRole("button", { name: /^Create cookbook/ })).toBeVisible();
+  await clean(page, "My recipes, choosing recipes");
+  await page.goto("/projects");
+  await page.getByRole("button", { name: /^More actions for/ }).first().click();
+  await clean(page, "My recipes, a recipe's menu");
+  await page.getByRole("menuitem", { name: "Add to project" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await clean(page, "My recipes, adding to a project");
 });
 
 test("a book: its pages, organizing it, and adding to it", async ({ page, isMobile }) => {
@@ -88,8 +103,12 @@ test("a book: its pages, organizing it, and adding to it", async ({ page, isMobi
   await clean(page, "the workspace");
   if (isMobile) await page.locator(".recipe-deck-page-count__button").click();
   await page.getByRole("button", { name: "Organize", exact: true }).click();
-  await expect(page.getByRole("button", { name: isMobile ? "Select all" : "Back to pages" })).toBeVisible();
+  await expect(page.getByRole("button", { name: isMobile ? "Done organizing" : "Back to pages" })).toBeVisible();
   await clean(page, "Organize");
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Selection" })).toBeVisible();
+  await clean(page, "Organize, selecting");
+  await page.getByRole("button", { name: "Stop selecting" }).click();
   if (isMobile) return;
   await page.getByRole("button", { name: "Back to pages" }).click();
   await page.getByRole("button", { name: /^Add recipes/ }).first().click();

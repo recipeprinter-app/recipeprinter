@@ -1,4 +1,4 @@
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { bookRecipeImage } from "@/lib/bookPhotos";
 import { inCategories, recipeCategories } from "@/lib/recipeCategories";
 import type { ProjectMeta } from "@/lib/project";

@@ -20,7 +20,10 @@ export type OpensAs =
   | "cookbook"
   /** A cookbook, called a binder. */
   | "binder"
-  | "gift";
+  | "gift"
+  /** Full pages, chosen by name on My recipes: opens at that size whatever
+      this browser printed last. */
+  | "pages";
 
 /**
  * How the job in this tab was arrived at.
@@ -73,7 +76,8 @@ const holds = (opensAs: OpensAs, projectId: string | undefined) => {
 
 /** The size this job arrived at, or null when the browser's own size stands. */
 export function heldCardSize(projectId: string | undefined): PrintCardSize | null {
-  return holds("card", projectId) ? "card-6x4" : null;
+  if (holds("card", projectId)) return "card-6x4";
+  return holds("pages", projectId) ? "letter" : null;
 }
 
 export function arrivedForPdf(projectId: string | undefined): boolean {

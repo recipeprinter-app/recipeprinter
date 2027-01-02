@@ -16,7 +16,7 @@ const UP_FRONT: Record<string, string> = {
   "components/RenameProjectDialog.tsx": "0.6 kB",
   "components/CookbookWelcomeDialog.tsx": "0.7 kB, opens by itself as a new book arrives",
 };
-/** Big things a press opens whose files aren't named "Dialog". */
+/** Big things nothing on the page needs yet, whose files aren't named "Dialog". */
 const ON_DEMAND = [
   "components/ImportPanel.tsx",
   "components/FeedbackButton.tsx",
@@ -24,6 +24,8 @@ const ON_DEMAND = [
   "components/print/ReplaceRun.tsx",
   // The recipe picker. A small dialog or a shared setting once brought it in unnoticed.
   "components/import/RecipeSourceList.tsx",
+  // My recipes. An import is filed there once it has landed (lib/queue.ts), which draws nothing.
+  "lib/recipeLibrary.ts",
 ];
 
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?["']([^"']+)["']/g;

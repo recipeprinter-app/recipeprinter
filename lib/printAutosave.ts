@@ -101,7 +101,9 @@ export function shouldSaveOnLeave(
  * a cookbook once it has a recipe or the cook has changed anything in it (a
  * book only started and left alone is not work to keep: Projects filled up with
  * empty ones, Amelia, 2026-12-28), a card job once it holds a second
- * recipe (one card is a quick print), and recipe cards made from a cookbook
+ * recipe (one card is a quick print) or its one recipe has been changed (so
+ * printing it again finds it that way; it is listed under its recipe, not as a
+ * project, lib/myRecipes), and recipe cards made from a cookbook
  * ("Print as recipe cards", `ProjectMeta.cardsFromCookbook`) from the start,
  * since the cook made them on purpose from a book they keep.
  *
@@ -117,6 +119,7 @@ export function keepsItself({
   cardsFromCookbook,
   askedToKeep = false,
   untouchedBook = false,
+  editedRecipe = false,
 }: {
   cookbookMode: boolean;
   recipeCount: number;
@@ -124,11 +127,14 @@ export function keepsItself({
   askedToKeep?: boolean;
   /** A new cookbook exactly as it was made (app/print/state/untouchedBook.ts). */
   untouchedBook?: boolean;
+  /** One recipe, changed since it arrived (`useEditedRecipe`, same file). */
+  editedRecipe?: boolean;
 }): boolean {
   return (
     askedToKeep ||
     (cookbookMode && !(untouchedBook && recipeCount === 0)) ||
     recipeCount >= 2 ||
+    (editedRecipe && recipeCount >= 1) ||
     Boolean(cardsFromCookbook && recipeCount >= 1)
   );
 }

@@ -1,372 +1,395 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { SelectButton, SelectionBar } from "@/components/SelectionBar";
 import { EmptyState } from "@/components/EmptyState";
-import { SearchField } from "@/components/SearchField";
-import { MenuChoiceButton } from "@/components/MenuChoiceButton";
-import { DataTable, type DataTableColumn } from "@/components/DataTable";
-import {
-  BookIcon,
-  FilterIcon,
-  ICON_SIZE,
-  MoreHorizontalIcon,
-  PrintIcon,
-  SortIcon,
-  SpinnerIcon,
-  TrashIcon,
-} from "@/components/icons";
-import {
-  visibleLibraryRows,
-  type LibraryFilter,
-  type LibraryRow,
-  type LibrarySort,
-} from "@/lib/recipeLibrary";
+import { CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, RecipeIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { withRecipeCount } from "@/lib/importSelection";
+import { loadOnDemand } from "@/lib/loadOnDemand";
+import { isIn, recipeDetail, rowIds, type StartTarget } from "@/lib/myRecipes";
+import { visibleLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
+import type { PrintProjectSummary } from "@/types/recipe";
 
-/** Rows drawn at first, and added each time the list nears its end. */
-const PAGE_SIZE = 50;
+const AddToProjectDialog = loadOnDemand(() => import("@/components/projects/AddToProjectDialog").then((m) => m.AddToProjectDialog));
 
-function shortDate(timestamp: number): string {
-  return Number.isFinite(timestamp) && timestamp > 0
-    ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(timestamp)
-    : "";
-}
+/** Rows drawn at a time. More join as the end of the list comes near, so a
+    thousand recipes open as fast as ten. */
+const DRAWN_AT_ONCE = 60;
 
-const SORT_OPTIONS: Array<{ value: LibrarySort; label: string }> = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "edited", label: "Recently edited" },
-  { value: "az", label: "A to Z" },
-];
-
-/** The page the recipe came from, when it is one a browser can open. */
-function sourceLink(row: LibraryRow): string | null {
-  const url = row.recipe.sourceUrl || row.item.originalUrl;
-  return url && /^https?:\/\//i.test(url) ? url : null;
-}
-
-const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
-  {
-    id: "name",
-    header: "Name",
-    pinned: true,
-    cell: (row) => {
-      const link = sourceLink(row);
-      return (
-        <div className="flex min-w-0 items-center gap-cp-2 sm:gap-cp-3">
-          {row.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={row.image}
-              alt=""
-              referrerPolicy="no-referrer"
-              loading="lazy"
-              className="h-8 w-8 flex-shrink-0 rounded-lg object-cover sm:h-10 sm:w-10"
-            />
-          ) : (
-            <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft sm:h-10 sm:w-10" aria-hidden>
-              <BookIcon size={ICON_SIZE.md} />
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-cp-small font-bold leading-snug text-ink sm:text-cp-body">{row.title}</p>
-            {link && (
-              <a
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block truncate text-cp-caption text-ink-soft underline-offset-2 hover:text-ink hover:underline"
-              >
-                {row.sourceHost ?? link}
-              </a>
-            )}
-          </div>
-        </div>
-      );
-    },
-  },
-  {
-    id: "project",
-    header: "Project",
-    width: "220px",
-    phoneWidth: "150px",
-    cell: (row) => {
-      if (row.projects.length === 0) return <span className="text-ink-soft">Not in a project</span>;
-      const [first, ...rest] = row.projects;
-      return (
-        <span className="block truncate" title={row.projects.map((ref) => ref.title).join(", ")}>
-          {/* Opens the project. Plain text at rest; the colour and underline
-              on hover or press say it's a link. */}
-          <Link
-            href={`/print?project=${encodeURIComponent(first.id)}`}
-            className="rounded-sm text-ink underline-offset-2 hover:text-accent-ink hover:underline active:text-accent-ink active:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
-          >
-            {first.title}
-          </Link>
-          {rest.length > 0 && <span className="text-ink-soft"> and {rest.length} more</span>}
-        </span>
-      );
-    },
-  },
-  {
-    id: "added",
-    header: "Date added",
-    width: "140px",
-    phoneWidth: "112px",
-    className: "whitespace-nowrap text-ink-soft",
-    cell: (row) => shortDate(row.addedAt),
-  },
-];
+type Ids = readonly string[];
+const among = (ids: Ids) => {
+  const wanted = new Set(ids);
+  return (row: LibraryRow) => rowIds(row).some((id) => wanted.has(id));
+};
 
 /**
- * Your recipes, as a table (components/DataTable): one row per recipe, which
- * stays readable at hundreds. Search, Sort and Filter above it; tick recipes to start a
- * cookbook or recipe cards from them (separate copies, see lib/recipeLibrary),
- * or delete them from the selection bar. One that is also in a project stays
- * in the project (`removeLibraryRows`).
+ * Every recipe we keep for a cook, signed in or out, on My recipes. Pressing
+ * one opens it in /print, as it was last formatted, the way pressing a project
+ * opens that (Amelia, 2027-01-01); nothing else here shows a recipe. "⋯" adds it
+ * to a project or deletes it, and Select prints or adds several.
+ * A project gets separate copies (lib/recipeLibrary), and a deleted recipe
+ * stays in any project it is in.
  */
 export function RecipeLibrary({
   rows,
+  query,
   loading,
   loadingMore = false,
+  printsKnown = true,
   error,
+  signedIn,
+  projects,
+  chooseAll = false,
   onRetry,
+  onSignIn,
   onStart,
   onDelete,
 }: {
   rows: LibraryRow[];
+  /** The page's search. */
+  query: string;
   loading: boolean;
   /** The rest of the projects are still being read. */
   loadingMore?: boolean;
+  /** Whether it's known which recipes have a saved print to reopen. */
+  printsKnown?: boolean;
   error: string | null;
+  signedIn: boolean;
+  /** The projects recipes can be added to. */
+  projects: readonly PrintProjectSummary[];
+  /** Opens with every recipe ticked: "Create a cookbook" on the home page. */
+  chooseAll?: boolean;
   onRetry: () => void;
-  onStart: (chosen: LibraryRow[], cookbook: boolean) => void;
+  onSignIn: () => void;
+  /** Answers false when nothing was started, which `error` then explains. */
+  onStart: (chosen: LibraryRow[], target: StartTarget) => Promise<boolean>;
   onDelete: (rows: LibraryRow[]) => Promise<void>;
 }) {
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<LibrarySort>("newest");
-  const [filter, setFilter] = useState<LibraryFilter>("all");
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [shown, setShown] = useState(PAGE_SIZE);
-  /** The selection a Delete is asking about. */
-  const [pendingDelete, setPendingDelete] = useState<LibraryRow[] | null>(null);
+  const [selecting, setSelecting] = useState(chooseAll);
+  /** The mode was changed here, rather than by how the page opened. */
+  const [pressed, setPressed] = useState(false);
+  /** The ticked recipes, by every name each goes by (`rowIds`). "all" is every one of them, those still loading too. */
+  const [selected, setSelected] = useState<ReadonlySet<string> | "all">(() => (chooseAll ? "all" : new Set()));
+  /** What Add to project is open for. */
+  const [adding, setAdding] = useState<Ids | "chosen" | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Ids | null>(null);
   const [deleting, setDeleting] = useState(false);
+  /** A press that leaves the page, until it goes. */
+  const [starting, setStarting] = useState<{ what: Ids | "chosen"; target: StartTarget } | null>(null);
+  const begunRef = useRef(false);
 
-  const filterOptions = useMemo(() => {
-    const seen = new Map<string, { id: string; title: string; cookbook: boolean }>();
-    rows.forEach((row) => row.projects.forEach((ref) => seen.set(ref.id, ref)));
-    const projects = Array.from(seen.values()).sort(
-      (a, b) => Number(b.cookbook) - Number(a.cookbook) || a.title.localeCompare(b.title),
-    );
-    return [
-      { value: "all", label: "All recipes" },
-      { value: "loose", label: "Not in a project" },
-      ...projects.map((ref) => ({ value: ref.id, label: ref.title })),
-    ];
-  }, [rows]);
+  const all = useMemo(() => visibleLibraryRows(rows, ""), [rows]);
+  const visible = useMemo(() => visibleLibraryRows(rows, query), [rows, query]);
+  const projectIds = useMemo(() => new Set(projects.map((project) => project.id)), [projects]);
+  const isChosen = (row: LibraryRow) => selected === "all" || rowIds(row).some((id) => selected.has(id));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const chosen = useMemo(() => all.filter(isChosen), [all, selected]);
+  const allVisibleChosen = visible.length > 0 && visible.every(isChosen);
+  const hiddenChosen = query.trim() ? chosen.length - visible.filter(isChosen).length : 0;
 
-  const visible = useMemo(() => visibleLibraryRows(rows, { query, filter, sort }), [rows, query, filter, sort]);
-  const chosen = useMemo(() => rows.filter((row) => selected.has(row.key)), [rows, selected]);
-
-  // Infinite scroll: more rows join as the end of the list nears.
-  const endRef = useRef<HTMLDivElement | null>(null);
-  const hasMore = visible.length > shown;
+  // Every recipe was asked for, so a press waits for the ones still loading
+  // rather than leave them out; and one that has a saved print waits to find it.
+  // If they can't be read, the page says so.
+  const waiting =
+    starting !== null &&
+    ((starting.what === "chosen" ? selected === "all" && loadingMore : starting.target === "print" && !printsKnown) ||
+      // What a project has already isn't added to it again.
+      (typeof starting.target === "object" && loadingMore));
   useEffect(() => {
-    const end = endRef.current;
-    if (!end || !hasMore) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setShown((count) => count + PAGE_SIZE);
-      },
-      { rootMargin: "0px 0px 800px 0px" },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [hasMore, shown]);
-
-  function toggle(key: string) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
+    if (!starting || begunRef.current || waiting) return;
+    const what = starting.what === "chosen" ? chosen : all.filter(among(starting.what));
+    if (what.length === 0) return setStarting(null);
+    begunRef.current = true;
+    void onStart(what, starting.target).then((started) => {
+      if (started) return;
+      begunRef.current = false;
+      setStarting(null);
     });
-  }
+  }, [starting, waiting, chosen, all, onStart]);
+  const start = (what: Ids | "chosen", target: StartTarget) => setStarting((current) => current ?? { what, target });
+  const opening = (row: LibraryRow) => starting?.target === "print" && starting.what !== "chosen" && among(starting.what)(row);
 
-  /** The header checkbox: clears a selection, or selects every match. */
-  function toggleAllVisible() {
-    setSelected((current) => (current.size > 0 ? new Set() : new Set(visible.map((row) => row.key))));
-  }
-
-  async function confirmDelete() {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    try {
-      await onDelete(pendingDelete);
-      setSelected((current) => {
-        const next = new Set(current);
-        pendingDelete.forEach((row) => next.delete(row.key));
-        return next;
-      });
-      setPendingDelete(null);
-    } finally {
+  // A recipe that is also in a project is remembered as deleted, so a delete
+  // waits until every project has been read.
+  const toDelete = useMemo(() => (pendingDelete ? all.filter(among(pendingDelete)) : []), [all, pendingDelete]);
+  const deletingRef = useRef(false);
+  useEffect(() => {
+    if (!deleting || loadingMore || deletingRef.current) return;
+    deletingRef.current = true;
+    void onDelete(toDelete).finally(() => {
+      deletingRef.current = false;
+      const gone = new Set(toDelete.flatMap(rowIds));
+      setSelected((current) => (current === "all" ? current : new Set([...current].filter((id) => !gone.has(id)))));
       setDeleting(false);
-    }
+      setPendingDelete(null);
+    });
+  }, [deleting, loadingMore, toDelete, onDelete]);
+
+  function setChosen(which: LibraryRow[], on: boolean) {
+    const next = new Set(chosen.flatMap(rowIds));
+    which.flatMap(rowIds).forEach((id) => (on ? next.add(id) : next.delete(id)));
+    setSelected(next);
+  }
+  function toggleAllVisible() {
+    if (!query.trim()) return setSelected(allVisibleChosen ? new Set() : "all");
+    setChosen(visible, !allVisibleChosen);
+  }
+  function choose(on: boolean) {
+    setPressed(true);
+    setSelecting(on);
+    setSelected(new Set());
   }
 
-  const deleteInProjects = (pendingDelete ?? []).filter((row) => row.projects.length > 0);
+  const { drawn, end } = useDrawn(visible, query);
+  const addingRows = adding === "chosen" ? chosen : adding ? all.filter(among(adding)) : [];
+  const inProjects = toDelete.filter((row) => row.projects.length > 0);
 
   if (loading) {
     return (
-      <div className="recipe-loading-state min-h-48">
+      <section aria-label="Recipes" className="recipe-loading-state min-h-48">
         <SpinnerIcon size={ICON_SIZE.lg} />
         <span>Loading your recipes…</span>
-      </div>
+      </section>
     );
   }
 
-  if (error && rows.length === 0) {
-    return (
-      <EmptyState
-        title="We couldn’t load your recipes"
-        description={error}
-        action={<button type="button" className="btn btn-secondary" onClick={onRetry}>Try again</button>}
-      />
-    );
-  }
-
-  if (rows.length === 0) {
-    return (
-      <EmptyState
-        icon={<BookIcon size={28} />}
-        title="No recipes yet"
-        description="Every recipe you import shows up here, so you can use it again anytime."
-      />
-    );
-  }
+  const signIn = (
+    <button
+      type="button"
+      className="border-0 bg-transparent p-0 font-semibold text-ink underline underline-offset-2 touch:-my-3 touch:py-3"
+      onClick={onSignIn}
+    >
+      Sign in
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-cp-4">
-      <div className="flex items-center gap-cp-2">
-        <SearchField
-          className="flex-1"
-          placeholder="Search by name, ingredient or site"
-          label="Search your recipes"
-          value={query}
-          onChange={(next) => {
-            setQuery(next);
-            setShown(PAGE_SIZE);
-          }}
-        />
-        <MenuChoiceButton
-          label="Sort recipes"
-          icon={<SortIcon size={ICON_SIZE.md} />}
-          sections={[{
-            options: SORT_OPTIONS,
-            value: sort,
-            onChange: (next: LibrarySort) => {
-              setSort(next);
-              setShown(PAGE_SIZE);
-            },
-          }]}
-        />
-        <MenuChoiceButton
-          label="Filter recipes"
-          icon={<FilterIcon size={ICON_SIZE.md} />}
-          sections={[{
-            options: filterOptions,
-            value: filter,
-            onChange: (next: LibraryFilter) => {
-              setFilter(next);
-              setShown(PAGE_SIZE);
-            },
-          }]}
-        />
+    <section aria-labelledby="recipes-heading">
+      <div className="library-head">
+        <h2 id="recipes-heading" className="library-head__title">
+          Recipes{" "}
+          {all.length > 0 && <span className="library-head__count">{(query.trim() ? visible : all).length.toLocaleString()}</span>}
+        </h2>
+        {visible.length > 0 && !selecting && <SelectButton takeFocus={pressed} onSelect={() => choose(true)} />}
       </div>
 
-      {error && <p className="field-error" role="alert">{error}</p>}
-
-      {visible.length === 0 ? (
-        <EmptyState title="No matches" description="Try a different name, ingredient or site." />
-      ) : (
-        <DataTable
-          label={`Your recipes, ${visible.length}`}
-          rows={visible.slice(0, shown)}
-          rowKey={(row) => row.key}
-          columns={COLUMNS}
-          selection={{
-            selected,
-            matching: visible.map((row) => row.key),
-            onToggle: toggle,
-            onToggleAll: toggleAllVisible,
-            rowLabel: (row) => `Select ${row.title}`,
-          }}
-          stickyHeader
-          minWidth="480px"
-          bleedOnPhone
-          selectionActions={
-            <>
-              <button type="button" className="btn btn-primary btn-compact" onClick={() => onStart(chosen, true)}>
-                <BookIcon size={ICON_SIZE.md} />
-                <span className="data-table__label-long">Make a cookbook</span>
-                <span className="data-table__label-short">Cookbook</span>
-              </button>
-              <button type="button" className="btn btn-secondary btn-compact" onClick={() => onStart(chosen, false)}>
-                <PrintIcon size={ICON_SIZE.md} />
-                <span className="data-table__label-long">Print as recipe cards</span>
-                <span className="data-table__label-short">Recipe cards</span>
-              </button>
-              <SelectionOverflow onDelete={() => setPendingDelete(chosen)} />
-            </>
-          }
-        />
+      {!signedIn && all.length > 0 && (
+        <p className="mb-cp-2 text-cp-small text-ink-soft">Saved in this browser. {signIn} to save them to your account.</p>
       )}
 
-      {hasMore && <div ref={endRef} aria-hidden className="h-px" />}
-      {loadingMore && !hasMore && (
+      {error && (
+        <div className="mb-cp-3 flex flex-wrap items-center gap-cp-3">
+          <p className="field-error" role="alert">{error}</p>
+          <button type="button" className="btn btn-secondary btn-compact" onClick={onRetry}>Try again</button>
+        </div>
+      )}
+
+      {visible.length === 0 ? (
+        all.length > 0 && !loadingMore ? (
+          <p className="text-cp-small text-ink-soft">No recipes match.</p>
+        ) : (
+          !loadingMore && !error && (
+            <EmptyState
+              icon={<RecipeIcon size={28} />}
+              title="No recipes yet"
+              description="Recipes you import are kept here, ready to print again."
+              action={signedIn ? undefined : <p className="text-cp-body text-ink-soft">{signIn} to see the ones in your account.</p>}
+            />
+          )
+        )
+      ) : (
+        <ul className="recipe-rows">
+          {drawn.map((row) => (
+            <li key={row.key} className="recipe-row">
+              <RowPhoto url={row.image} />
+              <div className="recipe-row__text">
+                {selecting ? (
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isChosen(row)}
+                    className="recipe-row__title"
+                    onClick={() => setChosen([row], !isChosen(row))}
+                  >
+                    {row.title}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="recipe-row__title"
+                    aria-busy={opening(row) || undefined}
+                    onClick={() => start(rowIds(row), "print")}
+                  >
+                    {row.title}
+                  </button>
+                )}
+                <p className="recipe-row__detail">{opening(row) ? "Opening…" : recipeDetail(row)}</p>
+              </div>
+              {selecting ? (
+                <span aria-hidden className={`recipe-row__tick${isChosen(row) ? " is-ticked" : ""}`}>
+                  {isChosen(row) && <CheckIcon size={ICON_SIZE.sm} />}
+                </span>
+              ) : (
+                <div className="recipe-row__actions">
+                  <MoreActions
+                    className="icon-button--bare"
+                    label={`More actions for ${row.title}`}
+                    actions={[
+                      { label: "Add to project", icon: PlusIcon, run: () => setAdding(rowIds(row)) },
+                      { label: "Delete", icon: TrashIcon, danger: true, run: () => setPendingDelete(rowIds(row)) },
+                    ]}
+                  />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {end}
+      {loadingMore && (
         <div className="recipe-loading-state">
           <SpinnerIcon size={ICON_SIZE.md} />
           <span>Loading more recipes…</span>
         </div>
       )}
 
+      {selecting && all.length > 0 && (
+        <SelectionBar
+          count={chosen.length}
+          hidden={hiddenChosen}
+          allSelected={allVisibleChosen}
+          canSelectAll={visible.length > 0}
+          takeFocus={pressed}
+          onToggleAll={toggleAllVisible}
+          onClose={() => choose(false)}
+        >
+          <MoreActions
+            label="More actions"
+            disabled={chosen.length === 0}
+            actions={[
+              ...(chooseAll ? [{ label: "Add to project", icon: PlusIcon, run: () => setAdding("chosen") }] : []),
+              { label: "Delete", icon: TrashIcon, danger: true, run: () => setPendingDelete(chosen.flatMap(rowIds)) },
+            ]}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={chosen.length === 0}
+            aria-busy={(starting?.what === "chosen" && starting.target === "print") || undefined}
+            onClick={() => start("chosen", "print")}
+          >
+            {starting?.what === "chosen" && starting.target === "print" ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} className="max-sm:hidden" />}
+            Print
+          </button>
+          {/* Sent here to make a cookbook: that is the button, not one more choice. */}
+          {chooseAll ? (
+            <button
+              type="button"
+              className="selection-bar__main btn btn-primary"
+              disabled={chosen.length === 0}
+              aria-busy={starting?.target === "cookbook" || undefined}
+              onClick={() => start("chosen", "cookbook")}
+            >
+              {starting?.target === "cookbook" && <SpinnerIcon size={ICON_SIZE.md} />}
+              <span className="lg:hidden">Create cookbook</span>
+              <span className="max-lg:hidden">{`Create cookbook with ${chosen.length} recipe${chosen.length === 1 ? "" : "s"}`}</span>
+            </button>
+          ) : (
+            <button type="button" className="selection-bar__main btn btn-primary" disabled={chosen.length === 0} onClick={() => setAdding("chosen")}>
+              <PlusIcon size={ICON_SIZE.md} />
+              Add to project
+            </button>
+          )}
+        </SelectionBar>
+      )}
+
+      <AddToProjectDialog
+        open={adding !== null && addingRows.length > 0}
+        count={addingRows.length}
+        title={addingRows.length === 1 ? addingRows[0]!.title : undefined}
+        projects={projects}
+        alreadyIn={(project) => addingRows.filter((row) => isIn(row, project.id)).length}
+        busy={adding && starting ? starting.target : null}
+        error={error}
+        onClose={() => setAdding(null)}
+        onChoose={(target) => adding && start(adding, target)}
+      />
+
       <ConfirmDialog
         open={pendingDelete !== null}
-        title={
-          pendingDelete?.length === 1
-            ? `Delete “${pendingDelete[0].title}”?`
-            : `Delete ${pendingDelete?.length ?? 0} recipes?`
-        }
+        title={toDelete.length === 1 ? `Delete “${toDelete[0]!.title}”?` : `${withRecipeCount("Delete", toDelete.length)}?`}
         description={
-          deleteInProjects.length === 0
-            ? `${pendingDelete?.length === 1 ? "It" : "They"}’ll be permanently removed from your recipes.`
-            : deleteInProjects.length === 1 && pendingDelete?.length === 1
-              ? `It’s removed from your recipes. It stays in ${deleteInProjects[0].projects.map((ref) => ref.title).join(" and ")}, where you can edit or remove it.`
+          inProjects.length === 0
+            ? `${toDelete.length === 1 ? "It" : "They"}’ll be permanently removed from your recipes.`
+            : toDelete.length === 1
+              ? inProjects[0]!.projects.every((ref) => !projectIds.has(ref.id))
+                ? "It’s removed from your recipes. The print you saved of it moves to your projects."
+                : `It’s removed from your recipes. It stays in ${inProjects[0]!.projects.map((ref) => ref.title).join(" and ")}, where you can edit or remove it.`
               : "They’re removed from your recipes. Any that are in a project stay there, where you can edit or remove them."
         }
         confirmLabel="Delete"
         confirmIcon={<TrashIcon size={ICON_SIZE.md} />}
         busy={deleting}
         onCancel={() => setPendingDelete(null)}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={() => setDeleting(true)}
       />
-    </div>
+    </section>
   );
 }
 
-/** The selection's less common actions, behind a "⋯": Delete. */
-function SelectionOverflow({ onDelete }: { onDelete: () => void }) {
+/** The rows to draw so far, and what goes under them to ask for more. */
+function useDrawn(rows: LibraryRow[], query: string) {
+  const [shown, setShown] = useState({ query, count: DRAWN_AT_ONCE });
+  const count = shown.query === query ? shown.count : DRAWN_AT_ONCE;
+  const more = rows.length > count;
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const at = endRef.current;
+    if (!more || !at) return;
+    const addMore = () => setShown({ query, count: count + DRAWN_AT_ONCE });
+    if (typeof IntersectionObserver === "undefined") return addMore();
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && addMore(), { rootMargin: "1200px" });
+    observer.observe(at);
+    return () => observer.disconnect();
+  }, [more, count, query]);
+  return { drawn: more ? rows.slice(0, count) : rows, end: more ? <div ref={endRef} aria-hidden className="h-px" /> : null };
+}
+
+function RowPhoto({ url }: { url?: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <span aria-hidden className="recipe-row__photo">
+      {url && !url.startsWith("blob:") && failed !== url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)} />
+      ) : (
+        <RecipeIcon size={ICON_SIZE.lg} />
+      )}
+    </span>
+  );
+}
+
+export interface MenuAction {
+  label: string;
+  icon: typeof TrashIcon;
+  danger?: boolean;
+  run: () => void;
+}
+
+/** Less common actions, behind a "⋯". */
+export function MoreActions({ label, actions, className, disabled }: { label: string; actions: MenuAction[]; className?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   return (
     <>
       <IconButton
         ref={anchorRef}
-        aria-label="More actions"
-        title="More actions"
+        className={className}
+        aria-label={label}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         selected={open}
@@ -375,19 +398,22 @@ function SelectionOverflow({ onDelete }: { onDelete: () => void }) {
         <MoreHorizontalIcon size={ICON_SIZE.md} />
       </IconButton>
       {open && (
-        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label="More actions">
-          <button
-            type="button"
-            role="menuitem"
-            className="cp-menu__item cp-menu__item--danger"
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-          >
-            <TrashIcon size={ICON_SIZE.md} />
-            Delete
-          </button>
+        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label={label} align="end">
+          {actions.map(({ label: name, icon: Icon, danger, run }) => (
+            <button
+              key={name}
+              type="button"
+              role="menuitem"
+              className={`cp-menu__item${danger ? " cp-menu__item--danger" : ""}`}
+              onClick={() => {
+                setOpen(false);
+                run();
+              }}
+            >
+              <Icon size={ICON_SIZE.md} />
+              {name}
+            </button>
+          ))}
         </AnchoredMenu>
       )}
     </>

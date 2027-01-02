@@ -19,8 +19,9 @@ const CASES: Array<{ look?: Partial<ResolvedThemeLook>; pageLooks?: PageLooks; c
   { look: { utensil: "fork" }, changes: ["utensil"] },
   { look: { titleFont: "lora" }, changes: ["titleFont"] },
   { look: { textFont: "lora" }, changes: ["bodyFont"] },
-  { look: { stacked: true }, changes: ["stacked"] },
-  { look: { sideBySide: true }, changes: ["sideBySide"] },
+  // Every layout is free (Amelia, 2027-01-02).
+  { look: { stacked: true }, changes: [] },
+  { look: { sideBySide: true }, changes: [] },
   { look: { photoScale: 1.1 }, changes: ["photoSize"] },
   { look: { artScale: sizesAtScale(1.1).artScale }, changes: ["artSize"] },
   // Text alone, from the Sizes panel.
@@ -38,7 +39,7 @@ const CASES: Array<{ look?: Partial<ResolvedThemeLook>; pageLooks?: PageLooks; c
     { look: { fontScale, ...sizesAtScale(fontScale) }, changes: [] as ProChange[] },
     { look: { fontScale, ...sizesAtScale(fontScale), artScale: 1 as const }, changes: [] as ProChange[] },
     // Scale doesn't hide what else is Pro.
-    { look: { fontScale, ...sizesAtScale(fontScale), stacked: true }, changes: ["stacked"] as ProChange[] },
+    { look: { fontScale, ...sizesAtScale(fontScale), stacked: true, accent: "x" as ResolvedThemeLook["accent"] }, changes: ["accent"] as ProChange[] },
   ]),
 ];
 
@@ -54,7 +55,7 @@ describe("what makes a design Pro", () => {
 
   it("gives every change one home: the theme, Layout, or the recipe's own page", () => {
     const every = [...new Set(CASES.flatMap(({ changes }) => changes))];
-    expect(every).toHaveLength(12);
+    expect(every).toHaveLength(10);
     for (const change of every) {
       const homes = [themeProChanges([change]).length > 0, layoutProChanges([change]).length > 0, change === "recipeTextSize"];
       expect(homes.filter(Boolean), change).toHaveLength(1);

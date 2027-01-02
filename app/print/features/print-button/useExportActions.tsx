@@ -27,6 +27,7 @@ import { withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { useEffect, useRef } from "react";
+import { layoutChoiceOf } from "@/lib/recipeLayoutChoice";
 import { printedScale } from "@/lib/themeLooks";
 import { useBookSettingsStore, useCookbookExportStore, usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
@@ -110,7 +111,7 @@ export function useExportActions({ nothingToPrint = false, proLocked, proLockFea
         revenueCatUserId,
         browserHasPro,
       });
-      track("card_download_started", { output, recipeCount, scale: printedScale(themeLook) });
+      track("card_download_started", { output, recipeCount, scale: printedScale(themeLook), layout: layoutChoiceOf(themeLook) });
       // Counts toward Add more's "Print the rest all at once" (lib/soloPrintCount).
       recordFinishedPrint(items);
       if (skippedPhotos.length > 0) {

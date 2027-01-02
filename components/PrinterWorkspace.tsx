@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
@@ -21,6 +21,8 @@ import { nextPaint } from "@/lib/nextPaint";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { OpeningStatus } from "@/components/OpeningStatus";
+import { holdSavedTiles } from "@/lib/savedWorkPlace";
+import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import type { CookbookChoice } from "@/components/WhichCookbookDialog";
 import type { ImportMethod, ImportTab, PrintProjectSummary, QueueItem } from "@/types/recipe";
@@ -29,6 +31,20 @@ import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/i
 const WhichCookbookDialog = dynamic(
   () => retryChunkLoad(() => import("@/components/WhichCookbookDialog")).then((m) => m.WhichCookbookDialog),
   { ssr: false, loading: OpeningStatus },
+);
+
+/** After the page, which most people open to print something new. Outlines
+    hold its place, and it is simply missing if it can't load. */
+const SavedWorkCard = dynamic(
+  () =>
+    retryChunkLoad(() => import("@/components/SavedWorkCard")).then(
+      (m) => m.SavedWorkCard,
+      () => () => null,
+    ),
+  {
+    ssr: false,
+    loading: () => <SavedWorkWaiting />,
+  },
 );
 
 /** How long Start a cookbook waits to learn which cookbooks this cook has.
@@ -96,12 +112,15 @@ export function PrinterWorkspace({
   /** A handoff is on its way to /print, so the submit wears a spinner instead
       of its arrow. Stays true for the rest of this page's life — see `handoff`. */
   const [opening, setOpening] = useState(false);
+  /** The project they left is filed, so the card below can name it. */
+  const [settled, setSettled] = useState(false);
   /** Set from the first moment of a handoff, before `opening` can render. A
       paste starts one on its own, and the button is often pressed right after
       it out of habit. */
   const handingOffRef = useRef(false);
   // Shared with the page around it, which changes with the tab too.
   const { kind: importKind } = useHomeKind();
+  useLayoutEffect(() => holdSavedTiles(importKind), [importKind]);
   const leftCookbookRef = useRef(false);
   /** This load is the end of a purchase's sign-in, already sent back to it. */
   const sentBackRef = useRef(false);
@@ -200,6 +219,7 @@ export function PrinterWorkspace({
     startNewProject();
     // Which project it was, too: the next person here may not be its cook.
     forgetWorkingBase();
+    setSettled(true);
   }, [hydrated, metaHydrated, meta, items, clear, startNewProject, router]);
 
   /**
@@ -300,6 +320,14 @@ export function PrinterWorkspace({
       setOpening(false);
     } else if (choice.to === "new") void send({ kind: "empty" }, "cookbook");
     else void open(`/print?project=${encodeURIComponent(choice.projectId)}`);
+  }
+
+  /** The cookbook on the card below, opened. False while something else is already opening. */
+  function openSaved(page: string): boolean {
+    if (handingOffRef.current) return false;
+    handingOffRef.current = true;
+    void open(page);
+    return true;
   }
 
   /** Stashes the payload for /print and goes there. */
@@ -434,9 +462,8 @@ export function PrinterWorkspace({
           )}
         </div>
       ) : (
-      <>
-      {/* Warmed on the first touch anywhere in the panel, which covers typing,
-          dropping a photo and opening a library alike — see `warmWorkspace`. */}
+      /* Warmed on the first touch anywhere in the panel, which covers typing,
+          dropping a photo and opening a library alike — see `warmWorkspace`. */
       <div
         className="rp-workspace-import"
         onPointerDownCapture={warmWorkspace}
@@ -462,9 +489,12 @@ export function PrinterWorkspace({
           </p>
         )}
       </div>
+      )}
+      {settled ? <SavedWorkCard kind={importKind} onOpen={openSaved} onWarm={warmWorkspace} /> : <SavedWorkWaiting />}
       {/* Starts an empty book from the Recipe cards tab, so it reaches
           `handoff` as a cookbook. Not under the Cookbook tab, which already is
           this pitch. */}
+      {importKind !== "cookbook" && (
       <HolidayCookbookBanner
         busy={opening}
         onWarm={warmWorkspace}
@@ -473,7 +503,6 @@ export function PrinterWorkspace({
           void handoff({ kind: "empty" }, "cookbook");
         }}
       />
-      </>
       )}
     </div>
   );

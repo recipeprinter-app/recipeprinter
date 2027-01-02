@@ -74,9 +74,9 @@ describe("recipe layout", () => {
     expect(withLook(side, "classic", { stacked: true, sideBySide: false })).toEqual({ classic: { stacked: true } });
   });
 
-  it("is Pro either way, and Auto is not", () => {
-    expect(isProCustomized(lookFor({ classic: { stacked: true } }, "classic"))).toBe(true);
-    expect(isProCustomized(lookFor({ classic: { sideBySide: true } }, "classic"))).toBe(true);
+  it("is free, whichever is picked", () => {
+    expect(isProCustomized(lookFor({ classic: { stacked: true } }, "classic"))).toBe(false);
+    expect(isProCustomized(lookFor({ classic: { sideBySide: true } }, "classic"))).toBe(false);
     expect(isProCustomized(lookFor({}, "classic"))).toBe(false);
   });
 });

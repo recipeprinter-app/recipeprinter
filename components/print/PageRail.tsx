@@ -70,7 +70,8 @@ import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { OrganizeFilterMenu } from "@/components/print/OrganizeFilterMenu";
 import { OrganizeSelectionBar } from "@/components/print/OrganizeSelectionBar";
-import { TableCheckbox } from "@/components/DataTable";
+import { SelectButton } from "@/components/SelectionBar";
+import { TableCheckbox } from "@/components/TableCheckbox";
 import { bookCategories } from "@/lib/recipeCategories";
 import {
   isOrganizeViewActive,
@@ -352,6 +353,8 @@ export function PageRail(props: PageRailProps) {
     addMenuRef,
   } = props;
   const {
+    selecting,
+    startSelecting,
     effectiveRailSelection,
     setRailAnchorId,
     toggleRailSelection,
@@ -645,12 +648,17 @@ export function PageRail(props: PageRailProps) {
   // title, and a column of page pictures only made the book longer to scroll.
   const showThumbs = !organizeMode;
 
+  // The bar took focus from Select, so Select takes it back when the bar goes.
+  const selectedOnce = useRef(false);
+  useEffect(() => {
+    if (selecting || !organizeMode) selectedOnce.current = selecting;
+  }, [selecting, organizeMode]);
   // Right-clicking a tile in the organizer offers the drag's destinations as a
   // list — the same moves, for a book too long to drag across. The ids are
   // captured when the menu opens so it acts on what was right-clicked even if
   // the selection changes underneath it.
   const [tileMenu, setTileMenu] = useState<
-    { x: number; y: number; ids: string[]; label: string } | null
+    { x: number; y: number; above?: number; ids: string[]; label: string } | null
   >(null);
   const addMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const addMenuPanelRef = useRef<HTMLDivElement | null>(null);
@@ -663,7 +671,7 @@ export function PageRail(props: PageRailProps) {
     if (!inSelection) clearRailSelection();
     openMoveMenu({ x: event.clientX, y: event.clientY }, inSelection ? orderedRailSelection() : [recipeId], label);
   }
-  function openMoveMenu(at: { x: number; y: number }, ids: string[], label = "recipe") {
+  function openMoveMenu(at: { x: number; y: number; above?: number }, ids: string[], label = "recipe") {
     setTileMenu({ ...at, ids, label: ids.length > 1 ? `Move ${ids.length} recipes to` : `Move ${label} to` });
   }
 
@@ -964,7 +972,6 @@ export function PageRail(props: PageRailProps) {
               <div className="recipe-organize-bar__find">
                 <div className="recipe-organize-bar__search" ref={searchInputRef}>
                   <SearchField
-                    size="compact"
                     placeholder={replaceOpen ? "Find" : "Search recipes"}
                     label={replaceOpen ? "Find" : "Search recipes"}
                     value={searchQuery}
@@ -1112,6 +1119,9 @@ export function PageRail(props: PageRailProps) {
                     )}
                   </div>
                 )}
+                {organizeRecipes.length > 0 && !replacing && !selecting && (
+                  <SelectButton className="btn-header recipe-organize-bar__select" takeFocus={selectedOnce.current} onSelect={startSelecting} />
+                )}
                 {/* Sections are made in here, so the control to make one is in
                     here too. Two jobs, one button: with recipes selected it
                     wraps THOSE into a new section, and with nothing selected it
@@ -1137,14 +1147,14 @@ export function PageRail(props: PageRailProps) {
                 </button>
               </div>
               {/* Not while replacing: the tiles' checkboxes are Replace's then. */}
-              {organizeRecipes.length > 0 && !replacing && (
+              {selecting && !replacing && (
                 <OrganizeSelectionBar
                   shownIds={shownRecipeIds}
                   selected={effectiveRailSelection}
                   onSelectShown={(select) => setRailSelected(shownRecipeIds, select)}
                   onMove={(at) => openMoveMenu(at, orderedRailSelection())}
                   onDelete={() => askToDelete(deleteOfRecipes(orderedRailSelection()))}
-                  onClear={clearRailSelection}
+                  onClose={clearRailSelection}
                 />
               )}
               {/* Replace: a second line under Find, so the two read as one
@@ -1152,8 +1162,8 @@ export function PageRail(props: PageRailProps) {
                   below are its preview. */}
               {replaceOpen && replaceInRecipes && (
                 <div className="recipe-organize-bar__replace">
-                  <div className="search-field search-field--compact recipe-organize-bar__replace-field">
-                    <ReplaceIcon size={ICON_SIZE.sm} />
+                  <div className="search-field recipe-organize-bar__replace-field">
+                    <ReplaceIcon size={ICON_SIZE.md} />
                     <input
                       type="text"
                       className="search-field__input recipe-organize-bar__replace-input"
@@ -1724,7 +1734,7 @@ export function PageRail(props: PageRailProps) {
                       } ${(recipeNav || dividerSection) ? "recipe-page-rail__item--draggable" : ""} ${
                         recipeNav && railShake?.recipeId === recipeNav.recipeId ? "is-shaking" : ""
                       } ${recipeNav && effectiveRailSelection.has(recipeNav.recipeId) ? "is-selected" : ""} ${
-                        recipeNav && organizeMode ? "recipe-page-rail__item--checkable" : ""
+                        recipeNav && organizeMode && (selecting || replacing) ? "recipe-page-rail__item--checkable" : ""
                       } ${
                         recipeNav && phraseSearch && replacePlans.has(recipeNav.recipeId) ? "recipe-page-rail__item--found" : ""
                       } ${recipeNav && replaceSkipped.has(recipeNav.recipeId) ? "is-skipped" : ""}`}
@@ -1761,7 +1771,7 @@ export function PageRail(props: PageRailProps) {
                           }
                         />
                       )}
-                      {recipeNav && organizeMode && !replacing && (
+                      {recipeNav && organizeMode && selecting && !replacing && (
                         <label className="recipe-page-rail__select">
                           <TableCheckbox
                             checked={effectiveRailSelection.has(recipeNav.recipeId)}
@@ -1778,7 +1788,7 @@ export function PageRail(props: PageRailProps) {
                         className="recipe-page-rail__item-main"
                         aria-current={isActive}
                         aria-keyshortcuts={recipeNav ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
-                        aria-pressed={recipeNav ? effectiveRailSelection.has(recipeNav.recipeId) : undefined}
+                        aria-pressed={recipeNav && selecting ? effectiveRailSelection.has(recipeNav.recipeId) : undefined}
                         onPointerDown={(event) => {
                           // Grab a recipe to reorder it; grab an opener page to
                           // reorder its whole section (carrying its recipes).
@@ -1792,14 +1802,15 @@ export function PageRail(props: PageRailProps) {
                             return;
                           }
                           // Shift-click range-selects; Cmd/Ctrl-click toggles one;
-                          // a plain click clears any selection and navigates.
+                          // a plain click toggles too while selecting, and
+                          // otherwise goes to the page.
                           if (recipeNav && event.shiftKey) {
                             event.preventDefault();
                             event.stopPropagation();
                             selectRailRange(recipeNav.recipeId, organizeMode ? shownRecipeIds : undefined);
                             return;
                           }
-                          if (recipeNav && (event.metaKey || event.ctrlKey)) {
+                          if (recipeNav && (event.metaKey || event.ctrlKey || (selecting && !replacing))) {
                             event.preventDefault();
                             event.stopPropagation();
                             toggleRailSelection(recipeNav.recipeId);

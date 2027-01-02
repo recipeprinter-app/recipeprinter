@@ -28,6 +28,7 @@ import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { OpensAs } from "@/lib/arrival";
 import type { BookKind } from "@/lib/bookKind";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
+import type { RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { PrintedScale } from "@/lib/themeLooks";
 
 /**
@@ -541,6 +542,8 @@ export type EventProps = {
     opensAs?: OpensAs;
     /** See `printedScale`. Sent from 2026-12-30, when Scale became free. */
     scale: PrintedScale;
+    /** The layout picked. Sent from 2027-01-02, when every layout became free. */
+    layout: RecipeLayoutChoice;
     browserApp: BrowserApp;
     printIsNative: boolean;
     endedBy: PrintAttemptEnd;
@@ -914,7 +917,7 @@ export type EventProps = {
       the books that never got this far (see `ImportContextProps`). */
   cookbook_export_ready: { bookKind?: BookKind; preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
-  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale };
+  card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number; scale: PrintedScale; layout: RecipeLayoutChoice };
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
@@ -1133,6 +1136,9 @@ export type EventProps = {
       menu inside the open project. */
   project_renamed: { from: "projects" | "project"; kind: "cookbook" | "printProject" };
 
+  /** A cook saved a separate copy of a project, from My recipes. From 2027-01-01. */
+  project_duplicated: { kind: "cookbook" | "printProject"; recipes: number };
+
   /** Opening a saved book found this device holding edits the account never
       received (the tab closed before autosave landed), so the device copy
       opened instead and saved itself (lib/unsavedLocalCopy). Silent for the
@@ -1144,6 +1150,23 @@ export type EventProps = {
       or not. `daysSinceSaved` counts midnights since it was last stored. Not
       sent for a tab left open that never reloaded. From 2026-12-30. */
   saved_work_reopened: { from: "account" | "browser"; daysSinceSaved: number; cookbook: boolean; recipes: number };
+  /** "Pick up where you left off" on the home page: their latest recipe cards under Print
+      recipes, cookbooks under Make a cookbook, or there, with none, the recipes
+      we keep. `projects` is how many tiles (up to four), `recipes` how many are
+      in the first. Once a visit for each thing it shows. From 2027-01-01. */
+  saved_work_card_shown: { card: "cards" | "cookbook" | "recipes"; signedIn: boolean; recipes: number; projects: number };
+  /** They pressed something in it. `recipes` is how many the pressed one holds. */
+  saved_work_card_pressed: {
+    card: "cards" | "cookbook" | "recipes";
+    choice: "open_project" | "see_all" | "see_recipes" | "create_cookbook";
+    signedIn: boolean;
+    recipes: number;
+  };
+  /** Recipes used again from My recipes, which copies them and uses no imports:
+      printed, or put in a new cookbook, cards or pages, or in a project they
+      have. `saved_print`: reopened as they last set it up to print. `of` is
+      how many there were to choose from. From 2027-01-01. */
+  saved_recipes_used: { as: "cookbook" | "recipes" | "print" | "saved_print" | "project"; recipes: number; of: number; signedIn: boolean };
   /** The first change to a recipe that came back with `saved_work_reopened`.
       A recipe added since doesn't count, nor does a layout change. */
   saved_work_edited: { from: "account" | "browser"; daysSinceSaved: number };

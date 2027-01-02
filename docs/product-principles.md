@@ -16,10 +16,22 @@ prompt.
    `components/seo/SeoCapture.test.tsx` and `e2e/landing-import-fresh.spec.ts`.
 4. **An error that recommends a next step has a button for it.** *Test:*
    `components/print/FailedImportCard.test.tsx`.
-5. **Readable text never needs Pro.** Scale is free at every step. *Test:* `cardJobParity`, which
+5. **Readable text never needs Pro.** Scale is free at every step, and so is the layout: Auto, Side by side
+   or Stacked (Amelia, 2027-01-02). *Test:* `cardJobParity`, which
    holds the browser and the server to one answer.
-6. **Customers can find and pick up any work we keep.** How is being decided in the returning-customer
-   audit; don't build toward it before then.
+6. **Customers can find and pick up any work we keep.** /projects is "My recipes" (Amelia,
+   2027-01-01): every recipe we keep, to open in the editor or add to a project, in the account or
+   signed out in that browser, saying which; and above them the projects, each saying whether it
+   is a cookbook or recipes. One recipe printed on its own isn't a project: it is reached
+   from its recipe, looking as it was left, and /print shows the recipe's name with nothing to rename
+   or count. A second recipe makes it a project; a cookbook always is one. Saved work that no recipe
+   leads to is always listed as a project (`lib/myRecipes.ts`). Under the home page's import box, "Pick up where you left off"
+   shows up to four (Amelia, 2027-01-01): recipe cards under Print recipes,
+   cookbooks under Make a cookbook, or there, with no cookbook and three or more saved recipes, those recipes and a way
+   to make a cookbook from them without importing again. Never a push to sign in; nothing when there is
+   too little saved; nobody sees another account's. *Tests:* `lib/savedWork.test.ts`,
+   `components/SavedWorkCard.test.tsx`, `components/projects/RecipeLibrary.test.tsx`,
+   `e2e/saved-work.spec.ts`, `e2e/projects-tile-actions.spec.ts`.
 7. **A new upgrade prompt is measured from its first day:** shown, what the customer did, and what
    came of it, joined by one id (`docs/analytics.md`, "The upgrade journey"). *Test:*
    `lib/upgradeJourney.test.ts`.

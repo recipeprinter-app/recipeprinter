@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
-import { useUntouchedBook } from "@/app/print/state/untouchedBook";
+import { useEditedRecipe, useUntouchedBook } from "@/app/print/state/untouchedBook";
 import { keepsItself } from "@/lib/printAutosave";
 import type { PrintLayoutSettings } from "@/lib/printProjects";
 import { normalizeProjectMeta, type ProjectMeta } from "@/lib/project";
@@ -48,4 +48,28 @@ it.each<[string, Partial<Props>, boolean]>([
 
 it("saves an empty cookbook it has no record of, as before", () => {
   expect(renderHook(useSaves, { initialProps: later }).result.current).toBe(true);
+});
+
+/* One recipe isn't a project, so nothing said its theme or edits would be
+   forgotten: they save themselves from the first change (Amelia, 2027-01-01). */
+const pie = { id: "r", status: "ready", method: "url", recipe: { title: "Pie", ingredients: [] } } as unknown as QueueItem;
+type One = Parameters<typeof useEditedRecipe>[0];
+const arriving: One = { projectId: "one", cookbookMode: false, settled: true, items: [{ ...pie, status: "parsing", recipe: undefined } as QueueItem], meta: cards, layout: () => layout };
+const arrived: One = { ...arriving, items: [pie] };
+it.each<[string, Partial<One>, boolean]>([
+  ["only opened or printed", {}, false],
+  ["the Add dialog was only opened", { meta: { ...cards, lastImportSource: "apps" } as ProjectMeta }, false],
+  ["its words were edited", { items: [{ ...pie, recipe: { ...pie.recipe!, title: "Nana's pie" } }] }, true],
+  ["the theme was changed", { layout: () => ({ ...layout, template: "classic" }) as unknown as PrintLayoutSettings }, true],
+  ["it is another recipe, just arrived", { projectId: "two", items: [{ ...pie, id: "q" }] }, false],
+  ["the page filed it in its section", { meta: { ...cards, sections: [{ id: "s", itemIds: ["r"] }] } as unknown as ProjectMeta }, false],
+  ["another recipe took its place", { items: [{ ...pie, id: "q" }] }, false],
+])("one recipe saves itself once it is changed: %s", (_what, change, expected) => {
+  const { result, rerender, unmount } = renderHook(useEditedRecipe, { initialProps: arriving });
+  rerender(arrived);
+  expect(result.current).toBe(false);
+  rerender({ ...arrived, ...change });
+  expect(result.current).toBe(expected);
+  unmount();
+  expect(renderHook(useEditedRecipe, { initialProps: { ...arrived, ...change } }).result.current).toBe(expected);
 });

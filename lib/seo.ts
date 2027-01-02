@@ -374,7 +374,7 @@ export const FAQ: FaqItem[] = [
     question: "Can I change how the recipe cards look?",
     group: "cards",
     answer:
-      `Yes. A theme changes a card's type, its border and how the photo sits, without touching the recipe underneath. Switch themes and every card follows. ${FREE_THEMES_PHRASE} are free, and so is Scale, which makes the whole recipe bigger or smaller. Every other theme, and changing a theme's colors, fonts, layout or individual sizes, come with RecipePrinter Pro. Renaming or hiding the words your cards print is free. You can try any of them on your card before you decide.`,
+      `Yes. A theme changes a card's type, its border and how the photo sits, without touching the recipe underneath. Switch themes and every card follows. ${FREE_THEMES_PHRASE} are free, and so are making the whole recipe bigger or smaller and choosing whether the ingredients sit beside the steps or above them. Every other theme, and changing a theme's colors, fonts or individual sizes, come with RecipePrinter Pro. Renaming or hiding the words your cards print is free. You can try any of them on your card before you decide.`,
   },
   {
     question: "Can I print several recipes at once?",

@@ -37,10 +37,10 @@ import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { useWideColumns } from "@/lib/measureHeights";
 import { isBlankLine } from "@/lib/blankLines";
+import { ingredientText } from "@/lib/ingredientText";
 import {
   buildColumnChunks,
   getRecipeFaces,
-  ingredientText,
   metaParts,
   factOven,
   factTime,

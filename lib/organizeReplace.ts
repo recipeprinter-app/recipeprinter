@@ -1,4 +1,4 @@
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import type { Recipe, RecipeIngredient, RecipeInstruction } from "@/types/recipe";
 
 /**

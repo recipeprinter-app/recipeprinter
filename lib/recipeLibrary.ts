@@ -2,7 +2,7 @@
 
 import type { PrintProject, QueueItem, Recipe } from "@/types/recipe";
 import { importSearchText } from "@/lib/importSummary";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
 import { isBookPage } from "@/lib/bookPages";
 import { copiesOfPickedRecipes } from "@/lib/savedRecipeCopies";
 import { recipeToShare } from "@/lib/linkedRecipes";
@@ -25,12 +25,19 @@ import { uid as newId } from "@/lib/ids";
  *   was typed in, picked from CookPilot or Paprika, or edited in a project went
  *   from this list along with the project.
  *
+ * A kept copy is the cook's original, and a project never writes over it
+ * (Amelia, 2027-01-01). A project only adds the original when there is none;
+ * what it says differently is kept beside it, as the edited copy
+ * (`editedDocIdFor`), so an edit outlives its project and so does the original.
+ * Only importing the page again, or removing the recipe here, changes one.
+ *
  * One row per recipe. The same page imported twice, or an import that is also
  * in a project, is one row, showing the project's (edited) copy. Using a row
  * always makes a separate copy (lib/savedRecipeCopies), never a link.
  */
 
-const LIBRARY_LIMIT = 2000;
+/** One read of the kept recipes. A collection can hold thousands. */
+const LIBRARY_PAGE = 500;
 
 export interface LibraryRecipeDoc {
   recipe: Recipe;
@@ -75,10 +82,6 @@ export interface LibraryRow {
   /** The links (a book and its cards) any copy in this row shares through. */
   linkIds: string[];
 }
-
-export type LibrarySort = "newest" | "oldest" | "edited" | "az";
-/** "all", "loose" (in no project) or a project id. */
-export type LibraryFilter = string;
 
 export function libraryPath(uid: string) {
   return ["products", "recipePrinter", "users", uid, "recipes"] as const;
@@ -156,6 +159,19 @@ function libraryDocIdFor(item: QueueItem, recipe: Recipe): string {
   return `i_${item.id.replace(/\//g, "_")}`;
 }
 
+const EDITED = "~edited";
+
+/** Where a project's own version of a kept recipe goes, beside the original.
+    One per recipe: the last project to change it, as this list shows. */
+function editedDocIdFor(originalId: string): string {
+  return `${originalId}${EDITED}`;
+}
+
+/** The original an edited copy belongs to, or nothing for any other document. */
+function originalIdOf(docId: string): string | undefined {
+  return docId.endsWith(EDITED) ? docId.slice(0, -EDITED.length) : undefined;
+}
+
 /** The key a project copy's row goes by (see `buildLibraryRows`). */
 function projectRowKey(project: PrintProject, item: QueueItem, recipe: Recipe): string {
   return (
@@ -220,14 +236,16 @@ export async function keepImportedRecipes(items: QueueItem[]): Promise<void> {
         const entry = importedEntry(item, now);
         const id = libraryDocIdFor(item, recipe);
         transaction.set(doc(db, ...libraryPath(uid), id), stripUndefined(entry));
+        // A fresh reading was asked for, so it is what shows. A project that
+        // still says otherwise keeps its version again as it saves.
+        transaction.delete(doc(db, ...libraryPath(uid), editedDocIdFor(id)));
         written.push(id);
         // Importing a page again brings back a row that was removed from the list.
         const page = sameRecipeKey(entry.sourceUrl, recipe.title);
         if (page) transaction.delete(doc(db, ...libraryPath(uid), hiddenDocIdFor(page)));
       }
     });
-    // A fresh import replaced whatever a project kept under that id, so the
-    // project's copy is written again on its next save.
+    // So the project's version is looked at again on its next save.
     forgetKept(uid, written);
   } catch (error) {
     console.warn("RecipePrinter: could not keep an import in Your recipes", error);
@@ -248,17 +266,48 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-/** What a kept copy says, as Firestore stores it (undefined fields gone),
-    leaving out when it was kept: the same recipe kept again changes nothing. */
-function keptFingerprint(entry: LibraryRecipeDoc): string {
+/** What a project's copy says, as Firestore stores it (undefined fields gone),
+    leaving out when it was added, and which project says it: the same copy
+    looked at again changes nothing. Hashed together: this stays in the browser
+    after signing out, where nothing may name a cook's project. */
+function keptFingerprint({ entry, projectId }: ProjectCopy): string {
   const stored = JSON.parse(JSON.stringify(entry)) as Partial<KeptDoc>;
   delete stored.importedAt;
   delete stored.id;
-  return fnv1a(stableJson(stored));
+  return fnv1a(`${stableJson(stored)}.${projectId}`);
+}
+
+/** Whether two copies are the same recipe, word for word and photo for photo.
+    How they came to be kept (and under what name) isn't part of it. */
+function sameRecipe(a: Recipe, b: Recipe): boolean {
+  return stableJson(JSON.parse(JSON.stringify(a))) === stableJson(JSON.parse(JSON.stringify(b)));
+}
+
+type ProjectCopy = { id: string; entry: LibraryRecipeDoc; projectId: string };
+
+/**
+ * What keeping a project's copy changes, given what is kept now. The one rule,
+ * for the write and for the list that shows it before the write lands:
+ * - Nothing kept yet: this is the original.
+ * - It says something else: kept beside the original, never over it.
+ * - It says what the original says: nothing to add, and this project's own
+ *   earlier edit goes (it was undone). Another project's edit stays.
+ */
+function keepBeside(
+  copy: ProjectCopy,
+  original: LibraryRecipeDoc | undefined,
+  edited: LibraryRecipeDoc | undefined,
+): { original?: LibraryRecipeDoc; edited?: LibraryRecipeDoc | null } {
+  if (!original?.recipe || original.hidden) return { original: copy.entry, ...(edited ? { edited: null } : {}) };
+  const mine = `edited_${copy.projectId}`;
+  if (sameRecipe(original.recipe, copy.entry.recipe)) return edited?.rowKey === mine ? { edited: null } : {};
+  if (edited?.recipe && sameRecipe(edited.recipe, copy.entry.recipe)) return {};
+  // A moment after the original, so the two are always read together.
+  return { edited: { ...copy.entry, importedAt: original.importedAt + 1, rowKey: mine } };
 }
 
 /**
- * What this device last kept for each copy, so a project's autosave writes
+ * What this device last kept for each copy, so a project's autosave looks up
  * only the recipes that changed. In memory, and in localStorage so a reload
  * doesn't rewrite a whole cookbook. Never the record itself: losing it only
  * costs a rewrite.
@@ -294,9 +343,9 @@ function forgetKept(uid: string, ids: string[]): void {
 }
 
 /** Every recipe in a project, as the copy Your recipes keeps of it. */
-function keptCopiesOf(project: PrintProject): Array<{ id: string; entry: LibraryRecipeDoc }> {
+function keptCopiesOf(project: PrintProject): ProjectCopy[] {
   const ownPhotosOnly = Boolean(project.settings?.cookbookMode && project.settings?.ownPhotosOnly);
-  const copies: Array<{ id: string; entry: LibraryRecipeDoc }> = [];
+  const copies: ProjectCopy[] = [];
   for (const section of project.sections ?? []) {
     for (const item of section.items ?? []) {
       if (!item.recipe || item.status !== "ready" || isBookPage(item)) continue;
@@ -304,6 +353,7 @@ function keptCopiesOf(project: PrintProject): Array<{ id: string; entry: Library
       const recipe = recipeToShare(item.recipe, project.itemPlacements?.[item.id], ownPhotosOnly);
       copies.push({
         id: libraryDocIdFor(item, recipe),
+        projectId: project.id,
         entry: {
           recipe: { ...recipe, image: lastingImage(recipe.image) },
           title: recipe.title || item.title || "Untitled recipe",
@@ -331,28 +381,29 @@ const KEEP_CHUNK = 50;
  * project is deleted, and when Your recipes loads (which also catches recipes
  * saved before this existed).
  *
- * Writes only copies that changed: `existing` is what the account already
- * holds, when the caller has read it, and this device remembers the rest.
- * Answers every copy it holds now, written or not, for the page to show
- * without a re-read. Never throws: a recipe that fails to keep is still in its
- * project, and is kept on the next save.
+ * Never over a recipe already kept (`keepBeside`), and looks up only copies
+ * that changed: `existing` is what the account already holds, when the caller
+ * has read it, and this device remembers the rest. Never throws: a recipe that
+ * fails to keep is still in its project, and is kept on the next save.
  */
 export function keepProjectRecipes(
   projects: Array<PrintProject | null | undefined>,
   options: { uid?: string; existing?: KeptDoc[] } = {},
-): Promise<KeptDoc[]> {
-  const run = keeping.then(async (): Promise<KeptDoc[]> => {
+): Promise<void> {
+  const run = keeping.then(async (): Promise<void> => {
     try {
       const owned = projects.filter((project): project is PrintProject => Boolean(project));
-      if (owned.length === 0) return [];
+      if (owned.length === 0) return;
       const uid = options.uid ?? (await signedInUid());
-      if (!uid) return [];
+      if (!uid) return;
       const cache = keptCache(uid);
-      for (const entry of options.existing ?? []) {
-        if (!entry.hidden && entry.recipe) cache.set(entry.id, keptFingerprint(entry));
-      }
-      const wanted = keptCopiesFor(uid, owned, options.existing ?? []);
-      const toWrite = wanted.filter((copy) => cache.get(copy.id) !== keptFingerprint(copy));
+      const wanted = projectCopiesFor(uid, owned, options.existing ?? []);
+      const held = options.existing && new Map(options.existing.map((entry) => [entry.id, entry]));
+      const toWrite = wanted.filter((copy) =>
+        held
+          ? Object.keys(keepBeside(copy, held.get(copy.id), held.get(editedDocIdFor(copy.id)))).length > 0
+          : cache.get(copy.id) !== keptFingerprint(copy),
+      );
       if (toWrite.length > 0) {
         const [{ doc, runTransaction }, { getDb }, { stripUndefined }] = await Promise.all([
           import("firebase/firestore"),
@@ -364,18 +415,27 @@ export function keepProjectRecipes(
           const chunk = toWrite.slice(index, index + KEEP_CHUNK);
           // A transaction, not a batch: see `keepImportedRecipes`.
           await runTransaction(db, async (transaction) => {
-            for (const { id, ...entry } of chunk) {
-              transaction.set(doc(db, ...libraryPath(uid), id), stripUndefined(entry));
-            }
+            // Read here, not trusted from the page: another device may have
+            // kept one since, and that one is not ours to write over.
+            const at = (id: string) => doc(db, ...libraryPath(uid), id);
+            const now = await Promise.all(
+              chunk.flatMap(({ id }) => [transaction.get(at(id)), transaction.get(at(editedDocIdFor(id)))]),
+            );
+            const stored = (index: number) =>
+              now[index]!.exists() ? (now[index]!.data() as unknown as LibraryRecipeDoc) : undefined;
+            chunk.forEach((copy, index) => {
+              const { original, edited } = keepBeside(copy, stored(index * 2), stored(index * 2 + 1));
+              if (original) transaction.set(at(copy.id), stripUndefined(original));
+              if (edited) transaction.set(at(editedDocIdFor(copy.id)), stripUndefined(edited));
+              else if (edited === null) transaction.delete(at(editedDocIdFor(copy.id)));
+            });
           });
           chunk.forEach((copy) => cache.set(copy.id, keptFingerprint(copy)));
           storeKeptCache(uid);
         }
       }
-      return wanted;
     } catch (error) {
       console.warn("RecipePrinter: could not keep a project's recipes in Your recipes", error);
-      return [];
     }
   });
   keeping = run;
@@ -393,18 +453,41 @@ export async function keepRecipesOfDeletedProject(
 ): Promise<void> {
   const uid = await signedInUid().catch(() => null);
   if (!uid || uid !== ownerUid) return;
-  await keepProjectRecipes([await project.catch(() => null)], { uid });
+  const leaving = await project.catch(() => null);
+  if (!leaving) return;
+  // Looked up again whatever this device remembers: after this there is no
+  // next save to keep them on.
+  forgetKept(uid, keptCopiesOf(leaving).map(({ id }) => id));
+  await keepProjectRecipes([leaving], { uid });
 }
 
-export async function loadLibraryRecipes(uid: string): Promise<Array<LibraryRecipeDoc & { id: string }>> {
-  const [{ collection, getDocsFromServer, limit, orderBy, query }, { getDb }] = await Promise.all([
+/**
+ * The kept recipes, newest first: all of them, or the newest `most`. Read a page
+ * at a time (`onPage` hears the newest as soon as they are here). It stopped at
+ * 2,000 until 2027-01-01: past that, a recipe wasn't listed, and the marker that
+ * keeps a deleted one deleted could go unread, which brought the recipe back.
+ */
+export async function loadLibraryRecipes(
+  uid: string,
+  most = Infinity,
+  onPage?: (soFar: KeptDoc[]) => void,
+): Promise<KeptDoc[]> {
+  const [{ collection, getDocsFromServer, limit, orderBy, query, startAfter }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
-  const snapshot = await getDocsFromServer(
-    query(collection(getDb(), ...libraryPath(uid)), orderBy("importedAt", "desc"), limit(LIBRARY_LIMIT)),
-  );
-  return snapshot.docs.map((entry) => ({ id: entry.id, ...(entry.data() as LibraryRecipeDoc) }));
+  const newestFirst = query(collection(getDb(), ...libraryPath(uid)), orderBy("importedAt", "desc"));
+  const found: KeptDoc[] = [];
+  for (let after: unknown = null; ; ) {
+    const size = Math.min(LIBRARY_PAGE, most - found.length);
+    const { docs } = await getDocsFromServer(
+      after ? query(newestFirst, startAfter(after), limit(size)) : query(newestFirst, limit(size)),
+    );
+    docs.forEach((entry) => found.push({ id: entry.id, ...(entry.data() as LibraryRecipeDoc) }));
+    if (docs.length < size || found.length >= most) return found;
+    onPage?.([...found]);
+    after = docs[docs.length - 1];
+  }
 }
 
 /**
@@ -568,7 +651,10 @@ export function buildLibraryRows(
     }
   }
 
-  for (const entry of docs) {
+  // An edited copy before its original: where both are one row, it is what the
+  // cook last saw.
+  const keptDocs = [...docs].sort((a, b) => Number(!originalIdOf(a.id)) - Number(!originalIdOf(b.id)));
+  for (const entry of keptDocs) {
     if (!entry.recipe || entry.hidden) continue;
     const pageKey = sameRecipeKey(entry.sourceUrl, entry.recipe.title);
     const ownKey = `d_${entry.id}`;
@@ -612,6 +698,20 @@ export function buildLibraryRows(
         if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
       }
     }
+  });
+
+  // An original whose words match nothing else is the row its edit is on. One
+  // that matches a project still saying the same is that project's recipe.
+  const sizes = new Map<number, number>();
+  copies.forEach((_, index) => sizes.set(find(index), (sizes.get(find(index)) ?? 0) + 1));
+  const editOf = new Map<string, number>();
+  copies.forEach((copy, index) => {
+    const original = copy.doc && originalIdOf(copy.doc.id);
+    if (original) editOf.set(original, index);
+  });
+  copies.forEach((copy, index) => {
+    const edit = copy.doc ? editOf.get(copy.doc.id) : undefined;
+    if (edit !== undefined && sizes.get(find(index)) === 1) parent[find(index)] = find(edit);
   });
 
   const groups = new Map<number, LibraryCopy[]>();
@@ -658,24 +758,12 @@ export function buildLibraryRows(
   return rows;
 }
 
-export function visibleLibraryRows(
-  rows: LibraryRow[],
-  { query, filter, sort }: { query: string; filter: LibraryFilter; sort: LibrarySort },
-): LibraryRow[] {
+/** The rows that match a search, newest first. */
+export function visibleLibraryRows(rows: LibraryRow[], query: string): LibraryRow[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const filtered = rows.filter((row) => {
-    if (filter === "loose" && row.projects.length > 0) return false;
-    if (filter !== "all" && filter !== "loose" && !row.projects.some((ref) => ref.id === filter)) return false;
-    return terms.every((term) => row.searchText.includes(term));
-  });
-  const byTitle = (a: LibraryRow, b: LibraryRow) =>
-    a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true });
-  return filtered.sort((a, b) => {
-    if (sort === "az") return byTitle(a, b);
-    if (sort === "oldest") return a.addedAt - b.addedAt || byTitle(a, b);
-    if (sort === "edited") return b.editedAt - a.editedAt || byTitle(a, b);
-    return b.addedAt - a.addedAt || byTitle(a, b);
-  });
+  return rows
+    .filter((row) => terms.every((term) => row.searchText.includes(term)))
+    .sort((a, b) => b.addedAt - a.addedAt || a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true }));
 }
 
 /** Separate copies of the chosen rows, ready to open in a new project. */
@@ -695,18 +783,46 @@ export function copiesOfLibraryRows(rows: LibraryRow[]): QueueItem[] {
   });
 }
 
-/** The copies `keepProjectRecipes` holds for these projects, without writing. */
-function keptCopiesFor(uid: string, projects: PrintProject[], existing: KeptDoc[]): KeptDoc[] {
+/** Releases from here on keep every project's recipes as it saves. A project
+    last saved before may hold some that were never kept on their own. */
+const PROJECTS_KEPT_SINCE = Date.UTC(2026, 11, 7);
+/** The most the home page reads: kept recipes, and older projects. */
+const NEWEST_KEPT = 60;
+const OLDER_PROJECTS = 12;
+
+/**
+ * The newest saved recipes, for a page that only says how many there are and
+ * shows a few (the home page), at a fraction of `loadLibrary`'s reads. `more`:
+ * there are, or may be, others. Writes nothing.
+ */
+export async function loadNewestLibraryRows(
+  uid: string,
+  projects: ReadonlyArray<{ id: string; updatedAt: number }>,
+): Promise<{ rows: LibraryRow[]; more: boolean }> {
+  const docs = await loadLibraryRecipes(uid, NEWEST_KEPT + 1);
+  const older = projects.filter((project) => !(project.updatedAt >= PROJECTS_KEPT_SINCE));
+  let loaded: PrintProject[] = [];
+  if (older.length > 0 && docs.length <= NEWEST_KEPT) {
+    const { loadPrintProject } = await import("@/lib/printProjects");
+    const read = await Promise.all(older.slice(0, OLDER_PROJECTS).map(({ id }) => loadPrintProject(uid, id)));
+    loaded = read.filter((project): project is PrintProject => Boolean(project));
+  }
+  return {
+    rows: visibleLibraryRows(buildLibraryRows(docs, loaded), ""),
+    more: docs.length > NEWEST_KEPT || older.length > OLDER_PROJECTS,
+  };
+}
+
+/** These projects' copies to keep, one for each recipe (the first project
+    listed wins), leaving out recipes the cook took off the list. */
+function projectCopiesFor(uid: string, projects: PrintProject[], existing: KeptDoc[]): ProjectCopy[] {
   const hiddenKeys = new Set(existing.flatMap((entry) => (entry.hidden && entry.rowKey ? [entry.rowKey] : [])));
-  const byId = new Map(existing.map((entry) => [entry.id, entry]));
-  const copies = new Map<string, KeptDoc>();
+  const copies = new Map<string, ProjectCopy>();
   for (const project of projects) {
     if (project.ownerUid && project.ownerUid !== uid) continue;
-    for (const { id, entry } of keptCopiesOf(project)) {
-      if ((entry.rowKey && hiddenKeys.has(entry.rowKey)) || copies.has(id)) continue;
-      const kept = byId.get(id);
-      const importedAt = kept && !kept.hidden ? Math.min(entry.importedAt, kept.importedAt || Infinity) : entry.importedAt;
-      copies.set(id, { id, ...entry, importedAt });
+    for (const copy of keptCopiesOf(project)) {
+      if ((copy.entry.rowKey && hiddenKeys.has(copy.entry.rowKey)) || copies.has(copy.id)) continue;
+      copies.set(copy.id, copy);
     }
   }
   return Array.from(copies.values());
@@ -714,9 +830,9 @@ function keptCopiesFor(uid: string, projects: PrintProject[], existing: KeptDoc[
 
 /**
  * Every saved project in full, a few at a time, plus the kept copies.
- * `onProgress` hears what has arrived so far: first once the kept imports and
- * the first few projects are in, then after each later few, so the Recipes
- * list can show its first rows without waiting for every project.
+ * `onProgress` hears what has arrived so far: first the newest kept recipes,
+ * which for nearly everyone is the whole list, then more after each few
+ * projects, so nobody waits for two big cookbooks to see their recipes.
  */
 export async function loadLibrary(
   uid: string,
@@ -728,10 +844,15 @@ export async function loadLibrary(
   // Kept imports are the newer half: until firestore.rules carries the
   // recipes/{id} match, reading them is refused, and the projects' recipes
   // should still show. Any other failure is still a failure to load.
-  const docsPromise = loadLibraryRecipes(uid).catch((error: { code?: string }) => {
-    if (error?.code === "permission-denied") return [];
-    throw error;
-  });
+  const docsPromise = loadLibraryRecipes(uid, Infinity, (docs) => onProgress?.({ docs, projects: [] })).catch(
+    (error: { code?: string }) => {
+      if (error?.code === "permission-denied") return [];
+      throw error;
+    },
+  );
+  const firstDocs = docsPromise.then((docs) => onProgress?.({ docs, projects: [] }));
+  // Its failure is the awaited read's to tell.
+  firstDocs.catch(() => undefined);
   let index = 0;
   do {
     const batch = await Promise.all(
@@ -749,12 +870,19 @@ export async function loadLibrary(
   return withKeptCopies(uid, docs, projects);
 }
 
-/** The kept docs with these projects' copies folded in, as the list reads them. */
+/** The kept docs as they will stand once these projects' copies are kept. */
 function withKeptCopies(
   uid: string,
   docs: KeptDoc[],
   projects: PrintProject[],
 ): { docs: Array<LibraryRecipeDoc & { id: string }>; projects: PrintProject[] } {
-  const kept = new Map(keptCopiesFor(uid, projects, docs).map((entry) => [entry.id, entry]));
-  return { docs: [...docs.filter((entry) => !kept.has(entry.id)), ...Array.from(kept.values())], projects };
+  const held = new Map(docs.map((entry) => [entry.id, entry]));
+  for (const copy of projectCopiesFor(uid, projects, docs)) {
+    const editedId = editedDocIdFor(copy.id);
+    const { original, edited } = keepBeside(copy, held.get(copy.id), held.get(editedId));
+    if (original) held.set(copy.id, { id: copy.id, ...original });
+    if (edited) held.set(editedId, { id: editedId, ...edited });
+    else if (edited === null) held.delete(editedId);
+  }
+  return { docs: Array.from(held.values()), projects };
 }
