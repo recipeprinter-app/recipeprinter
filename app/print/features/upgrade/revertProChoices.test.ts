@@ -95,6 +95,18 @@ describe("taking a card dialog's free action", () => {
     expect(lookFor(now.themeLooks, now.template)).toMatchObject({ fontScale, photoScale: sizesAtScale(fontScale).photoScale });
   });
 
+  // Every layout is free too, so it stays, on the theme the deck ends on.
+  test.each([
+    ["Stacked, with a Pro accent", "document", { stacked: true, accent: "#aa3344" }],
+    ["Side by side, on a Pro theme", "bistro", { sideBySide: true }],
+  ] as [string, RecipePrintTemplate, never][])("the layout stays: %s", (_name, template, look) => {
+    const { now, locks, revert } = job({ template, cardSize: "letter", themeLooks: { [template]: look }, pageLooks: {} });
+    const { stacked, sideBySide } = lookFor(now.themeLooks, template);
+    revert();
+    expect(proLockReasons(locks())).toEqual([]);
+    expect(lookFor(now.themeLooks, now.template)).toMatchObject({ stacked, sideBySide });
+  });
+
   test("it says it's ready to print only when a print was stopped, not in a cookbook", () => {
     for (const inCookbook of [false, true]) {
       const { revert, showToast } = job({ template: "document", cardSize: "letter", themeLooks: { document: PRO_LOOK }, pageLooks: {} }, inCookbook);

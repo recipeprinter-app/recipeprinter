@@ -283,8 +283,6 @@ describe("Recipe design panel", () => {
       ["textSize", "Scale"],
       ["artSize", "Scale"],
       ["partSize", "Scale"],
-      ["stacked", "Layout"],
-      ["sideBySide", "Layout"],
       ["photoSize", "Photo size"],
     ];
     for (const [change, name] of names) {
@@ -328,7 +326,7 @@ describe("Recipe design panel", () => {
 
   it("never shows a Pro banner or crown in a cookbook, whatever was changed, on a computer or a phone", () => {
     // A book is Studio's to print, so "Upgrade to print" with Pro isn't true there.
-    const changes: ProChange[] = ["accent", "bandColor", "utensil", "titleFont", "bodyFont", "textSize", "artSize", "partSize", "stacked", "sideBySide", "photoSize"];
+    const changes: ProChange[] = ["accent", "bandColor", "utensil", "titleFont", "bodyFont", "textSize", "artSize", "partSize", "photoSize"];
     for (const cookbookMode of [false, true]) {
       for (const mobileDrawer of [null, "theme", "customize"] as const) {
         const place = `${cookbookMode ? "cookbook" : "cards"} ${mobileDrawer ?? "computer"}`;

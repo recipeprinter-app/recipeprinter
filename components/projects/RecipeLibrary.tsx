@@ -6,13 +6,11 @@ import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SelectButton, SelectionBar } from "@/components/SelectionBar";
 import { EmptyState } from "@/components/EmptyState";
-import { PriceText } from "@/components/PriceText";
 import { CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, RecipeIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { withRecipeCount } from "@/lib/importSelection";
 import { loadOnDemand } from "@/lib/loadOnDemand";
 import { isIn, recipeDetail, rowIds, type StartTarget } from "@/lib/myRecipes";
 import { visibleLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
-import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 const AddToProjectDialog = loadOnDemand(() => import("@/components/projects/AddToProjectDialog").then((m) => m.AddToProjectDialog));
@@ -43,7 +41,6 @@ export function RecipeLibrary({
   printsKnown = true,
   error,
   signedIn,
-  ownsStudio,
   projects,
   chooseAll = false,
   onRetry,
@@ -61,8 +58,6 @@ export function RecipeLibrary({
   printsKnown?: boolean;
   error: string | null;
   signedIn: boolean;
-  /** On Studio, so there is no price to say. Null while it isn't known. */
-  ownsStudio: boolean | null;
   /** The projects recipes can be added to. */
   projects: readonly PrintProjectSummary[];
   /** Opens with every recipe ticked: "Create a cookbook" on the home page. */
@@ -270,12 +265,6 @@ export function RecipeLibrary({
           takeFocus={pressed}
           onToggleAll={toggleAllVisible}
           onClose={() => choose(false)}
-          note={chooseAll && ownsStudio === false && (
-            <>
-              Cookbooks are free to preview. Studio, <PriceText>{`${STUDIO_PRICE_FALLBACKS.monthly}/month`}</PriceText>, lets you
-              customize and download them.
-            </>
-          )}
         >
           <MoreActions
             label="More actions"
@@ -323,7 +312,6 @@ export function RecipeLibrary({
         title={addingRows.length === 1 ? addingRows[0]!.title : undefined}
         projects={projects}
         alreadyIn={(project) => addingRows.filter((row) => isIn(row, project.id)).length}
-        ownsStudio={ownsStudio}
         busy={adding && starting ? starting.target : null}
         error={error}
         onClose={() => setAdding(null)}

@@ -27,15 +27,13 @@ export type ProChange =
   | "partSize"
   /** A part's size on one recipe, from the text bar on its page. */
   | "recipeTextSize"
-  | "stacked"
-  | "sideBySide"
   | "photoSize";
 
 /** The settings under Customize this theme. */
 const THEME_CHANGES: readonly ProChange[] = ["accent", "bandColor", "utensil", "titleFont", "bodyFont"];
-/** The settings on Layout. Not `recipeTextSize`: that is set on the recipe's
+/** The settings on Layout. Auto, Side by side and Stacked are free. Not `recipeTextSize`: that is set on the recipe's
     own page, where the text bar carries the crown. */
-const LAYOUT_CHANGES: readonly ProChange[] = ["textSize", "artSize", "partSize", "stacked", "sideBySide", "photoSize"];
+const LAYOUT_CHANGES: readonly ProChange[] = ["textSize", "artSize", "partSize", "photoSize"];
 /** The sizes in the panel Scale opens. Scale itself is free. */
 const SCALE_CHANGES: readonly ProChange[] = ["textSize", "artSize", "partSize"];
 
@@ -62,8 +60,6 @@ export function proChanges({
     artSize: look.artScale !== DEFAULT_ART_SCALE && !scaled,
     partSize: sizedOn(REPEATED_PART_ADDRESSES),
     recipeTextSize: sizedOn(recipeIds.map((id) => recipePageAddress(id))),
-    stacked: look.stacked,
-    sideBySide: look.sideBySide,
     photoSize: look.photoScale !== DEFAULT_PHOTO_SCALE && !scaled,
   };
   return (Object.keys(changed) as ProChange[]).filter((change) => changed[change]);
@@ -84,8 +80,6 @@ const LABELS: Record<ProChange, string> = {
   artSize: "art size",
   partSize: "text size",
   recipeTextSize: "text size",
-  stacked: "layout",
-  sideBySide: "layout",
   photoSize: "photo size",
 };
 

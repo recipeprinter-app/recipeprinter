@@ -17,7 +17,7 @@ type Props = Parameters<typeof RecipeLibrary>[0];
 const start = vi.fn<Props["onStart"]>(async () => true);
 const remove = vi.fn<Props["onDelete"]>(async () => {});
 const base: Props = {
-  rows: rows("Soup", "Pie", "Bread"), query: "", loading: false, error: null, signedIn: true, ownsStudio: false,
+  rows: rows("Soup", "Pie", "Bread"), query: "", loading: false, error: null, signedIn: true,
   projects: [{ id: "book", kind: "cookbook", title: "Family Book", recipeCount: 4, coverThumbs: [], sections: [], createdAt: 1, updatedAt: 1 }] as Props["projects"],
   onRetry: vi.fn(), onSignIn: vi.fn(), onStart: start, onDelete: remove,
 };
@@ -65,15 +65,6 @@ describe("Create a cookbook, from the home page", () => {
     await press();
     expect(start).toHaveBeenCalledTimes(2);
   });
-
-  it("names Studio's price beside the button, except to someone who has it", () => {
-    const view = render(<RecipeLibrary {...base} chooseAll />);
-    expect(document.body.textContent).toMatch(/Studio, \$\d+\.\d\d\/month/);
-    for (const ownsStudio of [true, null]) {
-      view.rerender(<RecipeLibrary {...base} chooseAll ownsStudio={ownsStudio} />);
-      expect(document.body.textContent).not.toContain("Studio");
-    }
-  });
 });
 
 describe("one recipe", () => {
@@ -91,30 +82,20 @@ describe("one recipe", () => {
     await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Add to project" })));
     const dialog = await screen.findByRole("dialog");
     await press(within(dialog).getByRole("button", { name: "Create new project" }));
-    for (const name of ["Cookbook", "Recipe cards", "Full pages"]) expect(within(dialog).getByRole("button", { name })).toBeTruthy();
+    for (const name of ["Make a cookbook", "Print recipes"]) expect(within(dialog).getByRole("button", { name })).toBeTruthy();
     await press(within(dialog).getByRole("button", { name: "Back" }));
     await press(within(dialog).getByRole("button", { name: /Family Book/ }));
     expect(started()).toEqual([[["Pie"], { project: base.projects[0] }]]);
   });
 
-  it("hears Studio's price only once a cookbook is chosen, and not if they have it", async () => {
-    for (const ownsStudio of [false, true]) {
-      const { unmount } = render(<RecipeLibrary {...base} ownsStudio={ownsStudio} />);
-      await press(named("More actions for Pie"));
-      await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Add to project" })));
-      const dialog = await screen.findByRole("dialog");
-      await press(within(dialog).getByRole("button", { name: "Create new project" }));
-      expect(dialog.textContent).not.toContain("Studio");
-      await press(within(dialog).getByRole("button", { name: "Cookbook" }));
-      expect(started()).toEqual(ownsStudio ? [[["Pie"], "cookbook"]] : []);
-      if (!ownsStudio) {
-        expect(dialog.textContent).toMatch(/Studio, \$\d+\.\d\d\/month/);
-        await press(within(dialog).getByRole("button", { name: "Create cookbook" }));
-        expect(started()).toEqual([[["Pie"], "cookbook"]]);
-      }
-      start.mockClear();
-      unmount();
-    }
+  it("starts a new project at the press on its kind, a cookbook's included", async () => {
+    render(<RecipeLibrary {...base} />);
+    await press(named("More actions for Pie"));
+    await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Add to project" })));
+    const dialog = await screen.findByRole("dialog");
+    await press(within(dialog).getByRole("button", { name: "Create new project" }));
+    await press(within(dialog).getByRole("button", { name: "Make a cookbook" }));
+    expect(started()).toEqual([[["Pie"], "cookbook"]]);
   });
 
   it("can't be added again to a project that has it", async () => {

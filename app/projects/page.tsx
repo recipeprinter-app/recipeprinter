@@ -6,6 +6,7 @@ import { loadWaitingCounts } from "@/lib/waitingSubmissions";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreateProject } from "@/components/projects/CreateProject";
+import { ProjectContents, type ReadProject } from "@/components/projects/ProjectContents";
 import { NewButton } from "@/components/projects/NewButton";
 import { EmptyState } from "@/components/EmptyState";
 import { MoreActions, RecipeLibrary } from "@/components/projects/RecipeLibrary";
@@ -52,24 +53,22 @@ import { changeRecipeTipHistory, recordReplaceEntry } from "@/lib/replaceIntent"
 import { isCookbookProjectUnlocked, loadCookbookProjectUnlocks } from "@/lib/cookbookUnlocks";
 import {
   deleteLocalProject,
+  loadLocalProject,
   loadLocalProjects,
   pruneLocalProjects,
   renameLocalProject,
 } from "@/lib/localProjects";
 import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
-import { isIn, isSinglePrint, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
+import { isIn, isSinglePrint, projectFilterFrom, projectsAddress, shelve, viewFrom, type LibraryView, type ProjectFilter, type ProjectType, type StartTarget } from "@/lib/myRecipes";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 const RenameProjectDialog = loadOnDemand(() => import("@/components/RenameProjectDialog").then((m) => m.RenameProjectDialog));
 
-type ProjectFilter = "all" | "cookbook" | "printProject";
 type ProjectSort = "updated" | "oldest" | "az";
 
 /** Projects over the recipes on All. Fewer where the row is narrower (`.project-tiles--top`). */
 const TOP_PROJECTS = 4;
 
-/** The size a new project opens at (lib/arrival.ts). */
-const OPENS_AS = { cookbook: undefined, cards: "card", pages: "pages" } as const;
 const NO_PROJECTS: PrintProjectSummary[] = [];
 /** Why a new project didn't start: the open one couldn't be set aside yet. */
 const OPEN_PROJECT_STILL_SAVING = "Your open project is still saving. Try again in a moment.";
@@ -130,9 +129,8 @@ export default function ProjectsPage() {
       setNotice(OPEN_PROJECT_STILL_SAVING);
       return;
     }
-    // A cookbook is known by the intent just stamped on it. Cards and pages
-    // open at their own size, which only the handoff carries.
-    const ready = cookbook ? Promise.resolve(true) : stashPendingImport({ kind: "empty", opensAs: OPENS_AS[type] });
+    // A cookbook is known by the intent just stamped on it.
+    const ready = cookbook ? Promise.resolve(true) : stashPendingImport({ kind: "empty" });
     void ready.then(() => router.push("/print"));
   }
   const [accountProjects, setAccountProjects] = useState<PrintProjectSummary[]>([]);
@@ -157,26 +155,6 @@ export default function ProjectsPage() {
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
   /** Unlocked by a partnership, not bought: no "Purchased", and deletable. */
   const [partnerIds, setPartnerIds] = useState<Set<string>>(() => new Set());
-  // Whether a new cookbook says Studio's price. Loaded only when
-  // signed in, and the same answer the cookbook price boxes use.
-  const [ownsStudio, setOwnsStudio] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!user) {
-      setOwnsStudio(false);
-      return;
-    }
-    let cancelled = false;
-    setOwnsStudio(null);
-    void import("@/lib/cookbookDiscountCheck")
-      .then(({ checkOwnsStudio }) => checkOwnsStudio())
-      .catch(() => false)
-      .then((owns) => {
-        if (!cancelled) setOwnsStudio(owns);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
   /** Recipes people sent, waiting in each cookbook (Collect recipes). Read on
       its own: the list never waits for it, or fails with it. */
   const [waiting, setWaiting] = useState<{ uid: string; counts: Map<string, number> } | null>(null);
@@ -218,14 +196,16 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     setView(viewFrom(window.location.search));
+    setProjectFilter(projectFilterFrom(window.location.search));
     setChooseAll(askedForAll());
   }, []);
 
-  /** The address keeps the view, so Back from a project returns to it. */
-  function chooseView(next: LibraryView) {
+  /** The address keeps the view and which projects, so Back from a project returns to it. */
+  function chooseView(next: LibraryView, filter = projectFilter) {
     setView(next);
+    setProjectFilter(filter);
     setChooseAll(false);
-    window.history.replaceState(window.history.state, "", next === "all" ? "/projects" : `/projects?view=${next}`);
+    window.history.replaceState(window.history.state, "", projectsAddress(next, filter));
   }
 
   // Whoever is signed in, and nobody before them: signing out, or in as someone
@@ -382,6 +362,15 @@ export default function ProjectsPage() {
     return buildLibraryRows([...library.docs, ...moving], library.projects.filter((project) => listed.has(project.id)));
   }, [library, accountProjectIds, inThisBrowser, ready, user?.uid]);
 
+  /** The library reads every project in full, so a tile never asks again. */
+  const inFull = useCallback<ReadProject>(
+    ({ id }) =>
+      library?.projects.find((project) => project.id === id) ??
+      loadLocalProject(id, user?.uid ?? null) ??
+      (user && !librarySettled && !libraryError ? undefined : null),
+    [library?.projects, user, librarySettled, libraryError],
+  );
+
   /** Every project worth listing, and the saved print each recipe reopens. */
   const settled = !user || librarySettled || Boolean(libraryError);
   const { listed: shelf, printOf } = useMemo(() => shelve(projects, libraryRows, settled), [projects, libraryRows, settled]);
@@ -426,7 +415,7 @@ export default function ProjectsPage() {
       setLibraryError("That project already has them.");
       return false;
     }
-    const used = (as: "cookbook" | "cards" | "pages" | "print" | "saved_print" | "project") =>
+    const used = (as: "cookbook" | "recipes" | "print" | "saved_print" | "project") =>
       track("saved_recipes_used", { as, recipes: chosen.length, of: libraryRows.length, signedIn: Boolean(user) });
     const savedPrint = target === "print" && chosen.length === 1 ? printOf.get(chosen[0]!.key) : undefined;
     if (savedPrint) {
@@ -438,7 +427,7 @@ export default function ProjectsPage() {
     // Opening the project files whatever is open, as it does from its tile.
     if (
       !into &&
-      !startInPlaceOfWorkingProject(items, meta, clearQueue, () => startNewProject({ cookbook: type === "cookbook", fromRecipes: true }))
+      !startInPlaceOfWorkingProject(items, meta, clearQueue, () => startNewProject({ cookbook: type === "cookbook" }))
     ) {
       // The open project has edits its save hasn't caught up with, and the
       // device can't hold a copy. Say so rather than leave the button dead.
@@ -450,7 +439,6 @@ export default function ProjectsPage() {
       recipes: copiesOfLibraryRows(chosen),
       alreadyKept: true,
       intoProject: into,
-      opensAs: type ? OPENS_AS[type] : undefined,
     });
     if (!held) {
       setLibraryError("We couldn’t open those recipes. Try again.");
@@ -709,7 +697,7 @@ export default function ProjectsPage() {
                 { value: "printProject", label: "Printed recipes" },
                 { value: "cookbook", label: "Cookbooks" },
               ]}
-              onChange={(value) => setProjectFilter(value ?? "all")}
+              onChange={(value) => chooseView(view, value ?? "all")}
             />
             <MenuSelect<ProjectSort>
               label="Sort projects"
@@ -758,6 +746,7 @@ export default function ProjectsPage() {
   );
 
   return (
+    <ProjectContents.Provider value={inFull}>
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-cp-5 px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
@@ -798,7 +787,7 @@ export default function ProjectsPage() {
                 animate={false}
                 label="Show"
                 value={view}
-                onChange={chooseView}
+                onChange={(next) => chooseView(next)}
                 options={[
                   { id: "all", label: "All" },
                   { id: "recipes", label: "Recipes" },
@@ -823,7 +812,6 @@ export default function ProjectsPage() {
                 rows={libraryRows}
                 query={query}
                 signedIn={Boolean(user)}
-                ownsStudio={ownsStudio}
                 projects={user ? shelf.filter((project) => !localOnlyIds.has(project.id)) : NO_PROJECTS}
                 chooseAll={chooseAll}
                 loading={recipesLoading}
@@ -876,5 +864,6 @@ export default function ProjectsPage() {
 
       {showLogin && !user && <CookPilotLoginDialog onClose={() => setShowLogin(false)} onAuthenticated={() => setShowLogin(false)} />}
     </div>
+    </ProjectContents.Provider>
   );
 }

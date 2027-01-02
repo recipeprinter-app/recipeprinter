@@ -262,6 +262,8 @@ test("the phone's Size sheet ends where its settings do, and Theme's leaves the 
     }
     await open("Theme");
     await expect(sheet).toBeVisible();
-    expect(await height(), `${viewport.width}px, Theme`).toBeCloseTo(Math.min(viewport.height * 0.54, 440), 0);
+    // On 4×6, taller: one card shows over it (phone-customize-preview.spec).
+    expect(await height(), `${viewport.width}px, Theme`).toBeGreaterThanOrEqual(Math.floor(Math.min(viewport.height * 0.54, 440)));
+    expect(await height(), `${viewport.width}px, Theme leaves the page`).toBeLessThan(viewport.height - 200);
   }
 });

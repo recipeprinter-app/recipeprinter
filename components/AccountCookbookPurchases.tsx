@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { COOKBOOKS_PAGE } from "@/lib/myRecipes";
 import { useEffect, useState } from "react";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { loadCookbookPurchases, type CookbookPurchase } from "@/lib/cookbookUnlocks";
@@ -64,7 +65,7 @@ export function AccountCookbookPurchases({ uid, onlyIfBought = false }: { uid: s
         <h3 className="text-cp-body font-extrabold text-ink">Cookbooks</h3>
         {rows && rows.length > 0 && (
           <Link
-            href="/projects?view=projects"
+            href={COOKBOOKS_PAGE}
             className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
           >
             See all
