@@ -1,3 +1,4 @@
+import { ingredientText } from "@/lib/ingredientText";
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { formatRecipeTime, recipeTime } from "@/lib/time";
 import { recipeLabel, type BookWords, type RecipeLabelKind } from "@/lib/recipeHeadings";
@@ -301,12 +302,6 @@ export function metaParts(recipe: Recipe, book?: BookWords): Array<{ label?: str
   const oven = factOven(recipe);
   if (oven) bits.push({ label: recipeLabel(recipe, "oven", book) || undefined, value: oven });
   return bits;
-}
-
-export function ingredientText(ing: Recipe["ingredients"][number]): string {
-  if (ing.raw) return ing.raw;
-  const amount = [ing.amount, ing.unit].filter(Boolean).join(" ");
-  return [amount, ing.name].filter(Boolean).join(" ") + (ing.note ? `, ${ing.note}` : "");
 }
 
 // Splits a flat, ordered sequence of real rendered heights into two newspaper

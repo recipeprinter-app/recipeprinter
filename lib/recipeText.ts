@@ -1,5 +1,6 @@
 import type { Recipe, RecipeInstruction } from "@/types/recipe";
-import { ingredientText, metaParts, type RecipeCardLineTarget } from "@/lib/recipeCardLayout";
+import { ingredientText } from "@/lib/ingredientText";
+import { metaParts, type RecipeCardLineTarget } from "@/lib/recipeCardLayout";
 import { recipeHeading } from "@/lib/recipeHeadings";
 import { fieldValue, BYLINE_FIELDS, RECIPE_FIELDS, isWriteIn } from "@/lib/recipeFields";
 import { isNoteHeading, noteLineText, noteLines, softBreaksAsNewlines } from "@/lib/noteLines";

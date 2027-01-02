@@ -23,7 +23,6 @@ import {
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { clearOwedSave, owedSaveIds } from "@/lib/owedSaves";
-import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
@@ -41,6 +40,7 @@ import {
 } from "@/lib/printProjects";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { followRenamedRevision } from "@/lib/workingBase";
+import { loadOnDemand } from "@/lib/loadOnDemand";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import { track } from "@/lib/analytics";
 import { changeRecipeTipHistory, recordReplaceEntry } from "@/lib/replaceIntent";
@@ -54,6 +54,8 @@ import {
 import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { isSinglePrint, PROJECT_TYPE_NAMES, projectType, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
+
+const RenameProjectDialog = loadOnDemand(() => import("@/components/RenameProjectDialog").then((m) => m.RenameProjectDialog));
 
 type ProjectFilter = "all" | ProjectType | "single";
 type ProjectSort = "updated" | "oldest" | "az";
