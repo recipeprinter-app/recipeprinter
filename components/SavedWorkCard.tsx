@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { ImportKind } from "@/components/HomeKind";
 import { PlusIcon } from "@/components/icons";
-import { ProjectTile, Tile, TileArt } from "@/components/projects/ProjectTile";
+import { ProjectTile, Tile, TileArt, TileFacts } from "@/components/projects/ProjectTile";
 import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { track } from "@/lib/analytics";
 import { isSinglePrint } from "@/lib/myRecipes";
@@ -127,13 +127,8 @@ export function SavedWorkCard({
                   opening={opening === project.id}
                   onOpen={(event) => openHere(event, project.id, page, project.recipeCount)}
                 >
-                  {[
-                    // One recipe is its name and photo; a collection or a book is counted.
-                    !isSinglePrint(project) && amount(project.recipeCount, "recipe"),
-                    (project.sections?.length ?? 0) > 1 && kind === "cookbook" && amount(project.sections.length, "chapter"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {/* One recipe is its name and photo; a collection or a book is counted. */}
+                  <TileFacts count={isSinglePrint(project) ? undefined : project.recipeCount} project={project} />
                 </ProjectTile>
               </li>
             );
@@ -167,5 +162,3 @@ export function SavedWorkCard({
     </section>
   );
 }
-
-const amount = (count: number, what: string) => `${count} ${what}${count === 1 ? "" : "s"}`;

@@ -133,7 +133,7 @@ it("shows recipe cards under Print recipes and cookbooks under Make a cookbook, 
 it("counts a collection or a cookbook, never a recipe on its own, and each tab's link opens its own list", async () => {
   signIn();
   mocks.projects.mockResolvedValue([
-    saved("Pumpkin Bread", { kind: "printProject", recipeCount: 1 }),
+    saved("Pumpkin Bread", { kind: "printProject", recipeCount: 1, updatedAt: Date.now() - 2 * 86_400_000 }),
     saved("Cookie swap", { kind: "printProject", recipeCount: 4 }),
     saved("First book", { recipeCount: 1 }),
   ]);
@@ -141,8 +141,11 @@ it("counts a collection or a cookbook, never a recipe on its own, and each tab's
   await screen.findByText("Pumpkin Bread");
   const tile = (name: string) => screen.getByRole("link", { name }).closest("li")!.textContent;
   const all = () => screen.getByRole("link", { name: /^View all/ }).getAttribute("href");
-  expect(tile("Pumpkin Bread")).toBe("Pumpkin Bread");
+  expect(tile("Pumpkin Bread")).not.toMatch(/\d+ recipe/);
   expect(tile("Cookie swap")).toContain("4 recipes");
+  // Both say when they were last changed.
+  expect(tile("Pumpkin Bread")).toContain("2 days ago");
+  expect(tile("Cookie swap")).toContain("just now");
   expect(all()).toBe("/projects?view=recipes");
   rerender(<SavedWorkCard kind="cookbook" onOpen={open} />);
   expect(tile("First book")).toContain("1 recipe");

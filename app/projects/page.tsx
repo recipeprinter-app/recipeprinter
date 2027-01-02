@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreateProject } from "@/components/projects/CreateProject";
 import { EmptyState } from "@/components/EmptyState";
 import { MoreActions, RecipeLibrary } from "@/components/projects/RecipeLibrary";
-import { ProjectTile } from "@/components/projects/ProjectTile";
+import { ProjectTile, TileFacts } from "@/components/projects/ProjectTile";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -70,13 +70,6 @@ const OPEN_PROJECT_STILL_SAVING = "Your open project is still saving. Try again 
 /** "Create a cookbook" on the home page: Recipes opens with every one ticked. */
 function askedForAll(): boolean {
   return new URLSearchParams(window.location.search).get("choose") === "all";
-}
-
-function projectDate(project: PrintProjectSummary): string {
-  const timestamp = Number(project.updatedAt || project.createdAt);
-  return Number.isFinite(timestamp)
-    ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(timestamp)
-    : "Date unavailable";
 }
 
 export default function ProjectsPage() {
@@ -620,9 +613,7 @@ export default function ProjectsPage() {
         {duplicating === project.id ? (
           <span role="status">Duplicating…</span>
         ) : (
-          <>
-            {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"} · {projectDate(project)}
-          </>
+          <TileFacts count={project.recipeCount} project={project} />
         )}
         {bought(project) && (
           <p>

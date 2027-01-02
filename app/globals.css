@@ -226,6 +226,10 @@
   /* One scrim for everything that dims the page behind it. Four recipes were
      in use — two tints, two blur radii, and one that was pure black. */
   --cp-scrim: rgba(34, 48, 58, 0.36);
+  /* A control lying on a photo or a cover, pale ones included. */
+  --cp-on-photo-bg: rgba(0, 0, 0, 0.5);
+  --cp-on-photo-bg-hover: rgba(0, 0, 0, 0.7);
+  --cp-on-photo-ink: #ffffff;
   /* How tall a bottom sheet may grow on a phone: the whole screen, less the
      status bar and a sliver above it so it still reads as a sheet. A sheet
      whose content fits stays as short as its content; one that scrolls takes
@@ -4099,17 +4103,14 @@
     object-fit: cover;
     transition: opacity 150ms ease;
   }
-  /* A cookbook's own cover, whole, in the middle of a gray tile (Amelia,
+  /* A cookbook's own cover on a gray tile, running off its foot (Amelia,
      2027-01-01). Photos fill theirs, with no gray. */
   .project-tile__book {
-    display: grid;
-    height: 100%;
-    padding: var(--cp-space-3) 0;
-    justify-content: center;
+    padding-top: var(--cp-space-3);
   }
   .project-tile__cover {
-    height: 100%;
-    min-height: 0;
+    width: 68%;
+    margin-inline: auto;
   }
   .project-tile__cover .recipe-page-scaler {
     box-sizing: border-box;
@@ -4128,6 +4129,9 @@
   /* Room for a cover to be read, on the home page's cookbook tab. */
   .project-tiles--covers .project-tile__art {
     aspect-ratio: 5 / 4;
+  }
+  .project-tiles:not(.project-tiles--row) .project-tile__art {
+    aspect-ratio: 3 / 2;
   }
   .project-tile:hover .project-tile__photos img {
     opacity: 0.92;
@@ -4152,7 +4156,13 @@
     width: 24px;
     height: 24px;
     border-radius: 7px;
-    background: var(--cp-card);
+    background: var(--cp-on-photo-bg);
+    color: var(--cp-on-photo-ink);
+  }
+  .project-tile__menu:hover,
+  .project-tile__menu[aria-expanded="true"] {
+    background: var(--cp-on-photo-bg-hover);
+    color: var(--cp-on-photo-ink);
   }
   /* A finger's target reaches past the drawn 24px. */
   @media (pointer: coarse) {
@@ -4193,6 +4203,13 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     line-height: 1.45;
+  }
+  /* Never a second line: what doesn't fit is cut off. */
+  .project-tile__meta,
+  .project-tile__meta > p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* My recipes (/projects): a search with its filters, then each list under its name. */

@@ -20,7 +20,7 @@ import type { CoverConfig, PrintProjectSettings } from "@/types/recipe";
  */
 export function BookCover({ cover, settings }: { cover: CoverConfig; settings: PrintProjectSettings }) {
   const box = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
+  const [width, setWidth] = useState(0);
   const preset = settings.bookPreset;
   const dims = presetCardDims(getCookbookPreset(preset));
   const render = useMemo(() => renderContext({ ...renderSettingsFromSaved(settings), cookbookMode: true }, []), [settings]);
@@ -31,7 +31,7 @@ export function BookCover({ cover, settings }: { cover: CoverConfig; settings: P
   useEffect(() => {
     const element = box.current;
     if (!element) return;
-    const measure = () => setHeight(element.clientHeight);
+    const measure = () => setWidth(element.clientWidth);
     measure();
     const watcher = new ResizeObserver(measure);
     watcher.observe(element);
@@ -44,7 +44,7 @@ export function BookCover({ cover, settings }: { cover: CoverConfig; settings: P
       className={`project-tile__cover ${accentRoot.className} ${fontRoot.className}${render.background ? "" : " recipe-background-off"}`}
       style={{ ...accentRoot.style, ...fontRoot.style, ...artScaleVars(look.artScale) }}
     >
-      {height > 0 && (
+      {width > 0 && (
         <PhotoPreviewContext.Provider value="preview">
           <QuietThemeProvider quiet={render.quiet}>
             <ScaledPage
@@ -52,7 +52,7 @@ export function BookCover({ cover, settings }: { cover: CoverConfig; settings: P
               isLastSheet
               activeSlotIndex={-1}
               activeSide="front"
-              scale={height / dims.h}
+              scale={width / dims.w}
               size={render.cardSize}
               template={template}
               doubleSided={false}
