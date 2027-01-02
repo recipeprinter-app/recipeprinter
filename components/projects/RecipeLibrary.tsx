@@ -207,7 +207,7 @@ export function RecipeLibrary({
         <ul className="recipe-rows">
           {drawn.map((row) => (
             <li key={row.key} className="recipe-row">
-              <RowPhoto url={row.image} ticked={selecting ? isChosen(row) : null} />
+              <RowPhoto url={row.image} />
               <div className="recipe-row__text">
                 {selecting ? (
                   <button
@@ -231,7 +231,11 @@ export function RecipeLibrary({
                 )}
                 <p className="recipe-row__detail">{opening(row) ? "Opening…" : recipeDetail(row)}</p>
               </div>
-              {!selecting && (
+              {selecting ? (
+                <span aria-hidden className={`recipe-row__tick${isChosen(row) ? " is-ticked" : ""}`}>
+                  {isChosen(row) && <CheckIcon size={ICON_SIZE.sm} />}
+                </span>
+              ) : (
                 <div className="recipe-row__actions">
                   <MoreActions
                     className="icon-button--bare"
@@ -363,7 +367,7 @@ function useDrawn(rows: LibraryRow[], query: string) {
   return { drawn: more ? rows.slice(0, count) : rows, end: more ? <div ref={endRef} aria-hidden className="h-px" /> : null };
 }
 
-function RowPhoto({ url, ticked }: { url?: string; ticked: boolean | null }) {
+function RowPhoto({ url }: { url?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <span aria-hidden className="recipe-row__photo">
@@ -372,9 +376,6 @@ function RowPhoto({ url, ticked }: { url?: string; ticked: boolean | null }) {
         <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)} />
       ) : (
         <RecipeIcon size={ICON_SIZE.lg} />
-      )}
-      {ticked !== null && (
-        <span className={`recipe-row__tick${ticked ? " is-ticked" : ""}`}>{ticked && <CheckIcon size={ICON_SIZE.sm} />}</span>
       )}
     </span>
   );

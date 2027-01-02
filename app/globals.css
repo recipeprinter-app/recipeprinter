@@ -232,9 +232,9 @@
   /* One scrim for everything that dims the page behind it. Four recipes were
      in use — two tints, two blur radii, and one that was pure black. */
   --cp-scrim: rgba(34, 48, 58, 0.36);
-  /* A control lying on a photo or a cover, pale ones included. */
-  --cp-on-photo-bg: rgba(0, 0, 0, 0.5);
-  --cp-on-photo-bg-hover: rgba(0, 0, 0, 0.7);
+  /* A control or label lying on a photo or a cover: its words read on a white one too. */
+  --cp-on-photo-bg: rgba(0, 0, 0, 0.6);
+  --cp-on-photo-bg-hover: rgba(0, 0, 0, 0.8);
   --cp-on-photo-ink: #ffffff;
   /* How tall a bottom sheet may grow on a phone: the whole screen, less the
      status bar and a sliver above it so it still reads as a sheet. A sheet
@@ -3657,38 +3657,6 @@
     outline-offset: var(--cp-focus-ring-offset);
   }
 
-  /* An icon button that opens a pick-one menu (components/MenuChoiceButton):
-     Sort, Filter. */
-  .menu-choice {
-    position: relative;
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-  .menu-choice__menu {
-    width: 244px;
-    max-height: min(70vh, 480px);
-    overflow-y: auto;
-  }
-  /* A fixed gutter for the tick, so labels line up whichever is chosen. */
-  .menu-choice__check {
-    display: inline-flex;
-    justify-content: center;
-    flex: 0 0 14px;
-  }
-  .menu-choice__label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Each section after the first starts below a rule. */
-  .menu-choice__group {
-    margin-top: 4px;
-    padding-top: var(--cp-space-1);
-    border-top: 1px solid var(--cp-line);
-  }
-
   /* Names what the list acts on. Not a row — nothing here is clickable. */
   .cp-menu__heading {
     padding: 6px 9px 4px;
@@ -4282,6 +4250,22 @@
   .project-tile:hover .project-tile__photos img {
     opacity: 0.92;
   }
+  /* What it makes, over the picture, as its menu is. */
+  .project-tile__type {
+    position: absolute;
+    top: var(--cp-space-2);
+    left: var(--cp-space-2);
+    display: flex;
+    align-items: center;
+    height: 18px;
+    padding-inline: var(--cp-space-2);
+    border-radius: 999px;
+    background: var(--cp-on-photo-bg);
+    color: var(--cp-on-photo-ink);
+    font-size: var(--cp-fs-micro);
+    font-weight: var(--cp-fw-bold);
+    pointer-events: none;
+  }
   .project-tile__actions {
     position: absolute;
     top: var(--cp-space-2);
@@ -4296,8 +4280,9 @@
     background: var(--cp-on-photo-bg);
     color: var(--cp-on-photo-ink);
   }
-  .project-tile__menu:hover,
-  .project-tile__menu[aria-expanded="true"] {
+  /* Said over .icon-button's own hover and pressed looks, whose ink is dark. */
+  .icon-button.project-tile__menu:hover:not(:disabled),
+  .icon-button.project-tile__menu[aria-expanded="true"] {
     background: var(--cp-on-photo-bg-hover);
     color: var(--cp-on-photo-ink);
   }
@@ -4362,9 +4347,10 @@
   }
   .library-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--cp-space-3);
+    gap: var(--cp-space-2) var(--cp-space-3);
     min-height: 40px;
     margin-bottom: var(--cp-space-2);
   }
@@ -4419,9 +4405,10 @@
     height: 100%;
     object-fit: cover;
   }
+  /* At the row's end, where its menu was: never over the photo. */
   .recipe-row__tick {
-    position: absolute;
     display: grid;
+    flex: none;
     place-items: center;
     width: 22px;
     height: 22px;
