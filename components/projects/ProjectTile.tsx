@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Component, useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
 import { BookIcon, PagesIcon, TemplateIcon } from "@/components/icons";
-import { projectType } from "@/lib/myRecipes";
+import { projectLabel, projectType } from "@/lib/myRecipes";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { projectListTitle } from "@/lib/projectLibrary";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
@@ -41,6 +41,7 @@ export function ProjectTile({
   href,
   onOpen,
   opening = false,
+  showType = false,
   actions,
   children,
 }: {
@@ -48,6 +49,8 @@ export function ProjectTile({
   href: string;
   onOpen?: (event: MouseEvent) => void;
   opening?: boolean;
+  /** Says what it makes, in a list that holds cookbooks and recipes. */
+  showType?: boolean;
   /** A button over the corner of the picture. */
   actions?: ReactNode;
   /** The lines under its name. */
@@ -60,7 +63,12 @@ export function ProjectTile({
       onClick={onOpen}
       busy={opening}
       art={<ProjectArt project={project} />}
-      corner={actions && <div className="project-tile__actions">{actions}</div>}
+      corner={
+        <>
+          {showType && <span className="project-tile__type">{projectLabel(project)}</span>}
+          {actions && <div className="project-tile__actions">{actions}</div>}
+        </>
+      }
     >
       {opening ? <span>Opening…</span> : children}
     </Tile>

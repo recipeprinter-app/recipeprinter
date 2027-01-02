@@ -52,12 +52,12 @@ import {
   renameLocalProject,
 } from "@/lib/localProjects";
 import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
-import { isSinglePrint, PROJECT_TYPE_NAMES, projectType, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
+import { isSinglePrint, shelve, viewFrom, type LibraryView, type ProjectType, type StartTarget } from "@/lib/myRecipes";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
 const RenameProjectDialog = loadOnDemand(() => import("@/components/RenameProjectDialog").then((m) => m.RenameProjectDialog));
 
-type ProjectFilter = "all" | ProjectType | "single";
+type ProjectFilter = "all" | "cookbook" | "printProject" | "single";
 type ProjectSort = "updated" | "oldest" | "az";
 
 /** Projects over the recipes on All. Fewer where the row is narrower (`.project-tiles--top`). */
@@ -378,7 +378,7 @@ export default function ProjectsPage() {
 
   function arrangeProjects(): PrintProjectSummary[] {
     const ofKind =
-      projectFilter === "all" ? shelf : projectFilter === "single" ? singles : shelf.filter((project) => projectType(project) === projectFilter);
+      projectFilter === "all" ? shelf : projectFilter === "single" ? singles : shelf.filter((project) => (project.kind === "printProject") === (projectFilter === "printProject"));
     const time = (project: PrintProjectSummary) => Number(project.updatedAt || project.createdAt) || 0;
     return ofKind.filter(found).sort((a, b) => {
       if (projectSort === "az") {
@@ -588,6 +588,7 @@ export default function ProjectsPage() {
       <ProjectTile
         project={project}
         href={`/print?project=${encodeURIComponent(project.id)}`}
+        showType
         actions={
           <MoreActions
             className="project-tile__menu"
@@ -614,12 +615,7 @@ export default function ProjectsPage() {
         {duplicating === project.id ? (
           <span role="status">Duplicating…</span>
         ) : (
-          <>
-            <p>
-              {PROJECT_TYPE_NAMES[projectType(project)]} · {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}
-            </p>
-            <p><TileFacts project={project} /></p>
-          </>
+          <TileFacts count={project.recipeCount} project={project} />
         )}
         {bought(project) && (
           <p>
@@ -689,8 +685,7 @@ export default function ProjectsPage() {
                 options: [
                   { value: "all", label: "All projects" },
                   { value: "cookbook", label: "Cookbooks" },
-                  { value: "cards", label: "Recipe cards" },
-                  { value: "pages", label: "Full pages" },
+                  { value: "printProject", label: "Recipes" },
                   // Prints of one recipe open from the recipe. Here too, so
                   // every saved project is in this list one way or another.
                   ...(singles.length > 0 ? [{ value: "single", label: "Single recipes" }] : []),

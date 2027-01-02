@@ -5,7 +5,7 @@ import { untilHydrated } from "./hydrated";
 
 /**
  * My recipes lists projects together, newest first, each saying whether
- * it is a cookbook or recipe cards (Amelia, 2027-01-01). A tile's menu
+ * it is a cookbook or recipes (Amelia, 2027-01-01). A tile's menu
  * button is the page's smallest control, never bigger than "Import recipes": the
  * old rename and delete stood 40px square, a third taller than every button
  * around them (2026-12-03). Real rendered size, so a browser test: both kinds,
@@ -67,15 +67,23 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
     const reference = (await page.getByRole("link", { name: "Import recipes" }).boundingBox())!.height;
     for (const [title, kind] of [
       ["Grandma's Sunday dinners", "Cookbook"],
-      ["Weeknight soups", "Recipe cards"],
+      ["Weeknight soups", "Recipes"],
     ] as const) {
       const tile = page.getByRole("listitem").filter({ hasText: title });
-      await expect(tile.getByText(`${kind} · 3 recipes`)).toBeVisible();
+      await expect(tile.getByText(kind, { exact: true })).toBeVisible();
       const more = tile.getByRole("button", { name: `More actions for ${title}` });
       const box = (await more.boundingBox())!;
       expect(box.height, `${title} at ${width}px, against Import recipes (${reference}px)`).toBeLessThanOrEqual(reference);
       expect(box.width, `${title} at ${width}px is square`).toBeLessThanOrEqual(reference);
+      // The dots stay light on their dark ground, hovered and open: they went
+      // as dark as it on hover (Amelia, 2027-01-01).
+      const ink = () => more.evaluate((button) => getComputedStyle(button.querySelector("svg")!).color);
+      const light = await ink();
+      await more.hover();
+      await page.waitForTimeout(300); // past the colour's own fade
+      expect(await ink(), `${title}'s dots, hovered`).toBe(light);
       await more.click();
+      expect(await ink(), `${title}'s dots, open`).toBe(light);
       await expect(page.getByRole("menuitem")).toHaveText(["Rename", "Duplicate", "Delete"]);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menuitem")).toHaveCount(0);
@@ -87,11 +95,11 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   const titles = page.getByRole("main").getByRole("heading", { level: 3 });
   for (const [choice, left] of [
     ["Cookbooks", ["Grandma's Sunday dinners"]],
-    ["Recipe cards", ["Weeknight soups"]],
+    ["Recipes", ["Weeknight soups"]],
     ["All projects", ["Weeknight soups", "Grandma's Sunday dinners"]],
   ] as const) {
     await page.getByRole("button", { name: "Filter projects" }).click();
-    await page.getByRole("menuitemradio", { name: choice }).click();
+    await page.getByRole("menuitemradio", { name: choice, exact: true }).click();
     await expect(titles).toHaveText([...left]);
   }
 });
