@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Component, useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
-import { BookIcon, PagesIcon, TemplateIcon } from "@/components/icons";
-import { projectLabel, projectType } from "@/lib/myRecipes";
+import { Component, useContext, useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { BookIcon, TemplateIcon } from "@/components/icons";
+import { ProjectContents } from "@/components/projects/ProjectContents";
+import { projectLabel } from "@/lib/myRecipes";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { projectListTitle } from "@/lib/projectLibrary";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { shortAgo } from "@/lib/savedAgo";
-import type { CoverConfig, PrintProjectSettings, PrintProjectSummary } from "@/types/recipe";
+import type { CoverConfig, PrintProject, PrintProjectSettings, PrintProjectSummary } from "@/types/recipe";
 
 /** "24 recipes · Edited 2 days ago", on one line: a phone's narrow tile leaves
     "Edited" to be read aloud when a count comes first. `count` is left out for
@@ -75,13 +76,6 @@ export function ProjectTile({
   );
 }
 
-/** What stands for a project with no photo to show. */
-const TYPE_ICONS = { cookbook: BookIcon, cards: TemplateIcon, pages: PagesIcon };
-function ProjectPhotos({ project, most }: { project: PrintProjectSummary; most?: number }) {
-  const Icon = TYPE_ICONS[projectType(project)];
-  return <TileArt urls={project.coverThumbs?.slice(0, most)} icon={<Icon size={24} />} />;
-}
-
 type CoverProps = { cover: CoverConfig; settings: PrintProjectSettings };
 
 /** A photo picked from this device is only an address that ended with its page. */
@@ -102,30 +96,77 @@ function drawableCover({ kind, cover, settings }: PrintProjectSummary): CoverPro
   };
 }
 
-/** A cookbook's cover once what draws it is here; its photos if that can't be
-    had, or the cover can't be drawn. `most` is how many photos have room. */
-export function ProjectArt({ project, most }: { project: PrintProjectSummary; most?: number }) {
-  const drawn = drawableCover(project);
-  const wanted = drawn !== null;
-  const [Cover, setCover] = useState<{ draw: ComponentType<CoverProps> } | "waiting" | "failed">("waiting");
+/** What draws a project's pages, once asked for and here. */
+function usePageArt(wanted: boolean) {
+  const [art, setArt] = useState<typeof import("@/components/projects/BookCover") | "waiting" | "failed">("waiting");
   useEffect(() => {
     if (!wanted) return;
     let current = true;
     retryChunkLoad(() => import("@/components/projects/BookCover")).then(
-      ({ BookCover }) => current && setCover({ draw: BookCover }),
-      () => current && setCover("failed"),
+      (module) => current && setArt(module),
+      () => current && setArt("failed"),
     );
     return () => {
       current = false;
     };
   }, [wanted]);
-  const photos = <ProjectPhotos project={project} most={most} />;
-  if (!drawn || Cover === "failed") return photos;
-  if (Cover === "waiting") return null;
+  return art;
+}
+
+/** A project's picture (Amelia, 2027-01-02): a cookbook's own cover, recipe
+    cards' photos, and for either without one, its first recipe as it prints.
+    `most` is how many photos have room. */
+export function ProjectArt({ project, most }: { project: PrintProjectSummary; most?: number }) {
+  const drawn = drawableCover(project);
+  const art = usePageArt(drawn !== null);
+  const Icon = project.kind === "printProject" ? TemplateIcon : BookIcon;
+  const urls = project.coverThumbs?.slice(0, most);
+  const icon = <Icon size={24} />;
+  if (!drawn) {
+    return project.kind === "printProject" ? (
+      <TileArt urls={urls} none={<FirstRecipe project={project} instead={<TileArt icon={icon} />} />} />
+    ) : (
+      <FirstRecipe project={project} instead={<TileArt urls={urls} icon={icon} />} />
+    );
+  }
+  const photos = <TileArt urls={urls} icon={icon} />;
+  if (art === "failed") return photos;
+  if (art === "waiting") return null;
   return (
     <OrElse instead={photos}>
       <div aria-hidden inert className="project-tile__book">
-        <Cover.draw {...drawn} />
+        <art.BookCover {...drawn} />
+      </div>
+    </OrElse>
+  );
+}
+
+/** Its first recipe as it prints, or `instead` when that can't be had. */
+function FirstRecipe({ project, instead }: { project: PrintProjectSummary; instead: ReactNode }) {
+  const read = useContext(ProjectContents);
+  const [full, setFull] = useState<PrintProject | null | undefined>(undefined);
+  const { id, updatedAt } = project;
+  useEffect(() => {
+    let current = true;
+    Promise.resolve(read(project)).then(
+      (found) => current && setFull((held) => found ?? (found === null ? null : held)),
+      () => current && setFull(null),
+    );
+    return () => {
+      current = false;
+    };
+    // A list's own entry is a new object on every read of it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [read, id, updatedAt]);
+  const item = full?.sections.flatMap(({ items }) => items).find((entry) => entry.recipe && !entry.pageKind);
+  const art = usePageArt(Boolean(item));
+  if (full === undefined) return null;
+  if (!item || !full?.settings || art === "failed") return instead;
+  if (art === "waiting") return null;
+  return (
+    <OrElse instead={instead}>
+      <div aria-hidden inert className="project-tile__book project-tile__book--recipe">
+        <art.RecipePage item={item} settings={full.settings} cookbook={full.kind !== "printProject"} />
       </div>
     </OrElse>
   );
@@ -174,11 +215,13 @@ export function Tile({
   );
 }
 
-/** Up to four photos filling the tile, or `icon` where none loads. */
-export function TileArt({ urls, icon }: { urls?: readonly string[]; icon: ReactNode }) {
+/** Up to four photos filling the tile. Where none loads, `none` in their place,
+    or `icon` on a plain tile. */
+export function TileArt({ urls, icon, none }: { urls?: readonly string[]; icon?: ReactNode; none?: ReactNode }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   const photos = [...new Set(urls ?? [])].filter((url) => lasts(url) && !failed.includes(url)).slice(0, 4);
   const { columns, firstSpans } = photoGridLayout(photos.length);
+  if (photos.length === 0 && none) return none;
   return (
     <div
       aria-hidden

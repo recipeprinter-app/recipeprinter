@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectType, recipeDetail, shelve, viewFrom } from "@/lib/myRecipes";
+import { projectFilterFrom, projectsAddress, recipeDetail, shelve, viewFrom } from "@/lib/myRecipes";
 import { buildLibraryRows } from "@/lib/recipeLibrary";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 
@@ -42,14 +42,17 @@ describe("which projects are listed (Amelia, 2027-01-01)", () => {
   });
 });
 
-it("says what a project makes, when a recipe was added, and which view an address asks for", () => {
-  expect(projectType({ kind: undefined })).toBe("cookbook");
-  expect(projectType({ kind: "printProject", settings: { cardSize: "letter" } })).toBe("pages");
-  expect(projectType({ kind: "printProject", settings: { cardSize: "card-6x4" } })).toBe("cards");
+it("says when a recipe was added, and which view and projects an address asks for", () => {
   // When it was added, and nothing made up for one that doesn't say.
   const yesterday = Date.now() - 86_400_000;
   expect(recipeDetail({ addedAt: yesterday, sourceHost: "example.com" })).toMatch(/yesterday.*example\.com/);
   expect(recipeDetail({ addedAt: yesterday })).toContain("yesterday");
   expect(recipeDetail({ addedAt: 0, sourceHost: "example.com" })).toBe("example.com");
   expect(["", "?view=recipes", "?view=projects", "?view=else"].map(viewFrom)).toEqual(["all", "recipes", "projects", "all"]);
+  // What the page writes, it reads back.
+  for (const filter of ["all", "cookbook", "printProject"] as const) {
+    const search = projectsAddress("projects", filter).slice("/projects".length);
+    expect([viewFrom(search), projectFilterFrom(search)]).toEqual(["projects", filter]);
+  }
+  expect(projectsAddress("all", "cookbook")).toBe("/projects");
 });

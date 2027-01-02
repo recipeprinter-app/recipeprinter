@@ -1,13 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { AS_OWNER, FIRESTORE, firestoreRunning, returningUser, signIn, signedIn } from "./account";
+import { closeCookbookWalkthrough } from "./workspace";
 import { chooseCookbookTab, KEPT_RECIPES, keepRecipesHere, keptHere } from "./savedRecipes";
 
 /**
  * A returning cook's recipes, from the home page to a cookbook made of them
  * (Amelia, 2027-01-01): nothing is imported again, nothing saved is changed,
- * and no welcome or "Imported" message covers a book whose price was beside the
- * button. Signed in and out, at both sizes. Which card shows, and whose:
+ * the book opens under the welcome that says its price, and no "Imported"
+ * message follows. Signed in and out, at both sizes. Which card shows, and whose:
  * components/SavedWorkCard.test.tsx, lib/savedWork.test.ts.
  */
 
@@ -62,12 +63,9 @@ for (const who of ["out", "in"] as const) {
     await page.getByRole("button", { name: /^Create cookbook/ }).click();
     await expect(page).toHaveURL(/\/print/);
     await expect(page.locator(".recipe-card").filter({ visible: true }).getByText(KEPT_RECIPES[0]!).first()).toBeVisible({ timeout: 20_000 });
-    // Past when the welcome comes up over a new book (useCookbookBuild).
-    for (let waited = 0; waited < 3000; waited += 250) {
-      await expect(page.locator(".cookbook-welcome")).toHaveCount(0);
-      await expect(page.getByText(/^Imported \d+ recipes/)).toHaveCount(0);
-      await page.waitForTimeout(250);
-    }
+    await shot("4-welcome");
+    await closeCookbookWalkthrough(page);
+    await expect(page.getByText(/^Imported \d+ recipes/)).toHaveCount(0);
     await shot("4-cookbook");
     const inBook = await page.evaluate(() =>
       Object.values(sessionStorage).concat(Object.values(localStorage)).join("\n"),

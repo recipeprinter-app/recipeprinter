@@ -242,6 +242,10 @@
      the screen rather than stopping halfway (Amelia, 2026-12-14). */
   /* /print on a phone: the settings sheet with the page showing above it. */
   --rp-preview-sheet-h: min(54vh, 440px); /* dvh below, too */
+  /* On 4x6: a card at full width (5.75 by 3.75in) leaves room for a second over
+     half a sheet, so the sheet takes that room: one card in view (Amelia,
+     2027-01-02). */
+  --rp-preview-sheet-h-card: max(min(54vh, 440px), calc(100vh - env(safe-area-inset-top, 0px) - 24px - min(100vw - 24px, 580px) * 0.6523));
   --rp-preview-ground: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-page));
   --cp-sheet-max-h: calc(100vh - max(16px, env(safe-area-inset-top) + 8px)); /* dvh below, where it's known */
   /* The room under a phone sheet's last item, over the phone's home bar where
@@ -376,6 +380,7 @@
   :root {
     --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
     --rp-preview-sheet-h: min(54dvh, 440px);
+    --rp-preview-sheet-h-card: max(min(54dvh, 440px), calc(100dvh - env(safe-area-inset-top, 0px) - 24px - min(100vw - 24px, 580px) * 0.6523));
   }
 }
 
@@ -3570,12 +3575,6 @@
     font-variant-numeric: tabular-nums;
     font-weight: var(--cp-fw-bold);
   }
-  .selection-bar__note {
-    order: 2;
-    width: 100%;
-    color: var(--cp-ink-soft);
-    font-size: var(--cp-fs-small);
-  }
   .selection-bar__actions {
     display: flex;
     align-items: center;
@@ -4234,6 +4233,20 @@
   .project-tile__cover {
     width: 68%;
     margin-inline: auto;
+  }
+  /* A small card lies whole in the middle, with nothing to run off the foot. */
+  .project-tile__book:has(.project-tile__cover--wide) {
+    display: grid;
+    align-items: center;
+    height: 100%;
+    padding-top: 0;
+  }
+  .project-tile__cover--wide {
+    width: 76%;
+  }
+  /* A recipe's title is at its top left, where the tile says what it makes. */
+  .project-tile:has(.project-tile__type) .project-tile__book--recipe {
+    padding-top: var(--cp-space-7);
   }
   .project-tile__cover .recipe-page-scaler {
     box-sizing: border-box;

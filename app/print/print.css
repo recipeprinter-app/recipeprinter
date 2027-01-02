@@ -250,10 +250,18 @@
 /* In the organizer's toolbar beside Sort: a shared compact button, laid out
    only so it does not wrap or stretch. */
 
-.recipe-organize-bar__add-section {
+.recipe-organize-bar__add-section,
+.recipe-organize-bar__select {
   flex: 0 0 auto;
-  margin-left: auto;
   white-space: nowrap;
+}
+/* Select and Add chapter end the row together. */
+.recipe-organize-bar__select,
+.recipe-organize-bar__add-section {
+  margin-left: auto;
+}
+.recipe-organize-bar__select + .recipe-organize-bar__add-section {
+  margin-left: 0;
 }
 
 /* ── In-page Organize mode ──────────────────────────────────────────────────
@@ -5646,6 +5654,29 @@ textarea.recipe-page-fields__input {
   @media (min-height: 481px) {
     .recipe-config-panel[data-mobile-drawer="template"][data-page-preview] {
       height: var(--rp-preview-sheet-h);
+    }
+    .recipe-print-page:has(.recipe-config-panel[data-page-preview][data-card-size="card-6x4"]) {
+      --rp-preview-sheet-h: var(--rp-preview-sheet-h-card);
+    }
+    /* Size is only as tall as it is (4x6 adds two checkboxes), so its page
+       stands in the middle of the rest, on its own. */
+    .recipe-print-page:has(.recipe-config-panel[data-page-preview][data-design-sheet="size"]) {
+      --rp-preview-sheet-h: calc(184px + env(safe-area-inset-bottom, 0px));
+    }
+    .recipe-print-page:has(.recipe-config-panel[data-page-preview][data-design-sheet="size"][data-card-size="card-6x4"]) {
+      --rp-preview-sheet-h: calc(285px + env(safe-area-inset-bottom, 0px));
+    }
+    /* Set by useDeckScroller, once it has read which page is showing. */
+    .recipe-page-deck[data-sheet-preview="alone"] > .recipe-page-slide:not(.recipe-page-slide--spread) {
+      min-height: var(--deck-h, 100%);
+      padding-top: 0;
+      align-content: center;
+    }
+    .recipe-print-shell:has(> .recipe-config-panel[data-page-preview][data-design-sheet="size"]) .recipe-page-deck {
+      --deck-page-alone: 1;
+    }
+    .recipe-config-panel[data-mobile-drawer="template"][data-page-preview][data-design-sheet="size"] {
+      height: auto;
     }
     .recipe-print-shell:has(> .recipe-config-panel[data-page-preview]) {
       /* The deck runs on behind the sheet, so a page isn't cut off while it

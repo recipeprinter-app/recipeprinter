@@ -237,9 +237,9 @@ export function PrintConfigPanel({
   const sizeShown = mobileDrawer !== "theme";
   const themesShown = mobileDrawer !== "size";
   // A phone's sheet stops halfway up while its settings change the page, so
-  // the cook sees what each one does, the theme list too (Amelia, 2027-01-01).
+  // the cook sees what each one does, the theme list and Size too (Amelia, 2027-01-02).
   // Headings & fields keep the full height: they're typed.
-  const pagePreview = mobileDrawer !== null && (tab === "basics" ? themesShown : !(fieldsOpen && layoutExtras));
+  const pagePreview = mobileDrawer !== null && (tab === "basics" || !(fieldsOpen && layoutExtras));
   /** The setter, and on a phone the page shows the part it changed. */
   const showing = <T,>(part: PreviewPart, set: (value: T) => void) =>
     pagePreview ? (value: T) => { set(value); showPartInPreview(part); } : set;
@@ -336,6 +336,7 @@ export function PrintConfigPanel({
       data-mobile-drawer={mobileDrawer ? "template" : undefined}
       data-design-sheet={mobileDrawer ?? undefined}
       data-page-preview={pagePreview ? "true" : undefined}
+      data-card-size={cardSize}
     >
       <div className="recipe-config-panel__header recipe-design-panel__header">
         {mobileDrawer ? (

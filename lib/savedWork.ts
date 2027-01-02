@@ -1,7 +1,7 @@
 import { onCookPilotSignedInChange, readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
-import { loadLocalProjects, shelfOwner } from "@/lib/localProjects";
+import { loadLocalProject, loadLocalProjects, shelfOwner } from "@/lib/localProjects";
 import { readLocalHistory } from "@/lib/localRecipeHistory";
-import { loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
+import { loadPrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
 import { buildLibraryRows, loadNewestLibraryRows, visibleLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
 import { localStore } from "@/lib/storage";
 import { mayUse } from "@/lib/workOwner";
@@ -47,6 +47,9 @@ export type SavedWork =
       /** The recipes we keep, or null for too few. Asked for only where they
           would show, since an account's take a read of their own. */
       recipes: () => Promise<SavedRecipes | null>;
+      /** One of them in full, for a tile with no photo to show. A read of its
+          own, so only ever asked for by one. */
+      inFull: (project: { id: string }) => Promise<PrintProject | null>;
       signedIn: boolean;
     };
 
@@ -115,6 +118,7 @@ function inThisBrowser(): SavedWork {
     state: "ready",
     ...projectsFor(null, []),
     recipes: async () => enough(visibleLibraryRows(buildLibraryRows(readLocalHistory(), []), ""), false),
+    inFull: async ({ id }) => loadLocalProject(id, null),
     signedIn: false,
   };
 }
@@ -128,6 +132,7 @@ async function inAccount(uid: string): Promise<SavedWork> {
       const { rows, more } = await loadNewestLibraryRows(uid, projects);
       return enough(rows, more);
     },
+    inFull: async ({ id }) => loadLocalProject(id, uid) ?? loadPrintProject(uid, id),
     signedIn: true,
   };
 }

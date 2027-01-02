@@ -158,15 +158,14 @@ export function isCustomized(look: ResolvedThemeLook): boolean {
     The background is free either way: white is a card's default, and the
     theme's own color is how the theme was drawn. So is Scale, at every step:
     readable text never needs Pro (Amelia, 2026-12-30,
-    docs/product-principles.md). Text, photo or art sized on its own does. */
+    docs/product-principles.md). So is how the recipe is laid out, Auto, Side
+    by side or Stacked (2027-01-02). Text, photo or art sized on its own is Pro. */
 export function isProCustomized(look: ResolvedThemeLook): boolean {
   return (
     !sizedByScale(look) ||
     look.accent !== null ||
     look.posterColor !== null ||
     look.utensil !== null ||
-    look.stacked ||
-    look.sideBySide ||
     look.titleFont !== null ||
     look.textFont !== null
   );

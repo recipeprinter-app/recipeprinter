@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { ImportKind } from "@/components/HomeKind";
 import { PlusIcon, RecipeIcon } from "@/components/icons";
+import { ProjectContents, type ReadProject } from "@/components/projects/ProjectContents";
 import { ProjectTile, Tile, TileArt, TileFacts } from "@/components/projects/ProjectTile";
 import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { track } from "@/lib/analytics";
-import { isSinglePrint } from "@/lib/myRecipes";
+import { COOKBOOKS_PAGE, isSinglePrint } from "@/lib/myRecipes";
 import { watchSavedWork, type SavedRecipes, type SavedWork } from "@/lib/savedWork";
 import { rememberSavedTiles } from "@/lib/savedWorkPlace";
 
@@ -22,6 +23,7 @@ import { rememberSavedTiles } from "@/lib/savedWorkPlace";
  * Both recipe tiles open the Recipes tab on /projects, the one list of a
  * cook's recipes; "Create a cookbook" opens it with every recipe chosen.
  */
+const nothingRead: ReadProject = () => undefined;
 export const RECIPES_PAGE = "/projects?view=recipes";
 
 export function SavedWorkCard({
@@ -96,6 +98,7 @@ export function SavedWorkCard({
   };
 
   return (
+    <ProjectContents.Provider value={ready?.inFull ?? nothingRead}>
     <section
       aria-labelledby="saved-work-heading"
       className="saved-work"
@@ -108,7 +111,7 @@ export function SavedWorkCard({
         </h2>
         {/* Signed out, /projects has no list to see: it asks for a sign-in. */}
         {signedIn && !recipes ? (
-          <Link href={kind === "cookbook" ? "/projects?view=projects" : RECIPES_PAGE} className="btn btn-ghost btn-compact saved-work__all sm:-mr-cp-3" onClick={() => pressed("see_all")}>
+          <Link href={kind === "cookbook" ? COOKBOOKS_PAGE : RECIPES_PAGE} className="btn btn-ghost btn-compact saved-work__all sm:-mr-cp-3" onClick={() => pressed("see_all")}>
             {kind === "cookbook" ? "View all cookbooks" : "View all recipes"}
           </Link>
         ) : (
@@ -160,5 +163,6 @@ export function SavedWorkCard({
         )}
       </ul>
     </section>
+    </ProjectContents.Provider>
   );
 }

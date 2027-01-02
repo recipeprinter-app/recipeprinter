@@ -151,7 +151,7 @@ it("counts a collection or a cookbook, never a recipe on its own, and each tab's
   expect(all()).toBe("/projects?view=recipes");
   rerender(<SavedWorkCard kind="cookbook" onOpen={open} />);
   expect(tile("First book")).toContain("1 recipe");
-  expect(all()).toBe("/projects?view=projects");
+  expect(all()).toBe("/projects?view=projects&show=cookbooks");
 });
 
 it("reads an account's recipes only on the cookbook tab", async () => {
@@ -176,7 +176,7 @@ it("shows a signed-in cook their account's cookbook without reading their recipe
   await screen.findByText("Nana's Table");
   expect(card()!.textContent).not.toContain("browser");
   expect(card()!.textContent).not.toContain("Chili");
-  expect(screen.getByRole("link", { name: /^View all/ }).getAttribute("href")).toBe("/projects?view=projects");
+  expect(screen.getByRole("link", { name: /^View all/ }).getAttribute("href")).toBe("/projects?view=projects&show=cookbooks");
   expect(mocks.asked).not.toHaveBeenCalled();
   act(() => mocks.auth.tell(null));
   expect(card()).toBeNull();
