@@ -19,9 +19,9 @@ prompt.
 5. **Readable text never needs Pro.** Scale is free at every step. *Test:* `cardJobParity`, which
    holds the browser and the server to one answer.
 6. **Customers can find and pick up any work we keep.** /projects is "My recipes" (Amelia,
-   2027-01-01): every recipe we keep, to read, print again or add to a project, in the account or
-   signed out in that browser, saying which; and above them the projects, each with a badge for
-   cookbook, recipe cards or full pages. One recipe printed on its own isn't a project: it is reached
+   2027-01-01): every recipe we keep, to open in the editor or add to a project, in the account or
+   signed out in that browser, saying which; and above them the projects, each saying whether it
+   is a cookbook, recipe cards or full pages. One recipe printed on its own isn't a project: it is reached
    from its recipe, looking as it was left, and /print shows the recipe's name with nothing to rename
    or count. A second recipe makes it a project; a cookbook always is one. Saved work that no recipe
    leads to is always listed as a project (`lib/myRecipes.ts`). Under the home page's import box, "Pick up where you left off"

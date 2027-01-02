@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { ImportKind } from "@/components/HomeKind";
-import { PlusIcon } from "@/components/icons";
+import { PlusIcon, RecipeIcon } from "@/components/icons";
 import { ProjectTile, Tile, TileArt, TileFacts } from "@/components/projects/ProjectTile";
 import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { track } from "@/lib/analytics";
@@ -140,7 +140,7 @@ export function SavedWorkCard({
                 title="My recipes"
                 href={RECIPES_PAGE}
                 onClick={() => pressed("see_recipes")}
-                art={<TileArt urls={recipes.photos} />}
+                art={<TileArt urls={recipes.photos} icon={<RecipeIcon size={24} />} />}
               >
                 {recipes.count}
                 {recipes.more && "+"} recipes, ready to use again

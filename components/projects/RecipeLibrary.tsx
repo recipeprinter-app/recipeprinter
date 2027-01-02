@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { SelectButton, SelectionBar } from "@/components/SelectionBar";
 import { EmptyState } from "@/components/EmptyState";
 import { PriceText } from "@/components/PriceText";
-import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
-import { selectionCount, withRecipeCount } from "@/lib/importSelection";
+import { CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, PrintIcon, RecipeIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { withRecipeCount } from "@/lib/importSelection";
 import { loadOnDemand } from "@/lib/loadOnDemand";
 import { recipeDetail, rowIds, type StartTarget } from "@/lib/myRecipes";
 import { visibleLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
@@ -15,7 +16,6 @@ import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 const AddToProjectDialog = loadOnDemand(() => import("@/components/projects/AddToProjectDialog").then((m) => m.AddToProjectDialog));
-const RecipePreviewDialog = loadOnDemand(() => import("@/components/projects/RecipePreviewDialog").then((m) => m.RecipePreviewDialog));
 
 /** Rows drawn at a time. More join as the end of the list comes near, so a
     thousand recipes open as fast as ten. */
@@ -28,8 +28,10 @@ const among = (ids: Ids) => {
 };
 
 /**
- * Every recipe we keep for a cook, signed in or out, on My recipes: read one,
- * print it, add it to a project, or delete it; or Select to do that to several.
+ * Every recipe we keep for a cook, signed in or out, on My recipes. Pressing
+ * one opens it in /print, as it was last formatted, the way pressing a project
+ * opens that (Amelia, 2027-01-01); nothing else here shows a recipe. "⋯" adds it
+ * to a project or deletes it, and Select prints or adds several.
  * A project gets separate copies (lib/recipeLibrary), and a deleted recipe
  * stays in any project it is in.
  */
@@ -72,9 +74,10 @@ export function RecipeLibrary({
   onDelete: (rows: LibraryRow[]) => Promise<void>;
 }) {
   const [selecting, setSelecting] = useState(chooseAll);
+  /** The mode was changed here, rather than by how the page opened. */
+  const [pressed, setPressed] = useState(false);
   /** The ticked recipes, by every name each goes by (`rowIds`). "all" is every one of them, those still loading too. */
   const [selected, setSelected] = useState<ReadonlySet<string> | "all">(() => (chooseAll ? "all" : new Set()));
-  const [reading, setReading] = useState<Ids | null>(null);
   /** What Add to project is open for. */
   const [adding, setAdding] = useState<Ids | "chosen" | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Ids | null>(null);
@@ -110,7 +113,7 @@ export function RecipeLibrary({
     });
   }, [starting, waiting, chosen, all, onStart]);
   const start = (what: Ids | "chosen", target: StartTarget) => setStarting((current) => current ?? { what, target });
-  const printing = (row: LibraryRow) => starting?.target === "print" && starting.what !== "chosen" && among(starting.what)(row);
+  const opening = (row: LibraryRow) => starting?.target === "print" && starting.what !== "chosen" && among(starting.what)(row);
 
   // A recipe that is also in a project is remembered as deleted, so a delete
   // waits until every project has been read.
@@ -137,13 +140,13 @@ export function RecipeLibrary({
     if (!query.trim()) return setSelected(allVisibleChosen ? new Set() : "all");
     setChosen(visible, !allVisibleChosen);
   }
-  function stopSelecting() {
-    setSelecting(false);
+  function choose(on: boolean) {
+    setPressed(true);
+    setSelecting(on);
     setSelected(new Set());
   }
 
   const { drawn, end } = useDrawn(visible, query);
-  const read = reading ? all.find(among(reading)) : undefined;
   const addingRows = adding === "chosen" ? chosen : adding ? all.filter(among(adding)) : [];
   const inProjects = toDelete.filter((row) => row.projects.length > 0);
 
@@ -173,21 +176,7 @@ export function RecipeLibrary({
           Recipes{" "}
           {all.length > 0 && <span className="library-head__count">{(query.trim() ? visible : all).length.toLocaleString()}</span>}
         </h2>
-        {visible.length > 0 &&
-          (selecting ? (
-            <div className="flex items-center gap-cp-2">
-              <button type="button" className="btn-ghost btn-compact" onClick={toggleAllVisible}>
-                {allVisibleChosen ? "Clear selection" : "Select all"}
-              </button>
-              <button type="button" className="btn btn-secondary btn-compact" onClick={stopSelecting}>
-                Done
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="btn-ghost btn-compact" onClick={() => setSelecting(true)}>
-              Select
-            </button>
-          ))}
+        {visible.length > 0 && !selecting && <SelectButton takeFocus={pressed} onSelect={() => choose(true)} />}
       </div>
 
       {!signedIn && all.length > 0 && (
@@ -207,7 +196,7 @@ export function RecipeLibrary({
         ) : (
           !loadingMore && !error && (
             <EmptyState
-              icon={<BookIcon size={28} />}
+              icon={<RecipeIcon size={28} />}
               title="No recipes yet"
               description="Recipes you import are kept here, ready to print again."
               action={signedIn ? undefined : <p className="text-cp-body text-ink-soft">{signIn} to see the ones in your account.</p>}
@@ -231,24 +220,19 @@ export function RecipeLibrary({
                     {row.title}
                   </button>
                 ) : (
-                  <button type="button" aria-haspopup="dialog" className="recipe-row__title" onClick={() => setReading(rowIds(row))}>
+                  <button
+                    type="button"
+                    className="recipe-row__title"
+                    aria-busy={opening(row) || undefined}
+                    onClick={() => start(rowIds(row), "print")}
+                  >
                     {row.title}
                   </button>
                 )}
-                <p className="recipe-row__detail">{recipeDetail(row, projectIds)}</p>
+                <p className="recipe-row__detail">{opening(row) ? "Opening…" : recipeDetail(row)}</p>
               </div>
               {!selecting && (
                 <div className="recipe-row__actions">
-                  <button
-                    type="button"
-                    className="btn-ghost btn-compact"
-                    aria-label={`Print ${row.title}`}
-                    aria-busy={printing(row) || undefined}
-                    onClick={() => start(rowIds(row), "print")}
-                  >
-                    {printing(row) ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} className="max-sm:hidden" />}
-                    Print
-                  </button>
                   <MoreActions
                     className="icon-button--bare"
                     label={`More actions for ${row.title}`}
@@ -271,68 +255,60 @@ export function RecipeLibrary({
         </div>
       )}
 
-      {selecting && chosen.length > 0 && (
-        <div className="recipe-library__bar sm:mt-cp-4">
-          <p className="text-cp-small text-ink-soft">
-            <span role="status" className="font-semibold text-ink">{selectionCount(chosen.length, hiddenChosen)}</span>
-            {chooseAll && ownsStudio === false && (
-              <span className="block">
-                Cookbooks are free to preview. Studio, <PriceText>{`${STUDIO_PRICE_FALLBACKS.monthly}/month`}</PriceText>, lets you
-                customize and download them.
-              </span>
-            )}
-          </p>
-          <div className="recipe-library__actions">
-            <MoreActions
-              label="More actions"
-              actions={[
-                ...(chooseAll ? [{ label: "Add to project", icon: PlusIcon, run: () => setAdding("chosen") }] : []),
-                { label: "Delete", icon: TrashIcon, danger: true, run: () => setPendingDelete(chosen.flatMap(rowIds)) },
-              ]}
-            />
+      {selecting && all.length > 0 && (
+        <SelectionBar
+          count={chosen.length}
+          hidden={hiddenChosen}
+          allSelected={allVisibleChosen}
+          canSelectAll={visible.length > 0}
+          takeFocus={pressed}
+          onToggleAll={toggleAllVisible}
+          onClose={() => choose(false)}
+          note={chooseAll && ownsStudio === false && (
+            <>
+              Cookbooks are free to preview. Studio, <PriceText>{`${STUDIO_PRICE_FALLBACKS.monthly}/month`}</PriceText>, lets you
+              customize and download them.
+            </>
+          )}
+        >
+          <MoreActions
+            label="More actions"
+            disabled={chosen.length === 0}
+            actions={[
+              ...(chooseAll ? [{ label: "Add to project", icon: PlusIcon, run: () => setAdding("chosen") }] : []),
+              { label: "Delete", icon: TrashIcon, danger: true, run: () => setPendingDelete(chosen.flatMap(rowIds)) },
+            ]}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={chosen.length === 0}
+            aria-busy={(starting?.what === "chosen" && starting.target === "print") || undefined}
+            onClick={() => start("chosen", "print")}
+          >
+            {starting?.what === "chosen" && starting.target === "print" ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} className="max-sm:hidden" />}
+            Print
+          </button>
+          {/* Sent here to make a cookbook: that is the button, not one more choice. */}
+          {chooseAll ? (
             <button
               type="button"
-              className="btn btn-secondary"
-              aria-busy={(starting?.what === "chosen" && starting.target === "print") || undefined}
-              onClick={() => start("chosen", "print")}
+              className="selection-bar__main btn btn-primary"
+              disabled={chosen.length === 0}
+              aria-busy={starting?.target === "cookbook" || undefined}
+              onClick={() => start("chosen", "cookbook")}
             >
-              {starting?.what === "chosen" && starting.target === "print" ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} />}
-              Print
+              {starting?.target === "cookbook" && <SpinnerIcon size={ICON_SIZE.md} />}
+              <span className="lg:hidden">Create cookbook</span>
+              <span className="max-lg:hidden">{`Create cookbook with ${chosen.length} recipe${chosen.length === 1 ? "" : "s"}`}</span>
             </button>
-            {/* Sent here to make a cookbook: that is the button, not one more choice. */}
-            {chooseAll ? (
-              <button
-                type="button"
-                className="recipe-library__create btn btn-primary"
-                aria-busy={starting?.target === "cookbook" || undefined}
-                onClick={() => start("chosen", "cookbook")}
-              >
-                {starting?.target === "cookbook" && <SpinnerIcon size={ICON_SIZE.md} />}
-                <span className="sm:hidden">{`Create cookbook (${chosen.length})`}</span>
-                <span className="max-sm:hidden">{`Create cookbook with ${chosen.length} recipe${chosen.length === 1 ? "" : "s"}`}</span>
-              </button>
-            ) : (
-              <button type="button" className="recipe-library__create btn btn-primary" onClick={() => setAdding("chosen")}>
-                <PlusIcon size={ICON_SIZE.md} />
-                Add to project
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {read && (
-        <RecipePreviewDialog
-          row={read}
-          printing={printing(read)}
-          error={error}
-          onClose={() => setReading(null)}
-          onPrint={() => start(rowIds(read), "print")}
-          onAdd={() => {
-            setReading(null);
-            setAdding(rowIds(read));
-          }}
-        />
+          ) : (
+            <button type="button" className="selection-bar__main btn btn-primary" disabled={chosen.length === 0} onClick={() => setAdding("chosen")}>
+              <PlusIcon size={ICON_SIZE.md} />
+              Add to project
+            </button>
+          )}
+        </SelectionBar>
       )}
 
       <AddToProjectDialog
@@ -395,7 +371,7 @@ function RowPhoto({ url, ticked }: { url?: string; ticked: boolean | null }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)} />
       ) : (
-        <BookIcon size={ICON_SIZE.lg} />
+        <RecipeIcon size={ICON_SIZE.lg} />
       )}
       {ticked !== null && (
         <span className={`recipe-row__tick${ticked ? " is-ticked" : ""}`}>{ticked && <CheckIcon size={ICON_SIZE.sm} />}</span>
@@ -412,7 +388,7 @@ export interface MenuAction {
 }
 
 /** Less common actions, behind a "⋯". */
-export function MoreActions({ label, actions, className }: { label: string; actions: MenuAction[]; className?: string }) {
+export function MoreActions({ label, actions, className, disabled }: { label: string; actions: MenuAction[]; className?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   return (
@@ -421,6 +397,7 @@ export function MoreActions({ label, actions, className }: { label: string; acti
         ref={anchorRef}
         className={className}
         aria-label={label}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         selected={open}
