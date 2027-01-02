@@ -4021,6 +4021,13 @@
     min-height: 2.25rem;
     margin-bottom: var(--cp-space-3);
   }
+  /* On a phone the link goes under the title, lined up with it. */
+  @media (max-width: 639px) {
+    .saved-work__all {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
 
   /* Saved projects as small tiles (ProjectTile): two across on a phone, five
      on a computer, or four in the home page's one row. */
@@ -4091,6 +4098,33 @@
     min-height: 0;
     object-fit: cover;
     transition: opacity 150ms ease;
+  }
+  /* A cookbook's own cover, whole, standing where photos would fill. */
+  .project-tile__art:has(> .project-tile__book) {
+    border-radius: 0;
+    background: none;
+  }
+  .project-tile__book,
+  .project-tile__cover {
+    height: 100%;
+  }
+  .project-tile__cover .recipe-page-scaler {
+    box-sizing: border-box;
+    border-radius: 4px;
+    box-shadow: none;
+  }
+  /* A cover says what it is, so its badge is only read aloud. */
+  .project-tile__art:has(> .project-tile__book) ~ .project-tile__badge {
+    width: 1px;
+    min-height: 0;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Room for a cover to be read, on the home page's cookbook tab. */
+  .project-tiles--covers .project-tile__art {
+    aspect-ratio: 5 / 4;
   }
   .project-tile:hover .project-tile__photos img {
     opacity: 0.92;

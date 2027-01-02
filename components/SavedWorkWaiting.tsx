@@ -1,15 +1,15 @@
 /**
- * "Continue working" before it's known: its heading, and an outline for each
+ * "Pick up where you left off" before it's known: its heading, and an outline for each
  * tile it had last time. In the page's HTML for everyone, and shown only where
  * `<html data-saved-tiles>` says so (lib/savedWorkPlace.ts).
  */
-export function SavedWorkWaiting() {
+export function SavedWorkWaiting({ covers = false }: { covers?: boolean }) {
   return (
     <div aria-hidden className="saved-work saved-work--waiting">
       <div className="saved-work__head">
-        <p className="text-cp-h2 font-extrabold tracking-[-0.02em]">Continue working</p>
+        <p className="text-cp-h2 font-extrabold tracking-[-0.02em]">Pick up where you left off</p>
       </div>
-      <div className="project-tiles project-tiles--row">
+      <div className={`project-tiles project-tiles--row${covers ? " project-tiles--covers" : ""}`}>
         {[1, 2, 3, 4].map((tile) => (
           <div key={tile} className="project-tile">
             <div className="project-tile__art" />

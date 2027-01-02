@@ -1147,7 +1147,7 @@ export type EventProps = {
       or not. `daysSinceSaved` counts midnights since it was last stored. Not
       sent for a tab left open that never reloaded. From 2026-12-30. */
   saved_work_reopened: { from: "account" | "browser"; daysSinceSaved: number; cookbook: boolean; recipes: number };
-  /** "Continue working" on the home page: their latest recipe cards under Print
+  /** "Pick up where you left off" on the home page: their latest recipe cards under Print
       recipes, cookbooks under Make a cookbook, or there, with none, the recipes
       we keep. `projects` is how many tiles (up to four), `recipes` how many are
       in the first. Once a visit for each thing it shows. From 2027-01-01. */

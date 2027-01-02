@@ -84,7 +84,7 @@ test("the home page", async ({ page }) => {
   await keepRecipesHere(page);
   await page.reload();
   await chooseCookbookTab(page);
-  await expect(page.getByRole("region", { name: "Continue working" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pick up where you left off" })).toBeVisible();
   await clean(page, "with saved recipes");
   await page.goto("/projects?view=recipes&choose=all");
   await expect(page.getByRole("button", { name: /^Create cookbook/ })).toBeVisible();

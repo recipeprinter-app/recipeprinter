@@ -24,7 +24,7 @@ prompt.
    cookbook, recipe cards or full pages. One recipe printed on its own isn't a project: it is reached
    from its recipe, looking as it was left, and /print shows the recipe's name with nothing to rename
    or count. A second recipe makes it a project; a cookbook always is one. Saved work that no recipe
-   leads to is always listed as a project (`lib/myRecipes.ts`). Under the home page's import box, "Continue working"
+   leads to is always listed as a project (`lib/myRecipes.ts`). Under the home page's import box, "Pick up where you left off"
    shows up to four (Amelia, 2027-01-01): recipe cards under Print recipes,
    cookbooks under Make a cookbook, or there, with no cookbook and three or more saved recipes, those recipes and a way
    to make a cookbook from them without importing again. Never a push to sign in; nothing when there is

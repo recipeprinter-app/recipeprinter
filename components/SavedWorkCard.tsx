@@ -7,11 +7,12 @@ import { PlusIcon } from "@/components/icons";
 import { ProjectTile, Tile, TileArt } from "@/components/projects/ProjectTile";
 import { SavedWorkWaiting } from "@/components/SavedWorkWaiting";
 import { track } from "@/lib/analytics";
+import { isSinglePrint } from "@/lib/myRecipes";
 import { watchSavedWork, type SavedRecipes, type SavedWork } from "@/lib/savedWork";
 import { rememberSavedTiles } from "@/lib/savedWorkPlace";
 
 /**
- * "Continue working", under the home page's import box, for a cook who has
+ * "Pick up where you left off", under the home page's import box, for a cook who has
  * saved something (Amelia, 2027-01-01): up to four of their latest recipe cards
  * under Print recipes, or cookbooks under Make a cookbook. With no cookbook yet,
  * that tab shows the recipes we keep for them and a cookbook to make from them.
@@ -78,7 +79,7 @@ export function SavedWorkCard({
     if (work.state === "ready" && !lookingForRecipes) rememberSavedTiles(kind, tiles);
   }, [work, lookingForRecipes, kind, tiles]);
 
-  if (work.state === "waiting" || lookingForRecipes) return <SavedWorkWaiting />;
+  if (work.state === "waiting" || lookingForRecipes) return <SavedWorkWaiting covers={kind === "cookbook"} />;
   if (!card) return null;
 
   const pressed = (choice: "open_project" | "see_all" | "see_recipes" | "create_cookbook", holds = count) =>
@@ -103,18 +104,18 @@ export function SavedWorkCard({
     >
       <div className="saved-work__head">
         <h2 id="saved-work-heading" className="text-cp-h2 font-extrabold tracking-[-0.02em]">
-          Continue working
+          Pick up where you left off
         </h2>
         {/* Signed out, /projects has no list to see: it asks for a sign-in. */}
         {signedIn && !recipes ? (
-          <Link href="/projects?view=projects" className="btn btn-ghost btn-compact -mr-cp-3" onClick={() => pressed("see_all")}>
-            See all
+          <Link href={kind === "cookbook" ? "/projects?view=projects" : RECIPES_PAGE} className="btn btn-ghost btn-compact saved-work__all sm:-mr-cp-3" onClick={() => pressed("see_all")}>
+            {kind === "cookbook" ? "View all cookbooks" : "View all recipes"}
           </Link>
         ) : (
           !signedIn && <span className="text-cp-small text-ink-soft">Saved in this browser</span>
         )}
       </div>
-      <ul className="project-tiles project-tiles--row">
+      <ul className={`project-tiles project-tiles--row${kind === "cookbook" ? " project-tiles--covers" : ""}`}>
         {!recipes ? (
           projects.map((project) => {
             const page = `/print?project=${encodeURIComponent(project.id)}`;
@@ -127,7 +128,8 @@ export function SavedWorkCard({
                   onOpen={(event) => openHere(event, project.id, page, project.recipeCount)}
                 >
                   {[
-                    amount(project.recipeCount, "recipe"),
+                    // One recipe is its name and photo; a collection or a book is counted.
+                    !isSinglePrint(project) && amount(project.recipeCount, "recipe"),
                     (project.sections?.length ?? 0) > 1 && kind === "cookbook" && amount(project.sections.length, "chapter"),
                   ]
                     .filter(Boolean)
