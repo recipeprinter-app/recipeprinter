@@ -24,6 +24,7 @@ export function MenuSelect<T extends string>({
   clearLabel,
   disabled = false,
   labelHidden = false,
+  icon,
   onHighlight,
 }: {
   /** Names the control for people and screen readers, e.g. "Fill in for". */
@@ -43,6 +44,9 @@ export function MenuSelect<T extends string>({
   /** Where a heading above already names the control: the label is still
       there for screen readers, just not drawn beside the trigger. */
   labelHidden?: boolean;
+  /** Before the choice on the trigger, where the choice alone wouldn't say what
+      the control is for ("Last updated"). */
+  icon?: ReactNode;
   /** The option under the pointer or the keyboard while the list is open, and
       null once none is: for showing a choice before it's made (a font on the
       page, say). Never a change: only `onChange` is. */
@@ -102,6 +106,7 @@ export function MenuSelect<T extends string>({
         disabled={disabled}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
+        {icon}
         {/* `short` names the choice once the list is closed, where the
             list's fuller label would say too much ("Manrope", not
             "Manrope (default)"). */}

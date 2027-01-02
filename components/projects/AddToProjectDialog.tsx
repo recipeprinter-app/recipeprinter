@@ -7,7 +7,7 @@ import { SearchField } from "@/components/SearchField";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { PROJECT_TYPES } from "@/components/projects/CreateProject";
 import { ProjectPhotos } from "@/components/projects/ProjectTile";
-import { PROJECT_TYPE_NAMES, projectType, type StartTarget } from "@/lib/myRecipes";
+import { PROJECT_TYPE_NAMES, type StartTarget } from "@/lib/myRecipes";
 import { withRecipeCount } from "@/lib/importSelection";
 import { projectListTitle } from "@/lib/projectLibrary";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
@@ -106,7 +106,8 @@ export function AddToProjectDialog({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{projectListTitle(project)}</span>
                     <span className="block text-cp-caption text-ink-soft">
-                      {PROJECT_TYPE_NAMES[projectType(project)]} · {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}
+                      {project.kind !== "printProject" && "Cookbook · "}
+                      {project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}
                     </span>
                   </span>
                   {busyId === project.id && <SpinnerIcon size={ICON_SIZE.md} />}

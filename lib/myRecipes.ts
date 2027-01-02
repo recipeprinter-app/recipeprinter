@@ -22,6 +22,13 @@ export const PROJECT_TYPE_NAMES: Record<ProjectType, string> = {
   pages: "Full pages",
 };
 
+/** What a saved project is called in a list: the home page's two tabs, in a word
+    each. Cards or full pages is only a size, chosen when it is made and changed
+    at any time in /print (Amelia, 2027-01-01). */
+export function projectLabel(project: Pick<PrintProjectSummary, "kind">): string {
+  return project.kind === "printProject" ? "Recipes" : "Cookbook";
+}
+
 /** What a project makes. One saved with no kind is an older cookbook. */
 export function projectType(project: Pick<PrintProjectSummary, "kind" | "settings">): ProjectType {
   if (project.kind !== "printProject") return "cookbook";
