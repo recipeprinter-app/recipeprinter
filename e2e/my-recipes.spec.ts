@@ -18,7 +18,7 @@ test("the page fits at every width, and every view keeps its search and filters 
   await page.goto("/");
   await keepRecipesHere(page);
   await page.goto("/projects");
-  await expect(page.getByRole("button", { name: `Print ${PUMPKIN}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: PUMPKIN, exact: true })).toBeVisible();
   for (const view of ["Recipes", "Projects", "All"]) {
     const button = page.getByRole("group", { name: "Show" }).getByRole("button", { name: view, exact: true });
     await button.click();
@@ -47,9 +47,9 @@ test("one recipe keeps its formatting under Recipes, becomes a project with a se
   await signIn(page, email);
   await expect.poll(() => keptHere(page), { timeout: 20_000 }).toBeNull();
 
-  // Printed, one recipe goes by its own name, with nothing to rename or count.
+  // Opened, one recipe goes by its own name, with nothing to rename or count.
   await page.goto("/projects");
-  await page.getByRole("button", { name: `Print ${PUMPKIN}` }).click();
+  await page.getByRole("button", { name: PUMPKIN, exact: true }).click();
   await expect(title(page)).toHaveText(PUMPKIN);
   await expect(page.getByRole("button", { name: /, rename$/ })).toHaveCount(0);
   await expect(page.getByRole("banner").getByText("1 recipe")).toHaveCount(0);
@@ -76,10 +76,10 @@ test("one recipe keeps its formatting under Recipes, becomes a project with a se
     .toEqual([false, true]);
 
   await page.goto("/projects");
-  const print = page.getByRole("button", { name: `Print ${PUMPKIN}` });
-  await expect(print).toBeVisible();
+  const recipe = page.getByRole("button", { name: PUMPKIN, exact: true });
+  await expect(recipe).toBeVisible();
   await expect(page.locator(`a[href="/print?project=${printId}"]`)).toHaveCount(0);
-  await print.click();
+  await recipe.click();
   await expect(page).toHaveURL(new RegExp(`project=${printId}|/print$`));
   await expect(page.getByText(/flour, sifted/).filter({ visible: true }).first()).toBeVisible();
   await expect(title(page)).toHaveText(PUMPKIN);

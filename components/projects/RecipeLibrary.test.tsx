@@ -71,9 +71,9 @@ describe("Create a cookbook, from the home page", () => {
 });
 
 describe("one recipe", () => {
-  it("prints from its row, once it's known whether it has a saved print", async () => {
+  it("opens from its row, once it's known whether it has a saved print", async () => {
     const view = render(<RecipeLibrary {...base} printsKnown={false} />);
-    await press(named("Print Pie"));
+    await press(named("Pie"));
     expect(start).not.toHaveBeenCalled();
     await act(async () => view.rerender(<RecipeLibrary {...base} />));
     expect(started()).toEqual([[["Pie"], "print"]]);

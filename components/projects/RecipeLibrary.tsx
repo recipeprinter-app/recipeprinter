@@ -15,7 +15,6 @@ import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 const AddToProjectDialog = loadOnDemand(() => import("@/components/projects/AddToProjectDialog").then((m) => m.AddToProjectDialog));
-const RecipePreviewDialog = loadOnDemand(() => import("@/components/projects/RecipePreviewDialog").then((m) => m.RecipePreviewDialog));
 
 /** Rows drawn at a time. More join as the end of the list comes near, so a
     thousand recipes open as fast as ten. */
@@ -28,8 +27,10 @@ const among = (ids: Ids) => {
 };
 
 /**
- * Every recipe we keep for a cook, signed in or out, on My recipes: read one,
- * print it, add it to a project, or delete it; or Select to do that to several.
+ * Every recipe we keep for a cook, signed in or out, on My recipes. Pressing
+ * one opens it in /print, as it was last formatted, the way pressing a project
+ * opens that (Amelia, 2027-01-01); nothing else here shows a recipe. "⋯" adds it
+ * to a project or deletes it, and Select prints or adds several.
  * A project gets separate copies (lib/recipeLibrary), and a deleted recipe
  * stays in any project it is in.
  */
@@ -74,7 +75,6 @@ export function RecipeLibrary({
   const [selecting, setSelecting] = useState(chooseAll);
   /** The ticked recipes, by every name each goes by (`rowIds`). "all" is every one of them, those still loading too. */
   const [selected, setSelected] = useState<ReadonlySet<string> | "all">(() => (chooseAll ? "all" : new Set()));
-  const [reading, setReading] = useState<Ids | null>(null);
   /** What Add to project is open for. */
   const [adding, setAdding] = useState<Ids | "chosen" | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Ids | null>(null);
@@ -110,7 +110,7 @@ export function RecipeLibrary({
     });
   }, [starting, waiting, chosen, all, onStart]);
   const start = (what: Ids | "chosen", target: StartTarget) => setStarting((current) => current ?? { what, target });
-  const printing = (row: LibraryRow) => starting?.target === "print" && starting.what !== "chosen" && among(starting.what)(row);
+  const opening = (row: LibraryRow) => starting?.target === "print" && starting.what !== "chosen" && among(starting.what)(row);
 
   // A recipe that is also in a project is remembered as deleted, so a delete
   // waits until every project has been read.
@@ -143,7 +143,6 @@ export function RecipeLibrary({
   }
 
   const { drawn, end } = useDrawn(visible, query);
-  const read = reading ? all.find(among(reading)) : undefined;
   const addingRows = adding === "chosen" ? chosen : adding ? all.filter(among(adding)) : [];
   const inProjects = toDelete.filter((row) => row.projects.length > 0);
 
@@ -231,24 +230,19 @@ export function RecipeLibrary({
                     {row.title}
                   </button>
                 ) : (
-                  <button type="button" aria-haspopup="dialog" className="recipe-row__title" onClick={() => setReading(rowIds(row))}>
+                  <button
+                    type="button"
+                    className="recipe-row__title"
+                    aria-busy={opening(row) || undefined}
+                    onClick={() => start(rowIds(row), "print")}
+                  >
                     {row.title}
                   </button>
                 )}
-                <p className="recipe-row__detail">{recipeDetail(row)}</p>
+                <p className="recipe-row__detail">{opening(row) ? "Opening…" : recipeDetail(row)}</p>
               </div>
               {!selecting && (
                 <div className="recipe-row__actions">
-                  <button
-                    type="button"
-                    className="btn-ghost btn-compact"
-                    aria-label={`Print ${row.title}`}
-                    aria-busy={printing(row) || undefined}
-                    onClick={() => start(rowIds(row), "print")}
-                  >
-                    {printing(row) ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} className="max-sm:hidden" />}
-                    Print
-                  </button>
                   <MoreActions
                     className="icon-button--bare"
                     label={`More actions for ${row.title}`}
@@ -319,21 +313,6 @@ export function RecipeLibrary({
             )}
           </div>
         </div>
-      )}
-
-      {read && (
-        <RecipePreviewDialog
-          row={read}
-          projects={read.projects.filter((ref) => projectIds.has(ref.id))}
-          printing={printing(read)}
-          error={error}
-          onClose={() => setReading(null)}
-          onPrint={() => start(rowIds(read), "print")}
-          onAdd={() => {
-            setReading(null);
-            setAdding(rowIds(read));
-          }}
-        />
       )}
 
       <AddToProjectDialog
