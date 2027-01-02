@@ -232,7 +232,13 @@ test("a plain click on a recipe closes the organizer and shows it", async ({ pag
   await expect(page.locator(".recipe-organize-bar")).toBeVisible();
   await expect(tile("r3")).toHaveAttribute("aria-pressed", "true");
 
-  // A plain click goes to the recipe, wherever it is in the book.
+  // While selecting, a plain click ticks; the bar's X ends that.
+  await tile("r6").click();
+  await expect(tile("r6")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Stop selecting" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+
+  // Otherwise it goes to the recipe, wherever it is in the book.
   for (const [id, title] of [["r8", "Fig Tart"], ["r1", "Lemon Chicken"]] as const) {
     if (!(await page.locator(".recipe-organize-bar").isVisible())) {
       await page.locator(".recipe-page-rail__organize").click();
@@ -284,7 +290,8 @@ test("recipes filtered by category move together into a new chapter and stay the
   };
   await filterBy(/^Soups/);
   await expect(tiles).toHaveCount(2);
-  await page.getByRole("checkbox", { name: /^Select all/ }).click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByRole("button", { name: "Select all" }).click();
   await page.getByRole("button", { name: "Move to" }).click();
   await page.getByRole("menuitem", { name: "Add chapter" }).click();
 
@@ -319,6 +326,7 @@ test("the Move menu shows every chapter that fits the window, and stays inside i
     await page.setViewportSize({ width: 1280, height });
     await page.evaluate(() => sessionStorage.clear()).catch(() => undefined);
     await openOrganizer(page, chapters.slice(0, count));
+    await page.getByRole("button", { name: "Select", exact: true }).click();
     await page.getByRole("checkbox", { name: /^Select/ }).first().click();
     await page.getByRole("button", { name: "Move to" }).click();
     const menu = page.getByRole("menu", { name: /^Move/ });
@@ -346,10 +354,11 @@ test("selected recipes are deleted together, after asking, and Undo brings them 
   // Undo takes a book's first 0.8 s as the book arriving (RESET_QUIET_MS,
   // lib/editHistory.ts), which only a test is quick enough to edit in.
   await page.waitForTimeout(1_000);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
   for (const title of ["Banana Bread", "Plain Toast"]) {
     await page.getByRole("checkbox", { name: new RegExp(title) }).click();
   }
-  const bar = page.locator(".recipe-organize-bar__selection");
+  const bar = page.getByRole("group", { name: "Selection" });
   await bar.getByRole("button", { name: "Delete" }).click();
   const ask = page.getByRole("dialog");
   await ask.getByRole("button", { name: "Cancel" }).click();
@@ -359,7 +368,7 @@ test("selected recipes are deleted together, after asking, and Undo brings them 
   await bar.getByRole("button", { name: "Delete" }).click();
   await ask.getByRole("button", { name: "Delete recipes" }).click();
   await expect(tiles).toHaveCount(2);
-  await expect(bar.getByRole("status")).toHaveText("");
+  await expect(bar.getByRole("status")).toHaveText("0 selected");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(tiles).toHaveCount(4);
 });

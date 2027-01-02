@@ -19,6 +19,7 @@ function press(selected: string[], page: NavItem | null) {
       activeNavItem: page,
       requestDeleteNavItem,
       effectiveRailSelection: new Set(selected),
+      selecting: selected.length > 0,
       clearRailSelection: () => {},
       cookbookMode: true,
     }),

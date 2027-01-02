@@ -77,7 +77,7 @@ export function ProjectTile({
 
 /** What stands for a project with no photo to show. */
 const TYPE_ICONS = { cookbook: BookIcon, cards: TemplateIcon, pages: PagesIcon };
-export function ProjectPhotos({ project, most }: { project: PrintProjectSummary; most?: number }) {
+function ProjectPhotos({ project, most }: { project: PrintProjectSummary; most?: number }) {
   const Icon = TYPE_ICONS[projectType(project)];
   return <TileArt urls={project.coverThumbs?.slice(0, most)} icon={<Icon size={24} />} />;
 }
@@ -103,8 +103,8 @@ function drawableCover({ kind, cover, settings }: PrintProjectSummary): CoverPro
 }
 
 /** A cookbook's cover once what draws it is here; its photos if that can't be
-    had, or the cover can't be drawn. */
-function ProjectArt({ project }: { project: PrintProjectSummary }) {
+    had, or the cover can't be drawn. `most` is how many photos have room. */
+export function ProjectArt({ project, most }: { project: PrintProjectSummary; most?: number }) {
   const drawn = drawableCover(project);
   const wanted = drawn !== null;
   const [Cover, setCover] = useState<{ draw: ComponentType<CoverProps> } | "waiting" | "failed">("waiting");
@@ -119,7 +119,7 @@ function ProjectArt({ project }: { project: PrintProjectSummary }) {
       current = false;
     };
   }, [wanted]);
-  const photos = <ProjectPhotos project={project} />;
+  const photos = <ProjectPhotos project={project} most={most} />;
   if (!drawn || Cover === "failed") return photos;
   if (Cover === "waiting") return null;
   return (

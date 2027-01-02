@@ -499,7 +499,7 @@ export function RecipeSourceList({
       disabled={selectAllBusy || committing}
     >
       {selectAllBusy ? <SpinnerIcon size={ICON_SIZE.sm} /> : null}
-      {allSelectableSelected ? "Clear selection" : "Select all"}
+      {allSelectableSelected ? "Deselect all" : "Select all"}
     </button>
   );
 

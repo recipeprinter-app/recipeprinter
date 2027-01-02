@@ -12,7 +12,7 @@ import { OrganizeSortMenu } from "@/components/print/OrganizeSortMenu";
 import { SearchField } from "@/components/SearchField";
 import { isOrganizeViewActive, matchesFilter, matchesOrganizeView, organizeContextsOf, type OrganizeFilter } from "@/lib/organizeFilter";
 import type { ProjectMeta } from "@/lib/project";
-import { selectionCount } from "@/lib/importSelection";
+import { SelectButton, SelectionBar } from "@/components/SelectionBar";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import type { PageLooks } from "@/lib/pageLooks";
 import type { PhotoScale } from "@/lib/photoScale";
@@ -278,8 +278,19 @@ export function MobilePagesPanel({
   // Organize on the board ticks one chapter at a time (its Delete asks about
   // that chapter's recipes); recipes tick in any number.
   const [selectedChapter, setSelectedChapter] = useState<string | null>(null);
-  /** Something is ticked in Organize, so the floating bar carries its actions. */
-  const ticked = organizing && (selected.length > 0 || selectedChapter !== null);
+  /** Ticks are on the pages and the selection bar is up (components/SelectionBar),
+      from Select or the first tap on a page, until its X or a move. */
+  const [selecting, setSelecting] = useState(false);
+  const pressedSelect = useRef(false);
+  const startSelecting = () => {
+    pressedSelect.current = true;
+    setSelecting(true);
+  };
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected([]);
+    setSelectedChapter(null);
+  };
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const fabRef = useRef<HTMLDivElement | null>(null);
   // A chapter about to be made (Add's "Chapter", or Move to's "New
@@ -435,8 +446,8 @@ export function MobilePagesPanel({
   }, [open]);
   useEffect(() => {
     if (!organizing) {
-      setSelected([]);
-      setSelectedChapter(null);
+      stopSelecting();
+      pressedSelect.current = false;
       clearView();
       setMoveAt(null);
     }
@@ -796,8 +807,10 @@ export function MobilePagesPanel({
   const pageW = tileW - 2 * FRAME_BORDER;
   const scale = pageW / pageDims.w;
   const tileH = Math.round(pageW * (pageDims.h / pageDims.w)) + 2 * FRAME_BORDER;
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    startSelecting();
     setSelected((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+  };
   const destinations = moveAt
     ? recipeMoveDestinations(selected, sections, itemIdsForSection, (itemId) => {
         const nav = navItems.find((entry) => entry.kind === "recipe" && entry.recipeId === itemId);
@@ -936,9 +949,10 @@ export function MobilePagesPanel({
                 }`}
                 // Organize: hold to drag the chapter into place, tap to tick it.
                 data-drag-chapter={cookbookMode ? group.key : undefined}
-                aria-pressed={organizing ? picked : undefined}
+                aria-pressed={selecting ? picked : undefined}
                 onClick={() => {
                   if (organizing) {
+                    startSelecting();
                     setSelected([]);
                     setSelectedChapter(picked ? null : group.key);
                     return;
@@ -947,7 +961,7 @@ export function MobilePagesPanel({
                   if (scroller) scroller.scrollTop = 0;
                 }}
               >
-                {organizing && (
+                {selecting && (
                   <span className={`recipe-pages-view__board-check ${picked ? "is-checked" : ""}`} aria-hidden>
                     {picked && <CheckIcon size={ICON_SIZE.sm} />}
                   </span>
@@ -1097,7 +1111,7 @@ export function MobilePagesPanel({
                         </span>
                         <span className="recipe-pages-view__label">{nav.label}</span>
                       </button>
-                      {organizing && isRecipe && (
+                      {selecting && isRecipe && (
                         <button
                           type="button"
                           className={`recipe-pages-view__check ${picked ? "is-checked" : ""}`}
@@ -1191,19 +1205,13 @@ export function MobilePagesPanel({
       {organizing && (
         <div className="recipe-pages-view__organize">
           <p className="recipe-pages-view__hint" role="status">
-            {selected.length > 0
-              ? selectionCount(selected.length, selected.filter((id) => !listedIds.includes(id)).length)
-              : filtering
+            {filtering
                 ? countLabel(listedIds.length)
                 : boards && !openGroup && listedIds.length === 0
                   ? "Drag to reorder, or select one to delete it."
                   : say("Drag to reorder, or select to move into a chapter.")}
           </p>
-          {(listedIds.length > 0 || selected.length > 0) && (
-            <button type="button" className="btn-ghost recipe-pages-view__select-all" onClick={toggleAllListed}>
-              {allListedSelected ? "Deselect all" : "Select all"}
-            </button>
-          )}
+          {bookRecipes.length > 0 && !selecting && <SelectButton takeFocus={pressedSelect.current} onSelect={startSelecting} />}
         </div>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
@@ -1222,7 +1230,7 @@ export function MobilePagesPanel({
                 data-drag-back
                 onClick={() => {
                   setOpenChapter(null);
-                  setSelected([]);
+                  stopSelecting();
                   if (scroller) scroller.scrollTop = 0;
                 }}
               >
@@ -1246,73 +1254,67 @@ export function MobilePagesPanel({
         ))}
       </div>
       {/* The floating bar (Amelia, 2026-11-30, reworked 2026-12-03): Add
-          stays in it in Organize too, and anything ticked brings its actions
-          into the same bar instead of a second one. Organize's Done is in
-          the header, in place of the X (Amelia, 2026-12-03). */}
-      {cookbookMode && (
-        <div className="recipe-pages-view__fab" ref={fabRef}>
-          {/* Always there, Organize included; just its + while something is
-              ticked, so the ticked things' actions fit beside it. */}
+          stays in it in Organize too, and the selection bar takes its place
+          while selecting. Organize's Done is in the header, in place of the
+          X (Amelia, 2026-12-03). */}
+      {selecting && (
+        <SelectionBar
+          count={selectedChapter ? 1 : selected.length}
+          hidden={selected.filter((id) => !listedIds.includes(id)).length}
+          allSelected={allListedSelected}
+          canSelectAll={listedIds.length > 0 || selected.length > 0}
+          takeFocus
+          onToggleAll={toggleAllListed}
+          onClose={stopSelecting}
+        >
           <button
             type="button"
-            className={`recipe-pages-view__fab-button${ticked ? " recipe-pages-view__fab-button--icon" : ""}`}
-            aria-label={ticked ? "Add" : undefined}
+            className="btn btn-secondary btn-compact"
+            disabled={!selectedChapter && selected.length === 0}
+            // The selection stays until they're gone: cancelling the
+            // confirm keeps what was ticked.
+            onClick={() => {
+              if (!selectedChapter) return onDeleteRecipes(selected);
+              onDeleteChapter(selectedChapter);
+              setSelectedChapter(null);
+            }}
+          >
+            <TrashIcon size={ICON_SIZE.sm} />
+            {selectedChapter ? say("Delete chapter") : "Delete"}
+          </button>
+          <button
+            ref={moveButtonRef}
+            type="button"
+            className="btn btn-primary btn-compact selection-bar__main"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(moveAt)}
+            disabled={selected.length === 0}
+            onClick={(event) => {
+              if (moveAt) {
+                setMoveAt(null);
+                return;
+              }
+              const box = event.currentTarget.getBoundingClientRect();
+              // Opens upward, clear of the button.
+              setMoveAt({ x: box.right, y: box.top, above: box.top - 8 });
+            }}
+          >
+            Move to
+          </button>
+        </SelectionBar>
+      )}
+      {cookbookMode && !selecting && (
+        <div className="recipe-pages-view__fab" ref={fabRef}>
+          <button
+            type="button"
+            className="recipe-pages-view__fab-button"
             aria-haspopup="menu"
             aria-expanded={addMenuOpen}
             onClick={() => setAddMenuOpen((value) => !value)}
           >
             <PlusIcon size={ICON_SIZE.md} />
-            {!ticked && "Add"}
+            Add
           </button>
-          {organizing && selectedChapter ? (
-            <>
-              <button
-                type="button"
-                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
-                aria-label={say("Delete chapter")}
-                onClick={() => {
-                  onDeleteChapter(selectedChapter);
-                  setSelectedChapter(null);
-                }}
-              >
-                <TrashIcon size={ICON_SIZE.md} />
-              </button>
-            </>
-          ) : organizing && selected.length > 0 ? (
-            <>
-              <button
-                type="button"
-                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
-                aria-label="Delete"
-                // The selection stays until they're gone: cancelling the
-                // confirm keeps what was ticked.
-                onClick={() => onDeleteRecipes(selected)}
-              >
-                <TrashIcon size={ICON_SIZE.md} />
-              </button>
-              {/* Outlined (Amelia, 2026-12-03). The tiles' own ticks say
-                  what's picked, so the bar doesn't count them. */}
-              <button
-                ref={moveButtonRef}
-                type="button"
-                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--outline"
-                aria-haspopup="menu"
-                aria-expanded={Boolean(moveAt)}
-                onClick={(event) => {
-                  if (moveAt) {
-                    setMoveAt(null);
-                    return;
-                  }
-                  const box = event.currentTarget.getBoundingClientRect();
-                  // Opens upward from the bar, so it never covers the bar.
-                  const bar = fabRef.current?.getBoundingClientRect() ?? box;
-                  setMoveAt({ x: box.right, y: box.top, above: bar.top - 8 });
-                }}
-              >
-                Move to
-              </button>
-            </>
-          ) : null}
           {!organizing && (
             <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
               <GripIcon size={ICON_SIZE.md} />
@@ -1395,14 +1397,14 @@ export function MobilePagesPanel({
           heading={selected.length > 1 ? `Move ${selected.length} recipes to` : "Move to"}
           sections={destinations}
           onMove={(sectionId) => {
-            if (onMoveRecipes(selectedInOrder, sectionId)) setSelected([]);
+            if (onMoveRecipes(selectedInOrder, sectionId)) stopSelecting();
           }}
           onNewSection={() => {
             // Opens on the chapter it made, its name ready to type, as Add's
             // "Chapter" does.
             expectNewChapter();
             if (onNewChapterFrom(selectedInOrder)) {
-              setSelected([]);
+              stopSelecting();
               return;
             }
             awaitingNewChapter.current?.keyboard.handTo(null);

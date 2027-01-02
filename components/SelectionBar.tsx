@@ -20,7 +20,7 @@ function useTakeFocus(take: boolean) {
 /** "Select", over a list whose items can be ticked. Gone while the bar is up. */
 export function SelectButton({ takeFocus = false, onSelect }: { takeFocus?: boolean; onSelect: () => void }) {
   return (
-    <button ref={useTakeFocus(takeFocus)} type="button" className="btn-ghost btn-compact" onClick={onSelect}>
+    <button ref={useTakeFocus(takeFocus)} type="button" className="btn btn-secondary btn-compact" onClick={onSelect}>
       Select
     </button>
   );
@@ -30,7 +30,7 @@ export function SelectButton({ takeFocus = false, onSelect }: { takeFocus?: bool
  * The bar over the foot of the screen while a list's items are being ticked
  * (Amelia, 2027-01-01): there from the press on Select, at "0 selected", with
  * Select all, what can be done with them, and an X at its end to stop.
- * For any list on a page; Organize in /print has its own, inside its panel.
+ * My recipes and Organize, on a computer and a phone.
  */
 export function SelectionBar({
   count,
@@ -59,7 +59,7 @@ export function SelectionBar({
   onClose: () => void;
 }) {
   return (
-    <div role="group" aria-label="Selection" className="selection-bar">
+    <div role="group" aria-label="Selection" className="selection-bar no-print">
       <p role="status" className="selection-bar__count">{selectionCount(count, hidden) || "0 selected"}</p>
       <button
         ref={useTakeFocus(takeFocus)}

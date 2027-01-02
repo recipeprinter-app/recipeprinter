@@ -3582,7 +3582,7 @@
     gap: var(--cp-space-2);
   }
   /* The list's last rows can always be scrolled clear of it. */
-  body:has(.selection-bar) {
+  body:has(.selection-bar):not(:has(.recipe-print-page)) {
     padding-bottom: 9rem;
   }
   @media (max-width: 639px) {
@@ -4483,7 +4483,7 @@
     align-items: center;
     gap: var(--cp-space-3);
     width: 100%;
-    min-height: 56px;
+    min-height: 64px;
     padding: var(--cp-space-1) var(--cp-space-2);
     border: 1px solid transparent;
     border-radius: var(--cp-radius-md);
@@ -4493,26 +4493,42 @@
     text-align: left;
   }
   .project-choice--new {
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--cp-space-2);
-    min-height: 80px;
+    min-height: 52px;
+    padding-inline: var(--cp-space-4);
     border-color: var(--cp-line-strong);
-    font-size: var(--cp-fs-small);
     font-weight: var(--cp-fw-medium);
-    text-align: center;
   }
   @media (hover: hover) and (pointer: fine) {
-    .project-choice:hover {
+    .project-choice:hover:not(:disabled) {
       background: var(--cp-overlay-hover);
     }
   }
+  /* The list scrolls, not the dialog: about five projects at a time, with half
+     a row showing that there are more. */
+  .project-choices {
+    max-height: min(22rem, 42dvh);
+    margin-inline: calc(-1 * var(--cp-space-2));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .project-choice__art {
     flex: none;
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     overflow: hidden;
     border-radius: var(--cp-radius-md);
+    background: var(--cp-line);
+  }
+  .project-choice__art .project-tile__book {
+    padding-top: var(--cp-space-1);
+  }
+  .project-choice__added {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--cp-space-1);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
   }
 
   /* The cookbook designer (CookbookDemo), on its own blue panel, resting on

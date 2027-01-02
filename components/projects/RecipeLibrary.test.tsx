@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecipeLibrary } from "@/components/projects/RecipeLibrary";
 import { buildLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
 
@@ -26,7 +26,13 @@ const press = async (button = create()) => act(async () => void fireEvent.click(
 const named = (name: string | RegExp) => screen.getByRole("button", { name });
 const started = () => start.mock.calls.map(([chosen, target]) => [chosen.map((row) => row.title), target]);
 
+// jsdom draws nothing, and a menu closes a frame after its button has no size:
+// on a slow machine, before the test could press a row in it.
+beforeEach(() => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 40, 40));
+});
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   start.mockReset().mockResolvedValue(true);
   remove.mockReset().mockResolvedValue(undefined);
@@ -84,9 +90,49 @@ describe("one recipe", () => {
     await press(named("More actions for Pie"));
     await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Add to project" })));
     const dialog = await screen.findByRole("dialog");
+    await press(within(dialog).getByRole("button", { name: "Create new project" }));
     for (const name of ["Cookbook", "Recipe cards", "Full pages"]) expect(within(dialog).getByRole("button", { name })).toBeTruthy();
+    await press(within(dialog).getByRole("button", { name: "Back" }));
     await press(within(dialog).getByRole("button", { name: /Family Book/ }));
     expect(started()).toEqual([[["Pie"], { project: base.projects[0] }]]);
+  });
+
+  it("hears Studio's price only once a cookbook is chosen, and not if they have it", async () => {
+    for (const ownsStudio of [false, true]) {
+      const { unmount } = render(<RecipeLibrary {...base} ownsStudio={ownsStudio} />);
+      await press(named("More actions for Pie"));
+      await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Add to project" })));
+      const dialog = await screen.findByRole("dialog");
+      await press(within(dialog).getByRole("button", { name: "Create new project" }));
+      expect(dialog.textContent).not.toContain("Studio");
+      await press(within(dialog).getByRole("button", { name: "Cookbook" }));
+      expect(started()).toEqual(ownsStudio ? [[["Pie"], "cookbook"]] : []);
+      if (!ownsStudio) {
+        expect(dialog.textContent).toMatch(/Studio, \$\d+\.\d\d\/month/);
+        await press(within(dialog).getByRole("button", { name: "Create cookbook" }));
+        expect(started()).toEqual([[["Pie"], "cookbook"]]);
+      }
+      start.mockClear();
+      unmount();
+    }
+  });
+
+  it("can't be added again to a project that has it", async () => {
+    const [soup, pie, bread] = base.rows;
+    const inBook = { ...pie!, projects: [{ id: "book", title: "Family Book", cookbook: true }] };
+    render(<RecipeLibrary {...base} rows={[soup!, inBook, bread!]} />);
+    const open = async () => screen.findByRole("dialog").then((dialog) => within(dialog).getByRole("button", { name: /Family Book/ }) as HTMLButtonElement);
+    await press(named("More actions for Pie"));
+    await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: "Add to project" })));
+    expect((await open()).disabled).toBe(true);
+    await press(named("Close"));
+    // With others that it lacks, it can have those.
+    await press(named("Select"));
+    await press(named("Select all"));
+    await press(named("Add to project"));
+    const book = await open();
+    expect(book.disabled).toBe(false);
+    expect(book.textContent).toContain("1 already added");
   });
 
   it("is deleted only once every project has been read, so it can't come back from one", async () => {

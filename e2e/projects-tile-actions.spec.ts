@@ -6,7 +6,7 @@ import { untilHydrated } from "./hydrated";
 /**
  * My recipes lists projects together, newest first, each saying whether
  * it is a cookbook or recipes (Amelia, 2027-01-01). A tile's menu
- * button is the page's smallest control, never bigger than "Import recipes": the
+ * button is the page's smallest control, never bigger than "New": the
  * old rename and delete stood 40px square, a third taller than every button
  * around them (2026-12-03). Real rendered size, so a browser test: both kinds,
  * at a computer's width and a phone's.
@@ -64,7 +64,7 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
   await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["Weeknight soups", "Grandma's Sunday dinners", "Create project"]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    const reference = (await page.getByRole("link", { name: "Import recipes" }).boundingBox())!.height;
+    const reference = (await page.getByRole("link", { name: "New recipe" }).boundingBox())!.height;
     for (const [title, kind] of [
       ["Grandma's Sunday dinners", "Cookbook"],
       ["Weeknight soups", "Recipes"],
@@ -73,7 +73,7 @@ test("cookbooks and recipe cards share one list, and a tile's menu stays small",
       await expect(tile.getByText(kind, { exact: true })).toBeVisible();
       const more = tile.getByRole("button", { name: `More actions for ${title}` });
       const box = (await more.boundingBox())!;
-      expect(box.height, `${title} at ${width}px, against Import recipes (${reference}px)`).toBeLessThanOrEqual(reference);
+      expect(box.height, `${title} at ${width}px, against New (${reference}px)`).toBeLessThanOrEqual(reference);
       expect(box.width, `${title} at ${width}px is square`).toBeLessThanOrEqual(reference);
       // The dots stay light on their dark ground, hovered and open: they went
       // as dark as it on hover (Amelia, 2027-01-01).
