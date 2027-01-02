@@ -4099,18 +4099,21 @@
     object-fit: cover;
     transition: opacity 150ms ease;
   }
-  /* A cookbook's own cover, whole, standing where photos would fill. */
-  .project-tile__art:has(> .project-tile__book) {
-    border-radius: 0;
-    background: none;
+  /* A cookbook's own cover, whole, in the middle of a gray tile (Amelia,
+     2027-01-01). Photos fill theirs, with no gray. */
+  .project-tile__book {
+    display: grid;
+    height: 100%;
+    padding: var(--cp-space-3) 0;
+    justify-content: center;
   }
-  .project-tile__book,
   .project-tile__cover {
     height: 100%;
+    min-height: 0;
   }
   .project-tile__cover .recipe-page-scaler {
     box-sizing: border-box;
-    border-radius: 4px;
+    border-radius: 3px;
     box-shadow: none;
   }
   /* A cover says what it is, so its badge is only read aloud. */
